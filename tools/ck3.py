@@ -31,6 +31,10 @@ never touches focus or real input. One place for what was a pile of curl, pgrep 
   uv run tools/ck3.py log [N]           the last N lines of the loader's log and of the game's log
   uv run tools/ck3.py front             which app is in front (to check a launch did not take the keyboard)
 
+`uv run tools/ck3.py --win <command>` talks to the game in the "Windows 11" VM instead (launch, status, reload, core,
+spoken, nav, key, type, probe, kill, log, health): the same server, asked from inside the VM through prlctl. Only
+when the user has asked for the VM. Mute the VM's sound first (`vmps tools/win/volume.ps1 mute`).
+
 A dev call that times out is followed by `status` before anything is relaunched: a crashed game can look alive.
 Ask the user before launching unless they have handed the game over for the current stretch of work."""
 import argparse, glob, os, subprocess, sys, time, urllib.parse, urllib.request
@@ -42,7 +46,23 @@ USER = os.path.expanduser("~/Documents/Paradox Interactive/Crusader Kings III")
 PORT = 8772
 
 
+WIN = False     # `ck3.py --win ...`: the game in the "Windows 11" VM, reached through prlctl
+VM = "Windows 11"
+
+
+def vm(*command, timeout=120):
+    """Runs a program inside the VM as the logged-in user and returns what it printed (None when it could not run)."""
+    try:
+        r = subprocess.run(["prlctl", "exec", VM, "--current-user", *command], capture_output=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.decode("utf-8", errors="replace").replace("\r\n", "\n") if r.returncode == 0 else None
+
+
 def get(path, timeout=100):
+    if WIN:
+        # the loader's server listens on the VM's own loopback: ask from inside
+        return vm("curl", "-s", "-m", str(timeout), "-H", "X-CK3Access: dev", f"http://127.0.0.1:{PORT}{path}", timeout=timeout + 15)
     try:
         # The header: the loader's server answers no request without it (src/mac/loader.cpp says why).
         request = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", headers={"X-CK3Access": "dev"})
@@ -73,7 +93,27 @@ def front():
     return out.split('"')[1] if '"' in out else out.strip()
 
 
+def win_status():
+    tasks = vm("tasklist") or ""
+    if "CrashReporter.exe" in tasks:
+        return "CRASHED: the game's crash reporter is up in the VM"
+    if "ck3.exe" not in tasks:
+        return "not running (in the VM)"
+    health = get("/health", 5)
+    if health is None or "ticks" not in health:
+        return "starting or the loader is not in it: ck3.exe runs in the VM, the loader's server does not answer"
+    return "running in the VM: " + ", ".join(l for l in health.splitlines() if l.startswith(("pid", "ticks")))
+
+
+def win_scripts(name, *args):
+    """A PowerShell script of tools/win, run in the VM from the repo's folder; its output."""
+    r = subprocess.run(["vmps", os.path.join("tools", "win", name), *args], capture_output=True, text=True, cwd=ROOT)
+    return r.returncode, "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("vmrun:"))
+
+
 def status():
+    if WIN:
+        return win_status()
     game = pids("ck3")
     reporter = pids("crash_reporter/binaries/CrashReporter", exact=False)
     crashes = sorted(glob.glob(os.path.join(USER, "crashes", "*")), key=os.path.getmtime)
@@ -91,7 +131,28 @@ def status():
     return f"running: pid {game[0]}, {tail.strip('- ')}"
 
 
+def win_launch():
+    if "ck3.exe" in (vm("tasklist") or ""):
+        sys.exit("the game is already running: " + status())
+    rc, out = win_scripts("build.ps1")
+    print(out)
+    if rc != 0:
+        sys.exit("BUILD FAILED in the VM")
+    print(win_scripts("run.ps1")[1])
+    deadline = time.time() + 300
+    while time.time() < deadline:
+        time.sleep(5)
+        state = status()
+        if state.startswith(("CRASHED", "not running")):
+            sys.exit(state)
+        if "ticks" in state and int(state.rsplit("ticks ", 1)[1]) > 600:
+            break
+    print(status())
+
+
 def launch(a):
+    if WIN:
+        return win_launch()
     if pids("ck3"):
         sys.exit("the game is already running: " + status())
     before = front()
@@ -120,6 +181,14 @@ def core(cmd="", arg="", timeout=100):
 
 def build(quiet=False):
     """Runs the build. On failure prints the compiler's errors and stops, in words a filter cannot hide."""
+    if WIN:
+        rc, out = win_scripts("build.ps1")
+        if rc != 0:
+            print(out)
+            sys.exit("BUILD FAILED: nothing was reloaded, the game still runs the previous core")
+        if not quiet:
+            print(out)
+        return
     p = subprocess.run([os.path.join(SCRIPTS, "build.sh")], capture_output=True, text=True)
     out = p.stdout + p.stderr
     if p.returncode != 0:
@@ -150,9 +219,9 @@ def build_warnings():
 
 def reload_core():
     build(quiet=True)
-    for w in build_warnings():
+    for w in ([] if WIN else build_warnings()):
         print(w)
-    if not pids("ck3"):
+    if not WIN and not pids("ck3"):
         return print("built; the game is not running")
     print(get("/reload", 100) or "dev server unreachable; run `ck3.py status`\n", end="")
     time.sleep(0.5)
@@ -257,6 +326,8 @@ def press(names):
 
 
 def quit_game():
+    if WIN:
+        return kill()     # no Exit to Desktop from here yet: the Windows binding cannot click
     if not pids("ck3"):
         return print("not running")
     get("/probe?" + urllib.parse.urlencode({"name": "click", "arg": "exit_game_button"}), 30)
@@ -275,6 +346,11 @@ def quit_game():
 
 
 def kill():
+    if WIN:
+        vm("taskkill", "/f", "/im", "ck3.exe")
+        vm("taskkill", "/f", "/im", "CrashReporter.exe")
+        time.sleep(2)
+        return print(status())
     subprocess.run(["pkill", "-9", "-x", "ck3"])
     time.sleep(1)
     print("killed" if not pids("ck3") else "still running")
@@ -289,6 +365,10 @@ def tail(path, n):
 
 
 def main():
+    global WIN
+    if sys.argv[1:2] == ["--win"]:
+        WIN = True
+        del sys.argv[1]
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("launch"); s.add_argument("--no-build", action="store_true"); s.add_argument("options", nargs="*")
@@ -335,6 +415,8 @@ def main():
     elif a.cmd == "quit": quit_game()
     elif a.cmd == "kill": kill()
     elif a.cmd == "front": print(front())
+    elif a.cmd == "log" and WIN:
+        print(vm("cmd", "/c", "type", r"%LOCALAPPDATA%\CK3Access\dev\loader.log") or "(no loader.log in the VM)", end="")
     elif a.cmd == "log":
         print("== loader.log\n" + tail(os.path.join(DEST, "loader.log"), a.n) + "== game.log\n" + tail(os.path.join(USER, "logs", "game.log"), a.n), end="")
 

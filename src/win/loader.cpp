@@ -1,0 +1,351 @@
+// The Windows loader's platform part (src/loader/loader.h; the core's life, the restart of a failed core and the dev
+// server are src/loader/shared.cpp). It is a proxy `version.dll`: ck3.exe imports version.dll, Windows looks beside
+// the exe first, and this file's exports forward the 17 real ones to `version_orig.dll` (a copy of System32's, put
+// beside it by tools/win/build.ps1). Remove both files and the game is as it was.
+//
+// The game's main thread is reached with no hook in the game's code: a WH_GETMESSAGE hook on the thread that owns
+// the game's window runs once on that thread and starts a thread timer there; the game's own message pump (SDL's)
+// then calls the timer between frames. That is the Windows counterpart of the Mac's timer on the main queue.
+//
+// The Windows build of the game carries no names. What it has is RTTI: an object's class is read from its vtable's
+// type information (vtable_name below), which needs no table and survives game patches. Functions and members have
+// no such thing: they are in src/win/game_binding.cpp, per build.
+//
+// With CK3ACCESS_MUTE=1 it asks FMOD for the "no sound" output before the game initializes audio, by replacing
+// one pointer in the game's import table (the game calls FMOD's Studio::System::initialize through it).
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+
+#include <atomic>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include "loader/loader.h"
+
+using loader::Sink;
+
+#pragma comment(lib, "user32.lib")
+#pragma comment(lib, "ws2_32.lib")
+
+// ---- the real version.dll's exports, forwarded ------------------------------------------------------------------------
+#pragma comment(linker, "/export:GetFileVersionInfoA=version_orig.GetFileVersionInfoA")
+#pragma comment(linker, "/export:GetFileVersionInfoByHandle=version_orig.GetFileVersionInfoByHandle")
+#pragma comment(linker, "/export:GetFileVersionInfoExA=version_orig.GetFileVersionInfoExA")
+#pragma comment(linker, "/export:GetFileVersionInfoExW=version_orig.GetFileVersionInfoExW")
+#pragma comment(linker, "/export:GetFileVersionInfoSizeA=version_orig.GetFileVersionInfoSizeA")
+#pragma comment(linker, "/export:GetFileVersionInfoSizeExA=version_orig.GetFileVersionInfoSizeExA")
+#pragma comment(linker, "/export:GetFileVersionInfoSizeExW=version_orig.GetFileVersionInfoSizeExW")
+#pragma comment(linker, "/export:GetFileVersionInfoSizeW=version_orig.GetFileVersionInfoSizeW")
+#pragma comment(linker, "/export:GetFileVersionInfoW=version_orig.GetFileVersionInfoW")
+#pragma comment(linker, "/export:VerFindFileA=version_orig.VerFindFileA")
+#pragma comment(linker, "/export:VerFindFileW=version_orig.VerFindFileW")
+#pragma comment(linker, "/export:VerInstallFileA=version_orig.VerInstallFileA")
+#pragma comment(linker, "/export:VerInstallFileW=version_orig.VerInstallFileW")
+#pragma comment(linker, "/export:VerLanguageNameA=version_orig.VerLanguageNameA")
+#pragma comment(linker, "/export:VerLanguageNameW=version_orig.VerLanguageNameW")
+#pragma comment(linker, "/export:VerQueryValueA=version_orig.VerQueryValueA")
+#pragma comment(linker, "/export:VerQueryValueW=version_orig.VerQueryValueW")
+
+static std::string& g_dir = loader::dir();
+static uintptr_t g_base;          // the game's image: where ck3.exe is loaded
+static uintptr_t g_image_size;
+static DWORD g_main_thread;       // the thread that owns the game's window
+static std::atomic<long> g_main_jobs{0};
+static std::atomic<int> g_timer_calls{0};
+
+const char* const loader::kLibraryExtension = ".dll";
+const char* const loader::kCoreLibrary = "ck3access_core.dll";
+intptr_t loader::slide() { return (intptr_t)g_base; }   // add an RVA to get the live address
+
+void loader::log(const char* fmt, ...) {
+    FILE* f = fopen((g_dir + "\\loader.log").c_str(), "a");
+    if (!f) return;
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(f, fmt, ap);
+    va_end(ap);
+    fputc('\n', f);
+    fclose(f);
+}
+
+// ---- what host.h's Services promises ---------------------------------------------------------------------------------
+// The game exports next to nothing: this finds a name only among those few. The Windows binding goes by address.
+void* loader::sym(const char* name) { return (void*)GetProcAddress((HMODULE)g_base, name); }
+
+bool loader::read(const void* addr, void* out, size_t n) {
+    SIZE_T got = 0;
+    return ReadProcessMemory(GetCurrentProcess(), addr, out, n, &got) && got == n;
+}
+
+static bool in_image(uintptr_t p, size_t n = 1) { return p >= g_base && p + n <= g_base + g_image_size; }
+
+// An object's class from MSVC's run-time type information, every step read through the kernel: the object's first
+// word is its vtable; the word before the vtable points at a "complete object locator" inside the game's image,
+// which holds (as offsets from the image's start) its own address, a check that it is one, and the type's
+// descriptor; the descriptor's name starts 16 bytes in, ".?AVCPdxGuiTextbox@@". Returns that name: one pointer per
+// class, valid for the game's whole run, or null for anything that is not an object of the game's.
+const char* loader::vtable_name(const void* object) {
+    struct Locator { uint32_t signature, offset, cd_offset; int32_t type_descriptor, class_descriptor, self; } col;
+    uintptr_t vptr = 0, locator = 0;
+    if (!object || !read(object, &vptr, sizeof vptr) || !in_image(vptr, 8) || (vptr & 7)) return nullptr;
+    if (!read((const void*)(vptr - 8), &locator, sizeof locator) || !in_image(locator, sizeof col)) return nullptr;
+    if (!read((const void*)locator, &col, sizeof col)) return nullptr;
+    if (col.signature != 1 || g_base + (uint32_t)col.self != locator) return nullptr;
+    const uintptr_t name = g_base + (uint32_t)col.type_descriptor + 16;
+    char head[4];
+    if (!in_image(name, 8) || !read((const void*)name, head, sizeof head) || memcmp(head, ".?A", 3) != 0) return nullptr;
+    return (const char*)name;
+}
+
+// The Mac's exit hang (src/game/gui.cpp) is cured by clearing a global of the game's between its shutdown and its
+// static destructors. Whether the Windows game hangs the same way is not known, and a DLL's atexit runs AFTER the
+// exe's destructors here, so the Mac's way would not work: docs/windows-todo.md.
+void loader::zero_at_exit(void*, size_t) {
+    static bool said = false;
+    if (!said) loader::log("exit: zero_at_exit is not available on Windows yet");
+    said = true;
+}
+
+// ---- running our code under a fault guard --------------------------------------------------------------------------
+// A bad pointer in a probe or in the core must not take the game down with the player's session: an access
+// violation (or any other hardware exception) raised while guarded code runs comes back as a failed call. C++
+// exceptions are left to the try/catch inside. (Unwinding from a hardware exception skips C++ destructors on the
+// way; what leaks is the faulting call's own, once.)
+static thread_local void* t_fault_addr;
+static thread_local DWORD t_fault_code;
+
+static int fault_filter(EXCEPTION_POINTERS* ep) {
+    const DWORD code = ep->ExceptionRecord->ExceptionCode;
+    if (code == 0xE06D7363) return EXCEPTION_CONTINUE_SEARCH;      // a C++ exception: not a fault
+    if (code == EXCEPTION_BREAKPOINT || code == EXCEPTION_SINGLE_STEP) return EXCEPTION_CONTINUE_SEARCH;
+    t_fault_code = code;
+    t_fault_addr = code == EXCEPTION_ACCESS_VIOLATION && ep->ExceptionRecord->NumberParameters >= 2
+                       ? (void*)ep->ExceptionRecord->ExceptionInformation[1] : ep->ExceptionRecord->ExceptionAddress;
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+static bool call_guarded(void (*fn)(void*), void* context) {
+    __try {
+        fn(context);
+        return true;
+    } __except (fault_filter(GetExceptionInformation())) {
+        return false;
+    }
+}
+
+bool loader::run_guarded(const std::function<void()>& work, std::string* why) {
+    struct Call { const std::function<void()>* work; std::string* why; bool threw; } call{&work, why, false};
+    const bool ran = call_guarded([](void* p) {
+        Call* c = (Call*)p;
+        try {
+            (*c->work)();
+        } catch (const std::exception& e) {
+            c->threw = true;
+            if (c->why) *c->why = std::string("THREW: ") + e.what();
+        } catch (...) {
+            c->threw = true;
+            if (c->why) *c->why = "THREW a C++ exception";
+        }
+    }, &call);
+    if (!ran) {
+        char b[128];
+        snprintf(b, sizeof b, "FAULTED: exception %#lx at address %p", (unsigned long)t_fault_code, t_fault_addr);
+        if (why) *why = b;
+    }
+    return ran && !call.threw;
+}
+
+// ---- the game's main thread ----------------------------------------------------------------------------------------
+struct Job {
+    std::function<void(Sink&)> work;
+    Sink sink;
+    HANDLE done = nullptr;
+    std::atomic<int> state{0};      // 0 queued, 1 picked up by the main thread, 2 given up on before it started
+};
+static std::mutex g_jobs_mutex;
+static std::vector<Job*> g_jobs;
+
+static void run_jobs() {
+    std::vector<Job*> jobs;
+    {
+        std::lock_guard<std::mutex> lock(g_jobs_mutex);
+        jobs.swap(g_jobs);
+    }
+    for (Job* job : jobs) {
+        int expected = 0;
+        if (!job->state.compare_exchange_strong(expected, 1)) { CloseHandle(job->done); delete job; continue; }   // abandoned
+        std::string why;
+        if (!loader::run_guarded([job] { job->work(job->sink); }, &why)) job->sink.s += "\n" + why + "\n";
+        g_main_jobs++;
+        SetEvent(job->done);
+    }
+}
+
+std::string loader::run_on_main(std::function<void(Sink&)> work) {
+    Job* job = new Job;
+    job->work = std::move(work);
+    job->done = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    {
+        std::lock_guard<std::mutex> lock(g_jobs_mutex);
+        g_jobs.push_back(job);
+    }
+    if (WaitForSingleObject(job->done, 20000) != WAIT_OBJECT_0) {
+        int expected = 0;
+        if (job->state.compare_exchange_strong(expected, 2))
+            return "TIMEOUT: the main thread did not pick the job up in 20 s (not pumping messages: loading, or stalled)\n";
+        if (WaitForSingleObject(job->done, 60000) != WAIT_OBJECT_0)
+            return "HUNG: the job started on the main thread and has not returned after 80 s\n" + job->sink.s;
+    }
+    std::string result = job->sink.s;
+    CloseHandle(job->done);
+    delete job;
+    return result;
+}
+
+// Called by the game's own message pump, on its main thread, about 60 times a second.
+static void CALLBACK on_timer(HWND, UINT, UINT_PTR, DWORD) {
+    g_timer_calls++;
+    run_jobs();
+    if (loader::indexed()) loader::tick();
+}
+
+// Runs on the game's main thread the first time it takes a message after the hook is set: starts the timer THERE
+// (a thread timer belongs to the thread that makes it), and nothing else, ever.
+static std::atomic<bool> g_timer_started{false};
+static LRESULT CALLBACK on_message(int code, WPARAM wparam, LPARAM lparam) {
+    if (code >= 0 && !g_timer_started.exchange(true)) {
+        const UINT_PTR id = SetTimer(nullptr, 0, 16, on_timer);
+        loader::log("tick: timer %s on thread %lu", id ? "started" : "COULD NOT BE STARTED", GetCurrentThreadId());
+    }
+    return CallNextHookEx(nullptr, code, wparam, lparam);
+}
+
+// ---- libraries -----------------------------------------------------------------------------------------------------
+void* loader::load_copy(const std::string& src, const char* stem, std::string* loaded_path, std::string* error) {
+    static std::atomic<int> counter{0};
+    char uniq[1024];
+    snprintf(uniq, sizeof uniq, "%s\\loaded\\%s_%lu_%d.dll", g_dir.c_str(), stem, GetCurrentProcessId(), ++counter);
+    CreateDirectoryA((g_dir + "\\loaded").c_str(), nullptr);
+    if (!CopyFileA(src.c_str(), uniq, FALSE)) { *error = "cannot copy " + src; return nullptr; }
+    HMODULE h = LoadLibraryA(uniq);
+    if (!h) { *error = "LoadLibrary failed, error " + std::to_string(GetLastError()); DeleteFileA(uniq); return nullptr; }
+    *loaded_path = uniq;
+    return h;
+}
+void* loader::library_symbol(void* library, const char* name) { return (void*)GetProcAddress((HMODULE)library, name); }
+void loader::unload(void* library, const std::string& loaded_path) {
+    FreeLibrary((HMODULE)library);
+    DeleteFileA(loaded_path.c_str());
+}
+void loader::set_env(const char* name, const char* value) { _putenv_s(name, value ? value : ""); }
+std::string loader::health() {
+    char b[256];
+    snprintf(b, sizeof b, "pid %lu\nimage base %#llx\nmain thread %lu\ntimer calls %d\nmain-thread jobs run %ld\n", GetCurrentProcessId(),
+             (unsigned long long)g_base, g_main_thread, g_timer_calls.load(), g_main_jobs.load());
+    return b;
+}
+
+// ---- FMOD: silence a dev run ---------------------------------------------------------------------------------------
+typedef int (*StudioInitialize)(void* self, int maxchannels, unsigned studioflags, unsigned flags, void* extra);
+static StudioInitialize g_real_initialize;
+static const char kInitializeName[] = "?initialize@System@Studio@FMOD@@QEAA?AW4FMOD_RESULT@@HIIPEAX@Z";
+
+static int my_studio_initialize(void* self, int maxchannels, unsigned studioflags, unsigned flags, void* extra) {
+    HMODULE studio = GetModuleHandleA("fmodstudio.dll"), core_lib = GetModuleHandleA("fmod.dll");
+    auto get_core = (int (*)(const void*, void**))(studio ? GetProcAddress(studio, "?getCoreSystem@System@Studio@FMOD@@QEBA?AW4FMOD_RESULT@@PEAPEAV13@@Z") : nullptr);
+    auto set_output = (int (*)(void*, int))(core_lib ? GetProcAddress(core_lib, "?setOutput@System@FMOD@@QEAA?AW4FMOD_RESULT@@W4FMOD_OUTPUTTYPE@@@Z") : nullptr);
+    void* core = nullptr;
+    const int r1 = get_core ? get_core(self, &core) : -1;
+    const int r2 = core && set_output ? set_output(core, 2 /* FMOD_OUTPUTTYPE_NOSOUND */) : -1;
+    const int r = g_real_initialize(self, maxchannels, studioflags, flags, extra);
+    loader::log("fmod: getCoreSystem=%d setOutput(NOSOUND)=%d, Studio::System::initialize -> %d", r1, r2, r);
+    return r;
+}
+
+// Replaces the game's import-table pointer to FMOD's Studio::System::initialize. Only kernel32 is used: this runs
+// while the process is still being set up.
+static bool mute_fmod() {
+    const auto* dos = (const IMAGE_DOS_HEADER*)g_base;
+    const auto* nt = (const IMAGE_NT_HEADERS64*)(g_base + dos->e_lfanew);
+    const IMAGE_DATA_DIRECTORY& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (!dir.VirtualAddress) return false;
+    for (const auto* imp = (const IMAGE_IMPORT_DESCRIPTOR*)(g_base + dir.VirtualAddress); imp->Name; imp++) {
+        if (_stricmp((const char*)(g_base + imp->Name), "fmodstudio.dll") != 0 || !imp->OriginalFirstThunk) continue;
+        const auto* names = (const IMAGE_THUNK_DATA64*)(g_base + imp->OriginalFirstThunk);
+        auto* slots = (IMAGE_THUNK_DATA64*)(g_base + imp->FirstThunk);
+        for (; names->u1.AddressOfData; names++, slots++) {
+            if (IMAGE_SNAP_BY_ORDINAL64(names->u1.Ordinal)) continue;
+            const auto* by_name = (const IMAGE_IMPORT_BY_NAME*)(g_base + names->u1.AddressOfData);
+            if (strcmp(by_name->Name, kInitializeName) != 0) continue;
+            DWORD old = 0;
+            if (!VirtualProtect(&slots->u1.Function, sizeof(void*), PAGE_READWRITE, &old)) return false;
+            g_real_initialize = (StudioInitialize)slots->u1.Function;
+            slots->u1.Function = (ULONGLONG)my_studio_initialize;
+            VirtualProtect(&slots->u1.Function, sizeof(void*), old, &old);
+            return true;
+        }
+    }
+    return false;
+}
+
+// ---- start ---------------------------------------------------------------------------------------------------------
+static BOOL CALLBACK find_window(HWND window, LPARAM out) {
+    DWORD pid = 0;
+    const DWORD thread = GetWindowThreadProcessId(window, &pid);
+    if (pid != GetCurrentProcessId() || !IsWindowVisible(window) || GetWindow(window, GW_OWNER)) return TRUE;
+    char cls[64] = {};
+    GetClassNameA(window, cls, sizeof cls);
+    if (!strcmp(cls, "ConsoleWindowClass") || !strcmp(cls, "IME")) return TRUE;
+    *(DWORD*)out = thread;
+    return FALSE;
+}
+
+static bool g_muted_fmod;
+static DWORD WINAPI worker(void*) {
+    loader::log("---- loaded into pid %lu: ck3.exe at %#llx, %llu bytes; fmod %s", GetCurrentProcessId(), (unsigned long long)g_base,
+                (unsigned long long)g_image_size, g_muted_fmod ? "will be asked for no sound" : "untouched");
+    loader::set_indexed(true);      // nothing to index: classes are named from RTTI as they are met
+    // The game's main thread is the one that owns its window; the window comes up some seconds in.
+    for (int i = 0; i < 1200 && !g_main_thread; i++) {
+        EnumWindows(find_window, (LPARAM)&g_main_thread);
+        if (!g_main_thread) Sleep(100);
+    }
+    if (!g_main_thread) loader::log("tick: no window of the game's appeared in two minutes; the mod is not ticking");
+    else if (!SetWindowsHookExA(WH_GETMESSAGE, on_message, nullptr, g_main_thread)) loader::log("tick: SetWindowsHookEx failed, error %lu", GetLastError());
+    else {
+        loader::log("tick: hook set on the window's thread %lu", g_main_thread);
+        PostThreadMessageA(g_main_thread, WM_NULL, 0, 0);
+    }
+    loader::serve();
+    return 0;
+}
+
+BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID) {
+    if (reason != DLL_PROCESS_ATTACH) return TRUE;
+    DisableThreadLibraryCalls(self);
+    char exe[MAX_PATH] = {};
+    GetModuleFileNameA(nullptr, exe, sizeof exe);
+    const char* base = strrchr(exe, '\\');
+    if (!base || _stricmp(base + 1, "ck3.exe") != 0) return TRUE;      // some other program found this version.dll
+    g_base = (uintptr_t)GetModuleHandleA(nullptr);
+    const auto* dos = (const IMAGE_DOS_HEADER*)g_base;
+    g_image_size = ((const IMAGE_NT_HEADERS64*)(g_base + dos->e_lfanew))->OptionalHeader.SizeOfImage;
+    // The install folder: CK3ACCESS_DIR, else %LOCALAPPDATA%\CK3Access\dev.
+    char buf[MAX_PATH] = {};
+    if (GetEnvironmentVariableA("CK3ACCESS_DIR", buf, sizeof buf) && buf[0]) g_dir = buf;
+    else if (GetEnvironmentVariableA("LOCALAPPDATA", buf, sizeof buf)) g_dir = std::string(buf) + "\\CK3Access\\dev";
+    char mute[8] = {};
+    if (GetEnvironmentVariableA("CK3ACCESS_MUTE", mute, sizeof mute) && mute[0]) g_muted_fmod = mute_fmod();
+    CloseHandle(CreateThread(nullptr, 0, worker, nullptr, 0, nullptr));
+    return TRUE;
+}
