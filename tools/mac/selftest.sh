@@ -28,7 +28,8 @@ int main() {
 }
 CPP
 clang++ -arch arm64 -O0 "$WORK/stand_in.cpp" -o "$WORK/ck3" -framework CoreFoundation
-DYLD_INSERT_LIBRARIES="$WORK/install/libck3access_loader.dylib" "$WORK/ck3" > "$WORK/out.txt" 2>&1 &
+# The stand-in is not a build of the game the core knows, and an unknown build turns the mod off: run it anyway.
+CK3ACCESS_ANY_BUILD=1 DYLD_INSERT_LIBRARIES="$WORK/install/libck3access_loader.dylib" "$WORK/ck3" > "$WORK/out.txt" 2>&1 &
 HOST=$!
 get() { curl -s --max-time 30 "http://127.0.0.1:8772$1"; }
 for _ in $(seq 1 50); do get /health 2>/dev/null | grep -q "indexed 1" && break; sleep 0.2; done

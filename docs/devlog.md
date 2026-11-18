@@ -619,3 +619,36 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   said aloud yet, MUTED", keys still record their lines, and the log has no new "speech: backend" line.
   NOT RUN: `tools/mac/selftest.sh` (it refuses while the game is up), and the unmuted path (`voice on`, `play`),
   which now connects at the first spoken line instead of at start.
+
+## 2026-11-18, afternoon: why the game did not quit
+
+- The user: "figure out the quit thing". `ck3.py quit` had been printing "killed" and I had guessed at an "are
+  you sure" dialog. WRONG: `CFrontEndMainView::OnQuit` (read whole) asks nothing.
+- WATCHED: the Exit click returns at once, and 20 s later the process is still there. `sample`: the main thread
+  is in `exit()` -> `__cxa_finalize_ranges` -> `(anonymous namespace)::STooltipHelper::~STooltipHelper()` ->
+  `CPdxGuiReloadableWidgetBase::~CPdxGuiReloadableWidgetBase()` -> `CPdxGuiWidget::DestroyWidgetInternal` -> a
+  fault -> the game's crash handler (`plcrash_signal_handler`), which faults again and never comes back. The game
+  had quit; it was hanging while the process ended.
+- READ WHOLE: `STooltipHelper::GetTooltipWidget` (the game makes one hidden, parentless widget per kind of tag
+  tooltip from gui/shared/cooltip.gui, keeps it in the global `TooltipHelper` as { asker, counted holder } and
+  reuses it) and `~STooltipHelper` (releases every holder; nothing when the data pointer is null).
+- WHOSE BUG: `probes/helper.cpp`, run on the server thread inside the hung process: one entry (the "Ruler" concept
+  I had followed in the Encyclopedia), its widget's memory no longer an object the game knows. Run in a fresh game
+  right after following "Culture": the same entry with a live `CPdxGuiContainer` named
+  `GameConceptTooltipDefault`, holder count 1. So the mod does not destroy it; the game's shutdown does, and the
+  destructor does it a second time. The same function serves a mouse resting on a linked word, so the plain game
+  should hang the same way; NOT TESTED without the mod.
+- FIXED: `Services::zero_at_exit` (host ABI 3). The core asks the loader to clear the helper's data pointer when
+  the process exits; the loader registers its `atexit` handler at that moment, long after the game's globals
+  registered their destructors, so it runs before them. PASS: link followed, helper holding one widget, Exit to
+  Desktop: gone in 1 s, loader.log "exit: zeroing 8 byte(s)", no crash report; `ck3.py quit`: "quit through Exit
+  to Desktop" in 1.3 s. The control is the run above: same steps without the fix, hung.
+- `ck3.py quit` waited 10 s and then killed without a word of why. It now waits 15 s, calls a game that is still
+  there a bug, and saves a sample before killing.
+- `tools/mac/selftest.sh` run for the first time since the build check went in (it cannot run while the game is
+  up, and the game had been up): 3 of 20 FAILED, because its stand-in program is not a verified build and the
+  core turned itself off. It now sets `CK3ACCESS_ANY_BUILD`. 20 of 20 PASS, with today's speech and loader
+  changes in.
+- Seen in passing: the screen reader has a crash report of its own from 13:30 today, in the hours when every
+  muted reload sent it a stop and shut its plugin's context down. Cause not established; a muted core no longer
+  reaches it at all (the entry before this one).

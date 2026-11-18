@@ -261,7 +261,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   `cmake --build build/mac --target check` builds the core and runs its tests (a few seconds). C++20, clang.
   CMake also builds the core library (`ck3access_core`); `tools/mac/build.sh` builds that, the loader and the
   probes and copies them with `locale/` into the install folder.
-- `tools/mac/selftest.sh` (about 10 seconds, needs no game and speaks nothing): the real loader and core injected
+- `tools/mac/selftest.sh` (about 10 seconds, needs no game and speaks nothing; it refuses to run while the game is
+  up, so run it BEFORE launching, and it had been failing unnoticed for a day when it was next run): the real loader and core injected
   into a stand-in program. Run it after any change to `src/mac/loader.cpp`, `src/host.h` or the core's entry points.
 - `uv run tools/locale_status.py [-v]` checks the locale files and counts what each language has.
 - The Windows build (MSVC) is not set up. The core uses nothing platform-specific, but that is untested there.
@@ -351,7 +352,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Probes (`probes/`, research tools): one .cpp exporting `probe_run` (`src/host.h`), run once on the game's main
   thread under the fault guard (a bad pointer comes back as "FAULTED", the game lives). So far: `hello`, `tree`
   (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click` (`arg=name`,
-  `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `gfx` (what draws the widget whose text is ARG, and the bytes where button states live), `rules` (the Game Rules window's data; `next:N` / `prev:N` press a rule's arrow), `tok` (the lexer's number for a .gui word, the number a `SetProperty` compares against), `env` (reads or sets a variable
+  `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `gfx` (what draws the widget whose text is ARG, and the bytes where button states live), `rules` (the Game Rules window's data; `next:N` / `prev:N` press a rule's arrow), `tok` (the lexer's number for a .gui word, the number a `SetProperty` compares against), `helper` (the tag tooltip widgets the game keeps until exit; reads only, works with `--here` in a hung process), `env` (reads or sets a variable
   of the game process), `ctl` (every check box, slider and
   dropdown with its state; `diff:LABEL` compares sibling buttons byte by byte; `expand:N`, `inc:N`, `dec:N`,
   `check:N`, `scroll:N` call the engine on the Nth one), `tag` (lists the texts on screen that carry a link;
@@ -443,6 +444,16 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   code) at 11:56 on 2026-11-18, during unmuted reloads and rapid interrupting lines. Cause not established. One more
   reason dev runs are muted.
 
+- **The game hangs on exit once a linked word's tooltip exists, and the mod prevents it** (LIVE 2026-11-18). The
+  game keeps tag tooltip widgets in a global (`(anonymous namespace)::TooltipHelper`,
+  source/interface/tag_tooltip_callbacks.cpp); its shutdown destroys them with the interface, and at process exit
+  the global's destructor destroys them again, faults, and the game's own crash handler never returns: no window,
+  a live process, Steam still showing the game as running. The widget is alive all through play
+  (`probes/helper.cpp`), so this is the game's doing whoever made the tooltip; the mod makes one whenever a link
+  is followed. The core has the loader clear the global's data pointer at exit, after shutdown and before the
+  destructors (`Services::zero_at_exit`, registered with `atexit` in mid-run so it runs first; `src/game/gui.cpp`).
+  A game that is still running 15 s after Exit to Desktop is a bug to look at (`sample ck3 2`), never just "slow":
+  `ck3.py quit` now says so and saves a sample before it kills.
 - Identical functions are folded into one address: a body that only returns carries 41,438 names. A name does not
   identify a folded address, a hook there hits every one of them, and callers listed for it are callers of all.
 - Pointers stored in the file (vtables, the GOT) are chained-fixup encoded, not addresses. Use `vtable.py` or

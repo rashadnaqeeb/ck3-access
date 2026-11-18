@@ -73,6 +73,8 @@
   `Shift+Tab` reaches the sort buttons, which say when the list is sorted by them and in which direction, and
   the filters (No Password, Same Checksum, a search field, Refresh). `Tab` reaches Join Private Game (the Server
   ID field, paste, Join via ID), Back and the version line. `Escape` goes back.
+- Exit to Desktop really exits. After you had followed a linked word, the game's window closed but the game
+  kept running unseen (Steam went on showing it as running) until it was force-quit.
 - When the game has been updated to a version the mod has not been checked against, the mod says so once and stays
   off, instead of reading the new version wrongly.
 - Windows the mod does not know yet are read as a plain list of their controls and texts, in the game's order.

@@ -27,7 +27,11 @@ struct Services {
     const char* arg;                                        // the request's &arg= value ("" if none; "" for the core)
     const char* dir;                                        // the install folder (the loader's own)
     void (*log)(const char* fmt, ...) __attribute__((format(printf, 1, 2)));   // a line in loader.log
+    // Zero `n` bytes of the game's memory at `addr` when the process exits, after the game's own shutdown and
+    // before the destructors of the game's global objects run: for a global of the game whose destructor is not
+    // safe (the one known case is in src/game/gui.cpp). Asking again for the same address changes nothing.
+    void (*zero_at_exit)(void* addr, size_t n);
 };
-inline constexpr int kServicesAbi = 2;
+inline constexpr int kServicesAbi = 3;
 
 typedef void (*ProbeFn)(const Services*, void*);

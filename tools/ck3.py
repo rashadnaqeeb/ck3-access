@@ -258,10 +258,17 @@ def quit_game():
     if not pids("ck3"):
         return print("not running")
     get("/probe?" + urllib.parse.urlencode({"name": "click", "arg": "exit_game_button"}), 30)
-    for _ in range(10):
+    for _ in range(15):
         time.sleep(1)
         if not pids("ck3"):
             return print("quit through Exit to Desktop")
+    # A game that does not end after Exit to Desktop is a BUG, not a slow quit: on 2026-11-18 it was the game
+    # hanging in its own crash handler during exit (docs/devlog.md). Look before the evidence is killed.
+    print("THE GAME DID NOT EXIT 15 s AFTER Exit to Desktop. That is a bug: `sample ck3 2` shows where it hangs.")
+    print("Sampling it, then force-quitting.")
+    out = os.path.join(DEST, "quit_hang_sample.txt")
+    subprocess.run(["sample", "ck3", "2", "-file", out], capture_output=True)
+    print(f"sample: {out}")
     kill()
 
 

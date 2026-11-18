@@ -278,8 +278,28 @@ static std::string run_on_main(std::function<void(Sink&)> work) {
     return result;
 }
 
+// ---- the game's exit -----------------------------------------------------------------------------------------------
+// exit() runs what was registered with atexit last, first. The game's global objects registered their destructors
+// when the program started; a handler registered now, in the middle of the game's run, runs before all of them and
+// after main has returned. The loader is never unloaded, so the handler is always there to call.
+struct ExitZero { void* addr; size_t n; };
+static std::vector<ExitZero> g_exit_zero;   // main thread only
+static void on_process_exit() {
+    for (const ExitZero& z : g_exit_zero) {
+        logf("exit: zeroing %zu byte(s) at %p before the game's destructors", z.n, z.addr);
+        memset(z.addr, 0, z.n);
+    }
+}
+static void sv_zero_at_exit(void* addr, size_t n) {
+    if (!addr || n == 0 || n > 64) return;
+    for (const ExitZero& z : g_exit_zero)
+        if (z.addr == addr) return;
+    if (g_exit_zero.empty()) atexit(on_process_exit);
+    g_exit_zero.push_back({addr, n});
+}
+
 static Services make_services(const char* arg) {
-    return Services{kServicesAbi, g_slide, sv_sym, sv_vtable_name, sv_read, sv_out, arg, g_dir.c_str(), logf};
+    return Services{kServicesAbi, g_slide, sv_sym, sv_vtable_name, sv_read, sv_out, arg, g_dir.c_str(), logf, sv_zero_at_exit};
 }
 
 // A fresh file name for every load, so dyld never hands back a library it already has.

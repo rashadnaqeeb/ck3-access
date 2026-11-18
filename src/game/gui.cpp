@@ -258,6 +258,15 @@ bool init(const Services* sv, std::string* error) {
     if (error) *error = "names not found in the game: " + missing;
     return false;
   }
+  // THE GAME HANGS ON EXIT once a linked word's tooltip has been made (seen 2026-11-18; docs/devlog.md). The game
+  // keeps every such tooltip widget in a global, `(anonymous namespace)::TooltipHelper`
+  // (source/interface/tag_tooltip_callbacks.cpp): an array of { asker, counted holder }, its data pointer first
+  // [STooltipHelper::GetTooltipWidget, read whole]. The game's shutdown destroys the widgets with the rest of the
+  // interface; then, when the process exits, the global's destructor [~STooltipHelper, read whole] destroys each
+  // of them a second time, faults, and the game's crash handler never returns: the window is gone and the process
+  // stays. The destructor does nothing when the data pointer is null, so the pointer is cleared at that moment,
+  // between the shutdown and the destructors. What it pointed to is left to the dying process.
+  if (void* helper = sv->sym("__ZN12_GLOBAL__N_113TooltipHelperE"); helper && sv->zero_at_exit) sv->zero_at_exit(helper, 8);
   g_ready = true;
   return true;
 }
