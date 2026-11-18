@@ -1,8 +1,15 @@
-// Research loader for the Mac build (a spike, not the mod's loader). Injected into ck3 with DYLD_INSERT_LIBRARIES.
-// It changes nothing in the game by itself: it indexes the game's own symbol table, opens a loopback text server on
-// 127.0.0.1:8772, and runs one-shot probe libraries on the main thread on request (probe.h). No code is patched and
-// no function is hooked; the main thread is reached through the main dispatch queue, which the game's event pump
-// drains. With CK3ACCESS_MUTE=1 it also asks FMOD for the "no sound" output before the game initializes audio.
+// The Mac loader. Injected into ck3 with DYLD_INSERT_LIBRARIES; stays for the whole run of the game. It holds no mod
+// logic: it indexes the game's own symbol table, loads the mod's core library (host.h) and ticks it on the game's
+// main thread, and can replace the core with a newly built one while the game runs (/reload). No code is patched and
+// no function is hooked: the main thread is reached through the main dispatch queue, which the game's event pump
+// drains between frames.
+//
+// Dev facilities, for now always on: a loopback text server on 127.0.0.1:8772 (/health, /sym, /probe, /core,
+// /reload) and one-shot probe libraries. With CK3ACCESS_MUTE=1 it asks FMOD for the "no sound" output before the
+// game initializes audio; with CK3ACCESS_NOFOCUS=1 it refuses the app's self-activation.
+//
+// STATUS 2026-11-18: everything the research spike did (injection, index, probes, server, mute, no-focus) was run in
+// the live game. The core lifecycle (load, tick timer, reload, /core) is NEW AND HAS NOT BEEN RUN.
 #include <arpa/inet.h>
 #include <atomic>
 #include <copyfile.h>
@@ -12,6 +19,7 @@
 #include <cstring>
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
+#include <functional>
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
 #include <mach-o/nlist.h>
@@ -29,7 +37,7 @@
 #include <unistd.h>
 #include <unordered_map>
 
-#include "probe.h"
+#include "host.h"
 
 static std::string g_dir;
 static intptr_t g_slide;
@@ -39,15 +47,19 @@ static std::atomic<bool> g_indexed{false};
 static std::atomic<long> g_main_jobs{0};
 static bool g_is_game;
 
-static void logf(const char* fmt, ...) {
+static void vlogf(const char* fmt, va_list ap) {
     FILE* f = fopen((g_dir + "/loader.log").c_str(), "a");
     if (!f) return;
-    va_list ap;
-    va_start(ap, fmt);
     vfprintf(f, fmt, ap);
-    va_end(ap);
     fputc('\n', f);
     fclose(f);
+}
+static void logf(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+static void logf(const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    vlogf(fmt, ap);
+    va_end(ap);
 }
 
 // ---- FMOD: silence a dev run -----------------------------------------------------------------------------------
@@ -159,7 +171,10 @@ static void sv_out(void* sink, const char* fmt, ...) {
     if (n > 0) ((Sink*)sink)->s.append(buf, (size_t)n < sizeof buf ? (size_t)n : sizeof buf - 1);
 }
 
-// ---- running a probe under a fault guard -------------------------------------------------------------------------
+// ---- running our code under a fault guard --------------------------------------------------------------------------
+// A bad pointer in a probe or in the core must not take the game down with the player's session: SIGSEGV and SIGBUS
+// raised while guarded code runs come back here as a failed call. (Jumping out of a signal handler skips C++
+// destructors on the way; what leaks is the faulting call's own, once.)
 static thread_local sigjmp_buf* t_jmp;
 static thread_local void* t_fault_addr;
 static thread_local int t_fault_sig;
@@ -171,41 +186,59 @@ static void on_fault(int sig, siginfo_t* si, void*) {
         t_fault_sig = sig;
         siglongjmp(*t_jmp, 1);
     }
-    // not a probe's fault: put the previous handlers back and let the instruction fault again into them
+    // not our code's fault: put the previous handlers back and let the instruction fault again into them
     sigaction(SIGSEGV, &g_old_segv, nullptr);
     sigaction(SIGBUS, &g_old_bus, nullptr);
 }
 
-static void run_guarded(ProbeFn fn, const Services* sv, Sink* sink) {
-    struct sigaction sa {};
-    sa.sa_sigaction = on_fault;
-    sa.sa_flags = SA_SIGINFO | SA_NODEFER;
-    sigemptyset(&sa.sa_mask);
-    sigaction(SIGSEGV, &sa, &g_old_segv);
-    sigaction(SIGBUS, &sa, &g_old_bus);
+// Runs work(). False when it faulted or threw; `why` then says how. Reentrant (a guarded job may run guarded core
+// calls) and safe from two threads at once (the tick on the main thread, a probe on the server thread): the handlers
+// are installed by the first guard in and removed by the last one out. They are not left installed between calls
+// because the game may install its own later, which would silently replace ours.
+static pthread_mutex_t g_guard_mutex = PTHREAD_MUTEX_INITIALIZER;
+static int g_guard_depth;
+
+static bool run_guarded(const std::function<void()>& work, std::string* why) {
+    pthread_mutex_lock(&g_guard_mutex);
+    if (g_guard_depth++ == 0) {
+        struct sigaction sa {};
+        sa.sa_sigaction = on_fault;
+        sa.sa_flags = SA_SIGINFO | SA_NODEFER;
+        sigemptyset(&sa.sa_mask);
+        sigaction(SIGSEGV, &sa, &g_old_segv);
+        sigaction(SIGBUS, &sa, &g_old_bus);
+    }
+    pthread_mutex_unlock(&g_guard_mutex);
+    sigjmp_buf* const outer = t_jmp;
+    bool ok = true;
     sigjmp_buf jb;
     if (sigsetjmp(jb, 1) == 0) {
         t_jmp = &jb;
         try {
-            fn(sv, sink);
+            work();
         } catch (...) {
-            sink->s += "\nPROBE THREW a C++ exception\n";
+            ok = false;
+            if (why) *why = "THREW a C++ exception";
         }
     } else {
+        ok = false;
         char b[128];
-        snprintf(b, sizeof b, "\nPROBE FAULTED: signal %d at address %p\n", t_fault_sig, t_fault_addr);
-        sink->s += b;
+        snprintf(b, sizeof b, "FAULTED: signal %d at address %p", t_fault_sig, t_fault_addr);
+        if (why) *why = b;
     }
-    t_jmp = nullptr;
-    sigaction(SIGSEGV, &g_old_segv, nullptr);
-    sigaction(SIGBUS, &g_old_bus, nullptr);
+    t_jmp = outer;
+    pthread_mutex_lock(&g_guard_mutex);
+    if (--g_guard_depth == 0) {
+        sigaction(SIGSEGV, &g_old_segv, nullptr);
+        sigaction(SIGBUS, &g_old_bus, nullptr);
+    }
+    pthread_mutex_unlock(&g_guard_mutex);
+    return ok;
 }
 
 struct Job {
-    ProbeFn fn;
-    Services sv;
+    std::function<void(Sink&)> work;
     Sink sink;
-    std::string arg;
     dispatch_semaphore_t done;
     std::atomic<int> state{0};      // 0 queued, 1 picked up by the main thread, 2 given up on before it started
     bool on_main = false;
@@ -216,35 +249,16 @@ static void main_job(void* p) {
     int expected = 0;
     if (!job->state.compare_exchange_strong(expected, 1)) { delete job; return; }   // abandoned: never run it late
     job->on_main = pthread_main_np() != 0;
-    run_guarded(job->fn, &job->sv, &job->sink);
+    std::string why;
+    if (!run_guarded([job] { job->work(job->sink); }, &why)) job->sink.s += "\n" + why + "\n";
     g_main_jobs++;
     dispatch_semaphore_signal(job->done);
 }
 
-static std::string run_probe(const std::string& name, const std::string& arg, bool on_main) {
-    static int counter = 0;
-    std::string src = g_dir + "/probes/" + name + ".dylib";
-    char uniq[1024];
-    snprintf(uniq, sizeof uniq, "%s/loaded/%s_%d_%d.dylib", g_dir.c_str(), name.c_str(), getpid(), ++counter);
-    mkdir((g_dir + "/loaded").c_str(), 0755);
-    if (copyfile(src.c_str(), uniq, nullptr, COPYFILE_ALL) != 0) return "cannot copy " + src + "\n";
-    void* h = dlopen(uniq, RTLD_NOW | RTLD_LOCAL);       // a fresh name each time, so dyld never hands back an old load
-    if (!h) return std::string("dlopen failed: ") + dlerror() + "\n";
-    auto fn = (ProbeFn)dlsym(h, "probe_run");
-    if (!fn) { dlclose(h); return "no probe_run in " + src + "\n"; }
+// Runs work on the game's main thread, between frames, and returns what it wrote.
+static std::string run_on_main(std::function<void(Sink&)> work) {
     Job* job = new Job;
-    job->fn = fn;
-    job->arg = arg;
-    job->sv = Services{1, g_slide, sv_sym, sv_vtable_name, sv_read, sv_out, job->arg.c_str(), g_dir.c_str()};
-    std::string result;
-    if (!on_main) {
-        run_guarded(fn, &job->sv, &job->sink);
-        result = job->sink.s;
-        delete job;
-        dlclose(h);
-        unlink(uniq);
-        return result;
-    }
+    job->work = std::move(work);
     job->done = dispatch_semaphore_create(0);
     dispatch_async_f(dispatch_get_main_queue(), job, main_job);
     if (dispatch_semaphore_wait(job->done, dispatch_time(DISPATCH_TIME_NOW, 20LL * NSEC_PER_SEC)) != 0) {
@@ -252,14 +266,133 @@ static std::string run_probe(const std::string& name, const std::string& arg, bo
         if (job->state.compare_exchange_strong(expected, 2))
             return "TIMEOUT: the main thread did not pick the job up in 20 s (not draining its queue: loading, or stalled)\n";
         if (dispatch_semaphore_wait(job->done, dispatch_time(DISPATCH_TIME_NOW, 60LL * NSEC_PER_SEC)) != 0)
-            return "HUNG: the probe started on the main thread and has not returned after 80 s\n" + job->sink.s;
+            return "HUNG: the job started on the main thread and has not returned after 80 s\n" + job->sink.s;
     }
-    result = job->sink.s;
+    std::string result = job->sink.s;
     if (!job->on_main) result += "\n(note: the job did not run on the main thread)\n";
     delete job;
-    dlclose(h);
-    unlink(uniq);
     return result;
+}
+
+static Services make_services(const char* arg) {
+    return Services{kServicesAbi, g_slide, sv_sym, sv_vtable_name, sv_read, sv_out, arg, g_dir.c_str(), logf};
+}
+
+// A fresh file name for every load, so dyld never hands back a library it already has.
+static void* load_copy(const std::string& src, const char* stem, std::string* loaded_path, std::string* error) {
+    static std::atomic<int> counter{0};
+    char uniq[1024];
+    snprintf(uniq, sizeof uniq, "%s/loaded/%s_%d_%d.dylib", g_dir.c_str(), stem, getpid(), ++counter);
+    mkdir((g_dir + "/loaded").c_str(), 0755);
+    if (copyfile(src.c_str(), uniq, nullptr, COPYFILE_ALL) != 0) { *error = "cannot copy " + src; return nullptr; }
+    void* h = dlopen(uniq, RTLD_NOW | RTLD_LOCAL);
+    if (!h) { *error = std::string("dlopen failed: ") + dlerror(); unlink(uniq); return nullptr; }
+    *loaded_path = uniq;
+    return h;
+}
+
+static std::string run_probe(const std::string& name, const std::string& arg, bool on_main) {
+    std::string path, error;
+    void* h = load_copy(g_dir + "/probes/" + name + ".dylib", name.c_str(), &path, &error);
+    if (!h) return error + "\n";
+    auto fn = (ProbeFn)dlsym(h, "probe_run");
+    std::string result;
+    if (!fn) result = "no probe_run in probe " + name + "\n";
+    else {
+        auto work = [fn, arg](Sink& sink) {
+            Services sv = make_services(arg.c_str());
+            fn(&sv, &sink);
+        };
+        if (on_main) result = run_on_main(work);
+        else {
+            Sink sink;
+            std::string why;
+            if (!run_guarded([&] { work(sink); }, &why)) sink.s += "\nPROBE " + why + "\n";
+            result = sink.s;
+        }
+    }
+    // After a timeout the job may still run later; leave the library loaded in that case.
+    if (result.rfind("TIMEOUT", 0) != 0 && result.rfind("HUNG", 0) != 0) { dlclose(h); unlink(path.c_str()); }
+    return result;
+}
+
+// ---- the core: loaded, ticked and replaced on the main thread only ---------------------------------------------------
+struct Core {
+    void* handle = nullptr;
+    std::string path;
+    int (*start)(const Services*) = nullptr;
+    void (*tick)() = nullptr;
+    void (*stop)() = nullptr;
+    void (*command)(const char*, const char*, void*) = nullptr;
+    bool running = false;       // started and not faulted
+};
+static Core g_core;
+static Services g_core_sv;
+static std::atomic<long> g_ticks{0};
+static std::atomic<int> g_core_loads{0};
+static std::string g_core_state = "not loaded";      // main thread writes; /health reads a copy made on the main thread
+
+static void core_unload(Sink& out) {
+    if (!g_core.handle) return;
+    if (g_core.running && g_core.stop) {
+        std::string why;
+        if (!run_guarded([] { g_core.stop(); }, &why)) { out.s += "core stop " + why + "\n"; logf("core: stop %s", why.c_str()); }
+    }
+    dlclose(g_core.handle);
+    unlink(g_core.path.c_str());
+    g_core = Core{};
+    g_core_state = "not loaded";
+    out.s += "core unloaded\n";
+}
+
+static void core_load(Sink& out) {
+    core_unload(out);
+    std::string error;
+    void* h = load_copy(g_dir + "/libck3access_core.dylib", "core", &g_core.path, &error);
+    if (!h) { g_core_state = "load failed: " + error; out.s += g_core_state + "\n"; logf("core: %s", g_core_state.c_str()); return; }
+    g_core.handle = h;
+    g_core.start = (int (*)(const Services*))dlsym(h, "ck3a_start");
+    g_core.tick = (void (*)())dlsym(h, "ck3a_tick");
+    g_core.stop = (void (*)())dlsym(h, "ck3a_stop");
+    g_core.command = (void (*)(const char*, const char*, void*))dlsym(h, "ck3a_command");
+    if (!g_core.start || !g_core.tick || !g_core.stop || !g_core.command) {
+        g_core_state = "load failed: the library lacks one of ck3a_start, ck3a_tick, ck3a_stop, ck3a_command";
+    } else {
+        g_core_sv = make_services("");
+        int rc = -1;
+        std::string why;
+        if (!run_guarded([&rc] { rc = g_core.start(&g_core_sv); }, &why)) g_core_state = "start " + why;
+        else if (rc != 0) g_core_state = "start returned " + std::to_string(rc);
+        else { g_core.running = true; g_core_state = "running, load " + std::to_string(++g_core_loads); }
+    }
+    out.s += "core " + g_core_state + "\n";
+    logf("core: %s", g_core_state.c_str());
+}
+
+// The tick: a timer on the main queue. The first one loads the core.
+static void on_tick(void*) {
+    static bool first = true;
+    if (first) {
+        first = false;
+        Sink sink;
+        core_load(sink);
+    }
+    if (!g_core.running) return;
+    std::string why;
+    if (!run_guarded([] { g_core.tick(); }, &why)) {
+        // A core that faulted in its tick is left loaded but never called again: its state is unknown. /reload replaces it.
+        g_core.running = false;
+        g_core_state = "tick " + why + "; the core is off until reloaded";
+        logf("core: %s", g_core_state.c_str());
+    }
+    g_ticks++;
+}
+
+static void start_ticking() {
+    dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), 16 * NSEC_PER_MSEC, 2 * NSEC_PER_MSEC);
+    dispatch_source_set_event_handler_f(timer, on_tick);
+    dispatch_resume(timer);     // never cancelled: it lives as long as the game
 }
 
 // ---- the server ----------------------------------------------------------------------------------------------------
@@ -287,9 +420,9 @@ static std::string param(const std::string& query, const char* key) {
 static std::string handle(const std::string& path, const std::string& query) {
     char b[512];
     if (path == "/health") {
-        snprintf(b, sizeof b, "pid %d\nslide %#lx\nindexed %d\nsymbols %zu\nvtables %zu\nmain-thread jobs run %ld\nactivations refused %d\n", getpid(),
-                 (long)g_slide, (int)g_indexed.load(), g_syms.size(), g_vtables.size(), g_main_jobs.load(), g_activations_refused.load());
-        return b;
+        snprintf(b, sizeof b, "pid %d\nslide %#lx\nindexed %d\nsymbols %zu\nvtables %zu\nmain-thread jobs run %ld\nactivations refused %d\nticks %ld\n", getpid(),
+                 (long)g_slide, (int)g_indexed.load(), g_syms.size(), g_vtables.size(), g_main_jobs.load(), g_activations_refused.load(), g_ticks.load());
+        return b;       // never touches the main thread: it must answer while the game is loading or stalled
     }
     if (!g_indexed) return "not ready: still indexing symbols\n";
     if (path == "/sym") {
@@ -302,12 +435,21 @@ static std::string handle(const std::string& path, const std::string& query) {
         if (name.empty() || name.find('/') != std::string::npos) return "usage: /probe?name=<probe>[&arg=...][&thread=here]\n";
         return run_probe(name, param(query, "arg"), param(query, "thread") != "here");
     }
-    return "unknown path. /health, /sym?name=<mangled>, /probe?name=<probe>[&arg=...][&thread=here]\n";
+    if (path == "/reload") return run_on_main([](Sink& sink) { core_load(sink); });
+    if (path == "/core") {
+        std::string cmd = param(query, "cmd"), arg = param(query, "arg");
+        return run_on_main([cmd, arg](Sink& sink) {
+            if (!g_core.running || cmd.empty()) sink.s += "core " + g_core_state + "\n";
+            if (g_core.running) g_core.command(cmd.empty() ? "status" : cmd.c_str(), arg.c_str(), &sink);
+        });
+    }
+    return "unknown path. /health, /sym?name=<mangled>, /probe?name=<probe>[&arg=...][&thread=here], /core?cmd=<command>[&arg=...], /reload\n";
 }
 
 static void* server(void*) {
     pthread_setname_np("ck3access-dev");
     build_index();
+    if (g_indexed) start_ticking();
     int s = socket(AF_INET, SOCK_STREAM, 0);
     int one = 1;
     setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);

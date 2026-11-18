@@ -1,0 +1,33 @@
+// The contract between the loader (src/mac/loader.cpp) and what it loads into the game: the mod's core library and
+// the one-shot research probes. The loader stays in the game for its whole run; the core and the probes are loaded,
+// and the core reloaded, while the game runs.
+//
+// The core (libck3access_core.dylib) exports, all called on the game's main thread:
+//   int  ck3a_start(const Services* sv);    0 = started. Called once after each load.
+//   void ck3a_tick(void);                   about 60 times a second, between the game's frames.
+//   void ck3a_stop(void);                   before the library is unloaded: end threads, remove anything installed in
+//                                           the game. After it returns nothing of the core may run. Never tear down
+//                                           from a static destructor instead.
+//   void ck3a_command(const char* name, const char* arg, void* sink);   a dev-server request; answer with sv->out.
+//
+// A probe is one .cpp exporting   extern "C" void probe_run(const Services* sv, void* sink);
+// run once inside the live game with:  curl 'http://127.0.0.1:8772/probe?name=<probe>'
+// on the main thread (or on the server thread with &thread=here), under a fault guard.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+struct Services {
+    int abi;                                                // bump on any change below
+    intptr_t slide;                                         // add to a file address to get the live address
+    void* (*sym)(const char* mangled);                      // live address of a symbol of the game, or null
+    const char* (*vtable_name)(const void* object);         // "__ZTV13CPdxGuiWidget" for an object's vptr, or null
+    bool (*read)(const void* addr, void* out, size_t n);    // copy memory without faulting; false if unreadable
+    void (*out)(void* sink, const char* fmt, ...) __attribute__((format(printf, 2, 3)));   // text back to the caller
+    const char* arg;                                        // the request's &arg= value ("" if none; "" for the core)
+    const char* dir;                                        // the install folder (the loader's own)
+    void (*log)(const char* fmt, ...) __attribute__((format(printf, 1, 2)));   // a line in loader.log
+};
+inline constexpr int kServicesAbi = 2;
+
+typedef void (*ProbeFn)(const Services*, void*);

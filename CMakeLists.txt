@@ -5,6 +5,10 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# Hidden by default: the core is loaded into the game more than once in a dev session (each reload is a new copy),
+# and no C++ symbol of one copy may be merged with another's.
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 if(MSVC)
   add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS UNICODE _UNICODE)
   add_compile_options(/utf-8 /W4 /permissive- /Zc:__cplusplus)
@@ -25,3 +29,12 @@ target_include_directories(ck3core_tests PRIVATE third_party)
 target_link_libraries(ck3core_tests PRIVATE ck3core)
 target_compile_definitions(ck3core_tests PRIVATE CK3ACCESS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_custom_target(check COMMAND ck3core_tests DEPENDS ck3core_tests USES_TERMINAL)
+
+# --- the core library the loader puts into the game (macOS for now; the Windows loader and speech are not written) ---
+if(APPLE)
+  add_library(ck3access_core SHARED src/app/core.cpp src/mac/speech.cpp)
+  target_include_directories(ck3access_core PRIVATE src)
+  target_link_libraries(ck3access_core PRIVATE ck3core)
+  # Only the four ck3a_ entry points are visible; they are marked in the source.
+  set_target_properties(ck3access_core PROPERTIES OSX_ARCHITECTURES arm64)
+endif()

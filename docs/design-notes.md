@@ -1,6 +1,6 @@
 # Design notes carried from the exploratory phase
 
-Ideas, not plans. None of this is built as a mod; a research spike (`spikes/mac/`) tried the mechanisms marked
+Ideas, not plans. None of this is built as a mod; research probes (`probes/`) tried the mechanisms marked
 "seen live" once each in the running game on 2026-11-18 (docs/devlog.md). They come from the exploratory Windows work (2026-06 to 2026-08), the sibling
 mods, and the static reading of the Mac build on 2026-11-18. The original nine planning documents, including the old
 roadmap, were retired on 2026-11-18 because they were written for a stripped binary; they are in git history (the

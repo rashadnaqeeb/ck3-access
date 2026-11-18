@@ -1,7 +1,7 @@
 // What the probes know about the game's objects: Mac arm64, game 1.21.0 ONLY. Each offset names the function it was
 // read from (docs/re_mac_binary.md). All memory is read through sv->read, so a wrong offset gives "?" and not a crash.
 #pragma once
-#include "../probe.h"
+#include "host.h"
 #include <cxxabi.h>
 #include <cstdlib>
 #include <cstring>

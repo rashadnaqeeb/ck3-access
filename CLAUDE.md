@@ -62,14 +62,19 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   `CPdxArray<T, int>` is a data pointer with the count 12 bytes in; `CPdxGuiWidget` flags +0xd0 (0x2 disabled, 0x8
   hidden), parent +0xe8, children +0xf0 with count +0xfc, name +0x1b0, tooltip object +0x1e8, type token +0x388;
   `CPdxGuiTextWidget` text +0x428 (virtual `GetText`, slot 75). Each is listed with the function it was read from in
-  `docs/re_mac_binary.md`; the probes keep them in `spikes/mac/probes/game.h`.
+  `docs/re_mac_binary.md`; the probes keep them in `probes/game.h`.
+- The game's language (read statically 2026-11-18, not yet seen live): the C function `LocalizeGetCurrentLanguage`
+  (symbol `_LocalizeGetCurrentLanguage`, 13 instructions, no side effects) returns the current language as a C
+  string from `CLocalizationManager::_pInstance`, or null before the manager exists. Whether the string is
+  `l_english` or `english` is not known yet; the core accepts both. `CSystemSettings::GetLanguage()` and
+  `CLocalizationManager::SetLanguage(CPdxStringView const&)` exist too.
 - Widget text is the game's formatted source, not plain text (LIVE): byte 0x15 opens a tag that runs to a space
   (`high`, `bold`, `V;`, `E;`, `TOOLTIP:GAME_CONCEPT,culture`) and 0x15 followed by `!` closes it; byte 0x16 opens an
   icon name closed by `!`. The mod needs a cleaner, and the `TOOLTIP:` tags mark the words that have their own tooltip.
 - Tooltips without a mouse (LIVE): build a `CPdxGuiTooltipEvent` and pass it to
   `CPdxGuiContext::EventHelper(widget, widget, &event)`; the widget fills a `CPdxGuiTooltip` whose first pointer leads
   to the text (strings at +0x10, +0x28, +0x40) and whose +0x18 is a custom tooltip widget when there is one. This
-  named every unlabeled icon button on the main menu. Layout and method: `spikes/mac/probes/tip.cpp`.
+  named every unlabeled icon button on the main menu. Layout and method: `probes/tip.cpp`.
 - Activation (LIVE): a button holds three sets of callbacks (on press, on release, on click).
   `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)` with a zero 4-byte modifiers value runs the click set and the
   click sound; the button's virtual `MouseButtonPressEvent` / `MouseButtonReleaseEvent` (slots 33 and 34) with an
@@ -143,13 +148,18 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 
 ## Where things stand (2026-11-18)
 
-- Exists and tested (104 unit tests, no game needed): the build, and the engine-free core in `src/core/` (below).
-- Exists, proven live once, but still a spike: the research loader and probes for the Mac (`spikes/mac/`, "The dev
-  loop" below): injection, name lookup, a tick on the game's thread, a fault guard, the tree walk, tooltips,
-  activation, key filtering and key delivery, speech through the user's reader.
-- Not started: any mod code that touches the game. Next, in order: the loader and reloadable core proper (the
-  spike's loader is the sketch), with the binding table, speech and SDL key ownership; then the main menu as the
-  first `Screen`, and the honest fallback screen for windows nobody has modelled.
+- Exists and tested with no game (104 unit tests): the build, and the engine-free core in `src/core/` (below).
+- Exists and tested in a stand-in process, NOT yet in the game: the loader's core lifecycle (`src/mac/loader.cpp`:
+  load the core, tick it on the main queue, replace it on `/reload`) and the core library's skeleton
+  (`src/app/core.cpp`: speech on its own thread, the game's language followed, "CK3 Access loaded", dev commands).
+  `tools/mac/selftest.sh` runs both inside a dummy program named `ck3`; all 13 of its checks pass.
+- Proven in the live game on 2026-11-18, as one-shot probes (`probes/`): injection, name lookup, running on the
+  game's thread, the fault guard, the tree walk, tooltips, activation, key filtering and key delivery, speech
+  through the user's reader. None of that is in the core yet.
+- Next, in order: run the new loader and core in the real game (does the main-queue timer tick there, does the
+  start line come out in the game's language, does a reload work); then the game binding (widgets, text, tooltips,
+  activation behind names), SDL key ownership, and the main menu as the first `Screen` with the honest fallback
+  screen for windows nobody has modelled. All of it through `ck3.py reload`, not relaunches.
 - Open research: rich (widget) tooltips, nested and locked tooltips; the engine's own controller navigation;
   everything past the main menu; on Windows, non-virtual functions and globals, and running anything at all.
 - `src/core/game_text.h` (the markup cleaner) was written from the format as recorded, not from a wide sample of
@@ -162,7 +172,10 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 
 - `cmake -S . -B build/mac -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo` once, then
   `cmake --build build/mac --target check` builds the core and runs its tests (a few seconds). C++20, clang.
-  Nothing else is built by CMake yet; the spike has its own `spikes/mac/build.sh`.
+  CMake also builds the core library (`ck3access_core`); `tools/mac/build.sh` builds that, the loader and the
+  probes and copies them with `locale/` into the install folder.
+- `tools/mac/selftest.sh` (about 10 seconds, needs no game and speaks nothing): the real loader and core injected
+  into a stand-in program. Run it after any change to `src/mac/loader.cpp`, `src/host.h` or the core's entry points.
 - `uv run tools/locale_status.py [-v]` checks the locale files and counts what each language has.
 - The Windows build (MSVC) is not set up. The core uses nothing platform-specific, but that is untested there.
 
@@ -183,25 +196,35 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   `loc::Message` for text stored and resolved later, `MessageBuilder` to join parts with the language's separators.
 - `game_text.h`: the game's formatted text made speakable; `TOOLTIP:` tags come out as links.
 
-## The dev loop (the research spike, `spikes/mac/`)
+## The dev loop (Mac)
 
-- **`uv run tools/ck3.py <command>` is the one client**: `launch` (build, start unfocused and muted, wait until
+- **`uv run tools/ck3.py <command>` is the one client.** `launch` (build, start unfocused and muted, wait until
   widgets exist, report the front app before and after), `status` (not running / starting / loading or stalled /
-  running / CRASHED), `tree [all|info]`, `tip`, `click TARGET [--full]`, `probe NAME [ARG] [--here]`, `say TEXT`,
-  `log`, `front`, `quit` (the game's own Exit button), `kill`. Run `status` after any call that times out, before
+  running / CRASHED), `reload` (build, put the new core into the running game, print its status and what it said),
+  `core [CMD] [ARG]`, `spoken [SINCE]` (what the mod has said, by index: how a change is checked without ears),
+  `say TEXT`, `tree [all|info]`, `tip`, `click TARGET [--full]`, `probe NAME [ARG] [--here]`, `build`, `log`,
+  `front`, `quit` (the game's own Exit button), `kill`. Run `status` after any call that times out, before
   relaunching anything.
-- Underneath: `spikes/mac/build.sh [probe ...]` builds the loader and the probes into
-  `~/Library/Application Support/CK3Access/dev` (the loader is skipped while the game runs), and
-  `spikes/mac/run.sh [game options]` starts the game directly with the loader injected, muted (FMOD's "no sound"
-  output) and with the app's self-activation refused. On 2026-11-18 it reached the main menu in well under a minute.
-- `curl 'http://127.0.0.1:8772/health'`, `/sym?name=<mangled>`, `/probe?name=<probe>[&arg=...][&thread=here]`. A probe
-  is one .cpp exporting `probe_run` (`spikes/mac/probe.h`); it runs once on the game's main thread under a fault guard
-  (a bad pointer comes back as "PROBE FAULTED", the game lives) and its text output is the response. Probes so far:
-  `hello`, `tree` (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click`
-  (`arg=name`, `name@ancestor`, `text=Label`, prefix `full:` for press and release events).
+- **Hot reload is the normal way to work.** The loader (`libck3access_loader.dylib`) is injected once and stays; the
+  core (`libck3access_core.dylib`, everything the mod does) is replaced by `ck3.py reload` in about a second while
+  the game stays where it is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch. The core
+  must undo everything it installed in the game in `ck3a_stop` (threads ended and joined, filters removed), and
+  never from a static destructor; a fault in the core's tick turns the core off until the next reload and the game
+  lives on.
+- Underneath: `tools/mac/build.sh [probe ...]` builds into `~/Library/Application Support/CK3Access/dev` (the loader
+  is skipped while the game runs), and `tools/mac/run.sh [game options]` starts the game directly with the loader
+  injected, muted (FMOD's "no sound" output) and with the app's self-activation refused. On 2026-11-18 it reached
+  the main menu in well under a minute.
+- The server: `curl 'http://127.0.0.1:8772/health'` (never touches the main thread), `/sym?name=<mangled>`,
+  `/core?cmd=<command>[&arg=...]`, `/reload`, `/probe?name=<probe>[&arg=...][&thread=here]`.
+- Probes (`probes/`, research tools): one .cpp exporting `probe_run` (`src/host.h`), run once on the game's main
+  thread under the fault guard (a bad pointer comes back as "FAULTED", the game lives). So far: `hello`, `tree`
+  (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click` (`arg=name`,
+  `name@ancestor`, `text=Label`, prefix `full:` for press and release events). A fact found with a probe moves into
+  the core's game binding when the mod starts to depend on it.
 - `sample ck3 2 -file out.txt` gives every thread's stack with real function names.
-- Logs: the loader's `loader.log` and the game's output `game.out` in the install folder; the game's own under the
-  user folder's `logs/`.
+- Logs: the loader's `loader.log` (the core logs there too) and the game's output `game.out` in the install folder;
+  the game's own under the user folder's `logs/`.
 
 ## Tools (Python: `uv run tools/<script>.py`; the root `pyproject.toml` declares capstone, numpy, pefile)
 

@@ -1,6 +1,6 @@
 // First probe: are we in, on which thread, and do names resolve? With arg=fault it reads a null pointer on purpose,
 // to prove the fault guard before anything depends on it.
-#include "probe.h"
+#include "host.h"
 #include <pthread.h>
 #include <cstring>
 

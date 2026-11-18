@@ -146,3 +146,24 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - `game_text.h` cleans the 0x15 / 0x16 markup and turns `TOOLTIP:` tags into links. Written from the recorded
   description of the format only; NOT yet checked against live strings.
 - 104 tests pass. The game was not launched in this stretch of work.
+
+## 2026-11-18, later still: the loader and the reloadable core
+
+- The research spike was promoted: its loader is now `src/mac/loader.cpp`, the probe interface is `src/host.h`, the
+  probes are `probes/`, the scripts are `tools/mac/`. `spikes/` is gone.
+- The loader gained the core lifecycle: a timer on the main dispatch queue ticks the core about 60 times a second;
+  the first tick loads `libck3access_core.dylib` from a uniquely named copy; `/reload` stops, unloads and reloads
+  it; `/core` passes a command to it; a fault in the core's tick turns the core off until the next reload.
+- The fault guard had a latent bug the spike never hit: it saved the previous signal handlers in globals on every
+  call, so a guarded call inside a guarded call, or two threads guarding at once, would have left the mod's handler
+  installed for good and then looped on a real game crash. It is now reference counted under a mutex and keeps the
+  outer jump target. Found by reading, before it could happen.
+- The core library exists (`src/app/core.cpp`): speech on its own thread with a history of what was said, the
+  game's language followed through `LocalizeGetCurrentLanguage` (found statically today), "CK3 Access loaded".
+- PASS, in a stand-in process, not the game (`tools/mac/selftest.sh`): symbol index, lookup by name, core start on
+  the first tick, 32 ticks in half a second, the start line in German when the stand-in says the language is
+  `l_german`, reload to a fresh core, a probe on the main thread, a deliberately faulting probe contained, the core
+  alive afterwards. 13 of 13 checks.
+- NOT yet done: any of this in the real game. Unknown there: whether a main-queue timer source fires as a plain
+  `dispatch_async` did, the exact spelling of the language string, whether the core truly unloads.
+

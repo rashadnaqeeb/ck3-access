@@ -1,0 +1,197 @@
+// speech.h for macOS: Prism loaded with dlopen from the install folder.
+#include "app/speech.h"
+
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <dirent.h>
+#include <dlfcn.h>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+namespace ck3::speech {
+namespace {
+
+struct PrismConfig {  // prism.h 0.18.2
+  uint8_t version;
+  void* registry;
+  void* availability_callback;
+  void* availability_userdata;
+  uint32_t availability_poll_interval_ms, availability_debounce_samples, availability_backoff_max_ms;
+  bool availability_auto_power_manage;
+};
+
+struct Line {
+  std::string text;
+  bool interrupt = false;
+  bool silence = false;  // a silence request rather than a line
+};
+
+std::mutex g_mutex;
+std::condition_variable g_wake;
+std::deque<Line> g_queue;
+bool g_quit = false, g_running = false, g_ended = true;
+std::condition_variable g_ended_cv;
+std::string g_status = "not started";
+std::function<void(const std::string&)> g_log;
+std::thread g_thread;
+
+constexpr std::size_t kHistoryMax = 500;
+std::deque<std::string> g_history;
+unsigned long g_history_first = 0;
+
+void set_status(std::string s) {
+  if (g_log) g_log("speech: " + s);
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_status = std::move(s);
+}
+
+void thread_main(std::string dir) {
+  void* ctx = nullptr;
+  void* backend = nullptr;
+  int (*output)(void*, const char*, bool) = nullptr;
+  int (*stop_backend)(void*) = nullptr;
+  void (*shutdown)(void*) = nullptr;
+
+  const std::string path = dir + "/libprism.dylib";
+  void* h = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+  if (!h) set_status(std::string("no speech: ") + dlerror());
+  else {
+    auto config_init = (PrismConfig (*)())dlsym(h, "prism_config_init");
+    auto init = (void* (*)(PrismConfig*))dlsym(h, "prism_init");
+    auto builder_new = (void* (*)())dlsym(h, "prism_registry_builder_new");
+    auto add_library = (int (*)(void*, const char*, int, size_t*))dlsym(h, "prism_registry_builder_add_library");
+    auto freeze = (void* (*)(void*))dlsym(h, "prism_registry_freeze");
+    auto builder_free = (void (*)(void*))dlsym(h, "prism_registry_builder_free");
+    auto release = (void (*)(void*))dlsym(h, "prism_registry_release");
+    auto best = (void* (*)(void*))dlsym(h, "prism_registry_acquire_best");
+    auto name = (const char* (*)(void*))dlsym(h, "prism_backend_name");
+    auto initialize = (int (*)(void*))dlsym(h, "prism_backend_initialize");
+    output = (int (*)(void*, const char*, bool))dlsym(h, "prism_backend_output");
+    stop_backend = (int (*)(void*))dlsym(h, "prism_backend_stop");
+    shutdown = (void (*)(void*))dlsym(h, "prism_shutdown");
+    if (!config_init || !init || !builder_new || !add_library || !freeze || !builder_free || !release || !best || !name ||
+        !initialize || !output || !stop_backend || !shutdown) {
+      set_status("no speech: the Prism library lacks an expected function");
+    } else {
+      std::vector<std::string> plugins;
+      if (DIR* d = opendir((dir + "/prism-plugins").c_str())) {
+        while (dirent* e = readdir(d)) {
+          std::string f = e->d_name;
+          if (f.size() > 6 && f.compare(f.size() - 6, 6, ".dylib") == 0) plugins.push_back(dir + "/prism-plugins/" + f);
+        }
+        closedir(d);
+      }
+      std::sort(plugins.begin(), plugins.end());
+      void* builder = builder_new();
+      int added = 0;
+      for (const std::string& p : plugins) {  // a plugin whose reader is not installed fails to load and changes nothing
+        size_t count = 0;
+        if (builder && add_library(builder, p.c_str(), -1, &count) == 0) added++;
+      }
+      void* registry = builder ? freeze(builder) : nullptr;
+      if (builder) builder_free(builder);
+      PrismConfig cfg = config_init();
+      cfg.registry = registry;
+      ctx = init(&cfg);
+      if (registry) release(registry);
+      backend = ctx ? best(ctx) : nullptr;
+      if (!ctx) set_status("no speech: prism_init failed");
+      else if (!backend) set_status("no speech: Prism found no backend");
+      else {
+        const int err = initialize(backend);  // 15 = already initialized, which is fine
+        const char* n = name(backend);
+        if (err != 0 && err != 15) { set_status("no speech: backend initialize returned " + std::to_string(err)); backend = nullptr; }
+        else set_status(std::string("backend ") + (n ? n : "?") + ", " + std::to_string(added) + " of " + std::to_string(plugins.size()) + " plugin file(s) added");
+      }
+    }
+  }
+
+  for (;;) {
+    Line line;
+    {
+      std::unique_lock<std::mutex> lock(g_mutex);
+      g_wake.wait(lock, [] { return g_quit || !g_queue.empty(); });
+      if (g_quit) break;
+      line = std::move(g_queue.front());
+      g_queue.pop_front();
+    }
+    if (!backend) continue;
+    if (line.silence) stop_backend(backend);
+    else output(backend, line.text.c_str(), line.interrupt);
+  }
+  // The context is shut down here, on the thread that made it. The library itself stays loaded: unloading Prism
+  // under a screen reader's plugin is not worth the risk, and the next core finds it already there.
+  if (ctx && shutdown) shutdown(ctx);
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_ended = true;
+  g_ended_cv.notify_all();
+}
+
+}  // namespace
+
+void start(const std::string& dir, std::function<void(const std::string&)> log) {
+  {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (g_running) return;
+    g_running = true;
+    g_quit = false;
+    g_ended = false;
+    g_status = "starting";
+  }
+  g_log = std::move(log);
+  g_thread = std::thread(thread_main, dir);
+}
+
+void speak(std::string_view text, bool interrupt) {
+  if (text.empty()) return;
+  std::lock_guard<std::mutex> lock(g_mutex);
+  // An interrupting line makes everything still waiting pointless.
+  if (interrupt) g_queue.clear();
+  g_queue.push_back({std::string(text), interrupt, false});
+  g_history.push_back((interrupt ? "!" : "") + std::string(text));
+  if (g_history.size() > kHistoryMax) { g_history.pop_front(); g_history_first++; }
+  g_wake.notify_one();
+}
+
+void silence() {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_queue.clear();
+  g_queue.push_back({{}, false, true});
+  g_wake.notify_one();
+}
+
+void stop() {
+  std::unique_lock<std::mutex> lock(g_mutex);
+  if (!g_running) return;
+  g_quit = true;
+  g_wake.notify_one();
+  const bool ended = g_ended_cv.wait_for(lock, std::chrono::seconds(2), [] { return g_ended; });
+  g_running = false;
+  g_queue.clear();
+  lock.unlock();
+  // Joined, not just signalled: the thread's last instructions live in this library, which may be unloaded next.
+  if (ended) g_thread.join();
+  else {
+    g_thread.detach();
+    if (g_log) g_log("speech: the thread did not end in time");
+  }
+}
+
+std::string status() {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  return g_status;
+}
+
+std::string history(unsigned long since) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  const unsigned long start = std::max(since, g_history_first);
+  const unsigned long next = g_history_first + g_history.size();
+  std::string out = "cursor: " + std::to_string(next) + "\n";
+  for (unsigned long i = start; i < next; i++) out += std::to_string(i) + ": " + g_history[i - g_history_first] + "\n";
+  return out;
+}
+
+}  // namespace ck3::speech
