@@ -17,6 +17,7 @@ void register_dlc_list(core::ScreenManager& screens);    // dlc_list.cpp
 void register_achievements(core::ScreenManager& screens);   // achievements.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp
+void register_account(core::ScreenManager& screens);        // account.cpp
 
 // Focus moved to a row that has no widget behind it (a row read from the game's data, not from the screen): the
 // screen that made the row scrolls the game's own list to it, so what is on screen is what is being read.

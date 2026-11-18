@@ -215,8 +215,11 @@ differ (docs/platforms.md), and both move with patches, so code must not carry t
     row: the widget when built, an active flag at +0x40) [`GetDataModel`, `SGridBoxDataHandler::DeactivateItem`].
     The handler builds and drops item widgets as the visible slots change (`GetVisibleSlots`): LIVE, 8 children for
     86 rows.
-  - `CPdxGuiEditbox` (LIVE): the caret at +0x418 in characters [`SetCursorIndex`]; the text at +0x428, or at +0x588
-    while the byte at +0x5c3 is set [`GetText`, not yet seen set: probably a masked field]. `KeyPressEvent` handles
+  - `CPdxGuiEditbox` (LIVE): the caret at +0x418 in characters [`SetCursorIndex`]; the text at +0x428. A PASSWORD field (read
+    statically 2026-11-18, all three functions whole; not seen live): `SetProperty` stores the .gui property
+    `password` (lexer token 0xde, `probes/tok.cpp`) as the byte at +0x5c3; `SetTextInternal` keeps what was typed at
+    +0x428 and a copy with every letter replaced by `*` at +0x588; the virtual `GetText` (slot 75) returns the
+    starred copy while the byte is set. The mod reads every text through that virtual, so it reads stars. `KeyPressEvent` handles
     Backspace (8) and Delete (0x7f) and the clipboard keys by key code.
   - `CPdxGuiContext`: the widget with keyboard focus at +0xe0 [`SetFocusWidget`]. `CPdxGuiWidget::SetFocus(reason)`
     is `SetFocusWidget(widget, policy 0, reason)`; the game passes reason 6 for a field it focuses itself

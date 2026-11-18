@@ -113,6 +113,10 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Text fields (LIVE): `CPdxGuiWidget::SetFocus(6)` on a `CPdxGuiEditbox` gives it the keyboard as the game does for
   its own save-name field; it then takes typed text even with the game in the background. The caret is a member
   (characters, not bytes); the context's focus widget is a member too. `SetFocusWidget(null)` ends it.
+- **A password field must never be read from its member.** The field keeps what was typed at the ordinary text
+  offset and a starred copy beside it; only its virtual `GetText` returns the stars (read statically, three
+  functions whole; `docs/re_mac_binary.md`). `game::raw_text` goes through the virtual: keep it so, and never add
+  a direct read of an edit box's text. Not seen live: that needs the player logged out of their Paradox account.
 - The small dialogs (`game/gui/shared/dialogs.gui`): `basic_info_popup`, `basic_confirmation_popup`,
   `basic_image_info_popup`, `rename_popup`, all a `header_text`, a `description`, then `decline_button` and
   `accept_button`, plus a full-screen button behind that means Cancel.
@@ -229,7 +233,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   (`src/app/dialogs.cpp`), Load Game (`src/app/load_game.cpp`), New Game with its tutorial prompt
   (`src/app/new_game.cpp`), the DLC List (`src/app/dlc_list.cpp`), Achievements
   (`src/app/achievements.cpp`), the Encyclopedia (`src/app/encyclopedia.cpp`), Credits
-  (`src/app/credits.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
+  (`src/app/credits.cpp`), the Paradox Account window (`src/app/account.cpp`; only its logged-in pages seen). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
   fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
   text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
   the fallback: Game Rules, the loading screen, the in-game HUD.
@@ -337,7 +341,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Probes (`probes/`, research tools): one .cpp exporting `probe_run` (`src/host.h`), run once on the game's main
   thread under the fault guard (a bad pointer comes back as "FAULTED", the game lives). So far: `hello`, `tree`
   (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click` (`arg=name`,
-  `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `gfx` (what draws the widget whose text is ARG, and the bytes where button states live), `rules` (the Game Rules window's data; `next:N` / `prev:N` press a rule's arrow), `env` (reads or sets a variable
+  `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `gfx` (what draws the widget whose text is ARG, and the bytes where button states live), `rules` (the Game Rules window's data; `next:N` / `prev:N` press a rule's arrow), `tok` (the lexer's number for a .gui word, the number a `SetProperty` compares against), `env` (reads or sets a variable
   of the game process), `ctl` (every check box, slider and
   dropdown with its state; `diff:LABEL` compares sibling buttons byte by byte; `expand:N`, `inc:N`, `dec:N`,
   `check:N`, `scroll:N` call the engine on the Nth one), `tag` (lists the texts on screen that carry a link;

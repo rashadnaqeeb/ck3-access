@@ -541,3 +541,23 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   links and the version line, and a render of those alone moved the remembered focus. The main menu now builds
   nothing until its menu is there (two seconds at most), as it already did for Continue. PASS: "Main menu,
   Credits, button, 3 of 5".
+
+## 2026-11-18, late night: the Paradox Account window
+
+- Modelled from its picture (`src/app/account.cpp`; `login_window` in `confirmation`): five pages, one showing at
+  a time (log in, forgot password, mail sent, the account, change user name). Each page is one flat list; the
+  page's title is the list's context, so a new page announces itself ("Paradox Username, In order to play
+  Multiplayer..."). The pieces of a line are joined ("E-mail", ":" and the starred address are one row), a field
+  takes the caption over it, a check box the text after it, and the picture button after the user name, which
+  has no tooltip, is named with the game's own unused words (`POPS_LOGIN_CHANGE_USERNAME`, "Change Username").
+  PASS, driven muted, on the two pages that can be seen while logged in: the account page (6 rows) and the user
+  name page (4 rows), each compared with its picture; Back returned to the account page. NOT SEEN: the three
+  logged-out pages (looking means logging the player out); the check box and Log out were not pressed.
+- PASSWORDS. Before trusting the log-in page to the generic rows, `CPdxGuiEditbox::SetProperty`, `GetText` and
+  `SetTextInternal` were read whole: a password field keeps what was typed where every text widget keeps its
+  text, and a starred copy beside it; the virtual `GetText` returns the stars. The mod reads all text through
+  that virtual, so a typed password would be echoed as "*" and the field read as stars. Read statically only.
+  My first reading of `GetText` alone had it backwards (the member as the stars, the copy as the secret):
+  `SetTextInternal` settled it. New probe `tok` (the lexer's number for a .gui word: `password` is 0xde).
+- The main menu's Account row now reads the tooltip of the small picture inside it: "Account, button, Logged in"
+  (the picture shows a green dot; logged out, the game's text is "Open Login window").

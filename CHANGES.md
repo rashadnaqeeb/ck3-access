@@ -60,6 +60,9 @@
   typing letters finds a name, `Tab` reaches Back and Pause.
 - A button whose caption changes when you press it (Pause becoming Continue) says its new caption.
 - Coming back to the main menu from Credits lands on the Credits button, not on the version line.
+- The Paradox Account window is a proper screen: your e-mail (starred out, as the game shows it) and user name
+  each read as one line, then Change Username, the Steam login check box, Close and Log out. Each page of the
+  window says its title when it opens. On the main menu, Account says whether you are logged in.
 - When the game has been updated to a version the mod has not been checked against, the mod says so once and stays
   off, instead of reading the new version wrongly.
 - Windows the mod does not know yet are read as a plain list of their controls and texts, in the game's order.

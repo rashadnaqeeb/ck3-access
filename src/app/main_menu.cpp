@@ -94,7 +94,12 @@ class MainMenuScreen : public core::Screen {
     game::Item same = item;
     constexpr std::string_view kNoSave = "/continue_button_disabled";
     if (ends_with(same.key, kNoSave)) same.key = same.key.substr(0, same.key.size() - kNoSave.size()) + "/continue_button";
-    b.add_item(core::ControlId::referenced(item.widget, core::Key("main_menu" + same.key)), nodes_.node(surface_, item, label));
+    // Account is a button around a small picture and a caption. The picture (`account`, a green dot on it while
+    // logged in) carries the tooltip that says which: "Logged in" or "Open Login window".
+    RowExtras extras;
+    if (item.button) extras.tooltip_from = game::find(item.widget, "account");
+    b.add_item(core::ControlId::referenced(item.widget, core::Key("main_menu" + same.key)),
+               nodes_.node(surface_, item, label, extras));
   }
   // The .gui file lays each suggested achievement out as `container = { icon  highlight_icon }`, with no names: a
   // textless picture button directly inside a container. (The dynasty's coat of arms is a button group, the
