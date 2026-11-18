@@ -24,7 +24,7 @@
   "nav.no_details": "세부 정보 없음",
   "tooltip.empty": "툴팁 정보가 없습니다.",
   "tooltip.view": "툴팁 보기",
-  "tooltip.links_title": "툴팁 및 링크",
+  "tooltip.links_title": "툴팁",
   "search.no_match": "{text}, 일치 항목 없음",
   "search.cleared": "검색 지워짐",
   "fallback.unlabelled": "레이블 없음"

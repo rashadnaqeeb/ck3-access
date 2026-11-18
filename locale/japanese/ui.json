@@ -24,7 +24,7 @@
   "nav.no_details": "詳細なし",
   "tooltip.empty": "ツールチップの情報はありません。",
   "tooltip.view": "ツールチップを表示",
-  "tooltip.links_title": "ツールチップとリンク",
+  "tooltip.links_title": "ツールチップ",
   "search.no_match": "{text}、一致なし",
   "search.cleared": "検索をクリアしました",
   "fallback.unlabelled": "ラベルなし"

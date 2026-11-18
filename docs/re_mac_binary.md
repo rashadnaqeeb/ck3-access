@@ -207,6 +207,21 @@ differ (docs/platforms.md), and both move with patches, so code must not carry t
     removes an event filter on the GUI context. `ItemSelected(widget, cell)` stores the cell, closes the list and
     runs the selection callbacks; it never reads its widget argument.
   - `CPdxGuiScrollArea::ScrollToWidget(widget, margin)`: the margin is four floats [`ScrollToRect`].
+- Tooltips (confirmed live 2026-11-18, `probes/tag.cpp`):
+  - `CPdxGuiTooltipEvent`: the mouse position at +0x14 (two floats), the `CPdxGuiTooltip*` at +0x20
+    [`CPdxGuiTextWidget::TooltipEvent`].
+  - `CPdxGuiTooltip`: +0x00 and +0x08 counted pointers (the count is at +8 of the object, its release function in
+    vtable slot 1), +0x18 the custom tooltip widget, +0x30 a string; `IsEmpty()` is "no widget and no text"
+    [`~CPdxGuiTooltip`, `IsEmpty`].
+  - `CPdxGuiTextWidget::TooltipEvent`: asks its drawing object for the tag under the mouse
+    (`CPdxGuiGfxTypeTextWidget::GetTagForPosition(position, "TOOLTIP", out)`), runs the widget's own callbacks
+    (+0x3f0), then `CPdxGuiContext::CallTagTooltipCallbacks(widget, event, tag)`, and only if nothing answered
+    treats the tag as a localization expression.
+  - `NTagTooltips::TagTooltipCallback(widget, event, tag)`: a table of 87 entries of 0x28 bytes (prefix, handler)
+    at `(anonymous namespace)::TooltipCallbacks`; no match falls to `HandleStringTag("DefaultTooltipWidget", ...)`.
+  - `CPdxGuiContext`: +0x3a0 the data manager, +0x434 a 16-bit tick advanced once per `UpdateDataProperties()`.
+    `UpdateActiveTooltip` shows a tooltip widget with `SetVisible(true, false)` and then
+    `CPdxGuiDataManager::UpdateDataProperties(widget, tick)`.
 - Vtables (`tools/vtable.py`): `CPdxGuiWidget` has 72 slots; `GetWidgetInfo` is slot 21, `Event` 14, `TooltipEvent`
   49, `Render` 70. `CPdxGuiTextWidget` and `CPdxGuiTextbox` add `SetText` (72) and `GetText` (75), 80 slots.
 

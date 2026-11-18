@@ -9,8 +9,8 @@ namespace {
 const std::vector<std::string> kStandardOrder = {
     std::string(announcement_kinds::kLabel),    std::string(announcement_kinds::kRole),
     std::string(announcement_kinds::kValue),    std::string(announcement_kinds::kSelected),
-    std::string(announcement_kinds::kEnabled),  std::string(announcement_kinds::kTooltip),
-    std::string(announcement_kinds::kPosition),
+    std::string(announcement_kinds::kEnabled),  std::string(announcement_kinds::kPosition),
+    std::string(announcement_kinds::kTooltip),
 };
 
 ControlType typed(std::string key, const char* role_key) {

@@ -277,3 +277,29 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - Done while the user had the game open with speech on: the mod was muted for the audit and the key tests, the
   pages were switched by clicking the tabs, and it was left on the main menu at Continue with the voice back on.
 
+## 2026-11-18, night: tooltips read after the row; linked words followed
+
+- The user asked for two things: follow the words inside tooltips, and read a control's tooltip after the control
+  without Space (Space still opening the reader). Also: the chooser is called "Tooltips", not "Tooltip and links".
+- Read statically: `CPdxGuiTextWidget::TooltipEvent` finds the tag under the mouse and hands it to
+  `CPdxGuiContext::CallTagTooltipCallbacks`; the game's handler is `NTagTooltips::TagTooltipCallback`.
+- PASS live (`probes/tag.cpp`): `CallTagTooltipCallbacks(source text widget, event, "GAME_CONCEPT,culture")`
+  returned a tooltip widget `GameConceptTooltipDefault`. FAIL at first: every text in it was empty, and still empty
+  a second later: the widget is hidden and its texts are bound data. PASS after doing what
+  `CPdxGuiContext::UpdateActiveTooltip` does (`SetVisible(true, false)`, `UpdateDataProperties(widget, tick)`):
+  "Culture" and its description, with three more links in it, all in the same call. Hidden again afterwards.
+- FAIL, kept as a rule: a null source widget faulted (signal 11; the probe's guard caught it and the game lived).
+  PASS: `GOVERNMENT_TYPE,feudal_government`. An unknown tag returns a default tooltip showing the tag itself.
+- This also fixed tooltips that are widgets in general (they read as nothing before), and the tooltip object is now
+  destroyed after reading (`~CPdxGuiTooltip`): it holds counted references that were never released.
+- In the mod, driven muted and read back: "Culture: Polabian" + Space opens "Culture, heading level 1, 1 of 3";
+  Space on its last line offers "Tooltips, Opinions, button, 1 of 2"; Enter on Cultural Acceptance opens that
+  concept (6 lines); Escape three times steps back to the row. "Feudal" + Space opens the government tooltip (10
+  lines, bullets kept, the no-break-space indent removed by the cleaner).
+- Rows now end with their tooltip: "Adaptive Framerate, toggle, off, 4 of 6, Reduces the screen update rate...",
+  "Graphics Card, combo box, Apple M5 Max, disabled, 6 of 6, Requires restart, Selects which graphics card...",
+  "Continue, button, 1 of 3, Continue From Save Game. ...". A tooltip line that only repeats the row's name is left
+  out. The description is read after the position, unlike wotr-access (this game's tooltips are long).
+- Not tested: tag kinds that need a running game (characters, titles, faiths, traits); a control whose own tooltip
+  is a widget (none found on the main menu or in Settings); anything heard.
+

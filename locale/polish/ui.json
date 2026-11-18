@@ -24,7 +24,7 @@
   "nav.no_details": "Brak szczegółów",
   "tooltip.empty": "Podpowiedź nie zawiera informacji.",
   "tooltip.view": "Pokaż podpowiedź",
-  "tooltip.links_title": "Podpowiedź i odnośniki",
+  "tooltip.links_title": "Podpowiedzi",
   "search.no_match": "{text}, brak wyników",
   "search.cleared": "Wyszukiwanie wyczyszczone",
   "fallback.unlabelled": "bez etykiety"

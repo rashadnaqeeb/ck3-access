@@ -24,7 +24,7 @@
   "nav.no_details": "Sin detalles",
   "tooltip.empty": "La ayuda emergente no tiene información.",
   "tooltip.view": "Ver ayuda emergente",
-  "tooltip.links_title": "Ayuda emergente y enlaces",
+  "tooltip.links_title": "Ayudas emergentes",
   "search.no_match": "{text}, sin coincidencias",
   "search.cleared": "Búsqueda borrada",
   "fallback.unlabelled": "sin etiqueta"

@@ -24,7 +24,7 @@
   "nav.no_details": "Нет подробностей",
   "tooltip.empty": "В подсказке нет сведений.",
   "tooltip.view": "Открыть подсказку",
-  "tooltip.links_title": "Подсказка и ссылки",
+  "tooltip.links_title": "Подсказки",
   "search.no_match": "{text}, совпадений нет",
   "search.cleared": "Поиск очищен",
   "fallback.unlabelled": "без названия"

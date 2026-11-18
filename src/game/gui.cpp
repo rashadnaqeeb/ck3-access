@@ -25,6 +25,8 @@ constexpr uint16_t kFlagDisabled = 0x2, kFlagHidden = 0x8;
 // CPdxGuiTooltip, as filled in by a widget answering a tooltip event   [CPdxGuiTooltipHandler::GetNextToolTip]
 constexpr size_t kTooltipText = 0x0;        // pointer to the text object; strings at +0x10, +0x28, +0x40
 constexpr size_t kTooltipWidget = 0x18;     // CPdxGuiWidget* of a tooltip that is a widget of its own, or null
+constexpr size_t kContextDataManager = 0x3a0;  // CPdxGuiDataManager*          [CPdxGuiContext::UpdateDataProperties]
+constexpr size_t kContextDataTick = 0x434;     // u16, one per frame           [the same]
 constexpr size_t kWidgetGfx = 0xc8;         // CPdxGuiGfxType*: what draws the widget   [CPdxGuiWidget::AccessGfxType]
 constexpr size_t kToggleGfxDown = 0x254;    // bool, in CPdxGuiGfxTypeTogglePushButton   [its DetermineFrame, SetProperty]
 constexpr size_t kCheckChecked = 0x8e8;     // bool, CPdxGuiCheckButton        [SetChecked, OnToggle]
@@ -64,6 +66,10 @@ void (*g_scroll_change_finish)(void*) = nullptr;
 void (*g_dropdown_toggle)(void*) = nullptr;
 void (*g_dropdown_item_selected)(void*, const void*, const int*) = nullptr;
 void (*g_scroll_to_widget)(void*, const void*, const float*) = nullptr;
+bool (*g_tag_tooltip)(void* context, void* text_widget, void* event, const std::string* tag) = nullptr;
+void (*g_set_visible)(void*, bool, bool) = nullptr;
+void (*g_update_data)(void* manager, void* widget, unsigned short tick) = nullptr;
+void (*g_tooltip_destroy)(void*) = nullptr;
 void (*g_on_click)(void*, const uint32_t*) = nullptr;
 void* g_tooltip_event_vptr = nullptr;
 void* (*g_event_helper)(void* context, void* from, void* at, void* event) = nullptr;
@@ -95,13 +101,63 @@ std::string read_string(const void* s) {
   return b[23] <= 22 ? std::string(reinterpret_cast<const char*>(b), b[23]) : std::string();
 }
 
+// The texts of a tooltip widget, one per line. The text the .gui files name `title` is the tooltip's heading: its
+// look comes from the widget, not from markup, so it is given the markup of a heading here (core/game_text.h).
 void collect_texts(Widget w, int depth, std::string& out) {
   if (depth > 40 || hidden(w)) return;
   if (is_text(w)) {
     std::string t = raw_text(w);
-    if (!t.empty()) { if (!out.empty()) out += '\n'; out += t; }
+    if (!t.empty()) {
+      if (name(w) == "title" && t.find('\x15') == std::string::npos) t = "\x15T " + t + "\x15!";
+      if (!out.empty()) out += '\n';
+      out += t;
+    }
   }
   for (Widget k : children(w)) collect_texts(k, depth + 1, out);
+}
+
+Widget first_text(Widget w, int depth) {
+  if (depth > 60) return nullptr;
+  if (is_text(w)) return w;
+  for (Widget k : children(w))
+    if (Widget t = first_text(k, depth + 1)) return t;
+  return nullptr;
+}
+
+// What a filled-in CPdxGuiTooltip says, then its destructor: the tooltip holds counted references to its text
+// objects, and one never destroyed keeps them alive for good   [CPdxGuiTooltip::~CPdxGuiTooltip].
+std::string read_tooltip(void* context, unsigned char* tip) {
+  void* text_object = nullptr;
+  void* tip_widget = nullptr;
+  std::memcpy(&text_object, tip + layout::kTooltipText, sizeof text_object);
+  std::memcpy(&tip_widget, tip + layout::kTooltipWidget, sizeof tip_widget);
+  std::string out;
+  if (text_object) {
+    for (size_t offset : {size_t{0x10}, size_t{0x28}, size_t{0x40}}) {
+      std::string s = read_string(static_cast<char*>(text_object) + offset);
+      if (s.empty() || out.find(s) != std::string::npos) continue;
+      if (!out.empty()) out += '\n';
+      out += s;
+    }
+  }
+  if (is_widget(tip_widget)) {
+    // A tooltip that is a widget stays hidden and EMPTY until the game shows it. Do what the game does then
+    // [CPdxGuiContext::UpdateActiveTooltip]: make it visible, have the data manager fill in what is bound to the
+    // game's data, read it, and put it back as it was.
+    const bool was_hidden = hidden(tip_widget);
+    void* manager = nullptr;
+    uint16_t tick = 0;
+    g_sv->read(static_cast<char*>(context) + layout::kContextDataManager, &manager, sizeof manager);
+    g_sv->read(static_cast<char*>(context) + layout::kContextDataTick, &tick, sizeof tick);
+    if (was_hidden) g_set_visible(tip_widget, true, false);
+    if (manager) g_update_data(manager, tip_widget, tick);
+    std::string inner;
+    collect_texts(tip_widget, 0, inner);
+    if (was_hidden) g_set_visible(tip_widget, false, false);
+    if (!inner.empty()) out += (out.empty() ? "" : "\n") + inner;
+  }
+  g_tooltip_destroy(tip);
+  return out;
 }
 
 }  // namespace
@@ -137,6 +193,12 @@ bool init(const Services* sv, std::string* error) {
       need("__ZN15CPdxGuiDropdown12ItemSelectedEPK13CPdxGuiWidgetRK7CVectorIiLi2EE"));
   g_scroll_to_widget = reinterpret_cast<void (*)(void*, const void*, const float*)>(
       need("__ZN17CPdxGuiScrollArea14ScrollToWidgetEPK13CPdxGuiWidgetRK13SPdxGuiMargin"));
+  g_tag_tooltip = reinterpret_cast<bool (*)(void*, void*, void*, const std::string*)>(
+      need("__ZNK14CPdxGuiContext23CallTagTooltipCallbacksEP17CPdxGuiTextWidgetP19CPdxGuiTooltipEventRK7CString"));
+  g_set_visible = reinterpret_cast<void (*)(void*, bool, bool)>(need("__ZN13CPdxGuiWidget10SetVisibleEbb"));
+  g_update_data = reinterpret_cast<void (*)(void*, void*, unsigned short)>(
+      need("__ZN18CPdxGuiDataManager20UpdateDataPropertiesEP13CPdxGuiWidgett"));
+  g_tooltip_destroy = reinterpret_cast<void (*)(void*)>(need("__ZN14CPdxGuiTooltipD1Ev"));
   void* event_vtable = need("__ZTV19CPdxGuiTooltipEvent");
   g_tooltip_event_vptr = event_vtable ? static_cast<char*>(event_vtable) + 16 : nullptr;
   g_event_helper = reinterpret_cast<void* (*)(void*, void*, void*, void*)>(
@@ -272,27 +334,24 @@ std::string tooltip(Widget w) {
   alignas(16) unsigned char tip[0x100] = {};
   TooltipEvent event{g_tooltip_event_vptr, 0, 30, 1, {}, 0, 0, 0, tip};
   g_event_helper(context, w, w, &event);
-  void* text_object = nullptr;
-  void* tip_widget = nullptr;
-  std::memcpy(&text_object, tip + layout::kTooltipText, sizeof text_object);
-  std::memcpy(&tip_widget, tip + layout::kTooltipWidget, sizeof tip_widget);
-  std::string out;
-  if (text_object) {
-    for (size_t offset : {size_t{0x10}, size_t{0x28}, size_t{0x40}}) {
-      std::string s = read_string(static_cast<char*>(text_object) + offset);
-      if (s.empty() || out.find(s) != std::string::npos) continue;
-      if (!out.empty()) out += '\n';
-      out += s;
-    }
+  return read_tooltip(context, tip);
+}
+
+std::string link_tooltip(Widget near, const std::string& tag) {
+  if (!g_ready || tag.empty()) return {};
+  void* context = g_get_context();
+  if (!context) return {};
+  // The handler dereferences the text widget it is given (a null one faulted, 2026-11-18): always a real one.
+  Widget source = is_widget(near) ? first_text(near, 0) : nullptr;
+  if (!source) {
+    const Widget r = root();
+    source = r ? first_text(r, 0) : nullptr;
   }
-  if (is_widget(tip_widget)) {
-    // A tooltip that is a widget is hidden until the game shows it: read its texts whatever its own flag says.
-    std::string inner;
-    for (Widget k : children(tip_widget)) collect_texts(k, 0, inner);
-    if (is_text(tip_widget)) inner = raw_text(tip_widget) + (inner.empty() ? "" : "\n" + inner);
-    if (!inner.empty()) out += (out.empty() ? "" : "\n") + inner;
-  }
-  return out;
+  if (!source) return {};
+  alignas(16) unsigned char tip[0x100] = {};
+  TooltipEvent event{g_tooltip_event_vptr, 0, 30, 1, {}, 0, 0, 0, tip};
+  g_tag_tooltip(context, source, &event, &tag);   // CString const& is a libc++ std::string on the Mac
+  return read_tooltip(context, tip);
 }
 
 }  // namespace ck3::game

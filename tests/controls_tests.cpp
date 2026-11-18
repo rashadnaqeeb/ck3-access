@@ -138,6 +138,28 @@ TEST_CASE("a value that settles a frame after the key is spoken when it arrives:
   CHECK_FALSE(h.interrupting[0]);
 }
 
+TEST_CASE("a control's description is read last, after its position") {
+  struct Described : Screen {
+    std::string_view key() const override { return "described"; }
+    bool is_active() override { return true; }
+    void build(GraphBuilder& b) override {
+      b.begin_stop("items");
+      b.add_item(id("volume"), controls::slider([] { return std::string("Volume"); }, [] { return std::string("5"); },
+                                                 [](int, bool) {}, {}, [] { return std::string("How loud the game is."); }));
+      auto play = controls::button([] { return std::string("Play"); }, [] {});
+      play->announcements.push_back(controls::tooltip_part([] { return std::string("Starts the game."); }));
+      b.add_item(id("play"), play);
+    }
+  };
+  Host h;
+  h.screens.register_screen(std::make_unique<Described>());
+  h.spoken.clear();
+  h.tick();
+  REQUIRE(h.spoken.size() == 1);
+  CHECK(h.spoken[0] == "Volume, slider, 5, 1 of 2, How loud the game is.");
+  CHECK(h.act(ui_actions::Down) == "Play, button, 2 of 2, Starts the game.");
+}
+
 TEST_CASE("a dropdown opens its list on the current option; picking closes it and the new value is announced") {
   Host h;
   auto* menu = new Menu;
@@ -240,11 +262,11 @@ TEST_CASE("the tooltip reader: rows to arrow through, links to follow, Back step
   CHECK(h.act(ui_actions::Tooltip) == "Levies, heading level 1, 1 of 3");
   CHECK(h.act(ui_actions::Tooltip) == "No tooltip");                         // a row with nothing to follow
   CHECK(h.act(ui_actions::Down) == "Costs Prestige and Gold, 2 of 3");
-  CHECK(h.act(ui_actions::Tooltip) == "Tooltip and links, Prestige, button, 1 of 2");   // two targets: the chooser
+  CHECK(h.act(ui_actions::Tooltip) == "Tooltips, Prestige, button, 1 of 2");   // two targets: the chooser
   CHECK(h.act(ui_actions::Activate) == "Prestige, heading level 1, 1 of 3");
   CHECK(h.act(ui_actions::Down) == "A measure of fame., 2 of 3");            // multi-line text is one row per line
   CHECK(h.act(ui_actions::Down) == "Spent on decisions., 3 of 3");
-  CHECK(h.act(ui_actions::Back) == "Tooltip and links, Prestige, button, 1 of 2");   // back on the chooser, read as an entry
+  CHECK(h.act(ui_actions::Back) == "Tooltips, Prestige, button, 1 of 2");   // back on the chooser, read as an entry
   h.act(ui_actions::Down);
   CHECK(h.act(ui_actions::Activate) == "No tooltip");                        // a link that leads nowhere says so
   CHECK(h.act(ui_actions::Back) == "Costs Prestige and Gold, 2 of 3");       // back on the first page, same row

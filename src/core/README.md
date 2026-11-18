@@ -37,3 +37,5 @@ Changes from Grimdark's files are listed here as they are made.
   announcement part can be `urgent`, spoken interrupting when it changes; `controls::slider` takes
   `value_settles_later` (the value is then a live, urgent part and nothing stale is read back at once) and
   `controls::tab` takes `announce_on_activate` (as `controls::toggle` already did).
+- A control's description (the `tooltip` kind) is read last, after the position ("..., 2 of 5, <description>"):
+  this game's tooltips run to several sentences. wotr-access reads it before the position.

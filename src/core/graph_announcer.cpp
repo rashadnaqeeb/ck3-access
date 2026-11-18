@@ -142,8 +142,12 @@ std::optional<std::string> GraphAnnouncer::leaf_text(const GraphNode* node) {
     any = true;
   };
 
+  // Everything but the description first: a tooltip can be several sentences, and it is read LAST, after the
+  // position, so what the control is and where it sits is never behind it. (wotr-access reads the description
+  // before the position; its descriptions are short.)
+  const std::string tooltip_kind(announcement_kinds::kTooltip);
   for (const NodeAnnouncement& a : anns)
-    if (a.text) push(a.text());
+    if (a.text && a.kind != tooltip_kind) push(a.text());
 
   const NodeVtable* vt = node != nullptr ? node->vtable.get() : nullptr;
   // (The C# dereferenced node.Vtable unguarded on both branches below; a node with no vtable has no
@@ -160,6 +164,9 @@ std::optional<std::string> GraphAnnouncer::leaf_text(const GraphNode* node) {
       (!part_filter || part_filter(vt->control_type, auto_position_probe()))) {
     push(position_text(node->position_index, node->position_count));
   }
+
+  for (const NodeAnnouncement& a : anns)
+    if (a.text && a.kind == tooltip_kind) push(a.text());
 
   if (!any) return std::nullopt;
   return message.build();

@@ -99,7 +99,18 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Tooltips without a mouse (LIVE): build a `CPdxGuiTooltipEvent` and pass it to
   `CPdxGuiContext::EventHelper(widget, widget, &event)`; the widget fills a `CPdxGuiTooltip` whose first pointer leads
   to the text (strings at +0x10, +0x28, +0x40) and whose +0x18 is a custom tooltip widget when there is one. This
-  named every unlabeled icon button on the main menu. Layout and method: `probes/tip.cpp`.
+  named every unlabeled icon button on the main menu. The tooltip holds counted references: run
+  `CPdxGuiTooltip::~CPdxGuiTooltip()` on it when done. Layout and method: `probes/tip.cpp`.
+- **A tooltip that is a widget is hidden and EMPTY until the game shows it** (LIVE): its texts are bound to data.
+  Do what `CPdxGuiContext::UpdateActiveTooltip` does: `SetVisible(true, false)`, then
+  `CPdxGuiDataManager::UpdateDataProperties(widget, tick)` (manager at context +0x3a0, tick +0x434), read, hide
+  again. All in one call; the texts are there at once. The game keeps one such widget per kind and reuses it.
+- A linked word (LIVE): the text carries `TOOLTIP:<tag>` (`GAME_CONCEPT,culture`,
+  `GOVERNMENT_TYPE,feudal_government`); the game resolves a tag with
+  `CPdxGuiContext::CallTagTooltipCallbacks(text widget, tooltip event, tag)`, which reaches
+  `NTagTooltips::TagTooltipCallback` and its table of 87 tag kinds and fills the event with a tooltip widget
+  (`GameConceptTooltipDefault`, `GovernmentTypeTooltip`; an unknown tag gets `DefaultTooltipWidget` showing the tag).
+  **The text widget must be a real one: null faulted.** The tooltip's own texts carry further links. `probes/tag.cpp`.
 - Activation (LIVE): a button holds three sets of callbacks (on press, on release, on click).
   `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)` with a zero 4-byte modifiers value runs the click set and the
   click sound; the button's virtual `MouseButtonPressEvent` / `MouseButtonReleaseEvent` (slots 33 and 34) with an
@@ -188,9 +199,11 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Known rough edges of the fallback: a control whose label is a separate text is "unlabelled" (Game Rules is full
   of them: it is the next screen to model), a text field cannot be typed into, a window with no title text has no
   name.
-- Not done: following a word's own tooltip (the `TOOLTIP:` links are parsed but nothing resolves them yet); rich
-  (widget) tooltips beyond their texts; who owns the tooltip object the engine fills (each tooltip read may leak a
-  little); key rebinding and its labels; the mod's own settings; anything modelled past the main menu; Windows.
+- Tooltips: a row's tooltip is read after the row when focus lands on it (last, after the position); Space opens
+  it in the reader, where the linked words on a line can be followed, to any depth, Escape stepping back. Seen
+  live for game concepts and a government type; the other tag kinds (characters, titles, faiths...) need a running
+  game and are untested.
+- Not done: key rebinding and its labels; the mod's own settings; anything modelled past the main menu; Windows.
 - Open research: the engine's own controller navigation; on Windows, non-virtual functions and globals, and running
   anything at all.
 - No translation has been heard by anyone. The project is MIT licensed (`LICENSE`; the user, 2026-11-18).
@@ -261,7 +274,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click` (`arg=name`,
   `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `ctl` (every check box, slider and
   dropdown with its state; `diff:LABEL` compares sibling buttons byte by byte; `expand:N`, `inc:N`, `dec:N`,
-  `check:N`, `scroll:N` call the engine on the Nth one). A fact found with a probe moves into the core's game
+  `check:N`, `scroll:N` call the engine on the Nth one), `tag` (lists the texts on screen that carry a link;
+  `arg=GAME_CONCEPT,culture` resolves one and prints the tooltip). A fact found with a probe moves into the core's game
   binding when the mod starts to depend on it.
 - `sample ck3 2 -file out.txt` gives every thread's stack with real function names.
 - Logs: the loader's `loader.log` (the core logs there too) and the game's output `game.out` in the install folder;

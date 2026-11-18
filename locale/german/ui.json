@@ -24,7 +24,7 @@
   "nav.no_details": "Keine Details",
   "tooltip.empty": "Keine Tooltip-Informationen.",
   "tooltip.view": "Tooltip anzeigen",
-  "tooltip.links_title": "Tooltip und Links",
+  "tooltip.links_title": "Tooltips",
   "search.no_match": "{text}, kein Treffer",
   "search.cleared": "Suche gelöscht",
   "fallback.unlabelled": "unbeschriftet"

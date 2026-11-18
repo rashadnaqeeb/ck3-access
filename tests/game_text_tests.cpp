@@ -109,3 +109,17 @@ TEST_CASE("a real in-game tooltip: a heading holding a link, a warning with an i
   CHECK(t.lines[0].links.size() == 1);
   CHECK(t.icons == std::vector<std::string>{"warning_icon"});
 }
+
+TEST_CASE("a real concept tooltip from a followed link: a list indented with no-break spaces, a link of another kind") {
+  GameText t = clean_game_text(
+      "Government sub-type:\n\xC2\xA0\xC2\xA0\xC2\xA0\xC2\xA0\xE2\x80\xA2\xC2\xA0\x15TOOLTIP:GOVERNMENT_TYPE,japan_feudal_government "
+      "\x15L; \x16government_type_soryo! S\xC5\x8Dry\xC5\x8D\x15!\x15!\n\n\n\x15" "F Feudalism was the dominant government form\x15!");
+  REQUIRE(t.lines.size() == 3);
+  CHECK(t.lines[0].text == "Government sub-type:");
+  CHECK(t.lines[1].text == "\xE2\x80\xA2 S\xC5\x8Dry\xC5\x8D");   // the bullet stays, the indent goes
+  REQUIRE(t.lines[1].links.size() == 1);
+  CHECK(t.lines[1].links[0].kind == "GOVERNMENT_TYPE");
+  CHECK(t.lines[1].links[0].key == "japan_feudal_government");
+  CHECK(t.lines[1].links[0].label == "S\xC5\x8Dry\xC5\x8D");
+  CHECK(t.lines[2].text == "Feudalism was the dominant government form");
+}

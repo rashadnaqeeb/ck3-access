@@ -24,7 +24,7 @@
   "nav.no_details": "Aucun détail",
   "tooltip.empty": "Aucune information dans l’infobulle.",
   "tooltip.view": "Voir l’infobulle",
-  "tooltip.links_title": "Infobulle et liens",
+  "tooltip.links_title": "Infobulles",
   "search.no_match": "{text}, aucun résultat",
   "search.cleared": "Recherche effacée",
   "fallback.unlabelled": "sans étiquette"

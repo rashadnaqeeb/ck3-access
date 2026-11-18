@@ -9,17 +9,6 @@
 namespace ck3::game {
 namespace {
 
-bool ends_sentence(const std::string& s) {
-  if (s.empty()) return true;
-  static const char* const kEnds[] = {".", "!", "?", ":", ";", ",", "\xE3\x80\x82", "\xEF\xBC\x81", "\xEF\xBC\x9F",
-                                      "\xEF\xBC\x9A", "\xE3\x80\x81", "\xEF\xBC\x8C", "\xE2\x80\xA6"};
-  for (const char* e : kEnds) {
-    const std::string_view end(e);
-    if (s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0) return true;
-  }
-  return false;
-}
-
 // One step of a row's path: the widget's name when it has one that no sibling shares (a list's rows are all called
 // the same), else its class or name with its position.
 std::string segment(const std::vector<Widget>& siblings, std::size_t index) {
@@ -138,6 +127,17 @@ void walk(Widget w, const std::string& path, int depth, std::vector<Item>& out) 
 }
 
 }  // namespace
+
+bool ends_sentence(const std::string& s) {
+  if (s.empty()) return true;
+  static const char* const kEnds[] = {".", "!", "?", ":", ";", ",", "\xE3\x80\x82", "\xEF\xBC\x81", "\xEF\xBC\x9F",
+                                      "\xEF\xBC\x9A", "\xE3\x80\x81", "\xEF\xBC\x8C", "\xE2\x80\xA6"};
+  for (const char* e : kEnds) {
+    const std::string_view end(e);
+    if (s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0) return true;
+  }
+  return false;
+}
 
 std::string speakable(const std::string& raw) {
   const core::GameText text = core::clean_game_text(raw);

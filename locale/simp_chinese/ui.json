@@ -24,7 +24,7 @@
   "nav.no_details": "无详细信息",
   "tooltip.empty": "弹框提示中没有信息。",
   "tooltip.view": "查看弹框提示",
-  "tooltip.links_title": "弹框提示与链接",
+  "tooltip.links_title": "弹框提示",
   "search.no_match": "{text}，无匹配",
   "search.cleared": "搜索已清除",
   "fallback.unlabelled": "无标签"

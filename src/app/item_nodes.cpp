@@ -14,11 +14,17 @@
 namespace ck3::app {
 namespace {
 
-// The tooltip of a widget as a document, or null when it has none. Links (the words that have a tooltip of their
-// own) are not followable yet: how to ask the game for a concept's tooltip is still to be found.
-std::shared_ptr<core::TooltipDoc> tooltip_doc(game::Widget w) {
-  if (!game::is_widget(w)) return nullptr;
-  const core::GameText text = core::clean_game_text(game::tooltip(w));
+// What a linked word opens: the game's own tooltip for its tag, as a document whose links can be followed in turn.
+// `near` is the widget the link was read from, used only to give the game's handler a text widget to act for.
+std::shared_ptr<core::TooltipDoc> doc_of(const std::string& raw, game::Widget near);
+
+core::TooltipLink link_of(const core::TextLink& link, game::Widget near) {
+  const std::string tag = link.key.empty() ? link.kind : link.kind + "," + link.key;
+  return {link.label, [tag, near] { return doc_of(game::link_tooltip(near, tag), near); }};
+}
+
+std::shared_ptr<core::TooltipDoc> doc_of(const std::string& raw, game::Widget near) {
+  const core::GameText text = core::clean_game_text(raw);
   if (text.lines.empty()) return nullptr;
   auto doc = std::make_shared<core::TooltipDoc>();
   for (std::size_t i = 0; i < text.lines.size(); i++) {
@@ -26,9 +32,28 @@ std::shared_ptr<core::TooltipDoc> tooltip_doc(game::Widget w) {
     row.text = text.lines[i].text;
     row.heading_level = text.lines[i].heading_level;
     row.header = i == 0 && row.heading_level != 0;
+    for (const core::TextLink& link : text.lines[i].links) row.links.push_back(link_of(link, near));
     doc->rows.push_back(std::move(row));
   }
   return doc;
+}
+
+// The linked words in the texts at and under a row's own widget ("Culture: Polabian" links Culture).
+void row_links(game::Widget w, int depth, std::vector<core::TooltipLink>& out) {
+  if (depth > 40 || game::hidden(w)) return;
+  if (game::is_text(w))
+    for (const core::TextLink& link : core::clean_game_text(game::raw_text(w)).links) out.push_back(link_of(link, w));
+  for (game::Widget k : game::children(w)) row_links(k, depth + 1, out);
+}
+
+bool same_text(const std::string& a, const std::string& b) {
+  auto trimmed = [](const std::string& s) {
+    std::size_t from = 0, to = s.size();
+    while (from < to && (s[from] == ' ' || s[from] == '\t')) from++;
+    while (to > from && (s[to - 1] == ' ' || s[to - 1] == '\t' || s[to - 1] == '.' || s[to - 1] == '!' || s[to - 1] == ':')) to--;
+    return s.substr(from, to - from);
+  };
+  return trimmed(a) == trimmed(b);
 }
 
 // One step of a slider: the game's own step, or a twentieth of the range when it names none.
@@ -41,9 +66,24 @@ void step_slider(game::Widget w, int sign) {
 
 }  // namespace
 
-void ItemNodes::open_tooltip(core::Screen& screen, game::Widget w) {
-  if (auto doc = tooltip_doc(w)) core::TooltipScreen::open(screen, std::move(*doc));
-  else speech::speak(loc::text("nav.no_tooltip"), false);
+void ItemNodes::open_tooltip(core::Screen& screen, game::Widget tip_from, game::Widget row) {
+  std::shared_ptr<core::TooltipDoc> own = game::is_widget(tip_from) ? doc_of(game::tooltip(tip_from), tip_from) : nullptr;
+  std::vector<core::TooltipLink> links;
+  if (row && game::is_widget(row)) row_links(row, 0, links);
+  core::TooltipScreen::follow(screen, std::move(own), std::move(links));
+}
+
+std::string ItemNodes::tooltip_summary(game::Widget tip_from, const std::string& label) {
+  if (!game::is_widget(tip_from)) return {};
+  const core::GameText tip = core::clean_game_text(game::tooltip(tip_from));
+  const loc::Punctuation& p = loc::current().punctuation();
+  std::string out;
+  for (const core::TextLine& line : tip.lines) {
+    if (same_text(line.text, label)) continue;   // a tooltip's title is usually the control's own name
+    if (!out.empty()) out += game::ends_sentence(out) ? p.words : p.sentence;
+    out += line.text;
+  }
+  return out;
 }
 
 std::string ItemNodes::tip_line(const std::string& key, game::Widget w, int frame) {
@@ -66,7 +106,7 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
   const game::Widget w = item.widget;
   const game::Widget tip_from = extras.tooltip_from ? extras.tooltip_from : w;
   core::Screen* screen = &screen_;
-  auto tooltip = [screen, tip_from] { open_tooltip(*screen, tip_from); };
+  auto tooltip = [screen, tip_from, w] { open_tooltip(*screen, tip_from, w); };
   const std::string spoken = label.empty() && item.button ? loc::text("fallback.unlabelled") : label;
   auto name = [spoken] { return spoken; };
   auto enabled = [w] { return !(game::is_widget(w) && game::disabled(w)); };
@@ -112,10 +152,14 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
     }
   }
   vt->on_tooltip = tooltip;
-  if (!extras.description.empty()) {
-    const std::string description = extras.description;
-    vt->announcements.push_back(controls::tooltip_part([description] { return description; }));
-  }
+  // Read after the row, once focus is on it: what the screen says about it ("Requires restart"), then its tooltip.
+  // Asked of the game only when the row is spoken, never for every row of every render.
+  const std::string description = extras.description;
+  vt->announcements.push_back(controls::tooltip_part([tip_from, spoken, description] {
+    const std::string tip = tooltip_summary(tip_from, spoken);
+    if (description.empty() || tip.empty()) return description + tip;
+    return description + loc::current().punctuation().list + tip;
+  }));
   return vt;
 }
 

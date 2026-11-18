@@ -29,7 +29,7 @@ NodeAnnouncement position(int index, int count);  // "2 of 7"
 NodeAnnouncement label_part(Text label);          // always first in the standard order
 NodeAnnouncement disabled_part(Flag enabled);     // silent while enabled; LIVE
 NodeAnnouncement selected_part(Flag selected);    // "selected" when selected; LIVE
-NodeAnnouncement tooltip_part(Text description);  // the description read after the value; a user-togglable kind
+NodeAnnouncement tooltip_part(Text description);  // the description, read last, after the position; a user-togglable kind
 
 // ---- controls ----
 // "<text>, heading"

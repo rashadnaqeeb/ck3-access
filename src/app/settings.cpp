@@ -251,10 +251,12 @@ class SettingsScreen : public core::Screen {
         [enabled] { return enabled; });
     const Widget tip_from = extras.tooltip_from ? extras.tooltip_from : grid;
     vt->on_tooltip = [screen, tip_from] { ItemNodes::open_tooltip(*screen, tip_from); };
-    if (!extras.description.empty()) {
-      const std::string description = extras.description;
-      vt->announcements.push_back(controls::tooltip_part([description] { return description; }));
-    }
+    const std::string description = extras.description;
+    vt->announcements.push_back(controls::tooltip_part([tip_from, label, description] {
+      const std::string tip = ItemNodes::tooltip_summary(tip_from, label);
+      if (description.empty() || tip.empty()) return description + tip;
+      return description + loc::current().punctuation().list + tip;
+    }));
     return vt;
   }
 

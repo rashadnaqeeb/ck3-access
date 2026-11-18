@@ -3,7 +3,11 @@
 - The main menu is read aloud and can be used from the keyboard: `Up` and `Down` through the menu, `Tab` to its other
   sections (the smaller buttons, the Character of the Week, the links and expansions, the version line), `Enter` to
   activate.
+- An item's tooltip is read after the item itself, once its name, kind, value and position have been said.
 - `Space` opens the focused item's tooltip as a page to arrow through; `Escape` leaves it.
+- Words with a tooltip of their own can be followed: `Space` on a line of a tooltip opens the tooltip of the word
+  on it, or a list called Tooltips when the line has several; the same on an item whose own text has such a word
+  ("Culture: Polabian"). This goes as deep as the game's tooltips do, and `Escape` steps back one level.
 - Typing letters jumps to the item with that name.
 - Pictures without text, such as the expansion icons, are named from their tooltips.
 - Settings is a proper screen. The pages (Game, Graphics, Audio) are tabs: `Up` and `Down` to move, `Enter` to

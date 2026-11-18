@@ -7,7 +7,7 @@
 // Hold an identity (a name, a path) and find the widget again.
 //
 // Reading is the default. The functions that CALL INTO THE ENGINE are marked: click(), tooltip(), set_slider(),
-// toggle_dropdown(), select_dropdown() and scroll_to().
+// toggle_dropdown(), select_dropdown(), scroll_to() and link_tooltip().
 // Game thread only.
 #include <optional>
 #include <string>
@@ -75,7 +75,15 @@ void click(Widget button);
 
 // CALLS THE ENGINE: asks the widget for its tooltip the way the engine does when the mouse rests on it, with no
 // mouse. May make the game build and cache a tooltip widget. Returns the tooltip's formatted source text; for a
-// tooltip that is a widget of its own, the texts inside it, one per line.
+// tooltip that is a widget of its own, the texts inside it, one per line, its title marked as a heading. Such a
+// widget is filled in the way the engine fills it when it shows it (made visible, its data updated) and hidden
+// again in the same call.
 std::string tooltip(Widget w);
+
+// CALLS THE ENGINE: the tooltip of a linked word. `tag` is what a formatted text carries after `TOOLTIP:`
+// ("GAME_CONCEPT,culture", "GOVERNMENT_TYPE,feudal_government"); the game's own handler for such tags answers, as
+// when the mouse rests on the word. The handler needs a text widget to act for: the first one at or under `near`,
+// or any on screen when `near` is gone. Empty when nothing answers.
+std::string link_tooltip(Widget near, const std::string& tag);
 
 }  // namespace ck3::game

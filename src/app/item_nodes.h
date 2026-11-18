@@ -2,7 +2,9 @@
 // Turns the rows the scan reads (game/scan.h) into graph nodes, the same way for every screen built from them: a
 // button clicks through the game's own handler, a check box is a toggle, a slider steps with Left and Right, a
 // dropdown opens its options as a list, a text is a text line. All of them open the widget's tooltip in the tooltip
-// reader on Space, and a control with no text of its own is named from its tooltip.
+// reader on Space, and a control with no text of its own is named from its tooltip. A row's tooltip is also read
+// after the row itself when focus lands on it (the user, 2026-11-18); Space is for reading it line by line and for
+// following the words in it that have a tooltip of their own.
 #include <string>
 #include <unordered_map>
 #include "core/graph_types.h"
@@ -37,8 +39,13 @@ class ItemNodes {
   static core::ControlId id(const game::Item& item, const std::string& prefix) {
     return core::ControlId::referenced(item.widget, core::Key(prefix + item.key));
   }
-  // Opens `w`'s tooltip in the tooltip reader over `screen`, or says there is none.
-  static void open_tooltip(core::Screen& screen, game::Widget w);
+  // Space on a row: `tip_from`'s tooltip in the tooltip reader over `screen`, together with the linked words in the
+  // texts at and under `row` itself (null = none). One thing to open opens at once; several are offered as a list;
+  // nothing says so.
+  static void open_tooltip(core::Screen& screen, game::Widget tip_from, game::Widget row = nullptr);
+  // A row's tooltip as one spoken run, for reading after the row: its lines joined, without any line that only
+  // repeats `label`. CALLS THE ENGINE (game::tooltip).
+  static std::string tooltip_summary(game::Widget tip_from, const std::string& label);
 
  private:
   struct TipLabel { std::string label; int frame; };

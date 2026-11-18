@@ -11,12 +11,15 @@ struct OpenTag {
   std::size_t line = 0, link_index = 0;  // where its TextLink lives
 };
 
-// Collapses runs of spaces and tabs and trims both ends.
+// Collapses runs of spaces and tabs and trims both ends. A no-break space (U+00A0) counts as a space: the game
+// indents list lines with runs of them.
 std::string tidy(std::string_view s) {
   std::string out;
   out.reserve(s.size());
   bool pending_space = false;
-  for (char c : s) {
+  for (std::size_t i = 0; i < s.size(); i++) {
+    const char c = s[i];
+    if (c == '\xC2' && i + 1 < s.size() && s[i + 1] == '\xA0') { pending_space = true; i++; continue; }
     if (c == ' ' || c == '\t' || c == '\r' || c == '\n') { pending_space = true; continue; }
     if (pending_space && !out.empty()) out += ' ';
     pending_space = false;
