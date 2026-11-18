@@ -1,15 +1,16 @@
-// speech.h for macOS: Prism loaded with dlopen from the install folder.
+// speech.h: Prism, loaded from the install folder by the speech thread, on both platforms.
 #include "app/speech.h"
 
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
 #include <deque>
-#include <dirent.h>
-#include <dlfcn.h>
+#include <filesystem>
 #include <mutex>
 #include <thread>
 #include <vector>
+
+#include "platform.h"
 
 namespace ck3::speech {
 namespace {
@@ -64,35 +65,32 @@ void thread_main(std::string dir) {
   // listening to, once per reload.
   bool connected = false, spoke = false;
   auto connect = [&] {
-  const std::string path = dir + "/libprism.dylib";
-  void* h = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
-  if (!h) set_status(std::string("no speech: ") + dlerror());
+  const std::string path = dir + "/" + platform::kPrismLibrary;
+  std::string load_error;
+  void* h = platform::open_library(path, &load_error);
+  if (!h) set_status("no speech: " + load_error);
   else {
-    auto config_init = (PrismConfig (*)())dlsym(h, "prism_config_init");
-    auto init = (void* (*)(PrismConfig*))dlsym(h, "prism_init");
-    auto builder_new = (void* (*)())dlsym(h, "prism_registry_builder_new");
-    auto add_library = (int (*)(void*, const char*, int, size_t*))dlsym(h, "prism_registry_builder_add_library");
-    auto freeze = (void* (*)(void*))dlsym(h, "prism_registry_freeze");
-    auto builder_free = (void (*)(void*))dlsym(h, "prism_registry_builder_free");
-    auto release = (void (*)(void*))dlsym(h, "prism_registry_release");
-    auto best = (void* (*)(void*))dlsym(h, "prism_registry_acquire_best");
-    auto name = (const char* (*)(void*))dlsym(h, "prism_backend_name");
-    auto initialize = (int (*)(void*))dlsym(h, "prism_backend_initialize");
-    output = (int (*)(void*, const char*, bool))dlsym(h, "prism_backend_output");
-    stop_backend = (int (*)(void*))dlsym(h, "prism_backend_stop");
-    shutdown = (void (*)(void*))dlsym(h, "prism_shutdown");
+    auto config_init = (PrismConfig (*)())platform::library_symbol(h, "prism_config_init");
+    auto init = (void* (*)(PrismConfig*))platform::library_symbol(h, "prism_init");
+    auto builder_new = (void* (*)())platform::library_symbol(h, "prism_registry_builder_new");
+    auto add_library = (int (*)(void*, const char*, int, size_t*))platform::library_symbol(h, "prism_registry_builder_add_library");
+    auto freeze = (void* (*)(void*))platform::library_symbol(h, "prism_registry_freeze");
+    auto builder_free = (void (*)(void*))platform::library_symbol(h, "prism_registry_builder_free");
+    auto release = (void (*)(void*))platform::library_symbol(h, "prism_registry_release");
+    auto best = (void* (*)(void*))platform::library_symbol(h, "prism_registry_acquire_best");
+    auto name = (const char* (*)(void*))platform::library_symbol(h, "prism_backend_name");
+    auto initialize = (int (*)(void*))platform::library_symbol(h, "prism_backend_initialize");
+    output = (int (*)(void*, const char*, bool))platform::library_symbol(h, "prism_backend_output");
+    stop_backend = (int (*)(void*))platform::library_symbol(h, "prism_backend_stop");
+    shutdown = (void (*)(void*))platform::library_symbol(h, "prism_shutdown");
     if (!config_init || !init || !builder_new || !add_library || !freeze || !builder_free || !release || !best || !name ||
         !initialize || !output || !stop_backend || !shutdown) {
       set_status("no speech: the Prism library lacks an expected function");
     } else {
       std::vector<std::string> plugins;
-      if (DIR* d = opendir((dir + "/prism-plugins").c_str())) {
-        while (dirent* e = readdir(d)) {
-          std::string f = e->d_name;
-          if (f.size() > 6 && f.compare(f.size() - 6, 6, ".dylib") == 0) plugins.push_back(dir + "/prism-plugins/" + f);
-        }
-        closedir(d);
-      }
+      std::error_code ignored;
+      for (const auto& entry : std::filesystem::directory_iterator(dir + "/prism-plugins", ignored))
+        if (entry.path().extension() == platform::kLibraryExtension) plugins.push_back(entry.path().string());
       std::sort(plugins.begin(), plugins.end());
       void* builder = builder_new();
       int added = 0;

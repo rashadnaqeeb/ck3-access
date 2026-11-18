@@ -19,6 +19,7 @@
 #include "game/rules.h"
 #include "game/scan.h"
 #include "host.h"
+#include "platform.h"
 
 using namespace ck3;
 
@@ -51,7 +52,7 @@ void follow_game_language() {
 
 }  // namespace
 
-extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services* sv) {
+extern "C" CK3A_EXPORT int ck3a_start(const Services* sv) {
   if (!sv || sv->abi != kServicesAbi) return 1;
   g_sv = sv;
   g_ticks = 0;
@@ -59,8 +60,8 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   // to one exact program file (game/build.h). This line is the top of every run's log.
   g_build = game::build::read();
   const char* verified = game::build::verified(g_build);
-  if (std::getenv("CK3ACCESS_TEST_UNKNOWN_BUILD")) verified = nullptr;   // dev: to see what an unknown build does
-  const bool forced = std::getenv("CK3ACCESS_ANY_BUILD") != nullptr;
+  if (platform::has_env("CK3ACCESS_TEST_UNKNOWN_BUILD")) verified = nullptr;   // dev: to see what an unknown build does
+  const bool forced = platform::has_env("CK3ACCESS_ANY_BUILD");
   sv->log("core: GAME BUILD: %s", game::build::describe(g_build).c_str());
   if (verified) sv->log("core: a verified build: %s", verified);
   else sv->log("core: NOT A VERIFIED BUILD (a game patch?). The mod is OFF: its layouts were read from other builds.%s",
@@ -69,9 +70,9 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   // The loader's two words to a core it loads after a failure (src/mac/loader.cpp, "a core that fails"): this is a
   // core RESTARTED after the one before it failed in its tick, or the loader has GIVEN UP after several failures
   // and loads this one only to say so.
-  const bool restarted = std::getenv("CK3ACCESS_RESTARTED") != nullptr;
-  g_gave_up = std::getenv("CK3ACCESS_GAVE_UP") != nullptr;
-  unsetenv("CK3ACCESS_RESTARTED");
+  const bool restarted = platform::has_env("CK3ACCESS_RESTARTED");
+  g_gave_up = platform::has_env("CK3ACCESS_GAVE_UP");
+  platform::set_env("CK3ACCESS_RESTARTED", nullptr);
   if (g_gave_up) g_off = true;
   loc::current().log = [](std::string_view m) { g_sv->log("loc: %.*s", static_cast<int>(m.size()), m.data()); };
   loc::current().set_root(std::string(sv->dir) + "/locale");
@@ -85,7 +86,7 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   follow_game_language();
   if (g_off) {
     // One spoken line, and nothing else: no reading of the game's memory, no keys taken.
-    speech::set_muted(std::getenv("CK3ACCESS_MUTE") != nullptr && std::getenv("CK3ACCESS_VOICE") == nullptr);
+    speech::set_muted(platform::has_env("CK3ACCESS_MUTE") && !platform::has_env("CK3ACCESS_VOICE"));
     speech::start(sv->dir, [](const std::string& m) { g_sv->log("%s", m.c_str()); });
     speech::speak(g_gave_up ? loc::text("mod.stopped") : loc::text("mod.unsupported_build", {{"version", g_build.version}}), false);
     return 0;
@@ -96,14 +97,14 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   // A dev run (tools/mac/run.sh sets CK3ACCESS_MUTE) is silent unless the voice was turned on: the game is being
   // driven in the background and must not talk over whoever is at the Mac. The choice is kept in the process's
   // environment so that it survives a reload of this library.
-  speech::set_muted(std::getenv("CK3ACCESS_MUTE") != nullptr && std::getenv("CK3ACCESS_VOICE") == nullptr);
+  speech::set_muted(platform::has_env("CK3ACCESS_MUTE") && !platform::has_env("CK3ACCESS_VOICE"));
   speech::start(sv->dir, [](const std::string& m) { g_sv->log("%s", m.c_str()); });
   speech::speak(loc::text(restarted ? "mod.restarted" : "mod.loaded"), false);
   app::start(sv);
   return 0;
 }
 
-extern "C" __attribute__((visibility("default"))) void ck3a_tick(void) {
+extern "C" CK3A_EXPORT void ck3a_tick(void) {
   g_ticks++;
   if (g_off) return;
   if (g_fail_next_tick == 1) { g_fail_next_tick = 0; throw std::runtime_error("failing on request"); }
@@ -121,7 +122,7 @@ extern "C" __attribute__((visibility("default"))) void ck3a_tick(void) {
   g_tick_ms[g_ticks % 120] = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count();
 }
 
-extern "C" __attribute__((visibility("default"))) void ck3a_stop(void) {
+extern "C" CK3A_EXPORT void ck3a_stop(void) {
   app::stop();      // first: it removes the key filter, which is code in this library
   speech::stop();
   loc::current().log = nullptr;
@@ -130,7 +131,7 @@ extern "C" __attribute__((visibility("default"))) void ck3a_stop(void) {
 }
 
 // Dev-server commands: /core?cmd=<name>&arg=<text>
-extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* name, const char* arg, void* sink) {
+extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void* sink) {
   const std::string cmd = name ? name : "";
   if (cmd == "status") {
     double total = 0, worst = 0;
@@ -149,8 +150,8 @@ extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* 
     const bool on = arg && !std::strcmp(arg, "on");
     // Kept in the process's environment so the choice survives a reload of this library, in a game started for
     // listening (`ck3.py play`, which sets neither variable) as much as in a dev run.
-    if (on) setenv("CK3ACCESS_VOICE", "1", 1);
-    else { unsetenv("CK3ACCESS_VOICE"); setenv("CK3ACCESS_MUTE", "1", 1); }
+    if (on) platform::set_env("CK3ACCESS_VOICE", "1");
+    else { platform::set_env("CK3ACCESS_VOICE", nullptr); platform::set_env("CK3ACCESS_MUTE", "1"); }
     speech::set_muted(!on);
     g_sv->out(sink, "voice %s\n", on ? "on" : "off: lines are recorded, not spoken");
   } else if (cmd == "spoken") {

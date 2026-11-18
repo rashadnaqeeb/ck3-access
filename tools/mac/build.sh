@@ -26,7 +26,7 @@ if [ $# -eq 0 ]; then
     echo "loader: game is running, not rebuilt (a loaded library cannot be replaced)"
   else
     FW="$(cd "$ROOT" && uv run tools/gamepath.py | sed -n 's/^game dir: //p')/binaries/ck3.app/Contents/Frameworks"
-    "${CXX[@]}" "$ROOT/src/mac/loader.cpp" -o "$DEST/libck3access_loader.dylib" -L "$FW" -lfmodstudio -lfmod -Wl,-rpath,"$FW" -framework AppKit -lobjc
+    "${CXX[@]}" "$ROOT/src/mac/loader.cpp" "$ROOT/src/loader/shared.cpp" -o "$DEST/libck3access_loader.dylib" -L "$FW" -lfmodstudio -lfmod -Wl,-rpath,"$FW" -framework AppKit -lobjc
     echo "built $DEST/libck3access_loader.dylib"
   fi
   set -- $(cd "$ROOT/probes" 2>/dev/null && ls *.cpp 2>/dev/null | sed 's/\.cpp$//')

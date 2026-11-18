@@ -1,8 +1,8 @@
-// The contract between the loader (src/mac/loader.cpp) and what it loads into the game: the mod's core library and
+// The contract between the loader (src/loader/, with src/mac/loader.cpp or src/win/loader.cpp) and what it loads into the game: the mod's core library and
 // the one-shot research probes. The loader stays in the game for its whole run; the core and the probes are loaded,
 // and the core reloaded, while the game runs.
 //
-// The core (libck3access_core.dylib) exports, all called on the game's main thread:
+// The core (libck3access_core.dylib; ck3access_core.dll on Windows) exports, all called on the game's main thread:
 //   int  ck3a_start(const Services* sv);    0 = started. Called once after each load.
 //   void ck3a_tick(void);                   about 60 times a second, between the game's frames.
 //   void ck3a_stop(void);                   before the library is unloaded: end threads, remove anything installed in
@@ -17,16 +17,18 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "platform.h"
+
 struct Services {
     int abi;                                                // bump on any change below
     intptr_t slide;                                         // add to a file address to get the live address
     void* (*sym)(const char* mangled);                      // live address of a symbol of the game, or null
     const char* (*vtable_name)(const void* object);         // "__ZTV13CPdxGuiWidget" for an object's vptr, or null
     bool (*read)(const void* addr, void* out, size_t n);    // copy memory without faulting; false if unreadable
-    void (*out)(void* sink, const char* fmt, ...) __attribute__((format(printf, 2, 3)));   // text back to the caller
+    void (*out)(void* sink, const char* fmt, ...) CK3A_PRINTF(2, 3);   // text back to the caller
     const char* arg;                                        // the request's &arg= value ("" if none; "" for the core)
     const char* dir;                                        // the install folder (the loader's own)
-    void (*log)(const char* fmt, ...) __attribute__((format(printf, 1, 2)));   // a line in loader.log
+    void (*log)(const char* fmt, ...) CK3A_PRINTF(1, 2);   // a line in loader.log
     // Zero `n` bytes of the game's memory at `addr` when the process exits, after the game's own shutdown and
     // before the destructors of the game's global objects run: for a global of the game whose destructor is not
     // safe (the one known case is in src/game/gui.cpp). Asking again for the same address changes nothing.
