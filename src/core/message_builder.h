@@ -6,12 +6,13 @@
 namespace ck3::core {
 
 // Fluent message accumulator, ported from soundz <- Tanglebeep <- Factorio Access's MessageBuilder.
-// The value it carries is the separation discipline: consecutive fragments are joined with a space,
-// list-item boundaries with a comma. A chain of collaborating functions can each append its piece
-// without coordinating spacing. Single use: build() may be called once.
+// The value it carries is the separation discipline: consecutive fragments are joined with the language's word
+// separator, list-item boundaries with its list separator (loc::Punctuation: ", " and " " in English, other marks
+// and no space in Chinese and Japanese). A chain of collaborating functions can each append its piece without
+// coordinating spacing. Single use: build() may be called once.
 //
-// Rules (see CLAUDE.md): anything spoken with more than one part goes through this; never hand-build
-// ", " in a speech path; composed shapes become push_* helpers in strings.h, not call-site concatenation.
+// Rules (see CLAUDE.md): anything spoken with more than one part goes through this; never hand-build ", " in a
+// speech path. A fragment is game text or a resolved locale string, never an English literal.
 class MessageBuilder {
  public:
   MessageBuilder() = default;
@@ -21,10 +22,10 @@ class MessageBuilder {
   MessageBuilder& operator=(MessageBuilder&&) = default;
 
   // Append a text fragment. Separated from preceding content by a space; the first fragment of a
-  // fresh list item is preceded by a comma. Empty fragments are ignored so optional pieces can be
+  // fresh list item is preceded by the list separator. Empty fragments are ignored so optional pieces can be
   // appended blindly. A lone " " is rejected: spacing is the builder's job.
   MessageBuilder& fragment(std::string_view text);
-  // Start a new list item: the next fragment opens it (comma-separated from the previous item).
+  // Start a new list item: the next fragment opens it (list-separated from the previous item).
   MessageBuilder& list_item();
   // Append every fragment of another builder's content as one fragment (used by push_* helpers).
   MessageBuilder& fragment(const MessageBuilder& other) = delete;  // build the other first, then fragment(str)

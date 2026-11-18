@@ -1,4 +1,4 @@
-// GraphNavigator through a real Screen: edges of a list repeat the focused item instead of going silent.
+// GraphNavigator through a real Screen. The edge of a list is silent, as in wotr-access.
 #include <doctest/doctest.h>
 #include <algorithm>
 #include <memory>
@@ -37,37 +37,116 @@ struct Harness {
   std::vector<std::string> spoken;
   int frame = 0;
   ListScreen screen;
-  GraphNavigator nav{NavigatorHost{[this](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [this] { return frame; }}};
+  GraphNavigator nav{NavigatorHost{[this](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [this] { return frame; }, {}}};
   Harness() { nav.attach(&screen); nav.ensure_focus(); }
   std::string act(std::string_view key) { spoken.clear(); nav.on_action(key); return spoken.empty() ? std::string() : spoken.back(); }
 };
 }  // namespace
 
-TEST_CASE("vertical list: Up at the top and Down at the bottom repeat the item; Left/Right say nothing") {
+TEST_CASE("vertical list: the edges are silent; Home and End run to the ends; Left/Right say nothing") {
   Harness h;
   CHECK(h.spoken.back().find("a") != std::string::npos);
-  CHECK(h.act(ui_actions::Up) == "a");        // already at the top: repeated
+  CHECK(h.act(ui_actions::Up) == "");         // already at the top
   CHECK(h.act(ui_actions::Down) == "b");
   CHECK(h.act(ui_actions::Down) == "c");
-  CHECK(h.act(ui_actions::Down) == "c");      // bottom: repeated
-  CHECK(h.act(ui_actions::Left) == "");       // not this list's axis
+  CHECK(h.act(ui_actions::Down) == "");       // bottom
+  CHECK(h.act(ui_actions::Left) == "");
   CHECK(h.act(ui_actions::Right) == "");
-  CHECK(h.act(ui_actions::End) == "c");       // Home/End at the edge repeat too
+  CHECK(h.act(ui_actions::End) == "");        // already there
   CHECK(h.act(ui_actions::Home) == "a");
-  CHECK(h.act(ui_actions::Home) == "a");
+  CHECK(h.act(ui_actions::Home) == "");
+  CHECK(h.act(ui_actions::End) == "c");
 }
 
-TEST_CASE("row: Left/Right repeat at the ends, Up/Down say nothing") {
+TEST_CASE("row: Left/Right move and stop silently at the ends, Up/Down say nothing") {
   Harness h;
   h.screen.row = true;
   h.nav.attach(&h.screen);   // content changed: rebuild as a row
   h.frame += 100; h.nav.ensure_focus();
-  CHECK(h.act(ui_actions::Left) == "a");
+  CHECK(h.act(ui_actions::Left) == "");
   CHECK(h.act(ui_actions::Right) == "b");
   CHECK(h.act(ui_actions::Right) == "c");
-  CHECK(h.act(ui_actions::Right) == "c");
+  CHECK(h.act(ui_actions::Right) == "");
   CHECK(h.act(ui_actions::Up) == "");
   CHECK(h.act(ui_actions::Down) == "");
+}
+
+TEST_CASE("the tooltip key runs the control's tooltip action, or says there is none") {
+  struct TipScreen : Screen {
+    int opened = 0;
+    std::string_view key() const override { return "tips"; }
+    bool is_active() override { return true; }
+    void build(GraphBuilder& b) override {
+      b.begin_stop("items");
+      auto a = vt("sword"); a->on_tooltip = [this] { ++opened; };
+      b.add_item(id("a"), a);
+      b.add_item(id("b"), vt("bare"));
+    }
+  };
+  std::vector<std::string> spoken; int frame = 0;
+  TipScreen screen;
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
+  nav.attach(&screen); nav.ensure_focus();
+  spoken.clear();
+  CHECK(nav.on_action(ui_actions::Tooltip));
+  CHECK(screen.opened == 1);
+  CHECK(spoken.empty());
+  nav.on_action(ui_actions::Down);
+  spoken.clear();
+  CHECK(nav.on_action(ui_actions::Tooltip));
+  REQUIRE(spoken.size() == 1);
+  CHECK(spoken.back() == "No tooltip");
+}
+
+TEST_CASE("a screen's declared initial stop takes the first focus") {
+  struct TwoStops : Screen {
+    std::string_view key() const override { return "two"; }
+    bool is_active() override { return true; }
+    Key initial_focus_stop() const override { return Key("page"); }
+    void build(GraphBuilder& b) override {
+      b.begin_stop("tabs");
+      b.add_item(id("t1"), vt("t1"));
+      b.begin_stop("page");
+      b.add_item(id("p1"), vt("p1"));
+    }
+  };
+  std::vector<std::string> spoken; int frame = 0;
+  TwoStops screen;
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
+  nav.attach(&screen); nav.ensure_focus();
+  REQUIRE(!spoken.empty());
+  CHECK(spoken.back().find("p1") != std::string::npos);
+}
+
+TEST_CASE("type-ahead: only letters start a search, a miss is spoken from the locale, markup is matched through") {
+  struct Titles : Screen {
+    std::string_view key() const override { return "titles"; }
+    bool is_active() override { return true; }
+    void build(GraphBuilder& b) override {
+      b.begin_stop("items");
+      b.add_item(id("1"), vt("#Load Game#"));
+      b.add_item(id("2"), vt("DLC"));
+      b.add_item(id("3"), vt("\xD0\x81\xD0\xBB\xD0\xBA\xD0\xB0"));   // Cyrillic "Yolka" with a capital Io
+    }
+  };
+  std::vector<std::string> spoken; int frame = 0;
+  Titles screen;
+  NavigatorHost host{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}};
+  host.plain_text = [](std::string_view t) { std::string out; for (char c : t) if (c != '#') out += c; return out; };
+  GraphNavigator nav{host};
+  nav.attach(&screen); nav.ensure_focus();
+  auto tick = [&](std::u16string_view typed) {
+    TypeaheadInput in; in.typed = typed; in.dt = 0.016; ++frame;
+    spoken.clear(); nav.tick_typeahead(in);
+    return spoken.empty() ? std::string() : spoken.back();
+  };
+  tick(u"");
+  CHECK(tick(u"7") == "");                    // a digit is not a search
+  CHECK(tick(u"l") == "#Load Game#");         // starts-with through the markup, ahead of the l in DLC
+  nav.on_action(ui_actions::Back);            // any other action ends the search
+  CHECK(tick(u"\u0435") == "\xD0\x81\xD0\xBB\xD0\xBA\xD0\xB0");   // small ie finds capital Io
+  nav.on_action(ui_actions::Back);
+  CHECK(tick(u"q") == "q, no match");
 }
 
 // Regression (2026-08-26): the search scope used to hold GraphNode* from the render you typed in; every arrow
@@ -94,7 +173,7 @@ TEST_CASE("type-ahead results survive rerenders between the typing and the arrow
   std::vector<std::string> spoken;
   int frame = 0;
   WordsScreen screen;
-  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }}};
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
   nav.attach(&screen); nav.ensure_focus();
   auto tick = [&](std::u16string_view typed, bool down) {
     TypeaheadInput in; in.typed = typed; in.down_held = down; in.dt = 0.016; ++frame;
@@ -114,37 +193,6 @@ TEST_CASE("type-ahead results survive rerenders between the typing and the arrow
   CHECK(tick(u"", false) == "");
   CHECK(tick(u"", true) == "apple");       // and the results wrap
   CHECK(screen.builds > 10);
-}
-
-TEST_CASE("on_focus fires on a user landing, once per change of node, not on an edge repeat") {
-  struct FocusScreen : Screen {
-    int fired = 0;
-    std::string_view key() const override { return "f"; }
-    bool is_active() override { return true; }
-    std::string screen_name() const override { return "f"; }
-    void build(GraphBuilder& b) override {
-      b.begin_stop("items");
-      b.start_row("items");
-      b.add_item(id("a"), vt("a"));
-      auto v = vt("b"); v->on_focus = [this] { ++fired; };
-      b.add_item(id("b"), v);
-      b.add_item(id("c"), vt("c"));
-      b.end_row();
-    }
-  };
-  std::vector<std::string> spoken; int frame = 0;
-  FocusScreen screen;
-  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }}};
-  nav.attach(&screen); nav.ensure_focus();
-  CHECK(screen.fired == 0);          // the initial seat is not a user landing
-  nav.on_action(ui_actions::Right);  // a -> b
-  CHECK(screen.fired == 1);
-  nav.on_action(ui_actions::Right);  // b -> c
-  nav.on_action(ui_actions::Left);   // c -> b
-  CHECK(screen.fired == 2);
-  nav.on_action(ui_actions::Home);   // b -> a
-  nav.on_action(ui_actions::End);    // a -> c
-  CHECK(screen.fired == 2);
 }
 
 namespace {
@@ -177,7 +225,7 @@ TEST_CASE("Home/End on a top-level tree group stay within the page stop, never t
   std::vector<std::string> spoken;
   int frame = 0;
   TabbedTreeScreen screen;
-  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }}};
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
   nav.attach(&screen); nav.ensure_focus();
   auto act = [&](std::string_view k) { spoken.clear(); nav.on_action(k); return spoken.empty() ? std::string() : spoken.back(); };
   CHECK(act(ui_actions::Next).find("hdr") != std::string::npos);   // into the page stop
@@ -216,7 +264,7 @@ TEST_CASE("Enter that removes the focused row lands on the next row and reads it
   std::vector<std::string> spoken;
   int frame = 0;
   VanishScreen screen;
-  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }}};
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
   nav.attach(&screen); nav.ensure_focus();
   nav.focus_node(id("a"), false); frame += 100; nav.ensure_focus();
   spoken.clear();
@@ -229,57 +277,4 @@ TEST_CASE("Enter that removes the focused row lands on the next row and reads it
   frame += 100; nav.ensure_focus();
   REQUIRE(!spoken.empty());
   CHECK(spoken.back() == "c");
-}
-
-// Shift+Up/Down: the detailed tooltip one line at a time, collected from the control's own tooltip action (the host
-// collects what the action would speak; the game's host splits a spoken text on newlines, speech.cpp).
-namespace {
-struct TipHarness;
-TipHarness* g_tip = nullptr;
-struct TipScreen : Screen {
-  std::string_view key() const override { return "tips"; }
-  bool is_active() override { return true; }
-  std::string screen_name() const override { return "tips"; }
-  void build(GraphBuilder& b) override;
-};
-struct TipHarness {
-  std::vector<std::string> spoken;
-  std::vector<std::string>* collecting = nullptr;
-  int frame = 0;
-  TipScreen screen;
-  GraphNavigator nav{NavigatorHost{
-      [this](std::string_view t, bool) { say(t); }, {}, [] { return true; }, [this] { return frame; },
-      [this](const std::function<void()>& fn) { std::vector<std::string> out; collecting = &out; fn(); collecting = nullptr; return out; }}};
-  TipHarness() { g_tip = this; nav.attach(&screen); nav.ensure_focus(); }
-  ~TipHarness() { g_tip = nullptr; }
-  void say(std::string_view t) { (collecting ? *collecting : spoken).emplace_back(t); }
-  std::string act(std::string_view key) { spoken.clear(); nav.on_action(key); return spoken.empty() ? std::string() : spoken.back(); }
-};
-void TipScreen::build(GraphBuilder& b) {
-  b.begin_stop("items");
-  auto a = vt("sword");
-  a->on_tooltip = [] { g_tip->say("short form"); };
-  a->on_tooltip_detail = [] { for (const char* l : {"Sword", "Damage 10", "Requires level 5"}) g_tip->say(l); };
-  b.add_item(id("a"), a);
-  auto c = vt("plain");
-  c->on_tooltip = [] { g_tip->say("only line"); };
-  b.add_item(id("b"), c);
-  b.add_item(id("c"), vt("bare"));
-}
-}  // namespace
-
-TEST_CASE("tooltip lines: Shift+Down/Up step the detailed tooltip, clamp at the ends, restart on a new landing") {
-  TipHarness h;
-  CHECK(h.act(ui_actions::TooltipLinePrev) == "Sword");             // either key starts at the first line
-  CHECK(h.act(ui_actions::TooltipLineNext) == "Damage 10");
-  CHECK(h.act(ui_actions::TooltipLineNext) == "Requires level 5");
-  CHECK(h.act(ui_actions::TooltipLineNext) == "Requires level 5");  // the end repeats
-  CHECK(h.act(ui_actions::TooltipLinePrev) == "Damage 10");
-  h.act(ui_actions::Down);
-  CHECK(h.act(ui_actions::TooltipLineNext) == "only line");         // no detailed form: the short one
-  CHECK(h.act(ui_actions::TooltipLineNext) == "only line");
-  h.act(ui_actions::Up);
-  CHECK(h.act(ui_actions::TooltipLineNext) == "Sword");             // back on the first item: restarted
-  h.act(ui_actions::End);
-  CHECK(h.act(ui_actions::TooltipLineNext) == "no tooltip");        // no tooltip at all
 }

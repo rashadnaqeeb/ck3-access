@@ -106,22 +106,13 @@ struct NodeVtable {
   /// nearest-survivor walk.
   std::string land_group;
 
-  /// Optional. Fires when the USER's movement lands on this node (arrows, Home/End, Tab into a stop, a type-ahead
-  /// result) -- not on a rebaseline or a programmatic focus. A tab strip uses it to open the tab under the cursor.
-  std::function<void()> on_focus;
   /// Optional. Primary activation -- the left-click equivalent (Enter).
   std::function<void()> on_activate;
   /// Optional. Secondary activation -- the right-click equivalent (Backspace).
   std::function<void()> on_secondary;
-  /// Optional. Read / open the control's tooltip (Space, F1). The action owns the whole behavior
-  /// (speak, or open the drill-in tooltip reader), so the core stays game-agnostic.
+  /// Optional. Open the control's tooltip (Space). The action owns the whole behavior (it opens the tooltip
+  /// reader), so the core stays game-agnostic.
   std::function<void()> on_tooltip;
-  /// Optional. The long form of the tooltip (Ctrl+Space) -- what the game shows with its modifier held.
-  /// Falls back to on_tooltip when unset.
-  std::function<void()> on_tooltip_detail;
-  /// Optional. Compare (Backslash): speak the equipped counterpart of this item (the slot it would go to). The
-  /// screen decides what "equipped counterpart" means; the core only dispatches.
-  std::function<void()> on_compare;
   /// Optional. Horizontal value adjust (a slider): sign is -1 (decrease) / +1 (increase), large
   /// requests a coarse step. When set, left/right do NOT navigate.
   std::function<void(int sign, bool large)> on_adjust;

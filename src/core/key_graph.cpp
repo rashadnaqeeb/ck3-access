@@ -550,14 +550,6 @@ bool KeyGraph::tooltip() {
   return true;
 }
 
-bool KeyGraph::compare() {
-  if (!rerender()) return false;
-  GraphNode* node = current_node();
-  if (node == nullptr || node->vtable == nullptr || !node->vtable->on_compare) return false;
-  node->vtable->on_compare();
-  return true;
-}
-
 bool KeyGraph::try_adjust(int sign, bool large) {
   if (!rerender()) return false;
   GraphNode* node = current_node();

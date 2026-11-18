@@ -21,8 +21,8 @@ struct FakeKeys : KeySource {
 TEST_CASE("exact modifier match: Ctrl+A does not fire bare A") {
   InputManager m;
   int bare = 0, ctrl = 0;
-  m.register_action("a", "A", InputCategory::Global, [&] { ++bare; }).bind(0x1e);
-  m.register_action("ca", "Ctrl A", InputCategory::Global, [&] { ++ctrl; }).bind(0x1e, true);
+  m.register_action("a", {}, InputCategory::Global, [&] { ++bare; }).bind(0x1e);
+  m.register_action("ca", {}, InputCategory::Global, [&] { ++ctrl; }).bind(0x1e, true);
   m.set_live_categories({});
   FakeKeys k; k.c = true; k.press(0x1e);
   m.tick(0.0, k, {});
@@ -32,13 +32,13 @@ TEST_CASE("exact modifier match: Ctrl+A does not fire bare A") {
 TEST_CASE("chord shadowing: the higher-ranked category owns an identical chord") {
   InputManager m;
   int ui = 0, expl = 0;
-  m.register_action("ui.down", "", InputCategory::UI, [&] { ++ui; }).bind(0x79);
-  m.register_action("explore.down", "", InputCategory::Exploration, [&] { ++expl; }).bind(0x79);
+  m.register_action("ui.down", {}, InputCategory::UI, [&] { ++ui; }).bind(0x79);
+  m.register_action("explore.down", {}, InputCategory::Map, [&] { ++expl; }).bind(0x79);
   FakeKeys k; k.press(0x79);
-  m.set_live_categories({InputCategory::UI, InputCategory::Exploration});
+  m.set_live_categories({InputCategory::UI, InputCategory::Map});
   m.tick(0.0, k, {});
   CHECK(ui == 1); CHECK(expl == 0);
-  m.set_live_categories({InputCategory::Exploration, InputCategory::UI});
+  m.set_live_categories({InputCategory::Map, InputCategory::UI});
   m.tick(1.0, k, {});
   CHECK(ui == 1); CHECK(expl == 1);
 }
@@ -46,8 +46,8 @@ TEST_CASE("chord shadowing: the higher-ranked category owns an identical chord")
 TEST_CASE("categories not live do not fire; Global always does") {
   InputManager m;
   int g = 0, u = 0;
-  m.register_action("g", "", InputCategory::Global, [&] { ++g; }).bind(0x3b);
-  m.register_action("u", "", InputCategory::UI, [&] { ++u; }).bind(0x3c);
+  m.register_action("g", {}, InputCategory::Global, [&] { ++g; }).bind(0x3b);
+  m.register_action("u", {}, InputCategory::UI, [&] { ++u; }).bind(0x3c);
   m.set_live_categories({});
   FakeKeys k; k.pressed = {0x3b, 0x3c}; k.down = {0x3b, 0x3c};
   m.tick(0.0, k, {});
@@ -57,7 +57,7 @@ TEST_CASE("categories not live do not fire; Global always does") {
 TEST_CASE("typematic repeat fires after the delay, only for an action pressed in this hold") {
   InputManager m;
   int n = 0;
-  m.register_action("down", "", InputCategory::Global, [&] { ++n; }).bind(0x79).repeating();
+  m.register_action("down", {}, InputCategory::Global, [&] { ++n; }).bind(0x79).repeating();
   m.set_typematic({0.4, 0.1});
   FakeKeys k; k.press(0x79);
   m.tick(0.0, k, {});  CHECK(n == 1);
@@ -76,7 +76,7 @@ TEST_CASE("typematic repeat fires after the delay, only for an action pressed in
 TEST_CASE("UI dispatch consumes before Performed") {
   InputManager m;
   int performed = 0;
-  m.register_action("enter", "", InputCategory::UI, [&] { ++performed; }).bind(0x1c);
+  m.register_action("enter", {}, InputCategory::UI, [&] { ++performed; }).bind(0x1c);
   m.set_live_categories({InputCategory::UI});
   FakeKeys k; k.press(0x1c);
   m.tick(0.0, k, [](InputAction&) { return true; });
@@ -91,4 +91,9 @@ TEST_CASE("chord round-trips through serialize") {
   CHECK(Chord::deserialize("0x1e|ctrl,alt") == c);
   CHECK(Chord::deserialize("0x79") == Chord{0x79});
   CHECK(Chord::deserialize("garbage").key == -1);
+}
+
+TEST_CASE("a chord displays with the locale's modifier names") {
+  Chord c{0x1e, true, true, false};
+  CHECK(c.display([](int) { return std::string("A"); }) == "Ctrl+Shift+A");
 }

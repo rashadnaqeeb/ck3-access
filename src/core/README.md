@@ -10,3 +10,18 @@ These files are altered versions of both. wotr-access's behaviour is the spec.
 Changes from Grimdark's files are listed here as they are made.
 
 - Namespace `gd::core` became `ck3::core`.
+- `strings.h` / `strings.cpp` (English-only wording) are gone. The mod's words come from `loc.h`: flat JSON per
+  language under `locale/`, late-resolving `loc::Message`, plural forms and joining rules per language.
+  `MessageBuilder` joins with the language's separators instead of a literal comma and space.
+- Brought back to wotr-access where Grimdark had gone its own way: the edge of a list is silent (no repeat of the
+  focused item); Home and End run along the vertical axis only; only letters start a type-ahead search; a screen can
+  declare its initial Tab-stop (`Screen::initial_focus_stop`); type-ahead matches game text with its markup removed
+  (`NavigatorHost::plain_text`).
+- Removed, as Grimdark's own additions: tooltip line stepping (`collect_lines`, `ui.tooltipLineNext` / `Prev`), the
+  long tooltip (`on_tooltip_detail`), compare (`on_compare`), the per-node `on_focus` hook, `Screen::switch_tab`.
+- Kept from Grimdark, because C++ needs them: the navigator never holds a node pointer across renders (it holds the
+  id and the remembered path), and it rerenders before rebaselining the live watch after an activation.
+- Type-ahead folding and letter tests cover Cyrillic, Greek and fullwidth Latin as well as Latin; `is_letter` knows
+  the scripts of the nine languages the game ships.
+- Input: action labels and groups are `loc::Message`; modifier names come from the locale; the categories are this
+  game's (Global, UI, Map, InGame, Windows).

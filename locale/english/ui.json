@@ -1,0 +1,7 @@
+{
+  "nav.position": "{index} of {count}",
+  "nav.no_tooltip": "No tooltip",
+  "nav.no_details": "No details",
+  "search.no_match": "{text}, no match",
+  "search.cleared": "Search cleared"
+}

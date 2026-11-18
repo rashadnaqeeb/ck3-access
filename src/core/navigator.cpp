@@ -2,15 +2,13 @@
 #include <algorithm>
 #include "core/graph_announcer.h"
 #include "core/graph_builder.h"
-#include "core/strings.h"
+#include "core/loc.h"
 
 namespace ck3::core {
 
 GraphNavigator::GraphNavigator(NavigatorHost host) : host_(std::move(host)) {
   search_.on_no_match = [this](const std::string& text) {
-    MessageBuilder m;
-    m.fragment(strings::kNoMatch).fragment(text);
-    speak(m.build(), true);
+    speak(loc::text("search.no_match", {{"text", text}}), true);
   };
 }
 
@@ -70,7 +68,6 @@ void GraphNavigator::blur() {
 }
 
 void GraphNavigator::mark_spoken(const GraphNode* node) {
-  if (!node || node->id != tip_line_id_) tip_line_id_.reset();   // a landing elsewhere restarts the tooltip lines
   last_spoken_key_ = node ? std::optional<ControlId>(node->id) : std::nullopt;
   last_spoken_path_ = GraphAnnouncer::path_ids(node);
 }
@@ -95,6 +92,9 @@ void GraphNavigator::ensure_focus() {
     // Unfocused screens (exploration) stay unfocused until Tab seats a cursor.
     if (screen_->start_unfocused()) return;
     if (!graph_->rerender()) return;  // no content yet; reconcile seats the start node once there is
+    // Declared initial landing (a wizard's page content): seat the stop's landing node BEFORE the differ announces.
+    if (Key stop = screen_->initial_focus_stop(); !stop.empty())
+      if (GraphNode* land = graph_->stop_landing(stop)) graph_->focus(land->id);
   } else {
     if (!graph_->rerender()) return;  // nothing focusable this frame; retry
     if (pending_focus_) {
@@ -191,40 +191,10 @@ bool GraphNavigator::on_action(std::string_view key) {
   if (key == Tooltip) {
     if (!node) return false;
     if (node->vtable && node->vtable->on_tooltip) { graph_->tooltip(); return true; }
-    speak(strings::kNoTooltip, false);
-    return true;
-  }
-  if (key == TooltipDetail) {   // the long form; the short one when the control has no long form
-    if (!node) return false;
-    if (node->vtable && node->vtable->on_tooltip_detail) { node->vtable->on_tooltip_detail(); return true; }
-    if (node->vtable && node->vtable->on_tooltip) { graph_->tooltip(); return true; }
-    speak(strings::kNoTooltip, false);
-    return true;
-  }
-  if (key == TooltipLineNext || key == TooltipLinePrev) return node && tooltip_line(node, key == TooltipLineNext ? 1 : -1);
-  if (key == Compare) {
-    if (!node) return false;
-    if (node->vtable && node->vtable->on_compare) { graph_->compare(); return true; }
-    speak(strings::kNothingToCompare, false);
+    speak(loc::text("nav.no_tooltip"), false);
     return true;
   }
   return false;
-}
-
-// The detailed tooltip (the long form, else the short one) re-read on every press, so a live value stays current;
-// the cursor clamps at both ends and repeats the edge line, like the arrows at the end of a list. The first press of
-// either key reads the first line.
-bool GraphNavigator::tooltip_line(const GraphNode* node, int step) {
-  const NodeVtable* v = node->vtable.get();
-  std::function<void()> action = v && v->on_tooltip_detail ? v->on_tooltip_detail : v ? v->on_tooltip : nullptr;
-  if (!action) { speak(strings::kNoTooltip, false); return true; }
-  if (!host_.collect_lines) { action(); return true; }
-  std::vector<std::string> lines = host_.collect_lines(action);
-  if (lines.empty()) { speak(strings::kNoTooltip, true); return true; }
-  if (tip_line_id_ != node->id) { tip_line_id_ = node->id; tip_line_ = -1; }
-  tip_line_ = tip_line_ < 0 ? 0 : std::clamp(tip_line_ + step, 0, (int)lines.size() - 1);
-  speak(lines[(size_t)tip_line_], true);
-  return true;
 }
 
 bool GraphNavigator::arrow(GraphDir dir) {
@@ -245,36 +215,16 @@ bool GraphNavigator::arrow(GraphDir dir) {
     switch (tr.kind) {
       case KeyGraph::TreeMove::Expanded:
       case KeyGraph::TreeMove::Collapsed: speak_focused_state(); return true;
-      case KeyGraph::TreeMove::EmptyGroup: speak(strings::kNoDetails, true); return true;
+      case KeyGraph::TreeMove::EmptyGroup: speak(loc::text("nav.no_details"), true); return true;
       case KeyGraph::TreeMove::Descended:
       case KeyGraph::TreeMove::Ascended: announce_move(tr.move); return true;
       case KeyGraph::TreeMove::Leaf: return true;
       case KeyGraph::TreeMove::None: break;
     }
   }
-  // Nothing moved: at the edge of the list, repeat the focused item rather than go silent (the user,
-  // 2026-08-22; wotr's sibling games do this). Only along the list's own axis: Left/Right in a vertical
-  // list are not an edge, they are nothing -- and Up/Down in a pure row likewise.
-  if (on_list_axis(focus_node, dir)) repeat_focused();
-  // Consume edges inside trees; bubble from plain lists so an unfocused screen's arrows fall through to
-  // the overlay.
+  // Nothing moved: consume edges inside trees; bubble from plain lists so an unfocused screen's arrows fall
+  // through to the overlay. (At the edge of a list nothing is spoken: wotr-access.)
   return KeyGraph::in_tree(graph_->current_node());
-}
-
-bool GraphNavigator::on_list_axis(const GraphNode* node, GraphDir dir) {
-  bool vertical = node->has_transition(GraphDir::Up) || node->has_transition(GraphDir::Down);
-  bool horizontal = node->has_transition(GraphDir::Left) || node->has_transition(GraphDir::Right);
-  if (dir == GraphDir::Up || dir == GraphDir::Down) return vertical || !horizontal;  // a lone item counts as vertical
-  return horizontal;
-}
-
-// The focused item's own readout again, as a fresh landing (hover sound, interrupting).
-void GraphNavigator::repeat_focused() {
-  const GraphNode* node = graph_ ? graph_->current_node() : nullptr;
-  if (!node) return;
-  play_hover(node);
-  if (auto t = GraphAnnouncer::leaf_text(node)) speak(*t, true);
-  mark_spoken(node);
 }
 
 // Speak the focused group's post-toggle state and rebaseline the differ + live watch.
@@ -320,7 +270,6 @@ bool GraphNavigator::land_on_stop(const Key& stop_key) {
   if (!land || !graph_->focus(land->id)) return true;
   const GraphNode* node = graph_->current_node();
   play_hover(node);
-  fire_focus(node);
   if (auto t = compose_move(last_spoken_node(), node, false)) speak(*t, true);
   mark_spoken(node);
   return true;
@@ -330,26 +279,17 @@ void GraphNavigator::play_hover(const GraphNode* node) {
   if (node && node->vtable && node->vtable->hover_sound) { try { node->vtable->hover_sound(); } catch (...) {} }
   else if (host_.hover_sound) host_.hover_sound();
 }
-// A user landing on a node: the node's on_focus (a tab strip opens the tab under the cursor). Only on a CHANGE of
-// node -- repeating the focused item at a list edge is not a landing.
-void GraphNavigator::fire_focus(const GraphNode* node) {
-  if (!node || !node->vtable || !node->vtable->on_focus) return;
-  if (last_spoken_key_ && *last_spoken_key_ == node->id) return;
-  try { node->vtable->on_focus(); } catch (...) {}
-}
-
 bool GraphNavigator::jump_edge(bool first) {
   const GraphNode* focus_node = graph_ ? graph_->current_node() : nullptr;
   if (!focus_node) return false;
   if (KeyGraph::in_tree(focus_node)) {  // first/last sibling at the current depth
     MoveResult sib = graph_->move_to_sibling_edge(first);
-    if (sib.moved) announce_move(sib); else repeat_focused();  // already there: say so by repeating it
+    if (sib.moved) announce_move(sib);
     return true;
   }
-  // Home/End run along the list; in a row (no vertical edges) that is left/right.
-  bool vertical = focus_node->has_transition(GraphDir::Up) || focus_node->has_transition(GraphDir::Down);
-  MoveResult move = graph_->move_to_edge(vertical ? (first ? GraphDir::Up : GraphDir::Down) : (first ? GraphDir::Left : GraphDir::Right));
-  if (move.moved) announce_move(move); else repeat_focused();
+  // First/last along the vertical axis of the current structure.
+  MoveResult move = graph_->move_to_edge(first ? GraphDir::Up : GraphDir::Down);
+  if (move.moved) announce_move(move);
   return true;
 }
 
@@ -363,7 +303,6 @@ bool GraphNavigator::region_jump(int dir) {
 void GraphNavigator::announce_move(const MoveResult& r) {
   if (!r.to) return;
   play_hover(r.to);
-  fire_focus(r.to);
   if (auto t = compose_move(r.from, r.to, false, r.transition_label)) speak(*t, true);
   mark_spoken(r.to);
 }
@@ -433,7 +372,7 @@ void GraphNavigator::tick_typeahead(const TypeaheadInput& in) {
     if (cp >= 0xD800 && cp <= 0xDBFF && k + 1 < in.typed.size() && in.typed[k + 1] >= 0xDC00 && in.typed[k + 1] <= 0xDFFF)
       cp = 0x10000 + ((cp - 0xD800) << 10) + (std::uint32_t)(in.typed[++k] - 0xDC00);
     else if (cp >= 0xD800 && cp <= 0xDFFF) continue;   // a lone surrogate: nothing to type
-    if ((cp >= u'a' && cp <= u'z') || (cp >= u'A' && cp <= u'Z') || (cp >= u'0' && cp <= u'9') || cp > 0x7f) type_char(cp);
+    if (text_util::is_letter(cp)) type_char(cp);   // letters only (C#: char.IsLetter); digits stay free for hotkeys
     else if (cp == u' ' && search_.has_buffer()) type_char(' ');  // space only with an existing buffer: alone it stays the tooltip key
   }
 }
@@ -468,11 +407,14 @@ void GraphNavigator::type_char(std::uint32_t cp) {
   search_.search((int)search_nodes_.size(), [this](int i) { return search_nodes_[(size_t)i].text; }, [this](int i) { search_focus_result(i); });
 }
 
-std::string GraphNavigator::search_text_of(const GraphNode* n) {
+// The node's type-ahead text with the game's markup removed: matching against raw markup would push a formatted
+// title out of the starts-with tier.
+std::string GraphNavigator::search_text_of(const GraphNode* n) const {
   if (!n || !n->vtable) return {};
-  if (n->vtable->search_text) return n->vtable->search_text();
-  if (!n->vtable->announcements.empty() && n->vtable->announcements[0].text) return n->vtable->announcements[0].text();
-  return {};
+  std::string t;
+  if (n->vtable->search_text) t = n->vtable->search_text();
+  else if (!n->vtable->announcements.empty() && n->vtable->announcements[0].text) t = n->vtable->announcements[0].text();
+  return host_.plain_text ? host_.plain_text(t) : t;
 }
 
 // The searchable scope is the focused node's Tab-stop. Tabular rows contribute ONE result (the primary).
@@ -489,7 +431,6 @@ void GraphNavigator::search_focus_result(int index) {
   if (!graph_->focus_at_column(search_nodes_[(size_t)index].id, search_column_)) return;   // resolves in the CURRENT render
   const GraphNode* node = graph_->current_node();
   play_hover(node);
-  fire_focus(node);
   if (auto t = compose_move(last_spoken_node(), node, false)) speak(*t, true);
   mark_spoken(node);
   search_focus_id_ = node->id;
@@ -502,7 +443,7 @@ void GraphNavigator::clear_search(bool announce) {
   search_focus_id_.reset();
   search_held_dir_ = 0;
   search_column_ = -1;
-  if (announce && had) speak(strings::kSearchCleared, true);
+  if (announce && had) speak(loc::text("search.cleared"), true);
 }
 
 std::string GraphNavigator::dump() {

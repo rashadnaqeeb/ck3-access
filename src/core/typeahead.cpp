@@ -136,7 +136,28 @@ std::uint32_t lower_codepoint(std::uint32_t cp) {
   if (cp >= 0x14A && cp <= 0x177) return (cp % 2 == 0) ? cp + 1 : cp;
   if (cp == 0x178) return 0xFF;
   if (cp >= 0x179 && cp <= 0x17E) return (cp % 2 == 1) ? cp + 1 : cp;
+  // Greek and Cyrillic (Russian is a CK3 language): the basic alphabets and the paired extended ranges.
+  if (cp >= 0x391 && cp <= 0x3A9 && cp != 0x3A2) return cp + 0x20;
+  if (cp >= 0x400 && cp <= 0x40F) return cp + 0x50;
+  if (cp >= 0x410 && cp <= 0x42F) return cp + 0x20;
+  if ((cp >= 0x460 && cp <= 0x481) || (cp >= 0x48A && cp <= 0x4BF) || (cp >= 0x4D0 && cp <= 0x52F)) return (cp % 2 == 0) ? cp + 1 : cp;
+  if (cp == 0x4C0) return 0x4CF;
+  if (cp >= 0x4C1 && cp <= 0x4CE) return (cp % 2 == 1) ? cp + 1 : cp;
+  // Fullwidth Latin capitals (Chinese, Japanese and Korean text uses them).
+  if (cp >= 0xFF21 && cp <= 0xFF3A) return cp + 0x20;
   return cp;
+}
+
+// A letter that is its base letter plus a mark outside Latin: what NFD would split, for the scripts CK3 ships.
+// Cyrillic io and short i fold to ie and i, as a Russian search expects.
+std::uint32_t fold_non_latin(std::uint32_t cp) {
+  switch (cp) {
+    case 0x401: return 0x415;
+    case 0x451: return 0x435;
+    case 0x419: return 0x418;
+    case 0x439: return 0x438;
+    default: return cp;
+  }
 }
 
 }  // namespace
@@ -151,9 +172,28 @@ std::string remove_diacritics(std::string_view text) {
     const std::uint32_t cp = next_codepoint(text, i);
     if (cp >= 0x300 && cp <= 0x36F) continue;  // a loose combining mark: dropped, as NFD's would be
     if (const char* folded = ascii_fold(cp)) out.append(folded);
-    else append_codepoint(out, cp);
+    else append_codepoint(out, fold_non_latin(cp));
   }
   return out;
+}
+
+bool is_letter(std::uint32_t cp) {
+  if ((cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z')) return true;
+  if (cp < 0x80) return false;
+  if (cp == 0xAA || cp == 0xB5 || cp == 0xBA) return true;
+  if (cp >= 0xC0 && cp <= 0x24F) return cp != 0xD7 && cp != 0xF7;         // Latin-1 letters, Latin Extended-A and B
+  if (cp >= 0x370 && cp <= 0x3FF) return cp != 0x37E && cp != 0x387 && !(cp >= 0x374 && cp <= 0x375) && !(cp >= 0x384 && cp <= 0x385);
+  if (cp >= 0x400 && cp <= 0x52F) return !(cp >= 0x482 && cp <= 0x489);   // Cyrillic
+  if (cp >= 0x1E00 && cp <= 0x1EFF) return true;                          // Latin Extended Additional
+  if (cp >= 0x1100 && cp <= 0x11FF) return true;                          // Hangul Jamo
+  if (cp >= 0x3041 && cp <= 0x3096) return true;                          // Hiragana
+  if ((cp >= 0x30A1 && cp <= 0x30FA) || cp == 0x30FC) return true;        // Katakana and its long-vowel mark
+  if (cp >= 0x3131 && cp <= 0x318E) return true;                          // Hangul compatibility Jamo
+  if ((cp >= 0x3400 && cp <= 0x4DBF) || (cp >= 0x4E00 && cp <= 0x9FFF)) return true;  // Han
+  if (cp >= 0xAC00 && cp <= 0xD7A3) return true;                          // Hangul syllables
+  if ((cp >= 0xFF21 && cp <= 0xFF3A) || (cp >= 0xFF41 && cp <= 0xFF5A)) return true;   // fullwidth Latin
+  if (cp >= 0xFF66 && cp <= 0xFF9D) return true;                          // halfwidth Katakana
+  return false;
 }
 
 std::string to_lower_invariant(std::string_view text) {

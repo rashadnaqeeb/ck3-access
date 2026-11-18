@@ -1,11 +1,12 @@
 #pragma once
 // Input layer, ported from wotr-access (src/Input/*). Engine-free: key state comes from a KeySource the
-// host provides (in the game: the ButtonEvent stream we see in the device poll).
+// host provides (in the game: the SDL key events the mod sees before the game does).
 #include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
+#include "core/loc.h"
 
 namespace ck3::core {
 
@@ -13,25 +14,26 @@ namespace ck3::core {
 // and the live set each frame is the union of every active screen's declaration walked focus-first (a
 // deeper screen ranks higher) until an Exclusive screen, plus Global. Within the live set an identical
 // chord bound in two categories resolves to the higher-ranked one (shadowing): the in-game screen flips
-// [UI, Exploration] <-> [Exploration, UI] with HUD focus, so the same arrows navigate the HUD when
-// focused and move the world cursor when not. Conflict prevention therefore only applies WITHIN a category.
+// [UI, Map] <-> [Map, UI] with HUD focus, so the same arrows navigate the HUD when
+// focused and move the map cursor when not. Conflict prevention therefore only applies WITHIN a category.
 enum class InputCategory {
   Global,       // always live, even with focus mode off (focus toggle, mod menu)
   UI,           // screen/menu navigation, live when the focused screen declares it
-  Exploration,  // the in-game world: cursor, interaction, scanner, overlays; control-gated
-  InGame,       // base in-game keys that must work even without control (pause menu, cancel targeting)
-  Windows,      // service-window hotkeys (inventory, character, skills...)
-  Lifted,       // the game's own functions lifted to Ctrl chords (open a window, map, pause...): live in the world AND in its windows
+  Map,          // the world map (the game's main view): cursor, review, selection
+  InGame,       // base in-game keys that must work whatever is focused (pause, game speed, the game menu)
+  Windows,      // hotkeys that open the game's windows (character, realm, council...)
   Count,
 };
 std::string_view category_name(InputCategory c);
 
-// Modifier-aware key combo. Keys are the game's Button codes (DIK scancodes for plain keys).
+// Modifier-aware key combo. Keys are the host's key codes (SDL scancodes in the game).
 struct Chord {
   int key = -1;
   bool ctrl = false, shift = false, alt = false;
   bool operator==(const Chord&) const = default;
-  std::string display(const std::function<std::string(int)>& key_name) const;  // "Ctrl+Shift+A"
+  // "Ctrl+Shift+A", with the modifier names from the locale's input table (mod.ctrl, mod.shift, mod.alt; on the
+  // Mac a key ending in .macos replaces the plain one, so Alt reads as Option).
+  std::string display(const std::function<std::string(int)>& key_name) const;
   std::string serialize() const;                                                // "0x1e|ctrl,shift"
   static Chord deserialize(std::string_view s);                                 // key -1 on failure
 };
@@ -51,9 +53,10 @@ class KeySource {
 // A named mod command with one or more chords. Per-frame phase state is polled by InputManager.
 class InputAction {
  public:
-  InputAction(std::string key, std::string label, InputCategory category) : key_(std::move(key)), label_(std::move(label)), category_(category) {}
+  InputAction(std::string key, loc::Message label, InputCategory category) : key_(std::move(key)), label_(std::move(label)), category_(category) {}
   const std::string& key() const { return key_; }
-  const std::string& label() const { return label_; }
+  // What the command is called in the key settings: a locale message, resolved when shown.
+  const loc::Message& label() const { return label_; }
   InputCategory category() const { return category_; }
   const std::vector<Chord>& bindings() const { return bindings_; }
 
@@ -65,8 +68,8 @@ class InputAction {
   InputAction& repeating() { repeats_ = true; return *this; }
   bool repeats() const { return repeats_; }
   // Display-only subgroup within the category's settings tree; dispatch ignores it.
-  InputAction& grouped(std::string g) { group_ = std::move(g); return *this; }
-  const std::string& group() const { return group_; }
+  InputAction& grouped(loc::Message g) { group_ = std::move(g); return *this; }
+  const loc::Message& group() const { return group_; }
   InputAction& on_performed(std::function<void()> fn) { performed_ = std::move(fn); return *this; }
   void on_bindings_changed(std::function<void()> fn) { bindings_changed_ = std::move(fn); }
 
@@ -80,7 +83,8 @@ class InputAction {
 
  private:
   void changed() { if (bindings_changed_) bindings_changed_(); }
-  std::string key_, label_, group_;
+  std::string key_;
+  loc::Message label_, group_;
   InputCategory category_;
   std::vector<Chord> bindings_;
   bool repeats_ = false;
@@ -92,7 +96,7 @@ class InputAction {
 class InputManager {
  public:
   struct Typematic { double initial_delay = 0.4, repeat_interval = 0.06; };  // seconds; host overrides from the OS
-  InputAction& register_action(std::string key, std::string label, InputCategory category, std::function<void()> on_performed = {});
+  InputAction& register_action(std::string key, loc::Message label, InputCategory category, std::function<void()> on_performed = {});
   InputAction* find(std::string_view key);
   const std::vector<std::unique_ptr<InputAction>>& actions() const { return actions_; }
 

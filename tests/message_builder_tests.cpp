@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 #include "core/message_builder.h"
-#include "core/strings.h"
+#include "core/loc.h"
 
 using ck3::core::MessageBuilder;
 
@@ -35,17 +35,16 @@ TEST_CASE("a lone space fragment is rejected") {
   CHECK_THROWS(m.fragment(" "));
 }
 
-TEST_CASE("push_control shape") {
+TEST_CASE("the joins come from the language") {
+  ck3::loc::Localizer& l = ck3::loc::current();
+  l.set_language("japanese");
+  l.add_table("japanese", "punctuation", {{"list", "\xE3\x80\x81"}, {"words", ""}, {"sentence", "\xE3\x80\x82"}});
   MessageBuilder m;
-  ck3::strings::push_control(m, "Delete", ck3::strings::kButton, false, true);
-  ck3::strings::push_position(m, 2, 7);
-  CHECK(m.build() == "Delete, button, disabled, 2 of 7");
-}
-
-TEST_CASE("push_item shape") {
-  { MessageBuilder m; ck3::strings::push_item(m, "Gladius", 7, 1, true, false); CHECK(m.build() == "Gladius with component"); }
-  { MessageBuilder m; ck3::strings::push_item(m, "Gladius", 7, 3, true, true); CHECK(m.build() == "Gladius with component augment x 3"); }
-  { MessageBuilder m; ck3::strings::push_item(m, "Scrap", 7, 5, false, false); CHECK(m.build() == "Scrap x 5"); }
-  { MessageBuilder m; ck3::strings::push_item(m, "", 1234, 1, false, false); CHECK(m.build() == "item 1234"); }
-  { MessageBuilder m; ck3::strings::push_item(m, "Gladius", 7, 1, false, true); CHECK(m.build() == "Gladius with augment"); }
+  m.list_item().fragment("A").fragment("B").list_item().fragment("C");
+  std::string built = m.build();
+  l.set_language("english");
+  CHECK(built == "AB\xE3\x80\x81" "C");
+  MessageBuilder e;
+  e.list_item().fragment("A").fragment("B").list_item().fragment("C");
+  CHECK(e.build() == "A B, C");
 }

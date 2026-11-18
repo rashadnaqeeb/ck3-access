@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "core/control_id.h"
 #include "input.h"
 
 namespace ck3::core {
@@ -63,8 +64,9 @@ class Screen {
   // A true modal: blocks the categories of screens below it. (Any screen that owns_keyboard() already does
   // that for key actions -- see ScreenManager::live_categories; exclusive also marks intent for the stack.)
   virtual bool exclusive() const { return false; }
-  // Ctrl+Tab / Ctrl+Shift+Tab: switch the screen's tab (dir +1 / -1) from anywhere in it. False = no tabs.
-  virtual bool switch_tab(int /*dir*/) { return false; }
+  // Declared initial landing: the Tab-stop whose landing node (remembered, then selected member, then first) takes
+  // focus when the screen first gets content. Empty = the graph's start node. (wotr-access: InitialFocusStop.)
+  virtual Key initial_focus_stop() const { return {}; }
   // Screen-level actions by id.
   virtual std::vector<ScreenAction> actions() { return {}; }
   bool invoke_action(std::string_view id);

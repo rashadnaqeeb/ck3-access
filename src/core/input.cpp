@@ -9,19 +9,25 @@ std::string_view category_name(InputCategory c) {
   switch (c) {
     case InputCategory::Global: return "global";
     case InputCategory::UI: return "ui";
-    case InputCategory::Exploration: return "exploration";
+    case InputCategory::Map: return "map";
     case InputCategory::InGame: return "ingame";
     case InputCategory::Windows: return "windows";
-    case InputCategory::Lifted: return "lifted";
     default: return "?";
   }
 }
 
 std::string Chord::display(const std::function<std::string(int)>& key_name) const {
+  auto mod = [](std::string_view name) {
+    const loc::Localizer& l = loc::current();
+#ifdef __APPLE__
+    if (std::string mac = std::string(name) + ".macos"; l.has("input", mac)) return l.get("input", mac);
+#endif
+    return l.get("input", name);
+  };
   std::string s;
-  if (ctrl) s += "Ctrl+";
-  if (shift) s += "Shift+";
-  if (alt) s += "Alt+";
+  if (ctrl) s += mod("mod.ctrl") + "+";
+  if (shift) s += mod("mod.shift") + "+";
+  if (alt) s += mod("mod.alt") + "+";
   return s + (key_name ? key_name(key) : std::format("{:#x}", key));
 }
 
@@ -76,7 +82,7 @@ bool InputAction::held(const KeySource& s, const std::vector<bool>* live) const 
   return false;
 }
 
-InputAction& InputManager::register_action(std::string key, std::string label, InputCategory category, std::function<void()> on_performed) {
+InputAction& InputManager::register_action(std::string key, loc::Message label, InputCategory category, std::function<void()> on_performed) {
   actions_.push_back(std::make_unique<InputAction>(std::move(key), std::move(label), category));
   if (on_performed) actions_.back()->on_performed(std::move(on_performed));
   return *actions_.back();

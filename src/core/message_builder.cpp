@@ -1,5 +1,6 @@
 #include "message_builder.h"
 #include <stdexcept>
+#include "core/loc.h"
 
 namespace ck3::core {
 
@@ -11,12 +12,11 @@ MessageBuilder& MessageBuilder::fragment(std::string_view text) {
   check_not_built();
   if (text == " ") throw std::invalid_argument("fragment(\" \") is unnecessary: spaces are added between fragments automatically");
   if (text.empty()) return *this;
-  if (state_ == State::ListItem) {
-    if (!first_list_item_) text_ += ',';
-    first_list_item_ = false;
-  }
+  const loc::Punctuation& p = loc::current().punctuation();
+  const bool list_boundary = state_ == State::ListItem && !first_list_item_;
+  if (state_ == State::ListItem) first_list_item_ = false;
   state_ = (state_ == State::ListItem || state_ == State::FragmentInList) ? State::FragmentInList : State::Fragment;
-  if (!text_.empty()) text_ += ' ';
+  if (!text_.empty()) text_ += list_boundary ? p.list : p.words;
   text_.append(text);
   return *this;
 }

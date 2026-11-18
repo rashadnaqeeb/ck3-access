@@ -10,16 +10,19 @@ namespace ck3::core {
 /// The two text helpers the search needs, ported from wotr-access src/TextUtil.cs.
 ///
 /// DEVIATION, deliberate: the C# ran full Unicode NFD normalization and dropped every NonSpacingMark,
-/// which needs an ICU-sized table. The engine-free core must stay dependency-free, so this handles the
-/// range that actually occurs in game text -- ASCII, Latin-1 Supplement, Latin Extended-A, and loose
-/// combining marks U+0300..U+036F -- and passes anything else through unchanged. Same for case folding:
-/// ASCII plus those Latin ranges, not the full Unicode simple-case table.
+/// which needs an ICU-sized table. The engine-free core must stay dependency-free, so this covers the scripts
+/// of the nine languages CK3 ships: ASCII, Latin-1 Supplement and Latin Extended-A (accents folded, case
+/// folded), loose combining marks U+0300..U+036F (dropped), Greek and Cyrillic (case folded; Cyrillic io and
+/// short i fold to ie and i), fullwidth Latin (case folded). Chinese, Japanese and Korean have no case and pass
+/// through. Not done: folding a voiced Japanese kana to its unvoiced one, which NFD would also do.
 namespace text_util {
 /// Fold accents to their base letters (and the two ligatures the C# special-cased: oe, ae). UTF-8 in,
 /// UTF-8 out.
 std::string remove_diacritics(std::string_view text);
 /// Lowercase (C#: ToLowerInvariant) over the ranges described above. UTF-8 in, UTF-8 out.
 std::string to_lower_invariant(std::string_view text);
+/// Whether a code point is a letter in one of those scripts (C#: char.IsLetter): what typing may add to a search.
+bool is_letter(std::uint32_t cp);
 }  // namespace text_util
 
 /// Type-ahead search engine -- ported, with permission, from OniAccess (VisionNotIncluded,

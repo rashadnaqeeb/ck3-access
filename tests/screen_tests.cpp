@@ -59,7 +59,7 @@ TEST_CASE("live categories: a keyboard-owning or exclusive screen ends the walk;
   Screen::set_host({}, {});  // the previous test's hooks captured locals that are gone
   Log log; bool a = true, b = true;
   ScreenManager sm;
-  auto base = std::make_unique<TestScreen>("base", 0, &a, &log); base->cats_ = {InputCategory::Exploration, InputCategory::InGame};
+  auto base = std::make_unique<TestScreen>("base", 0, &a, &log); base->cats_ = {InputCategory::Map, InputCategory::InGame};
   auto top = std::make_unique<TestScreen>("top", 10, &b, &log); top->cats_ = {InputCategory::UI};
   TestScreen* top_raw = top.get();
   sm.register_screen(std::move(base)); sm.register_screen(std::move(top));
@@ -69,7 +69,7 @@ TEST_CASE("live categories: a keyboard-owning or exclusive screen ends the walk;
   CHECK(sm.live_categories() == std::vector<InputCategory>{InputCategory::UI, InputCategory::Global});
   // A pass-through overlay (the game keeps the keys) leaves the screens beneath it live.
   top_raw->owns_keyboard_ = false;
-  CHECK(sm.live_categories() == std::vector<InputCategory>{InputCategory::UI, InputCategory::Exploration, InputCategory::InGame, InputCategory::Global});
+  CHECK(sm.live_categories() == std::vector<InputCategory>{InputCategory::UI, InputCategory::Map, InputCategory::InGame, InputCategory::Global});
   top_raw->exclusive_ = true;
   CHECK(sm.live_categories() == std::vector<InputCategory>{InputCategory::UI, InputCategory::Global});
 }
