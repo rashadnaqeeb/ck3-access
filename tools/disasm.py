@@ -8,10 +8,10 @@ branch and data reference annotated with the symbol it lands on (or the string l
 
 ALWAYS THE WHOLE FUNCTION, and nothing after it: read all of it before calling it or taking an offset from it
 (CLAUDE.md, "Read the whole function"). The header's `entry:` line says what the function reads before it writes
-anything, followed through tail calls: which argument registers it takes (x0 is `this` for a member function; a
-static one starts at its first parameter) and whether it reads x8, which means it RETURNS AN OBJECT THROUGH THE
-CALLER'S BUFFER and must be called through a function type that returns a struct. That line is a straight-line
-estimate up to the first call; the body is the truth.
+anything, on any path up to its first calls and followed through tail calls: which argument registers it takes
+(x0 is `this` for a member function; a static one starts at its first parameter) and whether it reads x8, which
+means it RETURNS AN OBJECT THROUGH THE CALLER'S BUFFER and must be called through a function type that returns a
+struct. What its callees read of registers it passes through untouched is not in that line; the body is the truth.
 
 `tools/disasm_all.py` writes every function this way into build/disasm/ once, for grep and for reading without
 waiting; `disasm.py --where NAME` says which file and line a function is in there.
@@ -158,50 +158,91 @@ class Disassembler:
             out.append(f"  {ins.address:x}  {ins.mnemonic:8}{ins.op_str}" + (f"    ; {note}" if note else ""))
         return out
 
+    def access(self, ins):
+        """The argument registers an instruction reads and writes."""
+        try:
+            r, w = ins.regs_access()
+        except capstone.CsError:
+            return set(), set()
+        reads = {canonical(ins.reg_name(x)) for x in r}
+        writes = {canonical(ins.reg_name(x)) for x in w}
+        if ins.mnemonic in ("cmp", "cmn", "tst"):
+            # capstone reports the register a compare READS as written (the alias hides the discarded result)
+            regs = {canonical(ins.reg_name(o.reg)) for o in ins.operands if o.type == capstone.arm64.ARM64_OP_REG}
+            reads |= regs
+            writes -= regs
+        return reads, writes
+
     def entry(self, start):
-        """How the function must be called, as far as its first straight run of code says: the argument registers
-        it reads before writing them, x8 among them or not, followed through tail calls. arm64 only."""
+        """How the function must be called, read from its code: the argument registers that some path reads before
+        writing them, x8 among them or not. Every path is followed from the entry until it calls something or
+        returns; a tail call is followed into the function it jumps to. What a callee reads of the registers this
+        function passes through untouched is not seen: the line names the first callees for that. arm64 only."""
         if not self.arm:
             return ""
-        read, written, trail = [], set(), []
-        addr, ended = start, "runs past this look"
-        for _ in range(4):                              # this function and up to three it tail-calls
-            size = self.size_of(addr) or 0x100
-            follow = None
-            for ins in self.md.disasm(self.mo.read(addr, min(size, 0x400)), addr):
-                try:
-                    r, w = ins.regs_access()
-                except capstone.CsError:
-                    r, w = [], []
-                for reg in r:
-                    name = canonical(ins.reg_name(reg))
-                    if name in ARGS and name not in written and name not in read:
-                        read.append(name)
-                if ins.mnemonic in ("bl", "blr"):
-                    target = describe(ins.operands[0].imm, self.mo, self.table, self.stubs) if ins.mnemonic == "bl" else "a pointer"
-                    ended = f"then calls {target or hex(ins.operands[0].imm)}, which may read more"
-                    break
-                if ins.mnemonic in ("ret", "br"):
-                    ended = "then returns" if ins.mnemonic == "ret" else "then jumps through a pointer"
-                    break
-                if ins.mnemonic == "b" and not (addr <= ins.operands[0].imm < addr + size):
-                    follow = ins.operands[0].imm
-                    break
-                for reg in w:
-                    written.add(canonical(ins.reg_name(reg)))
-            if follow is None:
-                break
-            trail.append(self.table.at(follow) or hex(follow))
-            addr = follow
-            ended = "runs past this look"
-        ints = [r for r in read if r[0] == "x" and r != "x8"]
-        floats = [r for r in read if r[0] == "v"]
-        parts = ["reads " + (" ".join(sorted(ints, key=lambda r: int(r[1:])) + sorted(floats)) or "no argument register")]
+        read, trail, callees, endings = set(), [], [], set()
+        jobs = [(start, frozenset(), 0)]
+        seen_functions = set()
+        while jobs:
+            entry_addr, entry_written, depth = jobs.pop()
+            if (entry_addr, entry_written) in seen_functions or depth > 3:
+                continue
+            seen_functions.add((entry_addr, entry_written))
+            size = self.size_of(entry_addr) or 0x100
+            code = {ins.address: ins for ins in self.md.disasm(self.mo.read(entry_addr, min(size, 0x4000)), entry_addr)}
+            state = {}                                  # address -> registers written on every path that reaches it
+            work = [(entry_addr, entry_written)]
+            while work:
+                addr, written = work.pop()
+                while addr in code:
+                    old = state.get(addr)
+                    if old is not None:
+                        merged = old & written
+                        if merged == old:
+                            break                       # nothing new arrives here
+                        written = merged
+                    state[addr] = written
+                    ins = code[addr]
+                    reads, writes = self.access(ins)
+                    read |= {r for r in reads if r in ARGS and r not in written}
+                    m = ins.mnemonic
+                    if m in ("bl", "blr"):
+                        name = describe(ins.operands[0].imm, self.mo, self.table, self.stubs) if m == "bl" else "a pointer"
+                        if name and name not in callees:
+                            callees.append(name)
+                        break
+                    if m == "ret":
+                        endings.add("returns")
+                        break
+                    if m == "br":
+                        endings.add("jumps through a pointer")
+                        break
+                    written = written | frozenset(writes)
+                    target = ins.operands[-1].imm if ins.operands and ins.operands[-1].type == capstone.arm64.ARM64_OP_IMM else None
+                    if m == "b":
+                        if entry_addr <= target < entry_addr + size:
+                            addr = target
+                            continue
+                        name = self.table.at(target) or hex(target)
+                        if name not in trail:
+                            trail.append(name)
+                        jobs.append((target, written, depth + 1))
+                        break
+                    if m.startswith("b.") or m in ("cbz", "cbnz", "tbz", "tbnz"):
+                        if target is not None and entry_addr <= target < entry_addr + size:
+                            work.append((target, written))
+                    addr += ins.size
+        ints = sorted((r for r in read if r[0] == "x" and r != "x8"), key=lambda r: int(r[1:]))
+        floats = sorted((r for r in read if r[0] == "v"), key=lambda r: int(r[1:]))
+        parts = ["reads " + (" ".join(ints + floats) or "no argument register")]
         if "x8" in read:
             parts.append("READS x8: returns an object through the caller's buffer (call it as returning a struct)")
         if trail:
-            parts.append("tail-calls " + " -> ".join(trail))
-        return "; ".join(parts) + "; " + ended
+            parts.append("tail-calls " + ", ".join(trail[:3]))
+        if callees:
+            parts.append("first calls " + ", ".join(c[:90] for c in callees[:3]) + (" ..." if len(callees) > 3 else "")
+                         + " (they may read registers passed through)")
+        return "; ".join(parts)
 
     def function(self, start, name=None, past=0):
         """Header and body of one function, as text lines."""

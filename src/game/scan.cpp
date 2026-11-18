@@ -144,6 +144,20 @@ void walk(Widget w, const std::string& path, int depth, std::vector<Item>& out) 
 
 }  // namespace
 
+std::vector<Widget> shown_children(Widget w) {
+  std::vector<Widget> out;
+  for (Widget k : children(w))
+    if (!hidden(k)) out.push_back(k);
+  return out;
+}
+
+bool is_under(Widget w, Widget ancestor) {
+  int guard = 0;
+  for (Widget p = w; p && guard < 80; p = parent(p), guard++)
+    if (p == ancestor) return true;
+  return false;
+}
+
 bool toggle_checked(Widget control) {
   if (!is_widget(control)) return false;
   const Widget check = check_in(control, 0);

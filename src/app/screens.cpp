@@ -8,6 +8,8 @@ void register_screens(core::ScreenManager& screens) {
   register_game_rules(screens);
   register_dialogs(screens);
   register_load_game(screens);
+  register_new_game(screens);
+  register_dlc_list(screens);
 }
 
 }  // namespace ck3::app

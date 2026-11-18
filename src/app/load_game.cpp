@@ -23,29 +23,6 @@ namespace controls = core::controls;
 constexpr const char* kLayer = "_layer_";
 constexpr const char* kSurface = "mainmenu_load";
 
-std::vector<Widget> visible_children(Widget w) {
-  std::vector<Widget> out;
-  for (Widget k : game::children(w))
-    if (!game::hidden(k)) out.push_back(k);
-  return out;
-}
-
-template <class Is>
-Widget first(Widget w, Is is, int depth = 0) {
-  if (depth > 40 || game::hidden(w)) return nullptr;
-  if (is(w)) return w;
-  for (Widget k : game::children(w))
-    if (Widget found = first(k, is, depth + 1)) return found;
-  return nullptr;
-}
-
-bool under(Widget w, Widget ancestor) {
-  int guard = 0;
-  for (Widget p = w; p && guard < 80; p = game::parent(p), guard++)
-    if (p == ancestor) return true;
-  return false;
-}
-
 std::string join_sentences(const std::vector<std::string>& parts) {
   const loc::Punctuation& p = loc::current().punctuation();
   std::string out;
@@ -94,7 +71,7 @@ class LoadGameScreen : public core::Screen {
     surface_ = showing(kLayer, kSurface);
     const Widget root = surface_.widget;
     if (!game::is_widget(root)) return;
-    const Widget list = first(root, [](Widget w) { return game::is_scroll_area(w); });
+    const Widget list = game::first_where(root, [](Widget w) { return game::is_scroll_area(w); });
     const Widget info = game::find(root, "load_info");
     const int frame = current_frame();
 
@@ -147,7 +124,7 @@ class LoadGameScreen : public core::Screen {
       if (!item.button) continue;
       const std::string n = game::name(item.widget);
       if (n == "delete_button" || n == "load_button") continue;
-      if ((list && under(item.widget, list)) || (info && under(item.widget, info))) continue;
+      if ((list && game::is_under(item.widget, list)) || (info && game::is_under(item.widget, info))) continue;
       b.begin_stop(core::Key("control:" + item.key));
       b.add_item(ItemNodes::id(item, "load:"), nodes_.node(surface_, item, nodes_.label(item, frame)));
     }
@@ -163,7 +140,7 @@ class LoadGameScreen : public core::Screen {
     if (!holder) return {};
     std::vector<std::string> flags;
     int index = 0;
-    for (Widget k : visible_children(holder)) {
+    for (Widget k : game::shown_children(holder)) {
       index++;
       if (game::is_text(k) || game::name(k) == "expander") continue;
       std::string said;
@@ -178,7 +155,7 @@ class LoadGameScreen : public core::Screen {
   }
   // The Ironman picture sits inside a holder that carries no tooltip itself.
   static Widget tip_source(Widget k) {
-    const std::vector<Widget> inner = visible_children(k);
+    const std::vector<Widget> inner = game::shown_children(k);
     return inner.size() == 1 ? inner[0] : k;
   }
 

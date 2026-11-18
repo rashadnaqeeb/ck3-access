@@ -28,6 +28,16 @@
   its linked words can be followed. Typing letters jumps to a rule by name. `Shift+Tab` reaches the category
   filter, the saved presets (a list, Save and Delete), and Ironman and Achievements; `Tab` reaches Reset to
   defaults and Apply. Nothing changes until Apply; `Escape` closes without applying.
+- New Game is a proper screen. It opens on the chosen bookmark and reads its story. `Up` and `Down` through the
+  bookmarks, `Enter` to choose one; `Shift+Tab` to the years (867, 1066, 1178); `Tab` to the bookmark's characters,
+  each read as name, dynasty, title and how hard the start is. `Enter` on a character picks them and reads their
+  panel; `Tab` then goes through their details line by line, ending at Start. Further on: Play as any Ruler; the
+  options (Game Rules, Difficulty as a list with what each setting does, Ironman Mode, Achievements); the DLC; and
+  Start Tutorial and Back. `Escape` goes back to the main menu.
+- The welcome that offers the tutorial is read: the welcome itself, then the two tutorials with what each is.
+- The DLC List is a list: each DLC with whether it is enabled, then what it is. `Enter` visits the store page.
+- The main menu remembers where you were when you come back to it, and no longer says "No Save Game found" for the
+  second it takes the game to find your saves.
 - Load Game is a proper screen: the saves as a list (the file name, the ruler, then what the small pictures say:
   cloud save, Ironman, missing mods, a different version). `Enter` selects a save and reads what the game shows
   about it; `Tab` goes through those details line by line, then Delete Game and Load, then Show Invalid Savegames,

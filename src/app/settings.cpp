@@ -28,13 +28,6 @@ namespace controls = core::controls;
 constexpr const char* kLayer = "confirmation";
 constexpr const char* kSurface = "jomini_settings_window";
 
-std::vector<Widget> visible_children(Widget w) {
-  std::vector<Widget> out;
-  for (Widget k : game::children(w))
-    if (!game::hidden(k)) out.push_back(k);
-  return out;
-}
-
 // The parts of the window every build needs.
 struct Layout {
   Widget grid = nullptr;       // `settings`: one child per section
@@ -53,9 +46,9 @@ Layout read_layout(Widget window) {
   l.content = game::parent(area);
   if (!l.content) return l;
   // The tabs are the buttons beside the list that can be pressed in.
-  for (Widget row : visible_children(l.content)) {
+  for (Widget row : game::shown_children(l.content)) {
     if (row == area) continue;
-    for (Widget b : visible_children(row)) {
+    for (Widget b : game::shown_children(row)) {
       if (!game::is_button(b)) continue;
       const std::optional<bool> in = game::pressed_in(b);
       if (!in) continue;
@@ -85,7 +78,7 @@ Control find_control(Widget w, int depth = 0) {
 struct Segment { Widget button = nullptr; std::string label; bool chosen = false; };
 std::vector<Segment> segments(Widget grid) {
   std::vector<Segment> out;
-  for (Widget holder : visible_children(grid)) {
+  for (Widget holder : game::shown_children(grid)) {
     const std::vector<Widget> buttons = game::children(holder);
     for (std::size_t i = 0; i < buttons.size(); i++) {
       if (game::hidden(buttons[i]) || !game::is_button(buttons[i])) continue;
@@ -144,12 +137,12 @@ class SettingsScreen : public core::Screen {
     // ---- the page's settings. Keys carry the page, so each page remembers its own place. ----
     const std::string prefix = "settings:page" + std::to_string(l.page) + ":";
     b.begin_stop("content");
-    for (Widget section : visible_children(l.grid)) add_section(b, section, prefix);
+    for (Widget section : game::shown_children(l.grid)) add_section(b, section, prefix);
 
     // ---- what is below the list: a note when a restart is needed, then the buttons ----
     bool below = false;
     const Widget frame = game::parent(l.content);
-    for (Widget part : frame ? visible_children(frame) : std::vector<Widget>()) {
+    for (Widget part : frame ? game::shown_children(frame) : std::vector<Widget>()) {
       if (part == l.content) { below = true; continue; }
       if (!below) continue;
       const std::string base = game::path(window, part);
@@ -167,12 +160,12 @@ class SettingsScreen : public core::Screen {
   void add_section(core::GraphBuilder& b, Widget section, const std::string& prefix) {
     Widget rows = nullptr;
     std::string title;
-    for (Widget k : visible_children(section)) {
+    for (Widget k : game::shown_children(section)) {
       if (game::name(k) == "grouping_gridbox") rows = k;
       else if (title.empty() && game::is_text(k)) title = game::speakable(game::raw_text(k));
     }
     if (!rows || title.empty()) return;
-    const std::vector<Widget> parts = visible_children(rows);
+    const std::vector<Widget> parts = game::shown_children(rows);
     if (parts.empty()) return;   // a section with nothing to show on this machine
     // The game's heading is the group's name, read once when focus crosses into the group, and a region:
     // Ctrl+Up and Ctrl+Down jump from heading to heading. No tree: the game's groups are small (often one setting),
@@ -199,7 +192,7 @@ class SettingsScreen : public core::Screen {
     if (heading) {
       extras.tooltip_from = heading;
       // The "*" beside a title: its tooltip is the game's own wording for "needs a restart".
-      for (Widget mark : visible_children(heading))
+      for (Widget mark : game::shown_children(heading))
         if (game::is_text(mark)) extras.description = nodes_.tip_line(item.key + ":mark", mark, current_frame());
     }
     if (!control.widget) {   // nothing to operate: read whatever text is there
@@ -214,7 +207,7 @@ class SettingsScreen : public core::Screen {
       return;
     }
     if (item.kind == game::Kind::Slider)
-      for (Widget k : visible_children(game::parent(target)))
+      for (Widget k : game::shown_children(game::parent(target)))
         if (game::is_text(k)) extras.value_text = k;
     b.add_item(ItemNodes::id(item, prefix), nodes_.node(surface_, item, label, extras));
   }

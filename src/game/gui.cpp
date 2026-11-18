@@ -24,6 +24,7 @@ constexpr size_t kWidgetChildCount = 0xfc;  // int                            [G
 constexpr size_t kWidgetName = 0x1b0;       // CString                        [GetWidgetInfo]
 constexpr size_t kSlotGetText = 75;         // virtual const CUTF8String& GetText() const   [vtable of CPdxGuiTextWidget]
 constexpr uint16_t kFlagDisabled = 0x2, kFlagHidden = 0x8;
+constexpr uint16_t kFlagMouseThrough = 0x20;   // `alwaystransparent`   [CPdxGuiWidget::SetAlwaysTransparent, read whole]
 // CPdxGuiTooltip, as filled in by a widget answering a tooltip event   [CPdxGuiTooltipHandler::GetNextToolTip]
 constexpr size_t kTooltipText = 0x0;        // pointer to the text object; strings at +0x10, +0x28, +0x40
 constexpr size_t kTooltipWidget = 0x18;     // CPdxGuiWidget* of a tooltip that is a widget of its own, or null
@@ -31,6 +32,8 @@ constexpr size_t kContextDataManager = 0x3a0;  // CPdxGuiDataManager*          [
 constexpr size_t kContextDataTick = 0x434;     // u16, one per frame           [the same]
 constexpr size_t kWidgetGfx = 0xc8;         // CPdxGuiGfxType*: what draws the widget   [CPdxGuiWidget::AccessGfxType]
 constexpr size_t kToggleGfxDown = 0x254;    // bool, in CPdxGuiGfxTypeTogglePushButton   [its DetermineFrame, SetProperty]
+constexpr size_t kUpDownGfxDown = 0x248;    // bool, in CPdxGuiGfxTypeUpDownFramedPushButton, the game's `buttongfx`, what
+                                            //   draws an ordinary `button`   [its SetProperty: the same property]
 constexpr size_t kCheckChecked = 0x8e8;     // bool, CPdxGuiCheckButton        [SetChecked, OnToggle]
 constexpr size_t kScrollValue = 0x3f0;      // float, CPdxGuiScrollBar; then min +4, max +8, step +0xc   [SetValue,
 constexpr size_t kScrollMin = 0x3f4;        //   SetMinValue, SetMaxValue, SetStepSize]
@@ -68,6 +71,7 @@ const void* g_ti_dropdown = nullptr;
 const void* g_ti_editbox = nullptr;
 const void* g_ti_grid = nullptr;
 const char* g_toggle_gfx_vtable = nullptr;   // the symbol table's own name pointer for that class's vtable
+const char* g_updown_gfx_vtable = nullptr;   // and for the ordinary button's
 void (*g_scroll_change_start)(void*) = nullptr;
 void (*g_scroll_set_value)(void*, float) = nullptr;
 void (*g_scroll_change_finish)(void*) = nullptr;
@@ -222,6 +226,7 @@ bool init(const Services* sv, std::string* error) {
       need("__ZN14CPdxGuiContext14SetFocusWidgetEP13CPdxGuiWidgetN6PdxGui12EFocusPolicyENS2_12EFocusReasonE"));
   g_localize = reinterpret_cast<StringView (*)(const StringView*)>(need("__Z18LocalizeStringViewRK14CPdxStringView"));
   g_toggle_gfx_vtable = nullptr;
+  g_updown_gfx_vtable = nullptr;
   need("__ZTV30CPdxGuiGfxTypeTogglePushButton");
   g_scroll_change_start = reinterpret_cast<void (*)(void*)>(need("__ZN16CPdxGuiScrollBar23TriggerValueChangeStartEv"));
   g_scroll_set_value = reinterpret_cast<void (*)(void*, float)>(need("__ZN16CPdxGuiScrollBar16SetValueInteractEf"));
@@ -282,6 +287,7 @@ std::string class_name(Widget w) {
 std::string name(Widget w) { return internal::read_string(static_cast<const char*>(w) + layout::kWidgetName); }
 bool hidden(Widget w) { return (field<uint16_t>(w, layout::kWidgetFlags) & layout::kFlagHidden) != 0; }
 bool disabled(Widget w) { return (field<uint16_t>(w, layout::kWidgetFlags) & layout::kFlagDisabled) != 0; }
+bool mouse_through(Widget w) { return (field<uint16_t>(w, layout::kWidgetFlags) & layout::kFlagMouseThrough) != 0; }
 
 std::vector<Widget> children(Widget w) {
   std::vector<Widget> out;
@@ -353,9 +359,14 @@ std::optional<bool> pressed_in(Widget w) {
   if (!vtable) return std::nullopt;
   // The loader hands out one name pointer per vtable: compare the text once, the pointer after that.
   if (!g_toggle_gfx_vtable && !std::strcmp(vtable, "__ZTV30CPdxGuiGfxTypeTogglePushButton")) g_toggle_gfx_vtable = vtable;
-  if (vtable != g_toggle_gfx_vtable) return std::nullopt;
+  if (!g_updown_gfx_vtable && !std::strcmp(vtable, "__ZTV36CPdxGuiGfxTypeUpDownFramedPushButton")) g_updown_gfx_vtable = vtable;
+  // Two classes draw a button with a `down = ...` state, and each keeps the flag at its own place.
+  size_t offset;
+  if (vtable == g_toggle_gfx_vtable) offset = layout::kToggleGfxDown;
+  else if (vtable == g_updown_gfx_vtable) offset = layout::kUpDownGfxDown;
+  else return std::nullopt;
   uint8_t down = 0;
-  if (!g_sv->read(static_cast<char*>(gfx) + layout::kToggleGfxDown, &down, 1)) return std::nullopt;
+  if (!g_sv->read(static_cast<char*>(gfx) + offset, &down, 1)) return std::nullopt;
   return down != 0;
 }
 

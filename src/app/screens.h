@@ -12,6 +12,8 @@ void register_settings(core::ScreenManager& screens);    // settings.cpp
 void register_game_rules(core::ScreenManager& screens);  // game_rules.cpp
 void register_dialogs(core::ScreenManager& screens);     // dialogs.cpp
 void register_load_game(core::ScreenManager& screens);   // load_game.cpp
+void register_new_game(core::ScreenManager& screens);    // new_game.cpp
+void register_dlc_list(core::ScreenManager& screens);    // dlc_list.cpp
 
 // Focus moved to a row that has no widget behind it (a row read from the game's data, not from the screen): the
 // screen that made the row scrolls the game's own list to it, so what is on screen is what is being read.

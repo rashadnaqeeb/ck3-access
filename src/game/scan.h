@@ -51,6 +51,19 @@ std::string path(Widget surface, Widget w);
 Widget resolve(Widget surface, const std::string& key);
 // The first visible widget of that name under `w` (not `w` itself), depth first; null when there is none.
 Widget find(Widget w, std::string_view name);
+// A widget's children that are not hidden themselves.
+std::vector<Widget> shown_children(Widget w);
+// Whether `w` is `ancestor` or anywhere under it.
+bool is_under(Widget w, Widget ancestor);
+// The first visible widget at or under `w`, depth first, that `is` says yes to; null when there is none.
+template <class Is>
+Widget first_where(Widget w, Is is, int depth = 0) {
+  if (depth > 40 || hidden(w)) return nullptr;
+  if (is(w)) return w;
+  for (Widget k : children(w))
+    if (Widget found = first_where(k, is, depth + 1)) return found;
+  return nullptr;
+}
 // The visible texts under a widget, cleaned, joined the way the language joins a list.
 std::string label_of(Widget w);
 

@@ -32,23 +32,6 @@ constexpr const char* kLayer = "confirmation";
 constexpr const char* kSurface = "game_rules";
 constexpr const char* kRuleKey = "rules:rule:";   // + the rule's name in the game's files
 
-std::vector<Widget> visible_children(Widget w) {
-  std::vector<Widget> out;
-  for (Widget k : game::children(w))
-    if (!game::hidden(k)) out.push_back(k);
-  return out;
-}
-
-// The first visible widget at or under `w` that `is` says yes to.
-template <class Is>
-Widget first(Widget w, Is is, int depth = 0) {
-  if (depth > 40 || game::hidden(w)) return nullptr;
-  if (is(w)) return w;
-  for (Widget k : game::children(w))
-    if (Widget found = first(k, is, depth + 1)) return found;
-  return nullptr;
-}
-
 // The window's parts that every build needs.
 struct Layout {
   Widget area = nullptr;   // the scrolling list
@@ -57,9 +40,9 @@ struct Layout {
 };
 Layout read_layout(Widget window) {
   Layout l;
-  l.area = first(window, [](Widget w) { return game::is_scroll_area(w); });
+  l.area = game::first_where(window, [](Widget w) { return game::is_scroll_area(w); });
   if (!l.area) return l;
-  l.grid = first(l.area, [](Widget w) { return game::is_grid(w); });
+  l.grid = game::first_where(l.area, [](Widget w) { return game::is_grid(w); });
   l.main = game::parent(l.area);
   return l;
 }
@@ -67,7 +50,7 @@ Layout read_layout(Widget window) {
 // Ironman is on when the button the window offers is the one to turn it off (the .gui file's `disable`).
 Widget ironman_button(Widget ironman) {
   const Widget buttons = game::find(ironman, "buttons");
-  return buttons ? first(buttons, [](Widget w) { return game::is_button(w); }) : nullptr;
+  return buttons ? game::first_where(buttons, [](Widget w) { return game::is_button(w); }) : nullptr;
 }
 
 // What a setting says after its row: what it does, and the game's own warning when it turns achievements off.
@@ -119,7 +102,7 @@ class GameRulesScreen : public core::Screen {
 
     bool below = false;
     int stop = 0;
-    for (Widget part : visible_children(l.main)) {
+    for (Widget part : game::shown_children(l.main)) {
       if (part == l.area) {
         add_rules(b, l);
         below = true;
@@ -135,7 +118,7 @@ class GameRulesScreen : public core::Screen {
         }
       } else {
         // above the list: the row that holds Ironman and Achievements, the presets and the filter
-        for (Widget group : visible_children(part)) {
+        for (Widget group : game::shown_children(part)) {
           if (game::name(group) == "ironman_and_achievements") {
             b.begin_stop("status");
             add_status(b, group);
@@ -255,7 +238,7 @@ class GameRulesScreen : public core::Screen {
   void add_rules(core::GraphBuilder& b, const Layout& l) {
     b.begin_stop("rules");
     // The arrows are there only while the rules can still be changed (the host, before the game starts).
-    const bool editable = l.grid && first(l.grid, [](Widget w) { return game::is_button(w); });
+    const bool editable = l.grid && game::first_where(l.grid, [](Widget w) { return game::is_button(w); });
     for (const rules::Rule& rule : rules::visible()) add_rule(b, rule, editable);
   }
 

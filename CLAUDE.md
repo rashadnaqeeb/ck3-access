@@ -94,6 +94,14 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   and the window still shows the unapplied choices when it opens again.
 - A function of the game that returns a `CString` by value can be called through a function pointer whose return
   type is `std::string` (same library, same allocator: the game defines no `operator new` of its own).
+- **"Which one is chosen" is often not a widget state** (LIVE): the chosen year and bookmark on New Game are lit by
+  a texture layer, their buttons' drawing class has no `down` flag, and the only trace is the widget flag the .gui
+  file binds to the same test (`alwaystransparent`, `game::mouse_through`). Look at the picture, then at what the
+  .gui file binds to the same expression. Three classes draw buttons: the toggle button (tabs in Settings), the
+  ordinary button's (`game::pressed_in` reads both), and the plain push button, which has no such state.
+- A tooltip can be wrong in the game itself: Start on New Game says to choose a character while one is chosen
+  (`CFrontEndGameSetupView::PlayTooltip`, the test is inverted). A tooltip the mod reads aloud unasked must be
+  true; read the function behind a tooltip that contradicts the screen, and leave it out if the game is wrong.
 - The game's own words (LIVE): `LocalizeStringView(CPdxStringView const&)` returns the stored text for a
   localization key in the current language (`game::localize`). Use it for a plain sentence the game keeps under a
   key before adding a string of the mod's own in nine languages.
@@ -213,7 +221,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Modelled: the main menu (`src/app/main_menu.cpp`), Settings (`src/app/settings.cpp`: tabs, then every
   setting of the page in one flat list, one row each with its name, kind, value and tooltip), Game Rules with its
   Save Preset window (`src/app/game_rules.cpp`: all 86 rules from the game's data), the game's small dialogs
-  (`src/app/dialogs.cpp`), Load Game (`src/app/load_game.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
+  (`src/app/dialogs.cpp`), Load Game (`src/app/load_game.cpp`), New Game with its tutorial prompt
+  (`src/app/new_game.cpp`), the DLC List (`src/app/dlc_list.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
   fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
   text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
   the fallback: Game Rules, the loading screen, the in-game HUD.
@@ -311,7 +320,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Probes (`probes/`, research tools): one .cpp exporting `probe_run` (`src/host.h`), run once on the game's main
   thread under the fault guard (a bad pointer comes back as "FAULTED", the game lives). So far: `hello`, `tree`
   (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click` (`arg=name`,
-  `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `rules` (the Game Rules window's data; `next:N` / `prev:N` press a rule's arrow), `env` (reads or sets a variable
+  `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `gfx` (what draws the widget whose text is ARG, and the bytes where button states live), `rules` (the Game Rules window's data; `next:N` / `prev:N` press a rule's arrow), `env` (reads or sets a variable
   of the game process), `ctl` (every check box, slider and
   dropdown with its state; `diff:LABEL` compares sibling buttons byte by byte; `expand:N`, `inc:N`, `dec:N`,
   `check:N`, `scroll:N` call the engine on the Nth one), `tag` (lists the texts on screen that carry a link;

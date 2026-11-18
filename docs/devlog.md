@@ -428,3 +428,36 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   read whole, is "the save list is loaded and not empty", and the list is reloaded each time the menu comes up),
   and it forgot where the player had been. It now waits for the real Continue button, two seconds at most, and
   keeps its place: back from Load lands on Load.
+
+## 2026-11-18, night: New Game, the DLC List, the tutorial prompt
+
+- Modelled from pictures (`src/app/new_game.cpp`, `src/app/dlc_list.cpp`). Compared against pictures: New Game with
+  no character picked, with one picked (Alfonso VI in Iberia in Pieces), the DLC List, the tutorial prompt.
+- What the pictures changed. A character's banner shows the name large with the dynasty under it and the title and
+  difficulty small beneath; the widgets come title first. Rows read "King Alfonso VI, Jimena, King of León, Easy".
+  The picked character's panel shows two relatives beside the portrait with captions ("Sancha (Mother)"), which
+  come first among the widgets and are also named `character_name`: read after the character's own facts. The star
+  beside "Rags to Riches" is the recommended start: a picture with no word, said with the game's own
+  `RECOMMEND_START_BOOKMARK`.
+- FINDING: which year and which bookmark is chosen is drawn by a texture layer (`modify_texture`, not a widget),
+  and their buttons are drawn by `CPdxGuiGfxTypePushButton`, which has no `down` flag at all (`probes/gfx.cpp`;
+  the .gui file's `down = ...` on them does nothing). The one trace on the widgets is `alwaystransparent`, bound to
+  the same test: flag 0x20 of the widget's flags (`CPdxGuiWidget::SetAlwaysTransparent`, read whole). PASS: "1066,
+  button, selected", "Rags to Riches, button, selected".
+- Also read whole: an ordinary `button` is drawn by `CPdxGuiGfxTypeUpDownFramedPushButton` (the game's
+  `buttongfx`), whose `down` is at +0x248; `game::pressed_in` now knows it beside the toggle button's +0x254.
+- FINDING, a bug of the game's: `CFrontEndGameSetupView::PlayTooltip` (read whole) returns "Choose a Character in
+  the Bookmark before starting the game..." exactly while a character IS chosen and nothing while none is;
+  `CanStart` beside it has the test the right way round. The mod does not read Start's tooltip.
+- PASS, driven muted: picked a bookmark ("selected", then its date and story), picked a character ("selected", then
+  the panel), read the details line by line; changed the year to 867 and back; Difficulty through its list to Hard
+  (the game rule followed: `probes/rules.cpp`) and back to Normal; Ironman Mode on and off; opened the DLC List (31
+  rows, name and state, the description after) and closed it with Escape, which presses the list's own close
+  button; opened the tutorial prompt and read it.
+- Not pressed: Start, Start Tutorial inside the prompt, Play as any Ruler, Custom Character's Start, Visit Store.
+- The user's settings: opening New Game for the first time showed the tutorial prompt, and closing it told the
+  game to stop offering it (`promt_for_tutorial` in pdx_settings.txt). The top bar's Start Tutorial sets both flags
+  again (`OnShowTutorialPrompt`, read whole before pressing); New Game was then left through Back with the prompt
+  up, so the flags are `yes` as they were found.
+- The entry line of `disasm.py` was wrong for compares (capstone reports the register `cmp` reads as written) and
+  only looked along one path. It now follows every path to its first call or return; the dump was regenerated (33 s).

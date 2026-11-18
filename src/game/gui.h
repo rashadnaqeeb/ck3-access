@@ -35,6 +35,10 @@ std::string class_name(Widget w);   // "CPdxGuiTextbox"
 std::string name(Widget w);         // the .gui file's name for it; often empty
 bool hidden(Widget w);              // this widget's own flag; a visible widget under a hidden one is still unseen
 bool disabled(Widget w);
+// The .gui file's `alwaystransparent`: mouse clicks pass through the widget. Some screens bind it to "this is the
+// chosen one" (the chosen bookmark cannot be clicked again), and it is then the only sign of the choice the
+// widgets carry: the look comes from texture layers, which are not widgets.
+bool mouse_through(Widget w);
 std::vector<Widget> children(Widget w);
 Widget parent(Widget w);
 bool is_text(Widget w);             // CPdxGuiTextWidget or below
@@ -71,7 +75,8 @@ void unfocus();
 bool is_grid(Widget w);
 int grid_columns(Widget w);         // how many entries it puts side by side; 0 = no limit set
 // A button drawn as pressed in or not (a tab, a toggle the .gui file gives `down = ...`): true while it is in.
-// Empty for a button that has no such state. Follows the game's data a frame after a click.
+// Empty for a button whose drawing class has no such state. An ordinary button's class has one whether or not the
+// .gui file uses it (then it is always false), so a value here does not make a button a tab. Follows the game's data a frame after a click.
 std::optional<bool> pressed_in(Widget w);
 
 // CALLS THE ENGINE: sets a slider as a drag would: the change-started callbacks, the value (clamped by the game
