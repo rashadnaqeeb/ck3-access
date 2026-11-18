@@ -1,6 +1,8 @@
 // Can SDL's event filter drop one key and pass the rest? Everything happens inside this one call, with synthetic
 // events pushed through SDL_PushEvent (which runs the filter exactly as a real key press does), and the previous
 // filter is put back before returning. The keys used are F14 (dropped) and F15 (passed): the game binds neither.
+// With arg=esc it instead pushes one Escape press and release with no filter, to see whether a pushed key acts in
+// the game (open a window first, then check that it closed).
 #include "game.h"
 
 struct KeyEvent {                 // SDL_KeyboardEvent, SDL 2.x
@@ -45,6 +47,13 @@ extern "C" void probe_run(const Services* sv, void* sink) {
     void* old_ud = nullptr;
     int had = get_filter(&old, &old_ud);
     sv->out(sink, "the game's own event filter: %s (%p)\n", had ? "YES" : "none", (void*)old);
+    if (!strcmp(sv->arg, "esc")) {
+        KeyEvent down = key(0x300, 41, ticks(), 0), up = key(0x301, 41, ticks(), 0);
+        down.sym = up.sym = 27;
+        int r1 = push(&down), r2 = push(&up);
+        sv->out(sink, "pushed Escape down/up -> %d %d\n", r1, r2);
+        return;
+    }
     void* kf = kb_focus ? kb_focus() : nullptr;
     void* mf = mouse_focus ? mouse_focus() : nullptr;
     sv->out(sink, "SDL keyboard focus window %p, mouse focus window %p\n", kf, mf);

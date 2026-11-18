@@ -104,3 +104,25 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   from inside the game through the reader's plugin is verified end to end. Lesson: Prism's return code does not
   say anyone heard it; the mod must load `prism-plugins/` from the start.
 
+## 2026-11-18, evening: decisions, the click mystery, the dev-loop client
+
+- Decisions, from the user: the language is Claude's choice (C++); the UI relies on wotr-access's standard;
+  localization matters, in all the languages CK3 supports (nine); both sibling authors have given permission to
+  reuse their code; Grimdark's way of organising a project for independent agent work is to be copied. Recorded in
+  CLAUDE.md. Read for this: wotr-access's CLAUDE.md, `Screen.cs`, `MainMenuScreen.cs`, `MessageModalScreen.cs`,
+  `Message.cs`, `LocalizationManager.cs`, the `GraphBuilder` interface; Grimdark's `docs/design-notes-from-wotr.md`
+  and the layout of its `src/core` and tests (engine-free, about 4,500 lines for the generic UI part, English-only
+  wording in `strings.h`); Hades 2 Access's `docs/translating.md`.
+- The account prompt: answered Yes at the user's word by clicking the button that contains the text "Yes". It
+  closed with no further dialog; the Account button's tooltip changed to "Logged in" and the multiplayer buttons
+  lost their "please sign in" tooltip.
+- Why Settings ignored the click: SOLVED. Not the prompt (it still did nothing afterwards), and not the callback set
+  (a full press and release on the inner button was "handled" and still did nothing). The `onclick` is on the
+  enclosing `button_group` in `frontend_main.gui`; `OnClick` on that `CPdxGuiButtonGroup` opened
+  `jomini_settings_window` (tabs Game, Graphics, Audio; Language, Autosave Interval, tooltip settings as dropdowns
+  and sliders, all readable). Achievements is built the same way.
+- A pushed key acts in the background: PASS. With Settings open, an Escape pushed through `SDL_PushEvent` closed it
+  (441 visible widgets back to 216) while another app was in front.
+- `tools/ck3.py`, after Grimdark's `gd.py`: launch, status, tree, tip, click, probe, say, log, front, quit, kill.
+  Used for a full cycle: launch (front app unchanged), click, key, quit through the Exit button.
+

@@ -2,8 +2,16 @@
 
 A native mod loaded into the game process that reads the engine's own interface objects and speaks them. Developed on
 the Mac, because the Mac build of the game carries the real name of every function; shipped for Windows as well,
-because that is where the players are. Organised after Grimdark (`../gdaccess`); the closest sibling in mechanics is
-Hades 2 Access (`../hades2`: native, Mac and Windows, loader plus reloadable core).
+because that is where the players are. Three sibling mods are the references, and the user has both outside authors'
+permission to reuse their code (keep their licence notices with anything copied):
+
+- Grimdark (`../gdaccess`, Austin Hicks): how this project is organised and how an agent works on it alone (one
+  dev-loop client, facts and traps in this file, a dated devlog, an engine-free core with unit tests, commit each
+  finished change). Its `src/core` is the wotr-access UI model already in C++.
+- wotr-access (`../wotr-access`, Bradley Renshaw): the UI standard. Screens, the navigation graph, announcements,
+  input, deferred localized messages, the hot-reload split and the dev server all follow it.
+- Hades 2 Access (`../hades2`, the user's): the closest in mechanics (native, Mac and Windows, loader plus
+  reloadable core) and the model for translating the mod's strings.
 
 Dated history is in `docs/devlog.md`. **Append new dated notes there, not here**; add to this file only a durable
 fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.md`.
@@ -62,10 +70,18 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   `CPdxGuiContext::EventHelper(widget, widget, &event)`; the widget fills a `CPdxGuiTooltip` whose first pointer leads
   to the text (strings at +0x10, +0x28, +0x40) and whose +0x18 is a custom tooltip widget when there is one. This
   named every unlabeled icon button on the main menu. Layout and method: `spikes/mac/probes/tip.cpp`.
-- Activation (LIVE): `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)` with a zero 4-byte modifiers value opened the
-  Game Rules window, closed it through its `button_close`, and quit the game through `exit_game_button`. It does
-  not check the disabled flag itself. The main menu's `settings` and `achievements` buttons did nothing this way
-  (cause not found; a first-run prompt was open at the time).
+- Activation (LIVE): a button holds three sets of callbacks (on press, on release, on click).
+  `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)` with a zero 4-byte modifiers value runs the click set and the
+  click sound; the button's virtual `MouseButtonPressEvent` / `MouseButtonReleaseEvent` (slots 33 and 34) with an
+  event whose +0x20 is the button (2 left, 4 right) and +0x24 the modifiers run all three. Neither checks the
+  disabled flag (0x2): the caller must.
+- **The click often belongs to an ancestor, not to the widget that looks like the button.** The main menu's Settings
+  is a `button_group` (`CPdxGuiButtonGroup`, itself a button class) carrying `onclick = "[FrontEndMainView.OnSettings]"`
+  around an icon button named `settings` and a text; clicking the inner button does nothing, clicking the group opens
+  the window. The .gui file says where the `onclick` is (`game/gui/frontend_main.gui`): read it when modelling a
+  window.
+- Keys (LIVE): a key event pushed with `SDL_PushEvent` acts in the game while it is in the background (a pushed
+  Escape closed the Settings window). The source form of the text tags is `#tag text#!` in the localization files.
 - Windows exist before they are shown: at the main menu about 2,500 widgets exist and 246 are visible; a window such as
   `jomini_settings_window` or `game_rules` is a hidden subtree that becomes visible.
 - Speech (LIVE, heard by the user): Prism 0.18.2 loaded inside the game speaks. As in the sibling mods, every `.dylib` in the install
@@ -93,35 +109,60 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   `src/win/proxy_prototype.cpp`; what it proved and its now-stale numbers are in `docs/re_windows_prototype.md`.
 - Anything done on the Mac that Windows still needs goes in `docs/windows-todo.md` (create it with the first item).
 
+## Decisions (2026-11-18)
+
+- **Language: C++** (the user left it to Claude). Almost all of this mod's native work is calling C++ member
+  functions and reading C++ strings and arrays on two C++ ABIs; Grimdark's C++ core is reusable as it stands; a
+  probe and shipped code share one language. CMake and Ninja as in Grimdark, clang on the Mac. Not set up yet.
+- **UI: the wotr-access standard**, through its C++ form in Grimdark's `src/core`. One `Screen` per game window: an
+  activity predicate polled every frame, a layer, and an immediate-mode `Build(GraphBuilder)` that declares the
+  window's controls fresh from the live widgets on every render. Focus persists by two-tier `ControlId` (the widget,
+  then a structural key). The key graph reconciles after each rebuild, the announcer speaks the path difference
+  exactly once per focus change, typeahead is scoped to the focused Tab-stop, tables and tooltips follow its rules,
+  and input goes through registered, rebindable actions in categories. A window nobody has modelled yet gets an
+  honest fallback screen built from the generic walk, never silence. Summary of the standard:
+  `../gdaccess/docs/design-notes-from-wotr.md`; the originals: `../wotr-access/src/Screens/Screen.cs`,
+  `ScreenManager.cs`, `src/UI/Graph/`, `src/UI/GraphNavigator.cs`, `src/Input/`, `src/Message.cs`.
+- **Localization: every string the mod speaks is localized, in all nine languages CK3 ships**: `l_english`,
+  `l_french`, `l_german`, `l_spanish`, `l_polish`, `l_russian`, `l_simp_chinese`, `l_korean`, `l_japanese`. No
+  English literal in a speech path, ever; debug output is the only exception. Speech is a deferred message (table,
+  key, variables) resolved at the output boundary, as wotr-access's `Message`; flat JSON per language with English as
+  the complete manifest and the fallback; the language follows the game's own setting, polled, so a mid-session
+  switch applies at once. Joining and plurals go through per-language rules, never a literal ", " (Hades 2 Access:
+  `../hades2/docs/translating.md`, `locale/en/punctuation.json`). Game text passes through untouched. Grimdark's
+  `strings.h` is English-only and is the one part of its core that cannot be taken as it is.
+
 ## Where things stand (2026-11-18)
 
 - Exists: the recon tools, the fact sheets, the Windows prototype source, and a research loader with probes for the
   Mac (`spikes/mac/`, below). The spike proved every piece once in the live game: injection, name lookup, a tick on
-  the game's thread, a fault guard, the tree walk, tooltips, activation, key filtering, speech. It is a spike, not the
-  mod: no mod code and no build system exist yet.
-- `docs/design-notes.md` holds the design ideas carried from the exploratory phase. They are ideas, not decisions;
-  the old planning documents and roadmap were retired.
-- Undecided, the user's call: the language (C++ recommended, Rust is what Hades 2 Access uses), a generic tree walk
-  or window-by-window models, English only or localizable.
-- Open after the live session: why `OnClick` did nothing on `settings` and `achievements`; whether a key pushed with
-  `SDL_PushEvent` reaches the game while it is unfocused; rich (widget) tooltips, nested and locked tooltips; the
-  engine's own controller navigation; everything past the main menu; the same on Windows.
-- The game shows a first-run prompt ("Account login: Do you want to use Steam account to login automatically?", No /
-  Yes, window `jomini_message`). It has NOT been answered: that is the user's choice.
+  the game's thread, a fault guard, the tree walk, tooltips, activation, key filtering and key delivery, speech
+  through the user's reader. It is a spike, not the mod: no mod code and no build system exist yet.
+- Next, in order: the CMake build with the engine-free core brought over from Grimdark and its tests passing on the
+  Mac; the localized message layer in place of `strings.h`; the loader and reloadable core proper (the spike's
+  loader is the sketch); the main menu as the first `Screen`.
+- Open research: rich (widget) tooltips, nested and locked tooltips; the engine's own controller navigation;
+  everything past the main menu; on Windows, non-virtual functions and globals, and running anything at all.
+- The user's Paradox account is logged in (the first-run prompt was answered Yes on 2026-11-18, at their word).
+- `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
 
 ## The dev loop (the research spike, `spikes/mac/`)
 
-- `spikes/mac/build.sh [probe ...]` builds the loader and the probes into `~/Library/Application Support/CK3Access/dev`
-  (the loader is skipped while the game runs). `spikes/mac/run.sh [game options]` starts the game directly with the
-  loader injected, muted (FMOD's "no sound" output) and with the app's self-activation refused, so it does not take
-  the keyboard from the user. On 2026-11-18 it reached the main menu in well under a minute.
+- **`uv run tools/ck3.py <command>` is the one client**: `launch` (build, start unfocused and muted, wait until
+  widgets exist, report the front app before and after), `status` (not running / starting / loading or stalled /
+  running / CRASHED), `tree [all|info]`, `tip`, `click TARGET [--full]`, `probe NAME [ARG] [--here]`, `say TEXT`,
+  `log`, `front`, `quit` (the game's own Exit button), `kill`. Run `status` after any call that times out, before
+  relaunching anything.
+- Underneath: `spikes/mac/build.sh [probe ...]` builds the loader and the probes into
+  `~/Library/Application Support/CK3Access/dev` (the loader is skipped while the game runs), and
+  `spikes/mac/run.sh [game options]` starts the game directly with the loader injected, muted (FMOD's "no sound"
+  output) and with the app's self-activation refused. On 2026-11-18 it reached the main menu in well under a minute.
 - `curl 'http://127.0.0.1:8772/health'`, `/sym?name=<mangled>`, `/probe?name=<probe>[&arg=...][&thread=here]`. A probe
   is one .cpp exporting `probe_run` (`spikes/mac/probe.h`); it runs once on the game's main thread under a fault guard
   (a bad pointer comes back as "PROBE FAULTED", the game lives) and its text output is the response. Probes so far:
-  `hello`, `tree` (`arg=all`, `arg=info`), `text`, `tip`, `sdl`, `speak`, `click` (`arg=name`, `name@ancestor`,
-  `text=Label`).
+  `hello`, `tree` (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click`
+  (`arg=name`, `name@ancestor`, `text=Label`, prefix `full:` for press and release events).
 - `sample ck3 2 -file out.txt` gives every thread's stack with real function names.
-- Stop the game with the `click` probe on `exit_game_button`, or `pkill -9 -x ck3` (it ignores a plain `pkill`).
 - Logs: the loader's `loader.log` and the game's output `game.out` in the install folder; the game's own under the
   user folder's `logs/`.
 
@@ -190,6 +231,12 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   current stretch of work. The user may be at the keyboard, and a launch costs minutes.
 
 ## Conventions
+
+- **Commit each finished change on main without asking** (the user tests in batches and reports back). An untested
+  change is still committed, and both the commit and the report say it is untested. Never push or publish without
+  being asked.
+- A change is finished when the engine-free tests pass and, for anything touching the game, it was driven through
+  the dev loop and the spoken result read back. What could not be verified is stated, not implied.
 
 - Every player-facing KEY goes in README.md in the same change that adds or rebinds it.
 - CHANGES.md is the player-facing changelog: each player-visible change gets a `- ` bullet under `# Unreleased` at

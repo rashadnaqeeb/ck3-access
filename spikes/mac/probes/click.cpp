@@ -2,6 +2,11 @@
 // which plays the click animation, runs the button's onclick callbacks and its click sound. OnClick itself does not
 // check the disabled flag, so this does. arg = the widget name, or "name@ancestor" to require a named ancestor, or
 // "text=Label" to pick the button that contains a text widget with exactly that text.
+// Prefix the arg with "full:" to deliver a left mouse press and release to the button's own virtual handlers
+// (MouseButtonPressEvent, MouseButtonReleaseEvent) instead: a button holds three sets of callbacks (on press, on
+// release, on click) and OnClick alone runs only the third. The handlers read just two fields of the event, the
+// button (+0x20: 2 left, 4 right) and the key modifiers (+0x24), and set its handled byte (+0x10)
+// [CPdxGuiButtonBase::MouseButtonReleaseEvent, SuppressClick].
 // THIS CALLS ENGINE CODE AND CHANGES GAME STATE.
 #include "game.h"
 using namespace game;
@@ -51,6 +56,8 @@ static void walk(const Services* sv, void* w, int depth, bool under) {
 extern "C" void probe_run(const Services* sv, void* sink) {
     g_found = nullptr;
     g_name = sv->arg;
+    bool full = g_name.rfind("full:", 0) == 0;
+    if (full) g_name = g_name.substr(5);
     g_ancestor = g_text = "";
     if (g_name.rfind("text=", 0) == 0) { g_text = g_name.substr(5); g_name = ""; }
     size_t at = g_name.find('@');
@@ -70,6 +77,24 @@ extern "C" void probe_run(const Services* sv, void* sink) {
     rd(sv, g_found, kWidgetFlags, &flags);
     sv->out(sink, "found %s '%s' at %p, flags %#x\n", class_of(sv, g_found).c_str(), str(sv, (char*)g_found + kWidgetName).c_str(), g_found, flags);
     if (flags & 0x2) { sv->out(sink, "it is disabled: not clicking\n"); return; }
+    if (full) {
+        void* vt = sv->sym("__ZTV17CPdxGuiMouseEvent");
+        auto press = (void (*)(void*, void*))vslot(sv, g_found, 33);      // MouseButtonPressEvent
+        auto release = (void (*)(void*, void*))vslot(sv, g_found, 34);    // MouseButtonReleaseEvent
+        if (!vt || !press || !release) { sv->out(sink, "missing mouse event vtable or slots\n"); return; }
+        alignas(16) unsigned char ev[0x80] = {};
+        void* vptr = (char*)vt + 16;
+        memcpy(ev, &vptr, 8);
+        uint32_t left = 2;
+        memcpy(ev + 0x20, &left, 4);
+        sv->out(sink, "CALLS ENGINE CODE: press and release events\n");
+        press(g_found, ev);
+        unsigned char handled_press = ev[0x10];
+        ev[0x10] = 0;
+        release(g_found, ev);
+        sv->out(sink, "press handled %d, release handled %d\n", handled_press, ev[0x10]);
+        return;
+    }
     uint32_t modifiers = 0;
     sv->out(sink, "CALLS ENGINE CODE: OnClick\n");
     on_click(g_found, &modifiers);

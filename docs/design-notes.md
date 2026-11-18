@@ -55,35 +55,29 @@ Reading stays the default. Every call into the engine is a deliberate, named, gu
 - Hook as lightly as possible: call or read first, then replace a pointer the engine calls through (an event filter,
   a vtable slot), and patch code only as a last resort.
 
-## Reading a screen
+## UI, language and localization
 
-Identity of a widget, in layers: its class (the control type), its name (Paradox names widgets semantically:
-`piety_value`, `header_text`), its text, its chain of named ancestors (which window, which group), then the tooltip
-for icons and unlabeled things. The shipped .gui files say what each named widget is bound to and what it does;
-parsing them on the player's machine gives labels and roles without hand-authoring.
+Decided 2026-11-18 and recorded in CLAUDE.md "Decisions": C++; the wotr-access UI standard through Grimdark's C++
+core; every mod string localized in CK3's nine languages. What follows are the notes on fitting that standard to
+this game; they are proposals until a screen is built.
 
-Open choice: start from a generic walk of the whole tree with light per-window hints (the exploratory plan), or
-model windows one by one over the same reader (Grimdark's rule: "menus one by one, no crawlers"). The generic walk
-has to prove it is not too noisy to play with.
-
-## Navigation and speech
-
-- A cursor that survives the engine rebuilding its widgets: remember an identity (the widget pointer compared but
-  never dereferenced later, then window name plus widget name plus row index), re-find it every frame, fall back to
-  the nearest survivor.
-- Movement along the tree: up and down between siblings, left and right between levels. Tables get their own view
-  that rebuilds the full row list from the data, so scrolling and paging do not matter. Tabs are a layer above.
-- A handler stack decides each frame who gets a key; the player never toggles a mode.
-- One speech chokepoint, messages composed through one builder, never cached game state, never a game pointer or
-  graph node held across frames, speech does not interrupt except on focus moves and key feedback.
-- Speech goes out through Prism, as in the sibling mods.
-
-## Open decisions for the user
-
-- Language. The exploratory phase chose C++ because a Windows exception guard can survive a bad pointer during
-  exploration. That argument is Windows-only; the Mac needs its own guard. Grimdark is C++; Hades 2 Access, which
-  already runs on Mac and Windows, is Rust. Recommendation: C++, because nearly all of this mod's native work is
-  calling C++ member functions with C++ string and array types.
-- Generic walk or window-by-window (above).
-- Mod strings in English only (Grimdark) or localizable from the start (Hades 2 Access). CK3 ships in many
-  languages and its own text arrives localized.
+- A `Screen`'s activity predicate is "this named window is visible": windows exist hidden from the start
+  (`jomini_settings_window`, `game_rules`, `login_window`, ...), so it is a flag read on a widget found by name.
+  The message box `jomini_message` is this game's generic modal, the counterpart of wotr-access's
+  `MessageModalScreen`, on a high layer.
+- A `ControlId` is the widget pointer (compared, never dereferenced later) and then a structural key: window name,
+  widget name, row index.
+- A node's label, state and tooltip come from the live widget each render: text through `GetText` with the markup
+  cleaned at the output boundary, the tooltip through the engine's tooltip event, disabled and hidden from the flags.
+  `TOOLTIP:` tags inside text become the links of wotr-access's tooltip documents.
+- Activating a node presses the widget that owns the `onclick` in the .gui file, which is often an enclosing
+  `button_group`, not the visible icon. The screen's author reads the .gui file; that is cheap here because every
+  widget is named.
+- Identity of a widget, in layers: its class (the control type), its name (Paradox names widgets semantically:
+  `piety_value`, `header_text`), its text, its chain of named ancestors, then the tooltip for icons and unlabeled
+  things. The fallback screen for an unmodelled window is built from these alone.
+- Keys: SDL's event filter decides per event whether the game or the mod gets a key, driven by the top screen's
+  input categories (wotr-access's "focus mode" lever is this filter). Typing into a game text field passes
+  everything through.
+- The mod's language follows the game's `language` setting (`l_english` and so on in `pdx_settings.txt`; find the
+  live value in the engine). Use the game's own word wherever a mod string names something the game names.
