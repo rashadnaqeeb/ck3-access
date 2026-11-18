@@ -29,6 +29,8 @@ class MainMenuScreen : public core::Screen {
   int layer() const override { return 1; }
   std::string screen_name() const override { return loc::text("screen.main_menu"); }
   bool wrap() const override { return true; }
+  // The menu fades in after the version line and the links are already there: land on the menu all the same.
+  core::Key initial_focus_stop() const override { return core::Key("menu"); }
 
   void build(core::GraphBuilder& b) override {
     const game::Surface surface = showing(kLayer, kSurface);

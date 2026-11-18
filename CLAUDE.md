@@ -343,8 +343,9 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   the keys; the mod echoes what changed and keeps only Enter, Escape and Tab, which end it).
 - What a node SAYS must be read from the game when it is said, not captured when the node is built: the navigator
   speaks a control's state from the render made BEFORE the key acted.
-- A new modelled screen: one .cpp in `src/app/` with its own register function, called from `register_screens`
-  (`src/app/screens.cpp`), driven with `ck3.py key` and read back; `ck3.py core nav` prints the screen as the mod
+- A new modelled screen: `ck3.py shot` first (Conventions, "A screen is modelled from a picture of it"); then one
+  .cpp in `src/app/` with its own register function, called from `register_screens`
+  (`src/app/screens.cpp`), driven with `ck3.py key` and read back; `ck3.py nav` prints the screen as the mod
   sees it, `core dump` what the scan sees, `core screens` the
   stack.
 
@@ -365,6 +366,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   file per source file of the game at its own path, in 22 seconds on this Mac (1.6 GB; **rerun after a game patch**,
   after `sym.py dump`). Read functions there with Read, search all of them with Grep (who writes `#0x418]`, who
   calls `SetFocus`); `disasm.py --where NAME` gives file and line.
+- `tools/bindings.py [PATH]`: every name of the game the mod's source asks for, with what it is and, for a function,
+  its `entry:` line. Run it after adding a binding and after a game patch.
 - `tools/gui.py`: the game's interface files and words: `find NAME`, `outline FILE [FROM TO]` (the lines that say
   what a window is made of), `block FILE LINE` (one widget, complete), `type NAME` (a .gui type's definition),
   `loc KEY [--all]`, `text WORDS` (keys by what they say).
@@ -458,6 +461,13 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   being asked.
 - A change is finished when the engine-free tests pass and, for anything touching the game, it was driven through
   the dev loop and the spoken result read back. What could not be verified is stated, not implied.
+- **A screen is modelled from a picture of it and finished against a picture of it** (the user, 2026-11-18).
+  Starting on a screen: `ck3.py shot`, look, and write down what the picture shows (what is there, how it is
+  grouped, what is prominent, what is selected) before reading the widget tree or the .gui file; then `tree`, then
+  `tools/gui.py`. Finishing: another `shot` in each state the screen has (each tab, a row selected, a list open)
+  beside `ck3.py nav all`, checked row by row: every visible thing is read, nothing hidden is, the order and the
+  grouping are the picture's, the values and states are the picture's. The devlog entry says which states were
+  compared. Pictures stay out of the repo (`shots/` is in the dev folder).
 
 - Every player-facing KEY goes in README.md in the same change that adds or rebinds it.
 - Nothing engine-free goes untested: a change to `src/core/` comes with its test in `tests/`, and

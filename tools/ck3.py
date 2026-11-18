@@ -145,15 +145,15 @@ def shot(name):
     out = core("shot", relative)
     if "queued" not in out:
         sys.exit(out.strip())
-    size = -1
-    for _ in range(60):   # the render thread writes it a frame or two later; wait until it has stopped growing
+    for _ in range(100):   # the render thread writes it a frame or two later: wait for the PNG's last chunk
         time.sleep(0.1)
-        now = os.path.getsize(made) if os.path.exists(made) else 0
-        if now > 0 and now == size:
-            break
-        size = now
+        if os.path.exists(made) and os.path.getsize(made) > 12:
+            with open(made, "rb") as f:
+                f.seek(-12, os.SEEK_END)
+                if f.read(12)[4:8] == b"IEND":
+                    break
     else:
-        sys.exit("no file appeared; see the game's logs/error.log (`ck3.py log`)")
+        sys.exit("no complete picture appeared; see the game's logs/error.log (`ck3.py log`)")
     shutil.move(made, final)
     if not had_folder and not os.listdir(os.path.dirname(made)):
         os.rmdir(os.path.dirname(made))   # leave the user's game folder as it was

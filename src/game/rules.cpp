@@ -77,6 +77,10 @@ bool blocks_achievements(const void* setting) {
     g_blocks_token = g_find_token(&view);
     g_blocks_token_known = true;
   }
+  // FindTok answers 12 for a word the lexer does not know (read whole and seen live: 22398 for the flag, 12 for a
+  // made-up word). A game that drops the flag must not make every setting with an unknown flag "block".
+  constexpr int kUnknownToken = 12;
+  if (g_blocks_token == kUnknownToken) return false;
   const Array flags = array_at(static_cast<const char*>(setting) + layout::kSettingFlags);
   for (int i = 0; i < flags.count; i++) {
     int token = 0;

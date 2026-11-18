@@ -401,3 +401,25 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   1.6 GB, with an index. `sym.py` got `-i` and `mangled`. `tools/gui.py` replaces the grep lines typed all day
   (find, outline, block, type, loc, text). `ck3.py` got `shot`, `nav` (short), `type`, `tree --under / --brief`,
   and `reload` now warns in capitals when the voice is on.
+
+## 2026-11-18, late: the finished screens checked against pictures (the user asked for it)
+
+- Method: `ck3.py shot` beside `ck3.py nav all`, row by row. Compared: the main menu; Settings on all three
+  pages; Game Rules; the Save Preset panel; Load Game with nothing selected and with a save selected.
+- Main menu: everything visible is read and nothing else. One order differs: the Character of the Week shows two
+  columns, Culture, Rite, Difficulty on the left and the government and Realm on the right; the mod reads Culture,
+  Rite, Feudal, Realm, Difficulty (the widgets' order). Left as it is. The green dot beside Account (signed in) is
+  not said.
+- FOUND AND FIXED: coming back to the main menu straight after a reload, focus landed on the version line: the
+  menu fades in after the version line and the links exist. The screen now names its landing stop.
+- Settings: Game, Graphics and Audio match the pictures in sections, order, kinds, values and check marks; the "*"
+  beside Language, Graphics Card and Texture Streaming is the "Requires restart" the mod says.
+- Game Rules: the header row (Ironman with its Enable button, Achievements, the preset list with Save and Delete,
+  the filter), the rules two to a row read left to right then down, Reset to defaults and Apply. The picture
+  confirms the row-major order the scrolling assumes.
+- Save Preset is a panel BESIDE Game Rules, which stays lit and usable for a mouse player; the mod treats the
+  panel as the screen in front until Escape. Left as it is.
+- Load Game: a row is the coat of arms, the file name, the ruler beneath, a cloud and a red warning mark; the
+  details panel reads in the picture's order, all eleven lines.
+- The first picture taken this way was half black: the file was read while the game was still writing it. The
+  client now waits for the PNG's closing chunk.

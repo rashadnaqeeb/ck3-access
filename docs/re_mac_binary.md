@@ -233,6 +233,24 @@ differ (docs/platforms.md), and both move with patches, so code must not carry t
     [`CJominiGameRulesGui::HasRuleWithFlag`, which looks a flag up with `CStaticLexer::FindTok`].
   - `GetName()` / `GetDescription()` build "setting_<name>" style keys and run them through
     `PdxDataParseAndLocalize`; they return a `CString` by value (the caller's buffer in x8).
+- Read whole on 2026-11-18 (each line of each, with what they tail-call):
+  - `CPdxGuiContext::SetFocusWidget(widget, policy, reason)` returns bool. A widget not in the context's list at
+    +0x280 is refused when hidden, or when `policy` is non-zero and shares no bit with the widget's +0x148; policy 0
+    skips that. Same widget as now: true, nothing sent. Else the old one gets a focus event (through the context's
+    filters at +0x238 and its own at +0x130, then its virtual `Event`, slot 14), +0xe0 is set, and the new one gets
+    its event. Null is allowed: the old one loses focus and nobody has it.
+  - `CStaticLexer::FindTok(CPdxStringView const&)` is static, takes a read lock, returns the token as an int, and
+    **12 for a word it does not know** (live: 22398 for `blocks_achievements`, 12 for a made-up word).
+  - `SLanguageData::LocalizeStringView` (what `LocalizeStringView` calls with the current language): a hash lookup;
+    a missing key returns a null pointer with length 0 and the flag set.
+  - `CGfxMasterContext::QueueRenderTask(std::function<void()> const&)` is STATIC and tail-calls
+    `CGfxRenderThread::AddTask`, which returns a `CPdxPtr<CGfxTask>` through x8 (a task object of 0x18 bytes from a
+    cache, count at +8; the task item holding a copy of the function goes on the render thread's queue under a
+    mutex, then a condition variable is signalled). Called on the render thread itself it runs the function at once.
+    `CPdxPtr<CGfxTask>::~CPdxPtr()` releases the handle.
+  - `NScreenshotHelper::TakeScreenshotTask(CString const&)`: `SavePixelBuffer(path, the master context's back
+    buffer, type 1, false)` then a log line. `NGfxTexture::SavePixelBufferData` opens the path as a `CVirtualFile`
+    (relative to the user folder; an absolute path fails) and writes with FreeImage; type 1 gave a PNG.
 - Localization (confirmed live): `LocalizeStringView(CPdxStringView const&)` returns a `CPdxStringView` (pointer in
   x0, length in the low 40 bits of x1) of the stored text for a key; a `CPdxStringView` is a pointer, a 32-bit
   length and a flag byte [`CGameRuleSetting::GetName` builds one]. `LocalizeString` returns the same as an object.

@@ -37,6 +37,10 @@ extern "C" void probe_run(const Services* sv, void* sink) {
     sv->out(sink, "interface application %p, game rules gui %p (%s)\n", a, gui, gui ? class_of(sv, gui).c_str() : "none");
     if (!gui) return;
     sv->out(sink, "shown %d\n", shown(gui));
+    // CStaticLexer::FindTok returns 12 for a word the lexer does not know (read whole, 2026-11-18)
+    struct View { const char* p; int n; unsigned char flag; } known{"blocks_achievements", 19, 0}, unknown{"no_such_flag_xyz", 16, 0};
+    auto find_token = (int (*)(const View*))sv->sym("__ZN12CStaticLexer7FindTokERK14CPdxStringView");
+    if (find_token) sv->out(sink, "token blocks_achievements %d, an unknown word %d\n", find_token(&known), find_token(&unknown));
 
     const std::string arg = sv->arg;
     const bool all = arg == "all";
