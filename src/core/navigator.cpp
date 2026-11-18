@@ -148,7 +148,7 @@ void GraphNavigator::watch_live(const GraphNode* node) {
     if (baseline) { live_values_.push_back(v); continue; }
     if (live_values_[i] != v) {
       live_values_[i] = v;
-      if (v && !v->empty() && (!host_.focus_mode_active || host_.focus_mode_active())) speak(*v, false);
+      if (v && !v->empty() && (!host_.focus_mode_active || host_.focus_mode_active())) speak(*v, anns[i].urgent);
     }
   }
 }

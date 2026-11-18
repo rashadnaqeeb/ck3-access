@@ -2,7 +2,9 @@
 // A generic reading of whatever the game is showing: which windows are up, and the controls and texts inside one.
 // This is what the honest fallback screen is built from, for every window nobody has modelled yet. It knows no
 // window by name. Game thread only; nothing here is kept across frames.
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "game/gui.h"
 
@@ -18,12 +20,17 @@ struct Surface {
 };
 
 // One row of a surface.
+enum class Kind { Text, Button, Toggle, Slider, Dropdown };
 struct Item {
-  Widget widget = nullptr;   // the button (the OUTERMOST button when buttons nest: the click often belongs to the
+  Widget widget = nullptr;   // the control (the OUTERMOST button when buttons nest: the click often belongs to the
                              // enclosing button group, CLAUDE.md "Game facts"), or the text widget
-  bool button = false;
+  Kind kind = Kind::Text;
+  bool button = false;       // any control, as against a text
   bool disabled = false;
-  std::string label;         // cleaned and joined; empty for a button with no text under it
+  std::string label;         // cleaned and joined; empty for a control with no text under it
+  std::string value;         // Slider: the number. Dropdown: the option showing.
+  bool checked = false;      // Toggle
+  std::optional<bool> selected;   // Button: pressed in or not, for a button that has such a state (a tab)
   std::string key;           // a path of names and positions from the surface down: stable while the window's
                              // structure is
 };
@@ -33,8 +40,32 @@ struct Item {
 std::vector<Surface> surfaces();
 // The surface with this layer and name, if it is showing.
 Surface find_surface(const std::string& layer, const std::string& name);
-// The rows of a surface, in the game's own order.
+// The rows under a widget (a surface, or any part of one), in the game's own order. A scroll area's own scroll bar
+// and its arrow buttons are never rows: the mod scrolls for the player.
 std::vector<Item> items(Widget surface);
+// The one row a control widget makes (what items() would say for it), with `key` as its path.
+Item describe(Widget control, std::string key);
+// The key items() would give `w`, a widget under `surface`; empty when it is not under it.
+std::string path(Widget surface, Widget w);
+// The widget a row's key leads to under `surface` now, or null when the structure changed.
+Widget resolve(Widget surface, const std::string& key);
+// The first visible widget of that name under `w` (not `w` itself), depth first; null when there is none.
+Widget find(Widget w, std::string_view name);
+// The visible texts under a widget, cleaned, joined the way the language joins a list.
+std::string label_of(Widget w);
+
+// A dropdown's value as shown while it is closed.
+std::string dropdown_value(Widget dropdown);
+// An OPEN dropdown's options. The game makes the list's rows only while the list is open, and a frame or so after
+// it opens: empty until then (app/dropdown_list.h runs the sequence).
+struct Option { std::string label; bool disabled = false; };
+std::vector<Option> dropdown_options(Widget dropdown);
+// CALLS THE ENGINE: picks option `index` of an open dropdown the way a press on that row does; the game then
+// closes the list. False when there is no such row or it is disabled.
+bool dropdown_pick(Widget dropdown, int index);
+
+// CALLS THE ENGINE: scrolls every scroll area above `w` so `w` is in view.
+void scroll_into_view(Widget w);
 
 // Game text ready to speak: cleaned, and its lines joined the way the language joins sentences.
 std::string speakable(const std::string& raw);

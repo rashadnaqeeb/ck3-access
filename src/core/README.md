@@ -33,3 +33,7 @@ Changes from Grimdark's files are listed here as they are made.
 - A removed child screen is retired until the next tick instead of destroyed at once, and the key graph copies an
   action before running it: a screen that closes itself from its own action (a list on Enter) must not free the
   code that is running. The navigator checks that its graph still exists after an activation.
+- For a game that only shows a change a frame after the key that made it (CK3's data-bound widgets): a live
+  announcement part can be `urgent`, spoken interrupting when it changes; `controls::slider` takes
+  `value_settles_later` (the value is then a live, urgent part and nothing stale is read back at once) and
+  `controls::tab` takes `announce_on_activate` (as `controls::toggle` already did).

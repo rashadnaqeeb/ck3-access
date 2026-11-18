@@ -187,6 +187,26 @@ differ (docs/platforms.md), and both move with patches, so code must not carry t
   - +0x388 the widget type as a token id, turned into text by `FindTokenString(int)` [`GetWidgetInfo`, "Type: %s"].
 - `CPdxGuiTextWidget`: +0x428 the displayed text [`GetText`, which is two instructions: `this + 0x428`, return].
 - `CPdxGuiContext`: +0xe0 the focused widget [`SetFocusWidget`, a first reading].
+- Controls (all confirmed in the running game on 2026-11-18 with `probes/ctl.cpp`):
+  - `CPdxGuiWidget` +0xc8: the object that draws it, a `CPdxGuiGfxType` [`AccessGfxType`]. For a button with
+    `gfxtype = togglepushbuttongfx` (a tab) that is a `CPdxGuiGfxTypeTogglePushButton`, whose +0x254 byte is the
+    `down` state [`DetermineFrame`, `SetProperty`]. Nothing in the button itself says it is pressed in.
+  - `CPdxGuiButtonBase` +0x8b1 hovered, +0x8b3 pressed (the mouse is down on it) [`DetermineFrame` of the toggle
+    gfx type reads both through the widget].
+  - `CPdxGuiCheckButton`: +0x8e8 checked, +0x8e9 "toggles itself" (false when `checked` is bound to data, as in
+    Settings; then the click callback changes the data and the flag follows) [`SetChecked`, `OnToggle`,
+    `PreSetProperties`].
+  - `CPdxGuiScrollBar`: floats +0x3f0 value, +0x3f4 min, +0x3f8 max, +0x3fc step, +0x400 page, +0x404 wheel;
+    +0x408 direction (0 horizontal, 1 vertical); callback lists +0x390 value changed, +0x3b0 change started, +0x3d0
+    change finished [`SetValue`, `SetStepSize`, `SetPageSize`, `SetWheelSize`, `TriggerAction`,
+    `OnIncreasedPressed`]. `TriggerAction(EAction)`: 1 and 2 step up and down, 3 and 4 page, 5 and 6 wheel.
+    `OnIncreasedPressed()` starts a repeat timer that only `OnReleased()` stops. `SetValueInteract(float)` sets the
+    "snap to the end" flag (+0x431) properly and then runs `SetValue`.
+  - `CPdxGuiDropdown`: +0x3e8 expanded, +0x400 the chosen cell as two ints (column, row), so +0x404 is the index
+    `GetSelectedIndex()` returns [`ToggleExpand`, `ItemSelected`, `GetSelectedIndex`]. `ToggleExpand()` also adds or
+    removes an event filter on the GUI context. `ItemSelected(widget, cell)` stores the cell, closes the list and
+    runs the selection callbacks; it never reads its widget argument.
+  - `CPdxGuiScrollArea::ScrollToWidget(widget, margin)`: the margin is four floats [`ScrollToRect`].
 - Vtables (`tools/vtable.py`): `CPdxGuiWidget` has 72 slots; `GetWidgetInfo` is slot 21, `Event` 14, `TooltipEvent`
   49, `Render` 70. `CPdxGuiTextWidget` and `CPdxGuiTextbox` add `SetText` (72) and `GetText` (75), 80 slots.
 

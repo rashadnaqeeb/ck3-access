@@ -109,9 +109,15 @@ extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* 
     if (!game::ready()) { g_sv->out(sink, "the GUI layer is off\n"); return; }
     for (const game::Surface& surface : game::surfaces()) {
       g_sv->out(sink, "== %s / %s (order %d%s)\n", surface.layer.c_str(), surface.name.c_str(), surface.order, surface.window ? ", window" : "");
-      for (const game::Item& item : game::items(surface.widget))
-        g_sv->out(sink, "  %s%s %s    [%s]\n", item.button ? "button" : "text", item.disabled ? " DISABLED" : "",
-                  item.label.empty() ? "(no label)" : item.label.c_str(), item.key.c_str());
+      static const char* const kKinds[] = {"text", "button", "toggle", "slider", "dropdown"};
+      for (const game::Item& item : game::items(surface.widget)) {
+        std::string state = item.value;
+        if (item.kind == game::Kind::Toggle) state = item.checked ? "on" : "off";
+        if (item.selected) state = *item.selected ? "pressed in" : "not pressed in";
+        g_sv->out(sink, "  %s%s %s%s%s    [%s]\n", kKinds[static_cast<int>(item.kind)], item.disabled ? " DISABLED" : "",
+                  item.label.empty() ? "(no label)" : item.label.c_str(), state.empty() ? "" : " = ", state.c_str(),
+                  item.key.c_str());
+      }
     }
   } else if (cmd == "fail") {
     g_fail_next_tick = arg && !std::strcmp(arg, "fault") ? 2 : 1;

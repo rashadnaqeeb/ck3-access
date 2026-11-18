@@ -6,6 +6,13 @@
 - `Space` opens the focused item's tooltip as a page to arrow through; `Escape` leaves it.
 - Typing letters jumps to the item with that name.
 - Pictures without text, such as the expansion icons, are named from their tooltips.
-- Windows the mod does not know yet (Settings, Game Rules and the rest) are read as a plain list of their buttons
-  and texts, in the game's order. `Escape` closes them.
+- Settings is a proper screen. The pages (Game, Graphics, Audio) are tabs: `Up` and `Down` to move, `Enter` to
+  switch. `Tab` goes to the page's settings, grouped in sections: `Right` opens a section and `Left` closes it.
+  Each setting reads as one line with its name, kind and value: `Enter` flips a check box or opens a dropdown's
+  options as a list, `Left` and `Right` change a slider, `Space` reads the setting's tooltip. A setting that needs
+  a restart says so. `Tab` again reaches Discard Changes, when there is something to discard, and OK.
+- The mod scrolls the game's lists itself as you move: scroll bars and their arrow buttons are no longer listed.
+- Check boxes, sliders and dropdowns are read with their state and can be operated in every window.
+- Windows the mod does not know yet (Game Rules and the rest) are read as a plain list of their controls and
+  texts, in the game's order. `Escape` closes them.
 - The mod speaks in the game's language, in all nine the game ships.

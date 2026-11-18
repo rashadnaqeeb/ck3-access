@@ -1,5 +1,8 @@
 #include "game/scan.h"
 
+#include <algorithm>
+#include <cstdio>
+
 #include "core/game_text.h"
 #include "core/loc.h"
 
@@ -46,24 +49,79 @@ void button_texts(Widget w, int depth, std::vector<std::string>& out) {
   for (Widget k : children(w)) button_texts(k, depth + 1, out);
 }
 
-void walk(Widget w, const std::string& path, int depth, std::vector<Item>& out) {
-  if (depth > 60 || hidden(w)) return;
-  if (is_button(w)) {
-    Item item;
-    item.widget = w;
+std::string joined(const std::vector<std::string>& texts) {
+  const std::string& sep = loc::current().punctuation().list;
+  std::string out;
+  for (const std::string& t : texts) out += (out.empty() ? "" : sep) + t;
+  return out;
+}
+
+// A number as a person would say it: no trailing zeros, no "-0".
+std::string number_text(float v) {
+  char buffer[32];
+  std::snprintf(buffer, sizeof buffer, "%.2f", static_cast<double>(v));
+  std::string s = buffer;
+  while (s.back() == '0') s.pop_back();
+  if (s.back() == '.') s.pop_back();
+  return s == "-0" ? "0" : s;
+}
+
+// The buttons of an open dropdown's list, in order: the rows under its scroll area.
+void list_buttons(Widget w, int depth, std::vector<Widget>& out) {
+  if (depth > 20 || hidden(w) || is_slider(w)) return;
+  if (is_button(w)) { out.push_back(w); return; }
+  for (Widget k : children(w)) list_buttons(k, depth + 1, out);
+}
+std::vector<Widget> dropdown_rows(Widget dropdown) {
+  std::vector<Widget> out;
+  for (Widget k : children(dropdown))
+    if (is_scroll_area(k)) list_buttons(k, 0, out);
+  return out;
+}
+
+// What kind of row a widget is by itself, or nothing when it is only a container.
+std::optional<Item> row_of(Widget w, const std::string& path) {
+  Item item;
+  item.widget = w;
+  item.key = path;
+  item.disabled = disabled(w);
+  if (is_slider(w)) {
+    item.kind = Kind::Slider;
     item.button = true;
-    item.disabled = disabled(w);
-    item.key = path;
+    item.value = number_text(slider(w).value);
+    return item;
+  }
+  if (is_dropdown(w)) {
+    item.kind = Kind::Dropdown;
+    item.button = true;
+    item.value = dropdown_value(w);
+    return item;
+  }
+  if (is_button(w)) {
+    item.button = true;
+    if (is_checkbox(w)) { item.kind = Kind::Toggle; item.checked = checked(w); }
+    else { item.kind = Kind::Button; item.selected = pressed_in(w); }
     std::vector<std::string> texts;
     for (Widget k : children(w)) button_texts(k, 0, texts);
     if (is_text(w)) {   // a button that is itself a text widget
       std::string own = speakable(raw_text(w));
       if (!own.empty()) texts.insert(texts.begin(), std::move(own));
     }
-    const std::string& sep = loc::current().punctuation().list;
-    for (const std::string& t : texts) item.label += (item.label.empty() ? "" : sep) + t;
-    out.push_back(std::move(item));
-    return;   // nothing under a button is a row of its own
+    item.label = joined(texts);
+    return item;
+  }
+  return std::nullopt;
+}
+
+void walk(Widget w, const std::string& path, int depth, std::vector<Item>& out) {
+  if (depth > 60 || hidden(w)) return;
+  if (is_slider(w)) {
+    const Widget p = parent(w);
+    if (p && is_scroll_area(p)) return;   // a list's own scroll bar: the mod scrolls, the player never has to
+  }
+  if (std::optional<Item> row = row_of(w, path)) {
+    out.push_back(std::move(*row));
+    return;   // nothing under a control is a row of its own
   }
   if (is_text(w)) {
     std::string t = speakable(raw_text(w));
@@ -125,6 +183,90 @@ std::vector<Item> items(Widget surface) {
   std::vector<Item> out;
   if (is_widget(surface)) walk(surface, "", 0, out);
   return out;
+}
+
+Item describe(Widget control, std::string key) {
+  if (std::optional<Item> row = row_of(control, key)) return std::move(*row);
+  Item item;
+  item.widget = control;
+  item.key = std::move(key);
+  item.label = is_text(control) ? speakable(raw_text(control)) : std::string();
+  return item;
+}
+
+std::string path(Widget surface, Widget w) {
+  std::string out;
+  int guard = 0;
+  while (w && w != surface) {
+    const Widget p = parent(w);
+    if (!p || ++guard > 80) return {};
+    const std::vector<Widget> kids = children(p);
+    const auto at = std::find(kids.begin(), kids.end(), w);
+    if (at == kids.end()) return {};
+    out = "/" + segment(kids, static_cast<std::size_t>(at - kids.begin())) + out;
+    w = p;
+  }
+  return w ? out : std::string();
+}
+
+Widget resolve(Widget surface, const std::string& key) {
+  Widget w = is_widget(surface) ? surface : nullptr;
+  std::size_t at = 0;
+  while (w && at < key.size()) {
+    if (key[at] != '/') return nullptr;
+    const std::size_t end = std::min(key.find('/', at + 1), key.size());
+    const std::string_view want(key.data() + at + 1, end - at - 1);
+    const std::vector<Widget> kids = children(w);
+    w = nullptr;
+    for (std::size_t i = 0; i < kids.size() && !w; i++)
+      if (segment(kids, i) == want) w = kids[i];
+    at = end;
+  }
+  return w;
+}
+
+Widget find(Widget w, std::string_view wanted) {
+  for (Widget k : children(w)) {
+    if (hidden(k)) continue;
+    if (name(k) == wanted) return k;
+    if (Widget below = find(k, wanted)) return below;
+  }
+  return nullptr;
+}
+
+std::string label_of(Widget w) {
+  std::vector<std::string> texts;
+  if (is_widget(w)) button_texts(w, 0, texts);
+  return joined(texts);
+}
+
+std::string dropdown_value(Widget dropdown) {
+  std::vector<std::string> texts;
+  for (Widget k : children(dropdown))
+    if (!is_scroll_area(k)) button_texts(k, 0, texts);   // everything but the list: the option showing
+  return joined(texts);
+}
+
+std::vector<Option> dropdown_options(Widget dropdown) {
+  std::vector<Option> out;
+  if (!is_widget(dropdown) || !is_dropdown(dropdown) || !dropdown_expanded(dropdown)) return out;
+  for (Widget row : dropdown_rows(dropdown)) out.push_back({label_of(row), disabled(row)});
+  return out;
+}
+
+bool dropdown_pick(Widget dropdown, int index) {
+  if (!is_widget(dropdown) || !is_dropdown(dropdown) || !dropdown_expanded(dropdown) || index < 0) return false;
+  const std::vector<Widget> rows = dropdown_rows(dropdown);
+  if (static_cast<std::size_t>(index) >= rows.size() || disabled(rows[static_cast<std::size_t>(index)])) return false;
+  select_dropdown(dropdown, rows[static_cast<std::size_t>(index)], index);
+  return true;
+}
+
+void scroll_into_view(Widget w) {
+  if (!is_widget(w)) return;
+  int guard = 0;
+  for (Widget p = parent(w); p && guard < 80; p = parent(p), guard++)
+    if (is_scroll_area(p)) scroll_to(p, w);
 }
 
 }  // namespace ck3::game

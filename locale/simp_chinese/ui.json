@@ -1,6 +1,7 @@
 {
   "mod.loaded": "CK3 Access 已加载",
   "screen.main_menu": "主菜单",
+  "label.tabs": "选项卡",
   "role.button": "按钮",
   "role.toggle": "切换按钮",
   "role.slider": "滑块",
@@ -8,6 +9,7 @@
   "role.combo_box": "组合框",
   "role.tab": "选项卡",
   "role.table": "表格",
+  "role.list": "列表",
   "role.heading": "标题",
   "role.heading_level": "{level}级标题",
   "state.disabled": "不可用",

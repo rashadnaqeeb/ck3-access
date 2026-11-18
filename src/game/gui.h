@@ -6,8 +6,10 @@
 // A Widget is a live pointer into the game. NEVER keep one across frames: the game frees widgets whenever it likes.
 // Hold an identity (a name, a path) and find the widget again.
 //
-// Reading is the default. The two functions that CALL INTO THE ENGINE are marked: click() and tooltip().
+// Reading is the default. The functions that CALL INTO THE ENGINE are marked: click(), tooltip(), set_slider(),
+// toggle_dropdown(), select_dropdown() and scroll_to().
 // Game thread only.
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -39,6 +41,33 @@ bool is_button(Widget w);           // CPdxGuiButtonBase or below (CPdxGuiButton
 bool is_window(Widget w);           // CPdxGuiWindow or below: one of the game's windows
 // A text widget's formatted source (core/game_text.h cleans it). Empty for anything else.
 std::string raw_text(Widget w);
+
+// ---- the kinds of control (each is false for anything else; the readers below assume the kind was checked) ----
+bool is_checkbox(Widget w);         // CPdxGuiCheckButton (a button too)
+bool checked(Widget w);             // follows the game's data a frame after a click, not at once
+bool is_slider(Widget w);           // CPdxGuiScrollBar: a value slider, or the scroll bar of a scroll area
+struct SliderRange { float value = 0, min = 0, max = 0, step = 0; };
+SliderRange slider(Widget w);
+bool is_scroll_area(Widget w);      // CPdxGuiScrollArea: a list that scrolls
+bool is_dropdown(Widget w);         // CPdxGuiDropdown
+bool dropdown_expanded(Widget w);   // its list is open (the list's rows exist only while it is)
+int dropdown_selected(Widget w);    // the index of the chosen option
+bool is_editbox(Widget w);          // CPdxGuiEditbox: a text field
+// A button drawn as pressed in or not (a tab, a toggle the .gui file gives `down = ...`): true while it is in.
+// Empty for a button that has no such state. Follows the game's data a frame after a click.
+std::optional<bool> pressed_in(Widget w);
+
+// CALLS THE ENGINE: sets a slider as a drag would: the change-started callbacks, the value (clamped by the game
+// to its range), the change-finished callbacks.
+void set_slider(Widget slider, float value);
+// CALLS THE ENGINE: opens a closed dropdown's list or closes an open one.
+void toggle_dropdown(Widget dropdown);
+// CALLS THE ENGINE: what the dropdown does when a row of its open list is pressed: row `index` becomes the chosen
+// one, the list closes, the selection-changed callbacks run. (A row's button has no click of its own: the .gui
+// file gives it `button_trigger = none`, and clicking it does nothing.) `row` is that row's widget.
+void select_dropdown(Widget dropdown, Widget row, int index);
+// CALLS THE ENGINE: scrolls `area` so `target`, a widget inside it, is in view.
+void scroll_to(Widget area, Widget target);
 
 // CALLS THE ENGINE: the game's own click handler for a button, with no modifier keys: its click callbacks and its
 // click sound. It does not check the disabled flag; the caller must.

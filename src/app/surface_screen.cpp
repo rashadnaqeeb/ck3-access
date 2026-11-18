@@ -23,7 +23,7 @@ std::vector<core::ScreenAction> escape_to_game() {
 
 void add_rows(core::GraphBuilder& b, ItemNodes& nodes, const game::Surface& surface, const std::string& prefix) {
   for (const game::Item& item : game::items(surface.widget))
-    b.add_item(ItemNodes::id(item, prefix), nodes.node(item, nodes.label(item, g_frame)));
+    b.add_item(ItemNodes::id(item, prefix), nodes.node(surface, item, nodes.label(item, g_frame)));
 }
 
 }  // namespace

@@ -45,17 +45,20 @@ NodeVtablePtr toggle(Text label, Flag checked, Action on_toggle, Flag enabled = 
 // One option of a single-select group: "label, radio button[, selected][, n of m]".
 NodeVtablePtr choice_option(Text label, Flag selected, Action select, std::optional<NodeAnnouncement> position = {});
 // "label, slider, value[, disabled][, description]". Left/Right call adjust(sign, large); the value is spoken
-// after each step.
+// after each step. Pass value_settles_later for a slider whose value text only changes a frame after the step:
+// the value is then watched and spoken (interrupting) when it changes, instead of being read at once and stale.
 NodeVtablePtr slider(Text label, Text value, std::function<void(int sign, bool large)> adjust, Flag enabled = {},
-                     Text description = {}, Action tooltip = {}, std::optional<NodeAnnouncement> position = {});
+                     Text description = {}, Action tooltip = {}, std::optional<NodeAnnouncement> position = {},
+                     bool value_settles_later = false);
 // An expandable group header: label only; the announcer appends expanded / collapsed. Use with begin_group().
 NodeVtablePtr group(Text label);
 // "label, combo box, current option[, disabled]". Activation opens the option list (ChoiceScreen); deliberately
 // not Left/Right, which in a tree mean collapse and ascend.
 NodeVtablePtr dropdown(Text label, Text value, Action open_list, Flag enabled = {}, Text description = {},
                        Action tooltip = {}, std::optional<NodeAnnouncement> position = {});
-// "label, tab[, selected]". Activation selects it and says "selected".
-NodeVtablePtr tab(Text label, Flag selected, Action select);
+// "label, tab[, selected]". Activation selects it and says "selected". Pass announce_on_activate false for a tab
+// whose selected state only follows a frame later: the live watch then says "selected" when it becomes true.
+NodeVtablePtr tab(Text label, Flag selected, Action select, bool announce_on_activate = true);
 
 // Points the announcer's wording hooks (the automatic "n of m", expanded / collapsed) at the locale. Once, at start.
 void install_announcer_wording();

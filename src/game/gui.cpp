@@ -25,6 +25,15 @@ constexpr uint16_t kFlagDisabled = 0x2, kFlagHidden = 0x8;
 // CPdxGuiTooltip, as filled in by a widget answering a tooltip event   [CPdxGuiTooltipHandler::GetNextToolTip]
 constexpr size_t kTooltipText = 0x0;        // pointer to the text object; strings at +0x10, +0x28, +0x40
 constexpr size_t kTooltipWidget = 0x18;     // CPdxGuiWidget* of a tooltip that is a widget of its own, or null
+constexpr size_t kWidgetGfx = 0xc8;         // CPdxGuiGfxType*: what draws the widget   [CPdxGuiWidget::AccessGfxType]
+constexpr size_t kToggleGfxDown = 0x254;    // bool, in CPdxGuiGfxTypeTogglePushButton   [its DetermineFrame, SetProperty]
+constexpr size_t kCheckChecked = 0x8e8;     // bool, CPdxGuiCheckButton        [SetChecked, OnToggle]
+constexpr size_t kScrollValue = 0x3f0;      // float, CPdxGuiScrollBar; then min +4, max +8, step +0xc   [SetValue,
+constexpr size_t kScrollMin = 0x3f4;        //   SetMinValue, SetMaxValue, SetStepSize]
+constexpr size_t kScrollMax = 0x3f8;
+constexpr size_t kScrollStep = 0x3fc;
+constexpr size_t kDropdownExpanded = 0x3e8; // bool, CPdxGuiDropdown           [ToggleExpand]
+constexpr size_t kDropdownSelected = 0x404; // int                             [GetSelectedIndex]
 }  // namespace layout
 
 struct TooltipEvent {  // CPdxGuiTooltipEvent   [CPdxGuiTooltipHandler::GetNextToolTip]
@@ -43,6 +52,18 @@ const void* g_ti_widget = nullptr;
 const void* g_ti_text = nullptr;
 const void* g_ti_button = nullptr;
 const void* g_ti_window = nullptr;
+const void* g_ti_check = nullptr;
+const void* g_ti_scrollbar = nullptr;
+const void* g_ti_scroll_area = nullptr;
+const void* g_ti_dropdown = nullptr;
+const void* g_ti_editbox = nullptr;
+const char* g_toggle_gfx_vtable = nullptr;   // the symbol table's own name pointer for that class's vtable
+void (*g_scroll_change_start)(void*) = nullptr;
+void (*g_scroll_set_value)(void*, float) = nullptr;
+void (*g_scroll_change_finish)(void*) = nullptr;
+void (*g_dropdown_toggle)(void*) = nullptr;
+void (*g_dropdown_item_selected)(void*, const void*, const int*) = nullptr;
+void (*g_scroll_to_widget)(void*, const void*, const float*) = nullptr;
 void (*g_on_click)(void*, const uint32_t*) = nullptr;
 void* g_tooltip_event_vptr = nullptr;
 void* (*g_event_helper)(void* context, void* from, void* at, void* event) = nullptr;
@@ -101,6 +122,21 @@ bool init(const Services* sv, std::string* error) {
   g_ti_button = need("__ZTI17CPdxGuiButtonBase");
   g_ti_window = need("__ZTI13CPdxGuiWindow");
   g_on_click = reinterpret_cast<void (*)(void*, const uint32_t*)>(need("__ZN17CPdxGuiButtonBase7OnClickERK13SKeyModifiers"));
+  g_ti_check = need("__ZTI18CPdxGuiCheckButton");
+  g_ti_scrollbar = need("__ZTI16CPdxGuiScrollBar");
+  g_ti_scroll_area = need("__ZTI17CPdxGuiScrollArea");
+  g_ti_dropdown = need("__ZTI15CPdxGuiDropdown");
+  g_ti_editbox = need("__ZTI14CPdxGuiEditbox");
+  g_toggle_gfx_vtable = nullptr;
+  need("__ZTV30CPdxGuiGfxTypeTogglePushButton");
+  g_scroll_change_start = reinterpret_cast<void (*)(void*)>(need("__ZN16CPdxGuiScrollBar23TriggerValueChangeStartEv"));
+  g_scroll_set_value = reinterpret_cast<void (*)(void*, float)>(need("__ZN16CPdxGuiScrollBar16SetValueInteractEf"));
+  g_scroll_change_finish = reinterpret_cast<void (*)(void*)>(need("__ZN16CPdxGuiScrollBar24TriggerValueChangeFinishEv"));
+  g_dropdown_toggle = reinterpret_cast<void (*)(void*)>(need("__ZN15CPdxGuiDropdown12ToggleExpandEv"));
+  g_dropdown_item_selected = reinterpret_cast<void (*)(void*, const void*, const int*)>(
+      need("__ZN15CPdxGuiDropdown12ItemSelectedEPK13CPdxGuiWidgetRK7CVectorIiLi2EE"));
+  g_scroll_to_widget = reinterpret_cast<void (*)(void*, const void*, const float*)>(
+      need("__ZN17CPdxGuiScrollArea14ScrollToWidgetEPK13CPdxGuiWidgetRK13SPdxGuiMargin"));
   void* event_vtable = need("__ZTV19CPdxGuiTooltipEvent");
   g_tooltip_event_vptr = event_vtable ? static_cast<char*>(event_vtable) + 16 : nullptr;
   g_event_helper = reinterpret_cast<void* (*)(void*, void*, void*, void*)>(
@@ -169,6 +205,58 @@ std::string raw_text(Widget w) {
   void* fn = nullptr;
   if (!g_sv->read(vtable + layout::kSlotGetText, &fn, sizeof fn) || !fn) return {};
   return read_string(reinterpret_cast<const void* (*)(const void*)>(fn)(w));
+}
+
+namespace {
+bool is_a(Widget w, const void* type) { return __dynamic_cast(w, g_ti_widget, type, 0) != nullptr; }
+}  // namespace
+
+bool is_checkbox(Widget w) { return is_a(w, g_ti_check); }
+bool checked(Widget w) { return field<uint8_t>(w, layout::kCheckChecked) != 0; }
+bool is_slider(Widget w) { return is_a(w, g_ti_scrollbar); }
+SliderRange slider(Widget w) {
+  return {field<float>(w, layout::kScrollValue), field<float>(w, layout::kScrollMin), field<float>(w, layout::kScrollMax),
+          field<float>(w, layout::kScrollStep)};
+}
+bool is_scroll_area(Widget w) { return is_a(w, g_ti_scroll_area); }
+bool is_dropdown(Widget w) { return is_a(w, g_ti_dropdown); }
+bool dropdown_expanded(Widget w) { return field<uint8_t>(w, layout::kDropdownExpanded) != 0; }
+int dropdown_selected(Widget w) { return field<int>(w, layout::kDropdownSelected); }
+bool is_editbox(Widget w) { return is_a(w, g_ti_editbox); }
+
+std::optional<bool> pressed_in(Widget w) {
+  void* gfx = field<void*>(w, layout::kWidgetGfx);
+  const char* vtable = gfx ? g_sv->vtable_name(gfx) : nullptr;
+  if (!vtable) return std::nullopt;
+  // The loader hands out one name pointer per vtable: compare the text once, the pointer after that.
+  if (!g_toggle_gfx_vtable && !std::strcmp(vtable, "__ZTV30CPdxGuiGfxTypeTogglePushButton")) g_toggle_gfx_vtable = vtable;
+  if (vtable != g_toggle_gfx_vtable) return std::nullopt;
+  uint8_t down = 0;
+  if (!g_sv->read(static_cast<char*>(gfx) + layout::kToggleGfxDown, &down, 1)) return std::nullopt;
+  return down != 0;
+}
+
+void set_slider(Widget slider_widget, float value) {
+  if (!g_ready || !is_slider(slider_widget)) return;
+  g_scroll_change_start(slider_widget);
+  g_scroll_set_value(slider_widget, value);
+  g_scroll_change_finish(slider_widget);
+}
+
+void toggle_dropdown(Widget dropdown) {
+  if (g_ready && is_dropdown(dropdown)) g_dropdown_toggle(dropdown);
+}
+
+void select_dropdown(Widget dropdown, Widget row, int index) {
+  if (!g_ready || !is_dropdown(dropdown) || index < 0) return;
+  const int cell[2] = {0, index};   // CVector<int, 2>: column, row; GetSelectedIndex reads the second   [ItemSelected]
+  g_dropdown_item_selected(dropdown, row, cell);
+}
+
+void scroll_to(Widget area, Widget target) {
+  if (!g_ready || !is_scroll_area(area) || !is_widget(target)) return;
+  const float no_margin[4] = {0, 0, 0, 0};   // SPdxGuiMargin: four floats   [CPdxGuiScrollArea::ScrollToRect]
+  g_scroll_to_widget(area, target, no_margin);
 }
 
 void click(Widget button) {

@@ -33,6 +33,7 @@ class MainMenuScreen : public core::Screen {
   void build(core::GraphBuilder& b) override {
     const game::Surface surface = showing(kLayer, kSurface);
     if (!game::is_widget(surface.widget)) return;
+    surface_ = surface;
     std::vector<game::Item> menu, more, character, links, version;
     bool past_exit = false;
     for (game::Item& item : game::items(surface.widget)) {
@@ -67,7 +68,7 @@ class MainMenuScreen : public core::Screen {
   void add(core::GraphBuilder& b, const game::Item& item) {
     const std::string label = nodes_.label(item, current_frame());
     if (label.empty()) return;   // a picture with no text and no tooltip says nothing: not a row
-    b.add_item(ItemNodes::id(item, "main_menu"), nodes_.node(item, label));
+    b.add_item(ItemNodes::id(item, "main_menu"), nodes_.node(surface_, item, label));
   }
   void add_plain(core::GraphBuilder& b, const std::vector<game::Item>& items) {
     for (const game::Item& item : items) add(b, item);
@@ -122,11 +123,12 @@ class MainMenuScreen : public core::Screen {
   }
 
   ItemNodes nodes_{*this};
+  game::Surface surface_;   // as read by the build in progress: never used outside one
 };
 
 }  // namespace
 
-void register_screens(core::ScreenManager& screens) {
+void register_main_menu(core::ScreenManager& screens) {
   claim(kLayer, kSurface);
   screens.register_screen(std::make_unique<MainMenuScreen>());
 }

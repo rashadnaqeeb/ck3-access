@@ -52,6 +52,10 @@ struct NodeAnnouncement {
   std::function<std::string()> text;
   /// Watch this part while the node is focused and speak it when its value changes.
   bool live = false;
+  /// A live part whose change is the answer to the player's own key (a slider's value that the game only
+  /// updates a frame after the step): the change is spoken INTERRUPTING, as a state_text would be, so a held
+  /// key does not queue every value on the way. (Not in wotr-access, whose values were readable at once.)
+  bool urgent = false;
   /// The part's kind (announcement_kinds), or EMPTY for a custom one-off part. Kinds drive the control
   /// type's speak order, let a node's part override the type's common part of the same kind, and key
   /// the user's per-kind announcement settings.

@@ -1,7 +1,8 @@
 #pragma once
 // Turns the rows the scan reads (game/scan.h) into graph nodes, the same way for every screen built from them: a
-// button is a button that clicks through the game's own handler, a text is a text line, both open the widget's
-// tooltip in the tooltip reader on Space, and a button with no text of its own is named from its tooltip.
+// button clicks through the game's own handler, a check box is a toggle, a slider steps with Left and Right, a
+// dropdown opens its options as a list, a text is a text line. All of them open the widget's tooltip in the tooltip
+// reader on Space, and a control with no text of its own is named from its tooltip.
 #include <string>
 #include <unordered_map>
 #include "core/graph_types.h"
@@ -10,20 +11,34 @@
 
 namespace ck3::app {
 
+// What a modelled screen knows about a row that the scan cannot: the pieces of one control the game lays out as
+// separate widgets.
+struct RowExtras {
+  game::Widget tooltip_from = nullptr;   // whose tooltip Space opens; null = the row's own widget
+  game::Widget value_text = nullptr;     // the text widget that shows the control's value (a slider's "50%")
+  std::string description;               // read after the value ("requires a restart")
+};
+
 class ItemNodes {
  public:
   explicit ItemNodes(core::Screen& screen) : screen_(screen) {}
   // The row's label: its own text, else the first line of its tooltip, else empty (a picture with nothing to say).
-  // Asking for a tooltip calls into the engine, so that answer is kept for two seconds, not asked on every render.
   std::string label(const game::Item& item, int frame);
-  // The node for a row. Closures hold VALUES read now (a render may be watched for several frames after the widget
-  // is gone); the widget pointer is held only by the actions, which the key graph runs straight after a fresh
-  // render and which check the pointer again before use.
-  core::NodeVtablePtr node(const game::Item& item, const std::string& label);
+  // The first line of a widget's tooltip. Asking for a tooltip calls into the engine, so the answer is kept under
+  // `key` for two seconds, not asked on every render.
+  std::string tip_line(const std::string& key, game::Widget w, int frame);
+  // The node for a row of `surface`. What the node SAYS is read from the game when it is said (a state changes
+  // under focus, and the game only shows a click's effect a frame later), through the widget pointer, which is
+  // checked before every use: a render is at most a few frames old, and is rebuilt before any key acts on it.
+  // What it DOES after a list or a tooltip has been open finds the widget again by the row's key.
+  core::NodeVtablePtr node(const game::Surface& surface, const game::Item& item, const std::string& label,
+                           const RowExtras& extras = {});
   // The identity of a row: the widget, then its path under `prefix`.
   static core::ControlId id(const game::Item& item, const std::string& prefix) {
     return core::ControlId::referenced(item.widget, core::Key(prefix + item.key));
   }
+  // Opens `w`'s tooltip in the tooltip reader over `screen`, or says there is none.
+  static void open_tooltip(core::Screen& screen, game::Widget w);
 
  private:
   struct TipLabel { std::string label; int frame; };

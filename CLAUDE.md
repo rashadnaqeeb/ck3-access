@@ -71,6 +71,23 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   hidden), parent +0xe8, children +0xf0 with count +0xfc, name +0x1b0, tooltip object +0x1e8, type token +0x388;
   `CPdxGuiTextWidget` text +0x428 (virtual `GetText`, slot 75). Each is listed with the function it was read from in
   `docs/re_mac_binary.md`; the probes keep them in `probes/game.h`.
+- Controls (LIVE; members and sources in `docs/re_mac_binary.md`, read by `probes/ctl.cpp`): a check box is a
+  `CPdxGuiCheckButton` (checked flag); a slider is a `CPdxGuiScrollBar` (value, min, max, step), and so is the
+  scroll bar of a `CPdxGuiScrollArea`; a dropdown is a `CPdxGuiDropdown` (chosen index, expanded flag); a text field
+  a `CPdxGuiEditbox`. A tab or any button with a `down = ...` state keeps it in the object that DRAWS it
+  (`CPdxGuiGfxTypeTogglePushButton`, reached through the widget), not in the button.
+- **State bound to the game's data arrives a frame late** (LIVE): straight after a click a check box's flag is
+  unchanged, straight after a slider step the value text beside it is the old one, and a clicked tab is not yet
+  `down`. Never read a state back in the same call that changed it: watch it and speak the change when it comes.
+- A dropdown's rows exist only while its list is open, and not yet in the call that opens it (they were there on
+  the next tick). A row's button has `button_trigger = none`: `OnClick` on it does nothing, the dropdown chooses
+  through `CPdxGuiDropdown::ItemSelected(widget, {0, index})`, which also closes the list (LIVE).
+- Settings (`jomini_settings_window`, `game/gui/settings/setting_types.gui`) is used from the main menu and in
+  game. The page tabs are data-model buttons; the list is `settings` > `settings_grouping` (a title text and a
+  `grouping_gridbox`) > pairs of `setting_title` (it holds the tooltip, and a "*" child when a restart is needed)
+  and the control's holder (`setting_bool`, `setting_value`, `setting_enum`, `setting_callback`,
+  `setting_string`). A `setting_enum` shows a dropdown, or a `segmented_control` (one button pair per option) when
+  there is one option. Discard Changes and the restart note exist only while the page has changes.
 - The game's language (read statically 2026-11-18, not yet seen live): the C function `LocalizeGetCurrentLanguage`
   (symbol `_LocalizeGetCurrentLanguage`, 13 instructions, no side effects) returns the current language as a C
   string from `CLocalizationManager::_pInstance`, or null before the manager exists. Whether the string is
@@ -161,12 +178,16 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   read back through `ck3.py key` with speech muted. The user has not yet used it themselves: real key presses (as
   against keys pushed into the game's SDL queue) and the spoken output of anything but the first test line are
   UNTESTED BY A PERSON.
-- Modelled: the main menu (`src/app/main_menu.cpp`). Everything else gets the honest fallback
-  (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every button and text in the
-  game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through the fallback:
-  Settings, Game Rules, the loading screen, the in-game HUD.
-- Known rough edges of the fallback: a slider is four unlabelled buttons and a value, a checkbox is a button with
-  no state, a text field cannot be typed into, and a window with no title text has no name.
+- Modelled: the main menu (`src/app/main_menu.cpp`) and Settings (`src/app/settings.cpp`: tabs, sections that
+  open and close, every setting one row with its name, kind, value and tooltip). Everything else gets the honest
+  fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
+  text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
+  the fallback: Game Rules, the loading screen, the in-game HUD.
+- Check boxes, sliders and dropdowns work in every screen, the fallback included; the game's lists are scrolled to
+  follow focus.
+- Known rough edges of the fallback: a control whose label is a separate text is "unlabelled" (Game Rules is full
+  of them: it is the next screen to model), a text field cannot be typed into, a window with no title text has no
+  name.
 - Not done: following a word's own tooltip (the `TOOLTIP:` links are parsed but nothing resolves them yet); rich
   (widget) tooltips beyond their texts; who owns the tooltip object the engine fills (each tooltip read may leak a
   little); key rebinding and its labels; the mod's own settings; anything modelled past the main menu; Windows.
@@ -218,8 +239,10 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - **A dev run is MUTED: the mod records what it would say and sends nothing to the screen reader** (the user,
   2026-11-18, after a session that talked over them). Check a change with `key` and `spoken`. Turn the voice on only
   when the user asks to listen, and off again before driving the game. `say` is always heard: use it only on request.
-- **Read what is focused before pressing Enter.** `key` prints the row each press landed on; a blind Enter on the
-  main menu's "Start" began a new game on 2026-11-18.
+- **Read what is focused before pressing Enter, Left or Right.** `key` prints the row each press landed on; a blind
+  Enter on the main menu's "Start" began a new game on 2026-11-18, and a Left meant for a section header changed a
+  slider. Do not chain a key after one whose result decides whether it is safe. Leave the user's settings as they
+  were: Discard Changes, or step back, before closing Settings.
 - **Hot reload is the normal way to work.** The loader (`libck3access_loader.dylib`) is injected once and stays; the
   core (`libck3access_core.dylib`, everything the mod does) is replaced by `ck3.py reload` in about a second while
   the game stays where it is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch. The core
@@ -236,8 +259,10 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Probes (`probes/`, research tools): one .cpp exporting `probe_run` (`src/host.h`), run once on the game's main
   thread under the fault guard (a bad pointer comes back as "FAULTED", the game lives). So far: `hello`, `tree`
   (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click` (`arg=name`,
-  `name@ancestor`, `text=Label`, prefix `full:` for press and release events). A fact found with a probe moves into
-  the core's game binding when the mod starts to depend on it.
+  `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `ctl` (every check box, slider and
+  dropdown with its state; `diff:LABEL` compares sibling buttons byte by byte; `expand:N`, `inc:N`, `dec:N`,
+  `check:N`, `scroll:N` call the engine on the Nth one). A fact found with a probe moves into the core's game
+  binding when the mod starts to depend on it.
 - `sample ck3 2 -file out.txt` gives every thread's stack with real function names.
 - Logs: the loader's `loader.log` (the core logs there too) and the game's output `game.out` in the install folder;
   the game's own under the user folder's `logs/`.
@@ -253,8 +278,15 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - `src/app/item_nodes.h`: scan rows to graph nodes (click, tooltip on Space, names from tooltips).
   `src/app/surface_screen.h`: the fallback. `src/app/main_menu.cpp`: the first modelled screen, and the pattern
   for the next: claim the surface, find rows by the .gui names in their paths, never by position.
-- A new modelled screen: one .cpp in `src/app/`, registered in `register_screens`, driven with `ck3.py key` and read
-  back; `ck3.py core nav` prints the screen as the mod sees it, `core dump` what the scan sees, `core screens` the
+- `src/app/settings.cpp`: the second modelled screen, and the pattern for a window whose rows the game lays out
+  as separate widgets: walk the widgets by the .gui names, make each row with `game::describe` and
+  `ItemNodes::node`, and pass what belongs to the row but lives elsewhere (the title's tooltip, the value text) as
+  `RowExtras`. `src/app/dropdown_list.h`: the open, wait, list, pick sequence for a game dropdown.
+- What a node SAYS must be read from the game when it is said, not captured when the node is built: the navigator
+  speaks a control's state from the render made BEFORE the key acted.
+- A new modelled screen: one .cpp in `src/app/` with its own register function, called from `register_screens`
+  (`src/app/screens.cpp`), driven with `ck3.py key` and read back; `ck3.py core nav` prints the screen as the mod
+  sees it, `core dump` what the scan sees, `core screens` the
   stack.
 
 ## Tools (Python: `uv run tools/<script>.py`; the root `pyproject.toml` declares capstone, numpy, pefile)
@@ -326,6 +358,9 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   one spoken line saying so.
 - Hook as lightly as possible: call or read, then replace a pointer the engine calls through, then patch code only
   as a last resort.
+- **The mod scrolls for the player** (the user, 2026-11-18): a list is scrolled by moving through it, never by a
+  scroll button the player has to find and press. Scroll bars and their arrows are not rows
+  (`game::scroll_into_view` follows focus from `app.cpp`); a new screen must keep to this.
 - One speech chokepoint; messages are composed through one builder; speech does not interrupt except on focus moves
   and immediate key feedback.
 - Never ship anything derived from Paradox's files (symbol dumps, RTTI maps, parsed .gui data): generate it on the

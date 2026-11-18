@@ -2,7 +2,9 @@
 
 #include <chrono>
 #include <memory>
+#include <optional>
 
+#include "app/dropdown_list.h"
 #include "app/screens.h"
 #include "app/speech.h"
 #include "app/surface_screen.h"
@@ -11,6 +13,7 @@
 #include "core/navigator.h"
 #include "core/screen.h"
 #include "game/gui.h"
+#include "game/scan.h"
 #include "game/keys.h"
 #include "host.h"
 
@@ -27,6 +30,7 @@ struct App {
   core::ScreenManager screens;
   core::InputManager input;
   std::unique_ptr<core::GraphNavigator> nav;
+  std::optional<core::ControlId> scrolled_to;   // the focus the game's lists were last scrolled for
   std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now(), last_tick = started;
 };
 std::unique_ptr<App> g;
@@ -51,6 +55,17 @@ void register_actions(core::InputManager& m) {
     a->bind(b.key, b.ctrl, b.shift, false);
     if (b.repeat) a->repeating();
   }
+}
+
+// The mod scrolls for the player: when focus lands on a row that sits in one of the game's scrolling lists, the
+// list is scrolled to show it, so what is on screen is what is being read and nobody presses a scroll button.
+void follow_focus() {
+  const std::optional<core::ControlId> focus = g->nav->focused_id();
+  if (!focus) { g->scrolled_to.reset(); return; }
+  if (g->scrolled_to && *g->scrolled_to == *focus) return;
+  g->scrolled_to = focus;
+  const game::Widget w = const_cast<game::Widget>(focus->reference());
+  if (w && game::is_widget(w)) game::scroll_into_view(w);
 }
 
 }  // namespace
@@ -85,8 +100,10 @@ void tick() {
 
   keys::begin_frame();
   if (g->frame % 3 == 1) update_surfaces(g->screens, g->frame);   // the windows showing: about 20 times a second
+  dropdown_list::tick();
   g->screens.tick();
   keys::set_owner(g->screens.owns_keyboard());
+  follow_focus();
 
   core::Screen* current = g->screens.current();
   if (current && current->captures_raw_input()) return;
@@ -108,6 +125,7 @@ void tick() {
 void stop() {
   if (!g) return;
   if (g->keys_installed) keys::remove();
+  dropdown_list::reset();
   reset_surfaces();
   core::Screen::set_host({}, {});
   g.reset();

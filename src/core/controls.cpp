@@ -129,14 +129,16 @@ NodeVtablePtr choice_option(Text label, Flag selected, Action select, std::optio
 }
 
 NodeVtablePtr slider(Text label, Text value, std::function<void(int, bool)> adjust, Flag enabled, Text description,
-                     Action tooltip, std::optional<NodeAnnouncement> pos) {
+                     Action tooltip, std::optional<NodeAnnouncement> pos, bool value_settles_later) {
   auto v = std::make_shared<NodeVtable>();
   v->control_type = &types::slider;
-  v->announcements = {label_part(label), NodeAnnouncement(value, false, announcement_kinds::kValue), disabled_part(enabled)};
+  NodeAnnouncement value_part(value, value_settles_later, announcement_kinds::kValue);
+  value_part.urgent = value_settles_later;
+  v->announcements = {label_part(label), std::move(value_part), disabled_part(enabled)};
   if (description) v->announcements.push_back(tooltip_part(std::move(description)));
   if (pos) v->announcements.push_back(std::move(*pos));
   v->search_text = label;
-  v->state_text = value;  // spoken, interrupting, after each step: friendly to a held key
+  if (!value_settles_later) v->state_text = value;  // spoken, interrupting, after each step: friendly to a held key
   v->on_adjust = [enabled, adjust](int sign, bool large) {
     if (!on(enabled, true)) return;
     if (adjust) adjust(sign, large);
@@ -171,12 +173,13 @@ NodeVtablePtr dropdown(Text label, Text value, Action open_list, Flag enabled, T
   return v;
 }
 
-NodeVtablePtr tab(Text label, Flag selected, Action select) {
+NodeVtablePtr tab(Text label, Flag selected, Action select, bool announce_on_activate) {
   auto v = std::make_shared<NodeVtable>();
   v->control_type = &types::tab;
   v->announcements = {label_part(label), selected_part(selected)};
   v->search_text = label;
-  v->state_text = [selected] { return on(selected, false) ? loc::text("state.selected") : std::string(); };
+  if (announce_on_activate)
+    v->state_text = [selected] { return on(selected, false) ? loc::text("state.selected") : std::string(); };
   v->on_activate = [select] { if (select) select(); };
   return v;
 }

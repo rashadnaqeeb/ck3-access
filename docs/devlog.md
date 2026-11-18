@@ -220,3 +220,45 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - The two crash folders this session left under the game's user folder (`crashes/ck3_20261118_120924` and
   `_121355`) are the two crashes above.
 
+## 2026-11-18, night: controls, and Settings as the second modelled screen
+
+- The user: "the goal of the mod should be to just scroll for the player whenever possible, without requiring
+  presses of scroll buttons". Now a rule in CLAUDE.md.
+- Read statically, then PASS live with `probes/ctl.cpp` in the Settings window: a check button's checked flag, a
+  scroll bar's value, range and step, a dropdown's chosen index and expanded flag, the scroll area's
+  `ScrollToWidget` (the list's scroll bar went from 0 to 201 when focus reached the last section). Offsets and
+  sources are in `docs/re_mac_binary.md`.
+- FAIL, then found: a tab's selected state is not in the button. Comparing the three tab buttons byte by byte
+  before and after a switch showed nothing that followed the selection. `button_tab` has
+  `gfxtype = togglepushbuttongfx`: the state is the `down` byte of the object that draws the button
+  (`CPdxGuiGfxTypeTogglePushButton` +0x254). PASS live: 0 1 0 after switching to Graphics.
+- PASS live: a slider stepped through `OnDecreasePressed()` + `OnReleased()` and through change-started,
+  `SetValueInteract`, change-finished (what the mod uses). Both made the Discard Changes button appear.
+- Found: data-bound state arrives a frame late. Right after `OnClick` a check button's flag is unchanged, and right
+  after a slider step the value text beside it is the old one; both are right on the next frame. Reading state at
+  once would read it stale, so toggles, sliders and tabs speak the change when it arrives (the live watch; a
+  slider's value interrupting).
+- FAIL, then fixed: a dropdown's rows do not exist while it is closed, and not yet in the same call that opens it.
+  Opening, reading and closing in one call found nothing. The mod now opens the game's list, waits for the rows
+  (they were there on the next tick), shows them as its option list, and closes the game's list if the player backs
+  out (`src/app/dropdown_list.cpp`).
+- FAIL, then fixed: `OnClick` on a dropdown row does nothing (`button_trigger = none` in
+  `game/gui/shared/lists.gui`); the row is chosen by the dropdown itself. `CPdxGuiDropdown::ItemSelected(widget,
+  {0, index})` chooses it, closes the list and runs the callbacks. PASS live: Tooltip Mode to Action Lock and back.
+- Settings modelled (`src/app/settings.cpp`), driven muted with `ck3.py key` and read back: "Settings", "Tabs,
+  list, Game, tab, selected, 1 of 3"; Tab to the sections ("Language, collapsed, 1 of 9"), Right to open one,
+  "Tooltip Delay, slider, 0.10 seconds, 2 of 5", Right twice "0.15 seconds", "0.20 seconds"; "Camera Rotation
+  Reset, toggle, on", Enter "off", Enter "on"; "Language, combo box, English, Requires restart"; Space on a
+  setting reads its tooltip; Enter on the Graphics tab "selected" and the list is that page's; "Monitor, combo
+  box, (0) 0, disabled"; Discard Changes put the changed sliders back and, the button having vanished under focus, focus landed on OK
+  (at first it fell back into the list: the buttons below the list now share a landing group); OK and
+  Escape close the window with focus back on the main menu's Settings button. All three pages were listed in
+  full with no unnamed row.
+- The fallback gained the same controls: in Game Rules the two dropdowns read as combo boxes and one was opened
+  ("All, radio button, selected, 1 of 12") and backed out of, the game's list closing behind it.
+- MISTAKES while driving: Left pressed on a slider thinking it was a section header (two delays changed; Discard
+  Changes put them back), and a chained Escape that closed Game Rules followed by an Enter that happened to reopen
+  it. Nothing was left changed. Keys were then pressed one group at a time with the focused row read first.
+- Not tested: a text field (none is shown in Settings on this machine); a segmented control with more than one
+  option (Monitor and Graphics Card have one each and are disabled); changing the language; anything heard.
+

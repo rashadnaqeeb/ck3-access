@@ -19,9 +19,11 @@ ControlId id(const std::string& s) { return ControlId::structural(Key(s)); }
 
 struct Host {
   std::vector<std::string> spoken;
+  std::vector<bool> interrupting;   // for each line the navigator spoke since the last act(): did it interrupt?
   int frame = 0;
   ScreenManager screens;
-  GraphNavigator nav{NavigatorHost{[this](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; },
+  GraphNavigator nav{NavigatorHost{[this](std::string_view t, bool i) { spoken.emplace_back(t); interrupting.push_back(i); },
+                                   {}, [] { return true; },
                                    [this] { return frame; }, {}, {}}};
   decltype(GraphAnnouncer::position_text) saved_position = GraphAnnouncer::position_text;
   decltype(GraphAnnouncer::expanded_state_text) saved_expanded = GraphAnnouncer::expanded_state_text;
@@ -40,6 +42,7 @@ struct Host {
   // Presses an action, runs a frame, returns everything spoken, joined with " | ".
   std::string act(std::string_view key) {
     spoken.clear();
+    interrupting.clear();
     nav.on_action(key);
     tick();
     std::string all;
@@ -88,6 +91,51 @@ TEST_CASE("controls read as label, role, value, state, position") {
   CHECK(h.act(ui_actions::Right) == "6");
   CHECK(h.act(ui_actions::Left) == "5");
   CHECK(h.act(ui_actions::Down) == "Language, combo box, French, 5 of 5");
+}
+
+// A game that only shows a change a frame after the key that made it (bound data): reading the value at once would
+// read the old one.
+struct Lagging : Screen {
+  int real = 5, shown = 5;
+  bool real_tab = false, shown_tab = false;
+  std::string_view key() const override { return "lagging"; }
+  bool is_active() override { return true; }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("items");
+    b.add_item(id("volume"), controls::slider([] { return std::string("Volume"); }, [this] { return std::to_string(shown); },
+                                               [this](int sign, bool) { real += sign; }, {}, {}, {}, {}, true));
+    b.add_item(id("audio"), controls::tab([] { return std::string("Audio"); }, [this] { return shown_tab; },
+                                           [this] { real_tab = true; }, false));
+  }
+};
+
+TEST_CASE("a value that settles a frame after the key is spoken when it arrives: a slider's interrupting, a tab's selection") {
+  Host h;
+  auto* screen = new Lagging;
+  h.screens.register_screen(std::unique_ptr<Screen>(screen));
+  h.tick();
+  CHECK(h.act(ui_actions::Right) == "");   // the step is made, the old value is not read back
+  CHECK(screen->real == 6);
+  screen->shown = screen->real;            // the game catches up
+  h.spoken.clear();
+  h.interrupting.clear();
+  h.tick();
+  REQUIRE(h.spoken.size() == 1);
+  CHECK(h.spoken[0] == "6");
+  CHECK(h.interrupting[0]);                // a held key must not queue every value on the way
+  h.spoken.clear();
+  h.tick();
+  CHECK(h.spoken.empty());                 // said once
+
+  CHECK(h.act(ui_actions::Down) == "Audio, tab, 2 of 2");
+  CHECK(h.act(ui_actions::Activate) == "");
+  screen->shown_tab = screen->real_tab;
+  h.spoken.clear();
+  h.interrupting.clear();
+  h.tick();
+  REQUIRE(h.spoken.size() == 1);
+  CHECK(h.spoken[0] == "selected");
+  CHECK_FALSE(h.interrupting[0]);
 }
 
 TEST_CASE("a dropdown opens its list on the current option; picking closes it and the new value is announced") {
