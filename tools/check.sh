@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Everything that can be checked without a person, in one command. Run it before a commit that touches code.
+#   tools/check.sh
+# 1. the unit tests of the engine-free core                              (always)
+# 2. the core library builds with no warning                             (always)
+# 3. every spoken string exists in every language                        (always)
+# 4. every name the mod asks the game for is in the game's program file  (needs `sym.py dump`)
+# 5. every offset still appears in the game function it was read from    (the same)
+# 6. with the game NOT running: the loader and core self-test, in a stand-in program
+#    with the game running, muted, at the main menu: the regression walk over every modelled screen
+# The sixth is one or the other because the self-test cannot run beside the game (same process name, same port).
+# What none of this checks: how anything SOUNDS. Only a person listening does that.
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+cd "$ROOT"
+failed=()
+step() {   # step <label> <command...>: runs it, keeps its output for a failure
+  local label="$1"; shift
+  local out
+  if out="$("$@" 2>&1)"; then echo "ok    $label: $(printf '%s\n' "$out" | tail -1)"
+  else echo "FAIL  $label"; printf '%s\n' "$out" | tail -25 | sed 's/^/        /'; failed+=("$label"); fi
+}
+no_warnings() {
+  local out
+  out="$(touch src/app/core.cpp && cmake --build build/mac --target ck3access_core 2>&1)" || { printf '%s\n' "$out"; return 1; }
+  if printf '%s\n' "$out" | grep -q "warning:"; then printf '%s\n' "$out" | grep -A4 "warning:"; return 1; fi
+  echo "built, no warning in what was compiled"
+}
+[ -f build/mac/build.ninja ] || cmake -S . -B build/mac -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > /dev/null
+step "unit tests" bash -c 'cmake --build build/mac --target ck3core_tests > /dev/null && ./build/mac/ck3core_tests | tail -3 | tr "\n" " "'
+step "the core builds" no_warnings
+step "languages" bash -c 'uv run tools/locale_status.py | tr "\n" ";" | cut -c1-60'
+step "names asked of the game" bash -c 'uv run tools/bindings.py src > /dev/null && echo "all found"'
+step "layout offsets" uv run tools/layout_check.py
+if pgrep -qx ck3; then
+  step "regression walk" uv run tools/walk.py
+  echo "      (the self-test was skipped: the game is running)"
+else
+  step "loader and core self-test" bash -c 'out="$(tools/mac/selftest.sh 2>&1)"; rc=$?; [ $rc -eq 0 ] || { printf "%s\n" "$out"; exit 1; }; echo "$(printf "%s\n" "$out" | grep -c "^ok") ok, none failed"'
+  echo "      (the regression walk was skipped: the game is not running)"
+fi
+if [ ${#failed[@]} -eq 0 ]; then echo "ALL CHECKS PASSED"; else echo "FAILED: ${failed[*]}"; exit 1; fi
