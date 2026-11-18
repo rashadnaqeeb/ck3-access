@@ -87,6 +87,11 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   not exist as widgets, so a long list is read from the game's data, not from the screen, and the game's list is
   scrolled to follow focus (`game::scroll_grid_to`). Expect this in every long list of the game (characters,
   titles). Game Rules is the model: `src/game/rules.h`.
+- A `dynamicgridbox` (`CPdxGuiDynamicGridBox`) is the opposite (LIVE): it builds a widget for every entry. The
+  Encyclopedia's All Pages list has 5,801 children, and a sanity cap of 5,000 in `game::children` once made that
+  list silently empty: a cap against garbage must sit far above anything the game does.
+- The game's Encyclopedia search is loose, not a filter: "zzz" kept 20 of the 21 governments and reordered them.
+  A changed list is not proof of a match.
 - Game Rules (LIVE; `probes/rules.cpp`): `CInterfaceApplication::AccessInterfaceInstancePtr()` then
   `AccessGameRules()` is the window's object, `CJominiGameRulesGui`; its `AccessVisibleSettings()` lists pairs of a
   `CGameRule` and its chosen `CGameRuleSetting`; `GetName()` / `GetDescription()` return a `CString` by value;
@@ -222,7 +227,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   setting of the page in one flat list, one row each with its name, kind, value and tooltip), Game Rules with its
   Save Preset window (`src/app/game_rules.cpp`: all 86 rules from the game's data), the game's small dialogs
   (`src/app/dialogs.cpp`), Load Game (`src/app/load_game.cpp`), New Game with its tutorial prompt
-  (`src/app/new_game.cpp`), the DLC List (`src/app/dlc_list.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
+  (`src/app/new_game.cpp`), the DLC List (`src/app/dlc_list.cpp`), Achievements
+  (`src/app/achievements.cpp`), the Encyclopedia (`src/app/encyclopedia.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
   fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
   text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
   the fallback: Game Rules, the loading screen, the in-game HUD.
@@ -298,6 +304,16 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   layout's (a bookmark character's widgets come title, difficulty, name, dynasty; the banner shows the name large
   and the title small beneath). Describe a picture to the user in words; never show it.
 - Use `ck3.py nav`, not `core nav`: Game Rules alone is 100 rows.
+- **The build check.** The core's first log line (and `core status`) is the game's build: version, the program
+  file's UUID, the two source revisions. A UUID that is not in `kVerified` (`src/mac/game_build.cpp`) turns the mod
+  OFF with one spoken line: no keys taken, no memory read. After a game patch: `sym.py dump`, `disasm_all.py`,
+  `bindings.py`, re-check every offset in `src/game/gui.cpp` and `rules.cpp` against its function, drive the
+  modelled screens, and only then add the new UUID. `CK3ACCESS_ANY_BUILD=1` in the game's environment runs the mod
+  on an unverified build, for that research only; `CK3ACCESS_TEST_UNKNOWN_BUILD=1` pretends the build is unknown.
+- `core status` shows what the mod costs per frame ("tick cost"). Look at it with a new screen open, and with its
+  longest list: under half a millisecond is normal; the Encyclopedia's All Pages (5,801 rows) is 1.5 ms.
+- `reload` prints the compiler's errors and "BUILD FAILED: nothing was reloaded" when the build fails. Read its
+  output whole before believing anything measured after it.
 - A search typed with `core type` stays active: `Space` is then a search character, not the tooltip key. Press
   `escape` ("Search cleared") first.
 - **Read what is focused before pressing Enter, Left or Right.** `key` prints the row each press landed on; a blind
@@ -352,6 +368,10 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   the keys; the mod echoes what changed and keeps only Enter, Escape and Tab, which end it).
 - What a node SAYS must be read from the game when it is said, not captured when the node is built: the navigator
   speaks a control's state from the render made BEFORE the key acted.
+- Two kinds of pointer (`src/game/gui.cpp`). A widget reached THIS tick by walking down from the root is read
+  directly (`live_class`, `live_string`: a guarded read is a system call, and one per widget was 9% of the main
+  thread). A pointer kept from an earlier frame (inside a node's lambda) goes through `game::is_widget` first,
+  which is the guarded check. Never use a kept pointer without it.
 - A new modelled screen: `ck3.py shot` first (Conventions, "A screen is modelled from a picture of it"); then one
   .cpp in `src/app/` with its own register function, called from `register_screens`
   (`src/app/screens.cpp`), driven with `ck3.py key` and read back; `ck3.py nav` prints the screen as the mod

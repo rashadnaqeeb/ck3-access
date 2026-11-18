@@ -335,7 +335,9 @@ std::vector<Widget> children(Widget w) {
   std::vector<Widget> out;
   void** array = field<void**>(w, layout::kWidgetChildren);
   const int count = field<int>(w, layout::kWidgetChildCount);
-  if (!array || count <= 0 || count > 5000) return out;
+  // The cap is only against a garbage count: the Encyclopedia's All Pages list has more than 5,000 children, and
+  // a cap of 5,000 here once made that list silently empty.
+  if (!array || count <= 0 || count > 200000) return out;
   out.reserve(static_cast<size_t>(count));
   for (int i = 0; i < count; i++)
     if (live_class(array[i])) out.push_back(array[i]);

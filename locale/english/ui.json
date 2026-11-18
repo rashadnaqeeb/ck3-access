@@ -34,5 +34,6 @@
   "edit.space": "space",
   "search.no_match": "{text}, no match",
   "search.cleared": "Search cleared",
+  "search.results": "{count} {count|result|results}",
   "fallback.unlabelled": "unlabelled"
 }

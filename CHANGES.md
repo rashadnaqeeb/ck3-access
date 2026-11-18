@@ -48,6 +48,15 @@
   `Escape` or `Tab` ends typing and reads what the field holds.
 - The game's small dialogs ("Are you sure...", notices) are read: the title, then the message, which has focus so
   it can be read again; `Tab` goes to the buttons. `Escape` cancels.
+- Achievements is a proper screen: the filter (All, Unlocked, Locked), then every achievement in one list, each
+  with whether you have it and what it asks. The difficulty group is read when you move into it, and `Ctrl+Up` and
+  `Ctrl+Down` jump from group to group. Typing letters jumps to an achievement by name.
+- The Encyclopedia is a proper screen. It opens on the page's entries: each reads its heading, then its text;
+  typing letters jumps to an entry by its heading, and `Space` opens the text as a page where its linked words can
+  be followed. `Tab` reaches the pages (All Pages, Game Concepts, Traits and the rest; `Enter` switches) and the
+  game's own search: type into the field and press `Enter`, and the mod says how many entries the search left.
+- When the game has been updated to a version the mod has not been checked against, the mod says so once and stays
+  off, instead of reading the new version wrongly.
 - Windows the mod does not know yet are read as a plain list of their controls and texts, in the game's order.
   `Escape` closes them.
 - The mod speaks in the game's language, in all nine the game ships.

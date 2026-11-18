@@ -34,5 +34,6 @@
   "edit.space": "пробел",
   "search.no_match": "{text}, совпадений нет",
   "search.cleared": "Поиск очищен",
+  "search.results": "{count} {count|результат|результата|результатов}",
   "fallback.unlabelled": "без названия"
 }

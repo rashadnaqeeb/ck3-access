@@ -34,5 +34,6 @@
   "edit.space": "空格",
   "search.no_match": "{text}，无匹配",
   "search.cleared": "搜索已清除",
+  "search.results": "{count} 个结果",
   "fallback.unlabelled": "无标签"
 }

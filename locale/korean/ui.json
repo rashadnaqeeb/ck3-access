@@ -34,5 +34,6 @@
   "edit.space": "공백",
   "search.no_match": "{text}, 일치 항목 없음",
   "search.cleared": "검색 지워짐",
+  "search.results": "결과 {count}개",
   "fallback.unlabelled": "레이블 없음"
 }

@@ -34,5 +34,6 @@
   "edit.space": "Leerzeichen",
   "search.no_match": "{text}, kein Treffer",
   "search.cleared": "Suche gelöscht",
+  "search.results": "{count} {count|Treffer|Treffer}",
   "fallback.unlabelled": "unbeschriftet"
 }

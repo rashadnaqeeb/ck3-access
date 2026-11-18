@@ -489,3 +489,33 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - A failed build was invisible: `reload` crashed with a Python traceback that a grep for "error" did not show, and
   two measurements were taken on the old core before that was noticed. `reload` now prints the compiler's errors
   and "BUILD FAILED: nothing was reloaded".
+
+## 2026-11-18, late night: the Encyclopedia
+
+- Modelled from its picture (`src/app/encyclopedia.cpp`; `jomini_encyclopedia` in the `top` layer): the pages down
+  the left as tabs, the search row (field, Search, Clear Search, back and forward through earlier searches), and
+  the page as one list, a row per entry: the heading, then the body read after it; Space opens the body as a page.
+  Focus starts in the entries. PASS, driven muted: typing "dread" reached entry 330 of 1,227 on Game Concepts;
+  Space opened its text as 12 rows and Space on a row followed "Ruler"; Governments switched the page (21 entries);
+  typing "clan" into the game's field and Enter left one entry; Clear Search restored 21; the history arrow went
+  back to "clan" and then read "disabled" by itself. Compared with pictures: Game Concepts, Governments, a search,
+  All Pages.
+- The list is a `dynamicgridbox`, which builds EVERY entry as widgets (Game Rules' `fixedgridbox` builds only what
+  is in view). All Pages has 5,801 entries, and was silently empty in the mod while the picture showed it full:
+  `game::children` refused any widget with more than 5,000 children. The cap is now 200,000. Found only because
+  the picture was compared with `nav`.
+- Two entries of a page can share a heading ("Complete Control", twice): the graph refused the duplicate identity
+  and the screen built nothing. Identities now count repeats.
+- The game's search is loose: "zzz" kept 20 of the 21 governments, in another order. The mod reports what the game
+  did: after any search it says "20 results" (new string `search.results`, with plural forms, in nine languages),
+  spoken once the list has stood still for four frames, also when only the order changed.
+- A quirk of the game, left alone: switching page while the old page is scrolled far down shows an empty list
+  until something scrolls it (the picture of Governments after entry 330 of Game Concepts was blank). Moving focus
+  into the entries scrolls it into place.
+- MEASURED: Game Concepts open 0.34 ms a tick; All Pages 1.55 ms average; a type-ahead keystroke over the 5,801
+  rows cost one tick of 61 ms (a few dropped frames). Not optimized.
+- Driving slip: a Tab meant as a test reached nothing (the fallback had one stop) and the Escape chained after it
+  closed the window. Harmless.
+- Earlier today's entry lacked its CLAUDE.md and CHANGES.md parts (an edit failed on a changed anchor and the
+  commit went out without them): added now (Achievements, the build check, tick cost, the two kinds of pointer,
+  BUILD FAILED).

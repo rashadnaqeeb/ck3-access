@@ -34,5 +34,6 @@
   "edit.space": "spacja",
   "search.no_match": "{text}, brak wyników",
   "search.cleared": "Wyszukiwanie wyczyszczone",
+  "search.results": "{count} {count|wynik|wyniki|wyników}",
   "fallback.unlabelled": "bez etykiety"
 }
