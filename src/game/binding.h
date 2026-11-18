@@ -172,6 +172,12 @@ const char* class_key(const void* object);
 std::string class_name(const void* object);
 // Where a drawing object (CPdxGuiGfxType) keeps its "pressed in" flag, for the two classes that have one.
 std::optional<size_t> down_flag(const void* gfx);
+// The event the mod hands a widget to ask it for its tooltip, as the game itself builds one when the mouse rests
+// (CPdxGuiTooltipHandler::GetNextToolTip): `event` is kTooltipEventRoom zeroed bytes to be made into a
+// CPdxGuiTooltipEvent that points at `tooltip`; `tooltip` is zeroed room to be made into an empty CPdxGuiTooltip.
+// The two classes are laid out differently on the two platforms.
+inline constexpr size_t kTooltipEventRoom = 0x40;
+void make_tooltip_event(unsigned char* event, unsigned char* tooltip);
 // A string of the game's that is a member of a live object, read directly. Empty for a nonsense length.
 std::string live_string(const void* game_string);
 // A string of the game's at an address that may be stale, read through the kernel. Empty when unreadable.

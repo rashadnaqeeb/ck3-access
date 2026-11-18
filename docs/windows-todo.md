@@ -1,23 +1,36 @@
 # What the Windows build still needs
 
-Things done on the Mac that have no Windows counterpart yet. Add an item when a Mac change creates one; remove it
-when Windows has it.
+The Windows side exists since 2026-11-18 (docs/devlog.md, "Windows"): the loader, the core and the whole binding
+build and run in the game in the "Windows 11" VM, and the mod reads and operates the main menu there. This is what
+is still open. Add an item when a Mac change creates one; remove it when Windows has it.
 
-- The exit hang (2026-11-18). On the Mac the game faults in `~STooltipHelper` at process exit once a tag tooltip
-  widget exists, and hangs in its crash handler; the loader clears the helper's data pointer first
-  (`Services::zero_at_exit`, `src/game/gui.cpp`). Find out whether the Windows build does the same. The global has
-  no name there: locate it from `STooltipHelper::GetTooltipWidget`, which mentions "gui/shared/cooltip.gui". Give
-  the Windows loader the same service.
-- Speech only when a line is said aloud (2026-11-18): the Windows speech thread must also make no call into Prism
-  while muted or before the first spoken line.
-- The game binding (2026-11-18): `src/game/binding.h` is the table; Windows needs its own `game_binding.cpp`
-  beside `src/mac/`'s: every function found without a symbol table (docs/platforms.md says how), every offset
-  read from Windows code, MSVC's string layout for `live_string` / `guarded_string`, an `is_a` and a `class_key`
-  from RTTI, and the vptr of `CPdxGuiTooltipEvent`. Then check the three source-level structs in `binding.h`
-  (`StringView`, `TaskPtr`) and `gui.cpp`'s `TooltipEvent` against Windows code, and that a game function taking
-  or returning the game's string can be called with MSVC's `std::string`.
-- "Is this widget on screen" (2026-11-18): `game::is_widget` uses the destroyed flag, the parent pointer and the
-  child array through guarded reads; the Windows loader needs a `read` that cannot fault.
-- A failed core is restarted, and the dev server is dev-only (2026-11-18): the Windows loader needs the same
-  restart, give-up and two environment words, and no listening socket unless `CK3ACCESS_DEV` is set.
-- `tools/layout_check.py` reads the Mac table only; Windows needs its counterpart once it has a table.
+- **Getting in on a player's machine.** The loader is built as a proxy `version.dll` (`tools/win/build.ps1 -Proxy`
+  installs it beside `ck3.exe`), but on the Windows-on-ARM test machine the game came up with System32's
+  VERSION.dll already loaded and never looked at the proxy; the dev runs there use `ck3access_launch.exe`, which
+  injects the loader. NOT KNOWN: whether the proxy takes on an x64 PC. If it does not, a player needs a launcher
+  (a Steam launch option of the form `"...\ck3access_launch.exe" %command%`), or another DLL to stand in for.
+- **Speech.** `src/app/speech.cpp` loads `prism.dll` from the install folder; no Prism library has been put there
+  and nothing has been said aloud on Windows. A muted run makes no call into Prism (as on the Mac).
+- **The exit hang.** On the Mac the game hangs at exit once a tag tooltip widget exists, and the loader clears a
+  global first (`Services::zero_at_exit`). Windows: not known whether it hangs; `zero_at_exit` does nothing there
+  (a DLL's atexit runs after the exe's destructors, so the Mac's way would not work), and the global is not
+  found. The dev client kills the Windows game instead of quitting it.
+- **The tick rate.** The timer is called by the game's own message pump, and in the VM that was about 8 times a
+  second with the game not in the foreground (60 on the Mac). Find out whether that is the VM, the emulation or
+  the game sleeping while unfocused, on a real PC.
+- **The renderer.** The game takes its renderer from `pdx_settings.txt`; with a user folder shared between a Mac
+  and a Windows install the Mac's "Vulkan" crashes the Windows game at start. `tools/win/run.ps1` passes `-dx11`.
+  A machine-specific matter, noted because it looks like the mod's doing and is not.
+- **Probes** are not built for Windows (`tools/win/build.ps1` builds none, and `probes/game.h` is the Mac's).
+  `core layers` and `core dump` do what the `tree` probe is used for.
+- **The screenshot** (`game::screenshot`, dev only): its three functions are not bound on Windows.
+- **A check of the Windows rows** like `tools/layout_check.py` for the Mac's: the rows in
+  `src/win/game_binding.cpp` say how each was found, but nothing reruns that. On the next game build every RVA
+  moves; `tools/win_find.py` and the anchors named in the rows are the way back.
+- **ONE GAME AT A TIME, AND NEVER START THE MAC GAME WHILE THE WINDOWS ONE RUNS.** They share one Steam account.
+  On 2026-11-18 the Mac game was started with the Windows game up in the VM: Steam logged the Mac's client off
+  ("Logged In Elsewhere", connection_log.txt 17:32), the Mac game showed "No Save Game found" (the saves are
+  Steam Cloud saves), and the Mac's Steam client then failed to log back on by itself. That reaches past the
+  game into the user's Steam session. Before `ck3.py launch`: the Windows game stopped. Before
+  `ck3.py --win launch`: the Mac game quit.
+- **The self-test** (`tools/mac/selftest.sh`) has no Windows twin.

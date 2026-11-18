@@ -46,6 +46,7 @@ USER = os.path.expanduser("~/Documents/Paradox Interactive/Crusader Kings III")
 PORT = 8772
 
 
+_request = 0
 WIN = False     # `ck3.py --win ...`: the game in the "Windows 11" VM, reached through prlctl
 VM = "Windows 11"
 
@@ -61,8 +62,19 @@ def vm(*command, timeout=120):
 
 def get(path, timeout=100):
     if WIN:
-        # the loader's server listens on the VM's own loopback: ask from inside
-        return vm("curl", "-s", "-m", str(timeout), "-H", "X-CK3Access: dev", f"http://127.0.0.1:{PORT}{path}", timeout=timeout + 15)
+        # The loader's server listens on the VM's own loopback: ask from inside. prlctl loses an answer now and
+        # then ("PrlJob_GetResult: Invalid argument") after the request has gone out, so every request carries an
+        # id and is asked again with the same one: the server answers a repeated id from memory and runs nothing
+        # twice.
+        global _request
+        _request += 1
+        url = f"http://127.0.0.1:{PORT}{path}{'&' if '?' in path else '?'}id={os.getpid()}-{_request}"
+        for _ in range(4):
+            out = vm("curl", "-s", "-m", str(timeout), "-H", "X-CK3Access: dev", url, timeout=timeout + 15)
+            if out is not None:
+                return out
+            time.sleep(0.3)
+        return None
     try:
         # The header: the loader's server answers no request without it (src/mac/loader.cpp says why).
         request = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", headers={"X-CK3Access": "dev"})

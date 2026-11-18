@@ -8,7 +8,8 @@ reads the whole front end, with every screen usable from the keyboard: the main 
 Game, Load Game, Host Game, Join Game, Achievements, the Encyclopedia, Credits, the Paradox account window and the
 game's dialogs, with their tabs, check boxes, sliders, dropdowns, text fields and tooltips. Any window not yet
 modelled is still read, plainly, in the game's own order. Nothing inside a running game has been made comfortable
-yet, nothing runs on Windows yet, and so far the mod has been checked by its author's tools rather than by ear.
+yet, and so far the mod has been checked by its author's tools rather than by ear. On Windows the same mod runs
+inside the game and reads the main menu, in a developer's set-up only: it does not speak there yet.
 
 Every string the mod speaks exists in the nine languages the game ships; the translations have not been reviewed
 by speakers of those languages.

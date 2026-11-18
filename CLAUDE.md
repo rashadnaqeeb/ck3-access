@@ -43,8 +43,24 @@ was seen live). The three facts that bite most often:
   supported game build, behind a version gate that turns the mod off on an unknown build. Something new the mod
   needs from the game: a field in `binding.h`, a line in the Mac file (an offset with the function it was read
   from, in the format `tools/layout_check.py` reads), and an item in `docs/windows-todo.md`.
-- Windows has RTTI class names only. Its table is found with the Mac as the guide: vtable walks side by side,
-  functions located by the strings they mention, offsets read from a matched function, constructors.
+- **Windows runs (since 2026-11-18).** The loader (`src/win/loader.cpp`), the core and the whole binding
+  (`src/win/game_binding.cpp`, a row set for 1.21.0) build with clang-cl in the VM and run in the game there: the
+  mod reads and operates the main menu. What is still open is `docs/windows-todo.md`: read it before Windows work.
+- Windows has RTTI class names only, and CLASSES need no table there: an object's class is read from its vtable's
+  type information by name (`loader::vtable_name`, `binding::is_a`). Functions and members are rows, each found
+  with the Mac as the guide and each saying how: the strings a function mentions, vtable walks side by side,
+  calls from an already matched function, offsets read from a matched function's code. `tools/win_find.py` does
+  the Windows side (`str`, `ref`, `fn`, `bytes`, `vt`, `name`); `tools/win_vtable.py` the side-by-side walk.
+- **Some of the Mac's functions do not exist on Windows**: MSVC inlined them (`SetFocus`, `LocalizeStringView`,
+  `LocalizeGetCurrentLanguage`, `CallTagTooltipCallbacks`, the application and game-rules getters). The Windows
+  binding then does what their callers do, from the same members, in a function of its own. Expect this for any
+  small function. Two more differences that are code and not numbers: an event class can be laid out differently
+  (`binding::make_tooltip_event`), and a MEMBER function returning a class takes `this` in rcx and the result's
+  room in rdx, the reverse of what a pointer to a free function would pass: call it through a wrapper, and give a
+  string it returns back to the game's own string destructor.
+- Finding forty things in the Windows exe took four sub-agents twelve minutes in parallel from one written brief
+  (static analysis only; the brief is the method in docs/platforms.md plus what was already known). Do that
+  again for the next batch; check every result live, a wrong address is called inside the game.
 - The Windows 1.21.0 `ck3.exe` is at `build/windows/` (copied from the VM, read-only; same source revisions and
   checksum as the Mac install). First results, read from the exe, never run: past the destructor a Windows vtable
   slot i is Mac slot i + 1 (`CPdxGuiWidget` 71 slots against 72); `GetText` is Windows slot 74 and the text is at
@@ -116,9 +132,10 @@ was seen live). The three facts that bite most often:
   it in the reader, where the linked words on a line can be followed, to any depth, Escape stepping back. Seen
   live for game concepts and a government type; the other tag kinds (characters, titles, faiths...) need a running
   game and are untested.
-- Not done: key rebinding and its labels; the mod's own settings; anything modelled inside a running game; Windows.
-- Open research: the engine's own controller navigation; on Windows, non-virtual functions and globals, and running
-  anything at all.
+- Not done: key rebinding and its labels; the mod's own settings; anything modelled inside a running game.
+- Windows: runs in the VM, main menu read and operated, nothing heard, no install for a player yet
+  (`docs/windows-todo.md`).
+- Open research: the engine's own controller navigation.
 - No translation has been heard by anyone. The project is MIT licensed (`LICENSE`; the user, 2026-11-18).
 - The user's Paradox account is logged in (the first-run prompt was answered Yes on 2026-11-18, at their word).
 - `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
@@ -148,7 +165,8 @@ was seen live). The three facts that bite most often:
   presses Enter only on a row it has just read back, and reads the main menu last (the game stops suggesting an
   achievement once the multiplayer screens have been open).
 - `uv run tools/locale_status.py [-v]` checks the locale files and counts what each language has.
-- The Windows build (MSVC) is not set up. The core uses nothing platform-specific, but that is untested there.
+- Windows: `vmps tools/win/build.ps1` (clang-cl for x64, CMake and Ninja inside the VM). The unit tests are not
+  built there yet.
 
 ## The core (`src/core/`, engine-free; `src/core/README.md` lists every change from Grimdark's files)
 
@@ -169,6 +187,17 @@ was seen live). The three facts that bite most often:
 
 ## The dev loop (Mac)
 
+- **`uv run tools/ck3.py --win <command>` is the same client for the game in the "Windows 11" VM** (`launch`,
+  `status`, `reload`, `core`, `spoken`, `nav`, `key`, `type`, `kill`, `log`, `health`), and
+  `uv run tools/walk.py --win` the regression walk there. ONLY when the user has asked for the VM. Before the
+  first launch: `vmps tools/win/volume.ps1 mute` (the VM's sound comes out of the Mac, and a screen reader runs
+  in it; unmute when done, it was unmuted). The Windows game takes about five minutes to reach its menu in the
+  VM and ticks about 8 times a second there, so everything is slower; `prlctl` loses an answer now and then and
+  the client asks again (requests carry an id; the server never runs one twice). `tools/win/build.ps1` builds
+  (in the VM, on its own disk) and `tools/win/run.ps1` starts the game through `ck3access_launch.exe` with
+  `-dx11`. **ONE GAME AT A TIME, and never start the Mac game while the Windows one runs**: they share a Steam account, and on
+  2026-11-18 doing so got the Mac's Steam client logged off ("Logged In Elsewhere"); it did not log back on by
+  itself, and the Mac game then finds no cloud saves.
 - **`uv run tools/ck3.py <command>` is the one client.** `launch` (build, start unfocused and muted, wait until
   widgets exist, report the front app before and after), `status` (not running / starting / loading or stalled /
   running / CRASHED), `reload` (build, put the new core into the running game, print its status and what it said),
@@ -388,6 +417,12 @@ was seen live). The three facts that bite most often:
 - The walk and anything else that drives Settings: a slider at its maximum does not move right, so "right, then
   left" is not there-and-back (on 2026-11-18 that left Master volume at 90% until it was put back). Read the value
   first and step away from the end it is at.
+- **A layout check that passes is not proof.** The live check at start (`game::root`: every child of the root names
+  it as parent) passed on Windows with the WRONG root: the member before it is the default layer, whose children
+  name it too. It now also requires the root to have no parent. When a check is cheap to satisfy, ask what else
+  satisfies it.
+- A user folder shared between two installs of the game shares `pdx_settings.txt`: the Mac writes renderer
+  "Vulkan" and the Windows game then crashes at start in a VM with no Vulkan. Not the mod; `-dx11` overrides.
 - From the sibling mods, to carry in from day one: never hold a game pointer or a graph node across frames (hold an
   identity and re-find it); never tear down from a library destructor; a crashed game can look alive (CK3 has its
   own crash reporter process, and the mod must not load into it); load and call Prism from one speech thread.

@@ -328,8 +328,23 @@ void serve() {
             size_t q = target.find('?');
             // Only a request that says it is the dev client's (see the top of this file).
             const bool ours = has_dev_header(buf);
-            std::string body = ours ? handle(target.substr(0, q), q == std::string::npos ? "" : target.substr(q + 1))
-                                    : std::string("refused: this is CK3 Access's dev server, and the request lacks the header `X-CK3Access: dev`\n");
+            std::string body;
+            if (!ours) body = "refused: this is CK3 Access's dev server, and the request lacks the header `X-CK3Access: dev`\n";
+            else {
+                // A request may carry `id=<anything>`: the same id again is answered with what was answered before
+                // and nothing is run a second time. For a client whose transport can lose the answer (the dev
+                // client reaching a VM through prlctl, which fails now and then AFTER the request went out): it
+                // retries with the same id, and a key is not pressed twice.
+                static std::string last_id, last_body;
+                const std::string query = q == std::string::npos ? "" : target.substr(q + 1);
+                const std::string id = param(query, "id");
+                if (!id.empty() && id == last_id) body = last_body;
+                else {
+                    body = handle(target.substr(0, q), query);
+                    last_id = id;
+                    last_body = body;
+                }
+            }
             char head[160];
             int hn = snprintf(head, sizeof head, "HTTP/1.1 %s\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n", ours ? "200 OK" : "403 Forbidden", body.size());
             send(c, head, hn, 0);

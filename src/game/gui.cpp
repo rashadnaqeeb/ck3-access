@@ -16,14 +16,6 @@ namespace {
 
 using binding::Class;
 
-struct TooltipEvent {  // CPdxGuiTooltipEvent   [CPdxGuiTooltipHandler::GetNextToolTip]
-  void* vptr;
-  uint32_t zero, type;
-  uint8_t flag, pad[3];  // 1
-  float x, y;
-  uint32_t pad2;
-  void* tooltip;  // CPdxGuiTooltip*, filled in by the widget
-};
 // Room for a CPdxGuiTooltip on the stack; the layout table says how much the game needs.
 constexpr size_t kTooltipRoom = 0x200;
 
@@ -365,8 +357,9 @@ std::string tooltip(Widget w) {
   void* context = fn.get_context();
   if (!context) return {};
   alignas(16) unsigned char tip[kTooltipRoom] = {};
-  TooltipEvent event{fn.tooltip_event_vptr, 0, static_cast<uint32_t>(at.tooltip_event_type), 1, {}, 0, 0, 0, tip};
-  fn.event_helper(context, w, w, &event);
+  alignas(16) unsigned char event[binding::kTooltipEventRoom] = {};
+  binding::make_tooltip_event(event, tip);
+  fn.event_helper(context, w, w, event);
   return read_tooltip(context, tip);
 }
 
@@ -382,8 +375,9 @@ std::string link_tooltip(Widget near, const std::string& tag) {
   }
   if (!source) return {};
   alignas(16) unsigned char tip[kTooltipRoom] = {};
-  TooltipEvent event{fn.tooltip_event_vptr, 0, static_cast<uint32_t>(at.tooltip_event_type), 1, {}, 0, 0, 0, tip};
-  fn.tag_tooltip(context, source, &event, &tag);   // the game's string is this build's std::string (binding.h)
+  alignas(16) unsigned char event[binding::kTooltipEventRoom] = {};
+  binding::make_tooltip_event(event, tip);
+  fn.tag_tooltip(context, source, event, &tag);   // the game's string is this build's std::string (binding.h)
   return read_tooltip(context, tip);
 }
 

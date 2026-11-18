@@ -708,3 +708,73 @@ The user asked for an evaluation of everything built so far, then: "fix them". W
 - NOT TESTED: the spoken path aloud, including the two new lines; a real fault inside a game call (the test fault
   is the core's own); a model giving up on a real renamed widget (only the forced one); `layout_check.py` on a
   second build.
+
+## 2026-11-18, evening: Windows ("you can do windows without me, just unsuspend the vm and go ahead")
+
+The mod runs in the Windows game in the VM and reads and operates its main menu. How it went, in order.
+
+- The VM was resumed and its sound muted (`tools/win/volume.ps1`: it was unmuted, and a screen reader runs there).
+  Toolchain there: clang-cl, CMake, Ninja, the Windows SDK. The game folder is writable without elevation.
+- THE LOADER IN TWO PARTS first: `src/loader/shared.cpp` (the core's life, restart, probes, the dev server) and the
+  platform's file. Mac self-test 29 of 29 after the split.
+- `src/win/loader.cpp`: classes from MSVC's RTTI with every step read guardedly (no table needed); the main thread
+  through a WH_GETMESSAGE hook that starts a thread timer there; the fault guard with SEH; FMOD silenced through
+  one pointer of the import table. The core compiled for Windows as it stood but for four spellings
+  (`src/platform.h`) and one real difference: `/EHsc` tells the compiler an extern "C" function cannot throw, and
+  the core's entry points are extern "C" and may: `/EHs`.
+- FAIL: the game crashed at start, with no loader in it. Two separate things. (1) `pdx_settings.txt` said
+  renderer "Vulkan": the user folder is shared with the Mac, whose game writes that; the Windows game then dies
+  before its first frame ("No Vulkan loader has been loaded"). `-dx11` on the command line overrides it. Not the
+  mod's doing. (2) The proxy `version.dll` beside the exe was never loaded: the process had
+  `C:\WINDOWS\SYSTEM32\VERSION.dll`. The proxy loads fine by full path from a test program, and no system DLL I
+  searched mentions version.dll, so something loads the system one before the exe's own import is resolved; not
+  found what. The June prototype's proxy worked on some machine. `src/win/launch.cpp` starts the game suspended
+  and has it load the loader: the game's folder is no longer touched at all.
+- PASS (M1): loader in, FMOD "setOutput(NOSOUND)=0", timer on the window's thread, build recognised
+  (PE-6AF5E8D0-06FE5000), "CK3 Access loaded" recorded, the dev server answering through `prlctl exec`.
+- `tools/win_find.py`: strings and who refers to them, references to an address, one function annotated (extents
+  from the exe's unwind table), byte patterns, a names file. First finds by hand: the context global (the
+  function with "%s_categories" loads it on both platforms), `GetWidgetInfo` (name +0x1b8, flags +0xd0),
+  `ParentMoveEvent` (children +0xf0, count +0xfc, the destroyed and hidden bits), `AdvanceFocus` (SetFocusWidget).
+- FAIL, instructive: I took context+0xc8 for the root (the default parent in `CPdxGuiFactory::CreateWidget`). It is
+  the DEFAULT LAYER; the root is the next member, +0xd0, read from the Windows `FindLayerByName`. The mod read
+  the menu all the same, under wrong surface names, and my new live layout check PASSED on it (a layer's
+  children name the layer as parent too). The check now also requires the root to have no parent.
+- PASS (M2): 17 layers named as on the Mac; "Main menu", "Single player, Continue, button, 1 of 3" from the real
+  modelled screen. The GUI layer now runs with a partial binding (each ability checks its own function) and an
+  unknown member reads as "not that kind of control", never as a value.
+- Guarded reads through ReadProcessMemory cost about 2 ms each there (the mod's reading of the menu: 18 s).
+  Now VirtualQuery once per region per tick, then a copy under SEH: 1 s for the same reading.
+- The rest of the binding was found by four sub-agents working in parallel from one brief, static analysis only:
+  SDL and localization; tooltips; controls; the game rules. Everything was found. FIVE OF THE MAC'S FUNCTIONS DO
+  NOT EXIST ON WINDOWS (inlined): `SetFocus`, `LocalizeStringView`, `LocalizeGetCurrentLanguage`,
+  `CallTagTooltipCallbacks`, the application and rules getters. The binding does what their callers do. Two more
+  differences that are code, not numbers: `CPdxGuiTooltipEvent` is laid out 4 bytes apart, and a member function
+  returning a string takes `this` before the result's room, so those three are called through wrappers that hand
+  the string back to the game's own destructor.
+- PASS, live: language "l_english" read; the Continue row's tooltip read word for word as on the Mac; arrow keys
+  pushed through the game's SDL move focus.
+- `prlctl exec` loses an answer about one time in five ("PrlJob_GetResult: Invalid argument") after the request
+  went out. Requests now carry an id, and the server answers a repeated id from memory without running anything
+  twice, so the client can ask again.
+- SEEN: with the Windows game running, the Mac game shows "No Save Game found": the saves are Steam Cloud saves
+  and the account was in a game elsewhere. Nothing is lost; one game at a time.
+- The tick comes about 8 times a second in the VM (the game is not the foreground window there).
+- NOT TESTED on Windows: speech aloud; anything inside a running game; the proxy on an x64 PC; Exit to Desktop.
+- PASS, the strongest check of the day: `tools/walk.py --win record` walked every main menu screen in the Windows
+  game (15 minutes there against 30 seconds on the Mac), and 14 of its 16 readings are identical to the Mac's
+  recorded ones, line for line, across 11,400 lines: the main menu, New Game, Load Game, Host Game and its two
+  tabs, Join Game, Achievements, the Encyclopedia, the Account window, Settings and two of its tabs, and Game
+  Rules (which is read from the game's data through three functions that return strings). The two that differ
+  are the game's own: Windows' Graphics page has a Renderer setting and names the VM's display and adapter, and
+  the Credits' last button read "Pause" there and "Continue" in the Mac's recording. So every bound function was
+  called in the live game and behaved: clicks, tooltips, tag callbacks, tabs, the rules' data, keys, Escape.
+- Left as found: the Windows game stopped, the proxy files taken out of its folder, the VM's sound unmuted again,
+  the VM suspended.
+- MY MISTAKE, with a cost outside the game: at 17:32 I started the Mac game to rerun its checks while the Windows
+  game was still up in the VM. One Steam account in two games: Steam logged the Mac's client off ("Logged In
+  Elsewhere" in its connection_log.txt). The Mac game showed "No Save Game found", which I first read as the two
+  games sharing a folder. After the Windows game was stopped and the VM suspended, the Mac's Steam client was
+  still failing to log on ("Try another CM / Failure", attempt after attempt), and the Mac game still finds no
+  saves. The saves are Steam Cloud saves and nothing of them is on this disk to lose; the user's Steam session is
+  what I broke. Now a rule in CLAUDE.md and windows-todo.md.

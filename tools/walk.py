@@ -6,6 +6,8 @@ as a diff, instead of weeks later as a screen that reads wrong.
   uv run tools/walk.py              walk and compare with the recorded readings; exit status 1 on any difference
   uv run tools/walk.py record       walk and record: the readings become the ones to compare with
   uv run tools/walk.py only NAME... walk only these (main_menu, new_game, settings, ...), comparing
+  uv run tools/walk.py --win ...    the same against the game in the Windows VM (tools/ck3.py --win), with readings
+                                    of its own
 
 Needs the game at the main menu and MUTED (it refuses otherwise): it presses keys inside the game. It presses Enter
 only on a row whose label it has just read back and that is in its own list below, and it never presses Start,
@@ -17,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ck3
 
 FOLDER = os.path.join(ck3.DEST, "walk")
+PAUSE = 0.15        # after a key: the game needs a tick or two to act on it
 HOME = "main_menu"
 
 # (name, the main menu row that opens it, the screen it must bring up, what to do inside it)
@@ -66,7 +69,7 @@ def is_row(text, label):
 def press(key):
     if "pushed" not in ck3.core("key", key):
         raise Stop(f"the key {key} was not taken")
-    time.sleep(0.15)
+    time.sleep(PAUSE)
 
 
 def wait(what, test, seconds=8):
@@ -81,12 +84,19 @@ def wait(what, test, seconds=8):
 def focus(label, stop=None):
     """Moves focus to the row with this label (in this stop, when given) with Tab and the arrows, reading the screen
     back after every key."""
-    for _ in range(120):
+    missing = 0
+    for _ in range(160):
         r = rows()
         at = next((i for i, x in enumerate(r) if x[1]), None)
         want = next((i for i, x in enumerate(r) if is_row(x[2], label) and (stop is None or x[0] == stop)), None)
         if want is None:
-            raise Stop(f"no row {label!r} on {current()!r}")
+            # a screen that has just come up may not have all its rows yet (the main menu fades in, and lists its
+            # saves again each time): give it a few seconds before calling the row missing
+            missing += 1
+            if missing > 20:
+                raise Stop(f"no row {label!r} on {current()!r}")
+            time.sleep(0.5)
+            continue
         if at == want:
             return
         if at is None or r[at][0] != r[want][0]:
@@ -171,7 +181,13 @@ def walk(names):
 
 
 def main():
+    global FOLDER, PAUSE
     args = sys.argv[1:]
+    if args[:1] == ["--win"]:       # the game in the Windows VM: its own recorded readings, and a slower hand
+        ck3.WIN = True
+        FOLDER = os.path.join(ck3.DEST, "walk-windows")
+        PAUSE = 0.6
+        args = args[1:]
     record = args[:1] == ["record"]
     names = args[1:] if args[:1] in (["only"], ["record"]) else []
     state = ck3.core("status")
@@ -183,7 +199,7 @@ def main():
         found = walk(names)
     except Stop as e:
         sys.exit(f"WALK STOPPED: {e}. Nothing was recorded. Look with `ck3.py nav` and `ck3.py shot`.")
-    base = os.path.join(FOLDER, "recorded")
+    base = os.path.join(FOLDER, "recorded")   # FOLDER is the Windows one after --win
     os.makedirs(base, exist_ok=True)
     if record:
         for name, text in found.items():

@@ -225,6 +225,22 @@ std::optional<size_t> down_flag(const void* gfx) {
   return std::nullopt;
 }
 
+// CPdxGuiTooltipEvent on the Mac   [CPdxGuiTooltipHandler::GetNextToolTip]. An empty CPdxGuiTooltip is all zeroes
+// here (libc++'s empty string is).
+void make_tooltip_event(unsigned char* event, unsigned char*  tooltip) {
+  struct TooltipEvent {
+    void* vptr;
+    uint32_t zero, type;
+    uint8_t flag, pad[3];  // 1
+    float x, y;
+    uint32_t pad2;
+    void* tooltip;  // CPdxGuiTooltip*, filled in by the widget
+  };
+  static_assert(sizeof(TooltipEvent) <= kTooltipEventRoom);
+  const TooltipEvent e{g_table.gui.tooltip_event_vptr, 0, static_cast<uint32_t>(g_table.at.tooltip_event_type), 1, {}, 0, 0, 0, tooltip};
+  std::memcpy(event, &e, sizeof e);
+}
+
 std::string live_string(const void* s) {
   if (!s) return {};
   unsigned char b[24];

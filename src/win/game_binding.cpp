@@ -40,6 +40,8 @@ std::unordered_map<uintptr_t, const char*> g_known_vptrs;     // vtable pointer 
 std::unordered_map<uintptr_t, uint32_t> g_bases;              // vtable pointer -> which of the classes above it is
 std::unordered_map<const char*, std::string> g_class_names;   // that name -> "CPdxGuiTextbox"
 
+std::string live_string_of(const unsigned char* b);
+
 // An RVA as a pointer of the member it is stored in.
 template <class T>
 void at_rva(T& into, uintptr_t rva) { into = reinterpret_cast<T>(g_base + rva); }
@@ -86,41 +88,193 @@ uint32_t bases_of(uintptr_t vptr) {
 }
 
 // ---- the row set of 1.21.0 (Florin), Steam build 26622941: PE time stamp 6AF5E8D0, image size 06FE5000 ------------
-// The context: the global that `(anonymous namespace)::CreatePropertyList` loads, which is the function holding
-// the string "%s_categories" on both platforms (Mac: it loads `(anonymous namespace)::GuiContext`, the global
-// PdxTools::GetGuiContext returns).
-constexpr uintptr_t kGuiContextGlobal_1_21_0 = 0x6a640e8;
-void* context_1_21_0() { return *reinterpret_cast<void**>(g_base + kGuiContextGlobal_1_21_0); }
+// Found 2026-11-18, each by the method its line gives; the fuller evidence (the anchors, what in the Windows body
+// matched the Mac's) was written to build/windows/found_A.md .. found_D.md at the time, which are not in the repo
+// (they quote the game's code): the lines here are what a rerun on the next build starts from.
+//
+// SEVERAL OF THE MAC'S FUNCTIONS DO NOT EXIST ON WINDOWS: the compiler put them inside their callers. For those the
+// functions below do what the callers do, from the same members, and are bound in their place.
+namespace b1210 {
+constexpr uintptr_t kGuiContext = 0x6a640e8;          // data: CPdxGuiContext*   [loaded by (anonymous namespace)::CreatePropertyList, the function with "%s_categories"]
+constexpr uintptr_t kLocalization = 0x6ac1b50;        // data: CLocalizationManager::_pInstance   [CGraphicsSettings::UpdateGuiScalingDesc, with "RECOMMENDED_GUI_SCALE"]
+constexpr uintptr_t kApplication = 0x6a640b8;         // data: the CInterfaceApplication instance   [the only store is in CApplication's constructor]
+constexpr size_t kWidgetContext = 0xd8;               // CPdxGuiWidget: its context   [CPdxGuiWidget::AdvanceFocus, vtable slot 4]
+constexpr size_t kAppGameRules = 0xa40;               // CInterfaceApplication: CJominiGameRulesGui*   [where the code that calls its constructor stores it]
+constexpr size_t kRulesVisible = 0xd0;                // CJominiGameRulesGui: the visible settings array   [the delegate registered as "GetVisibleSettings"]
+constexpr size_t kTagCallbacks = 0x238, kTagCallbackCount = 0x244, kTagCallbackSize = 0x50, kTagCallable = 0x40;
+                                                      // CPdxGuiContext: the tag tooltip callbacks   [the loop inside CPdxGuiTextWidget::TooltipEvent]
+
+void* (*set_focus_widget)(void* context, void* widget, int policy, int reason);   // CPdxGuiContext::SetFocusWidget
+void* (*localize_in)(void* language, StringView* out, const StringView* key);     // SLanguageData::LocalizeStringView: this, the result's room, the key
+void* (*rule_name)(const void* rule, void* out);                                   // CGameRule::GetName: this, then the room for the string it returns
+void* (*setting_name)(const void* setting, void* out);                             // CGameRuleSetting::GetName
+void* (*setting_description)(const void* setting, void* out);                      // CGameRuleSetting::GetDescription
+void (*string_destroy)(void* game_string);                                         // the game's own destructor for its string
+
+void* context() { return *reinterpret_cast<void**>(g_base + kGuiContext); }
+
+// CPdxGuiWidget::SetFocus(reason) is inlined on Windows: its callers call SetFocusWidget on the widget's own context
+// with policy 0.
+void set_focus(void* widget, int reason) {
+  void* ctx = *reinterpret_cast<void**>(static_cast<char*>(widget) + kWidgetContext);
+  if (ctx) set_focus_widget(ctx, widget, 0, reason);
+}
+
+// The current language's data: the manager's first member, null before the game has its localization.
+void* language() {
+  void* manager = *reinterpret_cast<void**>(g_base + kLocalization);
+  return manager ? *reinterpret_cast<void**>(manager) : nullptr;
+}
+// LocalizeGetCurrentLanguage is inlined on Windows: the language's data begins with its name, a string of the game's.
+const char* current_language() {
+  const char* lang = static_cast<const char*>(language());
+  if (!lang) return nullptr;
+  uint64_t capacity;
+  std::memcpy(&capacity, lang + 24, 8);
+  return capacity > 15 ? *reinterpret_cast<const char* const*>(lang) : lang;
+}
+// LocalizeStringView is inlined on Windows: its callers call the language's own lookup.
+StringView localize(const StringView* key) {
+  StringView out{nullptr, 0, 0, {0, 0, 0}};
+  if (void* lang = language()) localize_in(lang, &out, key);
+  return out;
+}
+
+// CPdxGuiContext::CallTagTooltipCallbacks is inlined on Windows, into CPdxGuiTextWidget::TooltipEvent: a loop over the
+// context's callbacks, each a std::function called through the second word past its vtable's start with the text
+// widget, the event and the tag; the first that answers true ends it.
+bool tag_tooltip(void* ctx, void* text_widget, void* event, const GameString* tag) {
+  const char* c = static_cast<const char*>(ctx);
+  const int count = *reinterpret_cast<const int32_t*>(c + kTagCallbackCount);
+  const char* array = *reinterpret_cast<const char* const*>(c + kTagCallbacks);
+  if (!array || count <= 0 || count > 1000) return false;
+  for (int i = 0; i < count; i++) {
+    void* callable = *reinterpret_cast<void* const*>(array + static_cast<size_t>(i) * kTagCallbackSize + kTagCallable);
+    if (!callable) continue;     // the game throws on an empty one; the mod passes it by
+    auto call = reinterpret_cast<bool (*)(void*, void**, void**, const GameString*)>((*reinterpret_cast<void***>(callable))[2]);
+    if (call(callable, &text_widget, &event, tag)) return true;
+  }
+  return false;
+}
+
+// A member function that returns a string of the game's: `this` first, then the room for the result (the order
+// MSVC gives a MEMBER function; a pointer to a free function returning std::string would pass them the other way
+// round). The string is the game's allocation: copied out, then given back to the game's own destructor.
+GameString returned_string(void* (*fn)(const void*, void*), const void* self) {
+  alignas(8) unsigned char room[32] = {};
+  fn(self, room);
+  GameString out = live_string_of(room);
+  string_destroy(room);
+  return out;
+}
+GameString get_rule_name(const void* rule) { return returned_string(rule_name, rule); }
+GameString get_setting_name(const void* setting) { return returned_string(setting_name, setting); }
+GameString get_setting_description(const void* setting) { return returned_string(setting_description, setting); }
+void* application() { return *reinterpret_cast<void**>(g_base + kApplication); }
+void* rules_gui(void* app) { return *reinterpret_cast<void**>(static_cast<char*>(app) + kAppGameRules); }
+void* rules_visible(void* gui) { return static_cast<char*>(gui) + kRulesVisible; }
+}  // namespace b1210
 
 void rows_1_21_0(Table& t) {
   Layout& at = t.at;
   Gui& gui = t.gui;
-  gui.get_context = context_1_21_0;
+  gui.get_context = b1210::context;
   // CPdxGuiContext
   at.context_root = 0xd0;          // [CPdxGuiContext::FindLayerByName, which CPdxGuiFactory::CreateWidget calls before its
                                    //  "%s layer has not been defined.": it walks the children of what is here. NOT 0xc8, the
                                    //  member before it: that is the default layer, whose children also name it as parent]
+  at.context_focus = 0x100;        // [CPdxGuiContext::SetFocusWidget]
+  at.context_data_manager = 0x3d0; // [CPdxGuiContext::UpdateDataProperties and UpdateActiveTooltip]
+  at.context_data_tick = 0x464;    // [the same]
   // CPdxGuiWidget
   at.widget_gfx = 0xc8;            // [CPdxGuiWidget::AccessGfxType, vtable slot 19: a one-line getter]
   at.widget_flags = 0xd0;          // [CPdxGuiWidget::GetWidgetInfo, slot 20: "Enabled: %s" tests bit 2 here]
-  at.widget_parent = 0xe8;         // [NOT READ FROM CODE: the Mac's offset, between two that are the same on Windows; gui.cpp checks it live at start]
+  at.widget_parent = 0xe8;         // [CPdxGuiWidget::SetParent; and gui.cpp checks it live at start]
   at.widget_children = 0xf0;       // [CPdxGuiWidget::ParentMoveEvent, slot 30: the loop over the children]
   at.widget_child_count = 0xfc;    // [the same]
   at.widget_name = 0x1b8;          // [CPdxGuiWidget::GetWidgetInfo, slot 20: "Name: %s"]
   at.flag_destroyed = 0x1;         // [ParentMoveEvent, slot 30: a child with this bit is skipped (the inlined SendEvent)]
   at.flag_disabled = 0x2;          // [GetWidgetInfo: "Enabled: %s"]
   at.flag_hidden = 0x8;            // [ParentMoveEvent and AdvanceFocus (slot 4): the hidden test]
-  at.flag_mouse_through = 0x20;    // [NOT READ FROM WINDOWS CODE: a flag bit of the source, the same number as the Mac's]
+  at.flag_mouse_through = 0x20;    // [CPdxGuiWidget::SetAlwaysTransparent]
   at.slot_get_text = 74;           // [the vtable of CPdxGuiTextWidget beside the Mac's: tools/win_vtable.py]
-  at.tooltip_event_type = 30;      // [a number of the source: the Mac's]
-  at.focus_reason = 6;             // [a number of the source: the Mac's]
-  at.array_count = 12;             // [CPdxArray<T, int>: ParentMoveEvent reads the count 12 bytes after the data pointer]
-  // CPdxGuiContext::SetFocusWidget(widget, policy, reason): the call at the end of CPdxGuiWidget::AdvanceFocus
-  // (slot 4), with the same arguments as on the Mac.
+  // The two drawing classes with a "pressed in" state
+  at.toggle_gfx_down = 0x27c;      // [CPdxGuiGfxTypeTogglePushButton::SetProperty, and its Render]
+  at.updown_gfx_down = 0x270;      // [CPdxGuiGfxTypeUpDownFramedPushButton::SetProperty, and its Render]
+  // The controls
+  at.check_checked = 0x918;        // [CPdxGuiCheckButton::SetChecked]
+  at.scroll_value = 0x418;         // [CPdxGuiScrollBar::SetValue]
+  at.scroll_min = 0x41c;           // [CPdxGuiScrollBar::SetMinValue]
+  at.scroll_max = 0x420;           // [CPdxGuiScrollBar::SetMaxValue]
+  at.scroll_step = 0x424;          // [CPdxGuiScrollBar::SetStepSize]
+  at.dropdown_expanded = 0x410;    // [CPdxGuiDropdown::ToggleExpand]
+  at.dropdown_selected = 0x42c;    // [CPdxGuiDropdown::SelectionChangedCallback, slot 71: the second int of the cell at +0x428]
+  at.edit_caret = 0x440;           // [CPdxGuiEditbox::SetCursorIndex, slot 75]
+  at.grid_columns = 0x424;         // [CPdxGuiGridBox::SetMaxHorizontalSlots]
+  // CPdxGuiTooltip (0x58 bytes), as a widget answering a tooltip event fills it in
+  at.tooltip_size = 0x58;          // [CPdxGuiTooltipHandler::GetNextToolTip]
+  at.tooltip_text = 0x0;           // [the same]
+  at.tooltip_text_strings[0] = 0x10;   // [CPdxGuiTooltipText's destructor: three strings of the game's, 32 bytes each]
+  at.tooltip_text_strings[1] = 0x30;
+  at.tooltip_text_strings[2] = 0x50;
+  at.tooltip_widget = 0x18;        // [CPdxGuiTooltipHandler::GetNextToolTip]
+  at.tooltip_event_type = 30;      // [CPdxGuiWidget::Event: its jump table sends type 30 to slot 48, TooltipEvent]
+  at.focus_reason = 6;             // [what the game's own inlined SetFocus sites pass]
+  // The game rules
+  at.array_count = 12;             // [CPdxArray<T, int>: seen in every array read here]
+  at.pair_rule = 0;                // [CJominiGameRulesGui::CGuiGameRule::Next, and the "GetRule" delegate]
+  at.pair_setting = 8;             // [the same, "GetSetting"]
+  at.rule_key = 0x18;              // [CGameRule::GetName]
+  at.rule_settings = 0x40;         // [CJominiGameRulesGui::CGuiGameRule::Next]
+  at.setting_flags = 0x60;         // [CJominiGameRulesGui::HasRuleWithFlag, and HasSettingFlag]
+  at.unknown_token = 12;           // [CStaticLexer::FindTok: what it loads for an unknown word]
+
+  // The interface's functions. `this` in rcx, then rdx, r8, r9; a float after `this` in xmm1.
+  at_rva(b1210::set_focus_widget, 0x4073810);   // CPdxGuiContext::SetFocusWidget   [the call at the end of CPdxGuiWidget::AdvanceFocus, slot 4]
   at_rva(gui.set_focus_widget, 0x4073810);
+  gui.set_focus = b1210::set_focus;             // inlined on Windows: see above
+  at_rva(gui.on_click, 0x406e1b0);              // CPdxGuiButtonBase::OnClick   [called by CPdxGuiButtonBase::Event, slot 13, for event type 0x1d]
+  at_rva(gui.scroll_change_start, 0x4123b60);   // CPdxGuiScrollBar::TriggerValueChangeStart   [first of the three calls in its MouseWheelEvent]
+  at_rva(gui.scroll_set_value, 0x4121f10);      // CPdxGuiScrollBar::SetValueInteract   [the second; it jumps to SetValue]
+  at_rva(gui.scroll_change_finish, 0x4123c00);  // CPdxGuiScrollBar::TriggerValueChangeFinish   [the third]
+  at_rva(gui.dropdown_toggle, 0x4125120);       // CPdxGuiDropdown::ToggleExpand   [three callers, as on the Mac]
+  at_rva(gui.dropdown_item_selected, 0x4125540);   // CPdxGuiDropdown::ItemSelected   [its address is taken in SetDataModel, as on the Mac]
+  at_rva(gui.scroll_to_widget, 0x41179b0);      // CPdxGuiScrollArea::ScrollToWidget   [ends in ScrollToRect; two callers, as on the Mac]
+  at_rva(gui.event_helper, 0x40738e0);          // CPdxGuiContext::EventHelper   [called by CPdxGuiTooltipHandler::GetNextToolTip with the event it builds]
+  at_rva(gui.tooltip_destroy, 0x41e26e0);       // CPdxGuiTooltip::~CPdxGuiTooltip   [every caller of GetNextToolTip calls it on the tooltip]
+  at_rva(gui.set_visible, 0x4041570);           // CPdxGuiWidget::SetVisible   [CPdxGuiWidget::TooltipEvent after SetParent; UpdateActiveTooltip]
+  at_rva(gui.update_data, 0x408ff30);           // CPdxGuiDataManager::UpdateDataProperties   [CPdxGuiContext::UpdateDataProperties, UpdateActiveTooltip]
+  at_rva(gui.tooltip_event_vptr, 0x50e1a88);    // the vtable of CPdxGuiTooltipEvent (RTTI): what GetNextToolTip stores in its event
+  gui.tag_tooltip = b1210::tag_tooltip;         // inlined on Windows: see above
+  at_rva(b1210::localize_in, 0x43d5ea0);        // SLanguageData::LocalizeStringView   [inside PdxLocalizeAndReplace and CDynastyTemplate::InitPostRead, the Mac's two callers]
+  gui.localize = b1210::localize;
+  t.current_language = b1210::current_language;
   t.gui_missing.clear();
-  t.gui_unavailable = "clicking, tooltips, sliders, dropdowns, typing into fields, the game's own words (localize), "
-                      "check box and tab states: their functions and members are not found in the Windows program yet";
+  t.gui_unavailable = "the game's own screenshot (dev only); the cure for the exit hang, if Windows has the hang";
+
+  Rules& rules = t.rules;
+  at_rva(b1210::rule_name, 0x3c73f10);          // CGameRule::GetName   [the only user of "rule_%s"]
+  at_rva(b1210::setting_name, 0x3c736e0);       // CGameRuleSetting::GetName   [the only user of "setting_%s"]
+  at_rva(b1210::setting_description, 0x3c737d0);   // CGameRuleSetting::GetDescription   [the only user of "setting_%s_desc"]
+  at_rva(b1210::string_destroy, 0x8973e0);      // the game's string destructor   [what the callers of the three above call on the result]
+  rules.interface = b1210::application;
+  rules.rules_gui = b1210::rules_gui;
+  rules.visible = b1210::rules_visible;
+  rules.rule_name = b1210::get_rule_name;
+  rules.setting_name = b1210::get_setting_name;
+  rules.setting_description = b1210::get_setting_description;
+  at_rva(rules.next, 0x25a85c0);                // CJominiGameRulesGui::CGuiGameRule::Next   [registered under "Next"]
+  at_rva(rules.find_token, 0x44d6a70);          // CStaticLexer::FindTok   [the first call of CJominiGameRulesGui::HasRuleWithFlag]
+  t.rules_missing.clear();
+
+  // SDL 2.26.5, linked into the game: the functions' own bodies (SDL's dynamic-API layer is compiled in, and only
+  // SDL_PushEvent kept its public stub).
+  Sdl& sdl = t.sdl;
+  at_rva(sdl.get_event_filter, 0x4717fe0);      // SDL_GetEventFilter   [copies SDL_EventOK under the watchers lock]
+  at_rva(sdl.set_event_filter, 0x4719a80);      // SDL_SetEventFilter   [writes SDL_EventOK, then SDL_FlushEvents]
+  at_rva(sdl.push_event, 0x4719740);            // SDL_PushEvent   [a caller of SDL_PeepEventsInternal, found by "Couldn't lock event queue"]
+  at_rva(sdl.ticks, 0x4749da0);                 // SDL_GetTicks   [the first call in SDL_PushEvent]
+  t.sdl_missing.clear();
 }
 
 // MSVC's std::string, which the game's CString and CUTF8String are on Windows: 32 bytes; 16 of buffer or a pointer,
@@ -215,11 +369,36 @@ std::optional<size_t> down_flag(const void* gfx) {
   return std::nullopt;
 }
 
+// CPdxGuiTooltipEvent on Windows (0x28 bytes): the type, the flag and the position each sit 4 bytes later than on the
+// Mac   [CPdxGuiTooltipHandler::GetNextToolTip]. An empty CPdxGuiTooltip is zeroes but for the capacity of the
+// string at +0x30, which an empty string of MSVC's has as 15.
+void make_tooltip_event(unsigned char* event, unsigned char* tooltip) {
+  struct TooltipEvent {
+    void* vptr;
+    uint32_t zero, pad;
+    uint32_t type;
+    uint8_t flag, pad2[3];  // 1
+    float x, y;
+    void* tooltip;
+  };
+  static_assert(sizeof(TooltipEvent) == 0x28 && sizeof(TooltipEvent) <= kTooltipEventRoom);
+  const TooltipEvent e{g_table.gui.tooltip_event_vptr, 0, 0, static_cast<uint32_t>(g_table.at.tooltip_event_type), 1, {}, 0, 0, tooltip};
+  std::memcpy(event, &e, sizeof e);
+  const uint64_t empty_capacity = 15;
+  std::memcpy(tooltip + 0x48, &empty_capacity, sizeof empty_capacity);
+}
+
+namespace {
+std::string live_string_of(const unsigned char* b) {
+  return parse_string(b, [](const char* data, size_t size) { return std::string(data, size); });
+}
+}  // namespace
+
 std::string live_string(const void* s) {
   if (!s) return {};
   unsigned char b[32];
   std::memcpy(b, s, sizeof b);
-  return parse_string(b, [](const char* data, size_t size) { return std::string(data, size); });
+  return live_string_of(b);
 }
 
 std::string guarded_string(const void* s) {
