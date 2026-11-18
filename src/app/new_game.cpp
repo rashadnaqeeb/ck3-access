@@ -14,7 +14,7 @@
 #include <memory>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/controls.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
@@ -141,15 +141,12 @@ std::string recommended_mark(Widget button) {
   return {};
 }
 
-class NewGameScreen : public core::Screen {
+class NewGameScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "new_game"; }
-  bool is_active() override { return showing(kLayer, kSurface).widget != nullptr; }
-  int layer() const override { return 1; }
-  bool wrap() const override { return true; }
+  NewGameScreen() : ModelledScreen("new_game", kLayer, kSurface, 1) {}
   // The screen's own heading: "Select Start Date and Character".
   std::string screen_name() const override {
-    const game::Surface s = showing(kLayer, kSurface);
+    const game::Surface s = surface_now();
     const Widget tutorial = game::is_widget(s.widget) ? game::find(s.widget, "play_tutorial") : nullptr;
     const Widget bar = tutorial ? game::parent(tutorial) : nullptr;
     if (!bar) return {};
@@ -158,25 +155,20 @@ class NewGameScreen : public core::Screen {
     return {};
   }
   core::Key initial_focus_stop() const override { return core::Key("bookmarks"); }
-  // Escape is the shortcut of the screen's own Back button: the game answers it.
-  std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
-  }
 
-  void build(core::GraphBuilder& b) override {
-    surface_ = showing(kLayer, kSurface);
-    const Widget root = surface_.widget;
-    if (!game::is_widget(root)) return;
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget root = surface.widget;
     frame_ = current_frame();
-    add_buttons(b, "dates", game::find(root, "bookmark_groups"), false);
-    add_buttons(b, "bookmarks", game::find(root, "bookmarks"), true);
+    add_buttons(b, "dates", need(root, "bookmark_groups"), false);
+    add_buttons(b, "bookmarks", need(root, "bookmarks"), true);
     add_characters(b, game::find(root, "map_characters"));
     add_character_details(b, game::find(root, "selected_character_info"));
     if (const Widget any = game::find(root, "pick_any_character_button")) {
       b.begin_stop("any");
       add_item(b, game::describe(any, game::path(root, any)));
     }
-    add_bottom(b, game::find(root, "bottom_panel"));
+    add_bottom(b, need(root, "bottom_panel"));
   }
 
  private:
@@ -491,7 +483,6 @@ class TutorialPromptScreen : public core::Screen {
 }  // namespace
 
 void register_new_game(core::ScreenManager& screens) {
-  claim(kLayer, kSurface);
   screens.register_screen(std::make_unique<NewGameScreen>());
   screens.register_screen(std::make_unique<TutorialPromptScreen>());
 }

@@ -13,7 +13,7 @@
 #include <memory>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/controls.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
@@ -70,35 +70,16 @@ rules::Rule rule_now(const std::string& key) {
   return {};
 }
 
-class GameRulesScreen : public core::Screen {
+class GameRulesScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "game_rules"; }
-  bool is_active() override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!s.widget) return false;
-    order_ = 1000 + s.order;
-    return true;
-  }
-  int layer() const override { return order_; }
-  bool wrap() const override { return true; }
-  std::string screen_name() const override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!game::is_widget(s.widget)) return {};
-    const Widget title = game::find(s.widget, "header_text");
-    return title ? game::label_of(title) : std::string();
-  }
+  GameRulesScreen() : ModelledScreen("game_rules", kLayer, kSurface) {}
   core::Key initial_focus_stop() const override { return core::Key("rules"); }
-  // Escape is the window's own shortcut for closing: the game answers it.
-  std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
-  }
 
-  void build(core::GraphBuilder& b) override {
-    surface_ = showing(kLayer, kSurface);
-    const Widget window = surface_.widget;
-    if (!game::is_widget(window)) return;
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget window = surface.widget;
     const Layout l = read_layout(window);
-    if (!l.main) return;
+    if (!l.main) return missing("the window's main column");
 
     bool below = false;
     int stop = 0;
@@ -291,7 +272,6 @@ class GameRulesScreen : public core::Screen {
 
   ItemNodes nodes_{*this};
   game::Surface surface_;   // as read by the build in progress: never used outside one
-  int order_ = 0;
 };
 
 // The Save Preset window (`game_rules_preset`, a window of its own inside the Game Rules window): the name to
@@ -357,7 +337,6 @@ GameRulesScreen* g_screen = nullptr;   // owned by the screen manager, which liv
 void register_game_rules(core::ScreenManager& screens) {
   g_screen = nullptr;
   if (!rules::ready()) return;   // the fallback reads what is on screen instead
-  claim(kLayer, kSurface);
   auto screen = std::make_unique<GameRulesScreen>();
   g_screen = screen.get();
   screens.register_screen(std::move(screen));

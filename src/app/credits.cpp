@@ -13,7 +13,7 @@
 #include <memory>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/controls.h"
 #include "core/game_text.h"
 #include "core/graph_builder.h"
@@ -30,26 +30,19 @@ constexpr const char* kLayer = "_layer_";
 constexpr const char* kView = "JominiFrontEndCreditsView";
 constexpr const char* kWindow = "JominiCreditsWindow";
 
-class CreditsScreen : public core::Screen {
+class CreditsScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "credits"; }
+  CreditsScreen() : ModelledScreen("credits", kLayer, kView, 1) { also_claim(kLayer, kWindow); }
   // Both parts: the game takes the text away a moment before the screen when it closes, and a screen left with
   // only Back would say "Back, button" on the way out.
-  bool is_active() override { return showing(kLayer, kView).widget && showing(kLayer, kWindow).widget; }
-  int layer() const override { return 1; }
-  bool wrap() const override { return true; }
+  bool ready(const game::Surface&) override { return showing(kLayer, kWindow).widget != nullptr; }
   // The game's word for it, the one on the main menu's button.
   std::string screen_name() const override { return game::speakable(game::localize("CREDITS")); }
   core::Key initial_focus_stop() const override { return core::Key("credits"); }
-  // Escape is the Back button's own shortcut: the game answers it.
-  std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
-  }
 
-  void build(core::GraphBuilder& b) override {
-    const game::Surface view = showing(kLayer, kView);
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    const game::Surface& view = surface;
     const game::Surface window = showing(kLayer, kWindow);
-    if (!game::is_widget(view.widget)) return;
 
     if (game::is_widget(window.widget)) {
       const Widget area = game::first_where(window.widget, [](Widget w) { return game::is_scroll_area(w); });
@@ -131,8 +124,6 @@ class CreditsScreen : public core::Screen {
 }  // namespace
 
 void register_credits(core::ScreenManager& screens) {
-  claim(kLayer, kView);
-  claim(kLayer, kWindow);
   screens.register_screen(std::make_unique<CreditsScreen>());
 }
 

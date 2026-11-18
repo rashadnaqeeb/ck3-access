@@ -69,6 +69,46 @@ void step_slider(game::Widget w, int sign) {
 
 }  // namespace
 
+namespace captions {
+namespace {
+bool unnamed(const game::Item& item) { return item.label.empty(); }
+bool named_before(const game::Item& item) {
+  return unnamed(item) && (item.kind == game::Kind::Edit || item.kind == game::Kind::Dropdown || item.kind == game::Kind::Slider);
+}
+bool named_after(const game::Item& item) { return unnamed(item) && item.kind == game::Kind::Toggle; }
+bool is_text(const game::Item& item) { return item.kind == game::Kind::Text && !item.label.empty(); }
+}  // namespace
+
+std::string without_colon(std::string s) {
+  for (const char* colon : {":", "\xEF\xBC\x9A"}) {
+    const std::string_view c(colon);
+    if (s.size() >= c.size() && s.compare(s.size() - c.size(), c.size(), c) == 0) s.erase(s.size() - c.size());
+  }
+  while (!s.empty() && s.back() == ' ') s.pop_back();
+  return s;
+}
+
+std::string of(const std::vector<game::Item>& items, std::size_t i) {
+  if (i >= items.size()) return {};
+  // The words after a check box are that check box's: they do not also name a field that happens to come next
+  // (Join Game's "Same Checksum" check box stands right before its unnamed search field).
+  if (named_before(items[i]) && i > 0 && is_text(items[i - 1]) && !(i > 1 && named_after(items[i - 2])))
+    return without_colon(items[i - 1].label);
+  if (named_after(items[i]) && i + 1 < items.size() && is_text(items[i + 1])) return without_colon(items[i + 1].label);
+  return {};
+}
+
+bool is_caption(const std::vector<game::Item>& items, std::size_t i) {
+  if (i >= items.size() || !is_text(items[i])) return false;
+  return (i + 1 < items.size() && named_before(items[i + 1])) || (i > 0 && named_after(items[i - 1]));
+}
+}  // namespace captions
+
+std::string ItemNodes::label(const std::vector<game::Item>& items, std::size_t i, int frame) {
+  const std::string caption = captions::of(items, i);
+  return caption.empty() ? label(items[i], frame) : caption;
+}
+
 void ItemNodes::open_tooltip(core::Screen& screen, game::Widget tip_from, game::Widget row) {
   std::shared_ptr<core::TooltipDoc> own = game::is_widget(tip_from) ? doc_of(game::tooltip(tip_from), tip_from) : nullptr;
   std::vector<core::TooltipLink> links;

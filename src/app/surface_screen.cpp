@@ -12,6 +12,7 @@ std::vector<game::Surface> g_surfaces;
 std::set<std::string> g_known, g_claimed;
 bool g_base_registered = false;
 int g_frame = 0;
+bool g_stale = false;   // a surface was released: the fallback needs its screen before the next resolve
 
 std::string surface_key(const std::string& layer, const std::string& name) { return "surface:" + layer + "/" + name; }
 bool claimed(const game::Surface& s) { return g_claimed.count(surface_key(s.layer, s.name)) != 0; }
@@ -33,7 +34,7 @@ WindowScreen::WindowScreen(std::string layer, std::string name)
 
 bool WindowScreen::is_active() {
   const game::Surface s = showing(layer_name_, name_);
-  if (!s.widget) return false;
+  if (!s.widget || claimed(s)) return false;   // claimed: a modelled screen that had given it up has it again
   order_ = 1000 + s.order;   // above every modelled base screen
   return true;
 }
@@ -66,6 +67,7 @@ void BaseScreen::build(core::GraphBuilder& b) {
 
 void update_surfaces(core::ScreenManager& screens, int frame) {
   g_frame = frame;
+  g_stale = false;
   g_surfaces = game::surfaces();
   if (!g_base_registered) {
     screens.register_screen(std::make_unique<BaseScreen>());
@@ -78,6 +80,11 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
 }
 
 void claim(const std::string& layer, const std::string& name) { g_claimed.insert(surface_key(layer, name)); }
+void release(const std::string& layer, const std::string& name) {
+  g_claimed.erase(surface_key(layer, name));
+  g_stale = true;
+}
+bool surfaces_stale() { return g_stale; }
 
 game::Surface showing(const std::string& layer, const std::string& name) {
   for (const game::Surface& s : g_surfaces)
@@ -92,6 +99,7 @@ void reset_surfaces() {
   g_known.clear();
   g_claimed.clear();
   g_base_registered = false;
+  g_stale = false;
 }
 
 }  // namespace ck3::app

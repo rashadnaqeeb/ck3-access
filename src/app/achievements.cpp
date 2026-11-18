@@ -16,7 +16,7 @@
 #include <memory>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/controls.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
@@ -45,36 +45,18 @@ void texts_under(Widget w, std::vector<Widget>& out, int depth = 0) {
   for (Widget k : game::children(w)) texts_under(k, out, depth + 1);
 }
 
-class AchievementsScreen : public core::Screen {
+class AchievementsScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "achievements"; }
-  bool is_active() override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!s.widget) return false;
-    order_ = 1000 + s.order;
-    return true;
-  }
-  int layer() const override { return order_; }
-  bool wrap() const override { return true; }
-  std::string screen_name() const override {
-    const game::Surface s = showing(kLayer, kSurface);
-    const Widget title = game::is_widget(s.widget) ? game::find(s.widget, "header_text") : nullptr;
-    return title ? game::label_of(title) : std::string();
-  }
+  AchievementsScreen() : ModelledScreen("achievements", kLayer, kSurface) {}
   core::Key initial_focus_stop() const override { return core::Key("list"); }
-  // Escape is the window's own shortcut for closing: the game answers it.
-  std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
-  }
 
-  void build(core::GraphBuilder& b) override {
-    surface_ = showing(kLayer, kSurface);
-    const Widget window = surface_.widget;
-    if (!game::is_widget(window)) return;
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget window = surface.widget;
     frame_ = current_frame();
     const Widget list = game::first_where(window, [](Widget w) { return game::is_scroll_area(w); });
     const Widget column = list ? game::parent(list) : nullptr;
-    if (!column) return;
+    if (!column) return missing("a scrolling list");
     bool below = false;
     int stop = 0;
     for (Widget part : game::shown_children(column)) {
@@ -178,13 +160,12 @@ class AchievementsScreen : public core::Screen {
 
   ItemNodes nodes_{*this};
   game::Surface surface_;
-  int order_ = 0, frame_ = 0;
+  int frame_ = 0;
 };
 
 }  // namespace
 
 void register_achievements(core::ScreenManager& screens) {
-  claim(kLayer, kSurface);
   screens.register_screen(std::make_unique<AchievementsScreen>());
 }
 

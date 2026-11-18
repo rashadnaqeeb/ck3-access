@@ -5,6 +5,7 @@
 #include <optional>
 
 #include "app/dropdown_list.h"
+#include "app/modelled_screen.h"
 #include "app/screens.h"
 #include "app/speech.h"
 #include "app/surface_screen.h"
@@ -101,7 +102,7 @@ void tick() {
   g->last_tick = now;
 
   keys::begin_frame();
-  if (g->frame % 3 == 1) update_surfaces(g->screens, g->frame);   // the windows showing: about 20 times a second
+  if (g->frame % 3 == 1 || surfaces_stale()) update_surfaces(g->screens, g->frame);   // the windows showing: about 20 times a second
   dropdown_list::tick();
   // A screen that reads the keys itself (typing into a text field) may end on this frame's key. That key is then
   // spent: the screen beneath must not also take it as its own (the Escape that ends typing would close the window).
@@ -139,9 +140,18 @@ void stop() {
   core::Screen::drain_retired();
 }
 
+void log_line(const std::string& line) {
+  if (g && g->sv) g->sv->log("core: %s", line.c_str());
+}
+
 bool command(const std::string& name, const std::string& arg, void* sink) {
   if (!g) return false;
   const Services* sv = g->sv;
+  if (name == "fail_screen") {
+    ModelledScreen::fail_on_request(arg);
+    sv->out(sink, arg.empty() ? "no screen fails on request\n" : "the screen %s reports a missing part from now on (`fail_screen` with no name ends it)\n", arg.c_str());
+    return true;
+  }
   if (name == "key") {
     // "up", "ctrl+down", "shift+tab"
     std::string rest = arg;

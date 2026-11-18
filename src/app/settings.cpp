@@ -12,7 +12,7 @@
 #include <memory>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/controls.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
@@ -89,35 +89,15 @@ std::vector<Segment> segments(Widget grid) {
   return out;
 }
 
-class SettingsScreen : public core::Screen {
+class SettingsScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "settings"; }
-  bool is_active() override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!s.widget) return false;
-    order_ = 1000 + s.order;   // among the game's other windows, in the game's own stacking order
-    return true;
-  }
-  int layer() const override { return order_; }
-  bool wrap() const override { return true; }
-  // The window's own title, in the game's language.
-  std::string screen_name() const override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!game::is_widget(s.widget)) return {};
-    const Widget title = game::find(s.widget, "header_text");
-    return title ? game::label_of(title) : std::string();
-  }
-  // Escape is the window's own "save and close" shortcut: the game answers it.
-  std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
-  }
+  SettingsScreen() : ModelledScreen("settings", kLayer, kSurface) {}
 
-  void build(core::GraphBuilder& b) override {
-    surface_ = showing(kLayer, kSurface);
-    const Widget window = surface_.widget;
-    if (!game::is_widget(window)) return;
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget window = surface.widget;
     const Layout l = read_layout(window);
-    if (!l.grid) return;
+    if (!l.grid || !l.content) return missing("the list `settings` and what holds it");
 
     // ---- the pages ----
     b.begin_stop("tabs").push_context(loc::text("label.tabs"), loc::text("role.list"));
@@ -249,13 +229,11 @@ class SettingsScreen : public core::Screen {
 
   ItemNodes nodes_{*this};
   game::Surface surface_;   // as read by the build in progress: never used outside one
-  int order_ = 0;
 };
 
 }  // namespace
 
 void register_settings(core::ScreenManager& screens) {
-  claim(kLayer, kSurface);
   screens.register_screen(std::make_unique<SettingsScreen>());
 }
 

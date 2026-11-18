@@ -6,7 +6,7 @@
 #include <map>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
 
@@ -22,26 +22,24 @@ bool ends_with(const std::string& s, std::string_view end) {
 }
 std::string parent_path(const std::string& key) { return key.substr(0, key.rfind('/')); }
 
-class MainMenuScreen : public core::Screen {
+class MainMenuScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "main_menu"; }
+  MainMenuScreen() : ModelledScreen("main_menu", kLayer, kSurface, 1) {}
   bool is_active() override {
-    const bool now = showing(kLayer, kSurface).widget != nullptr;
+    const bool now = ModelledScreen::is_active();
     if (now && !was_active_) shown_frame_ = current_frame();
     was_active_ = now;
     return now;
   }
-  int layer() const override { return 1; }
   std::string screen_name() const override { return loc::text("screen.main_menu"); }
-  bool wrap() const override { return true; }
+  // Nothing is behind the main menu: Escape does nothing here.
+  std::vector<core::ScreenAction> actions() override { return {}; }
   // The menu fades in after the version line and the links are already there: land on the menu all the same.
   core::Key initial_focus_stop() const override { return core::Key("menu"); }
   // Load, New Game and the multiplayer screens replace the menu and Escape brings it back: be where the player was.
   bool keep_state_on_pop() const override { return true; }
 
-  void build(core::GraphBuilder& b) override {
-    const game::Surface surface = showing(kLayer, kSurface);
-    if (!game::is_widget(surface.widget)) return;
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
     surface_ = surface;
     // Each time the menu comes up the game shows "Continue, disabled, No Save Game found" for a moment while it
     // looks through the saves again (about a second with 75 cloud saves; CFrontEndLoadView::CanDoContinue is "the
@@ -63,6 +61,7 @@ class MainMenuScreen : public core::Screen {
     // from those alone would move the remembered focus (the Credits button) to the version line and leave it
     // there. Wait for the menu the same way.
     if (current_frame() - shown_frame_ < 120 && (menu.empty() || more.empty())) return;
+    if (menu.empty()) missing("the menu's buttons, under `left_panel`");
 
     b.begin_stop("menu");
     add_sections(b, menu);
@@ -196,7 +195,6 @@ class MainMenuScreen : public core::Screen {
 }  // namespace
 
 void register_main_menu(core::ScreenManager& screens) {
-  claim(kLayer, kSurface);
   screens.register_screen(std::make_unique<MainMenuScreen>());
 }
 

@@ -17,7 +17,7 @@
 #include <memory>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/controls.h"
 #include "core/graph_builder.h"
 #include "core/graph_sheet.h"
@@ -34,15 +34,6 @@ constexpr const char* kLayer = "windows_layer";
 constexpr const char* kSurface = "JominiServerBrowser";
 constexpr const char* kViewLayer = "_layer_";
 constexpr const char* kView = "JominiMultiplayerView";
-
-std::string without_colon(std::string s) {
-  for (const char* colon : {":", "\xEF\xBC\x9A"}) {
-    const std::string_view c(colon);
-    if (s.size() >= c.size() && s.compare(s.size() - c.size(), c.size(), c) == 0) s.erase(s.size() - c.size());
-  }
-  while (!s.empty() && s.back() == ' ') s.pop_back();
-  return s;
-}
 
 // The row of column headings: the one part of the window whose own children are buttons.
 bool holds_buttons(Widget w) {
@@ -94,36 +85,18 @@ Row read_row(Widget button) {
   return row;
 }
 
-class JoinGameScreen : public core::Screen {
+class JoinGameScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "join_game"; }
-  bool is_active() override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!s.widget) return false;
-    order_ = 1000 + s.order;
-    return true;
-  }
-  int layer() const override { return order_; }
-  bool wrap() const override { return true; }
-  std::string screen_name() const override {
-    const game::Surface s = showing(kLayer, kSurface);
-    const Widget title = game::is_widget(s.widget) ? game::find(s.widget, "header_text") : nullptr;
-    return title ? game::label_of(title) : std::string();
-  }
+  JoinGameScreen() : ModelledScreen("join_game", kLayer, kSurface) { also_claim(kViewLayer, kView); }
   core::Key initial_focus_stop() const override { return core::Key("games"); }
-  // Escape is the Back button's own shortcut: the game answers it.
-  std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
-  }
 
-  void build(core::GraphBuilder& b) override {
-    surface_ = showing(kLayer, kSurface);
-    const Widget window = surface_.widget;
-    if (!game::is_widget(window)) return;
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget window = surface.widget;
     frame_ = current_frame();
     const Widget list = game::first_where(window, [](Widget w) { return game::is_scroll_area(w); });
     const Widget body = list ? game::parent(list) : nullptr;
-    if (!body) return;
+    if (!body) return missing("a scrolling list");
 
     std::string heading;                 // "Public Games": the list's name
     std::vector<std::string> columns;    // the sort buttons' captions: the table's headings
@@ -161,12 +134,11 @@ class JoinGameScreen : public core::Screen {
     for (std::size_t i = 0; i < items.size(); i++) {
       game::Item& item = items[i];
       if (item.kind == game::Kind::Text) {
-        if (heading.empty()) heading = item.label;   // the block's first text names the list under it
+        // The block's first text that is not a check box's caption names the list under it.
+        if (heading.empty() && !captions::is_caption(items, i)) heading = item.label;
         continue;
       }
-      std::string label = item.label;
-      if (label.empty() && item.kind == game::Kind::Toggle && i + 1 < items.size() && items[i + 1].kind == game::Kind::Text)
-        label = items[++i].label;
+      std::string label = item.label.empty() ? captions::of(items, i) : item.label;
       if (label.empty() && item.kind == game::Kind::Edit) label = loc::text("label.search");   // a magnifying glass
       if (label.empty()) label = nodes_.label(item, frame_);
       b.add_item(ItemNodes::id(item, "join:"), nodes_.node(surface_, item, label));
@@ -240,8 +212,7 @@ class JoinGameScreen : public core::Screen {
     for (std::size_t i = 0; i < items.size(); i++) {
       game::Item& item = items[i];
       if (item.kind == game::Kind::Text) {
-        const bool caption = i + 1 < items.size() && items[i + 1].kind == game::Kind::Edit;
-        if (caption || item.label.empty()) continue;
+        if (captions::is_caption(items, i) || item.label.empty()) continue;
         if (!begun) {
           b.begin_stop("private").push_context(item.label);
           begun = in_context = true;
@@ -249,8 +220,7 @@ class JoinGameScreen : public core::Screen {
         continue;
       }
       if (!begun) { b.begin_stop("private"); begun = true; }
-      std::string label = item.label;
-      if (label.empty() && item.kind == game::Kind::Edit && i > 0 && items[i - 1].kind == game::Kind::Text) label = without_colon(items[i - 1].label);
+      std::string label = item.label.empty() ? captions::of(items, i) : item.label;
       RowExtras extras;
       if (label.empty()) { label = nodes_.label(item, frame_); extras.named_from = label; }
       b.add_item(ItemNodes::id(item, "join:"), nodes_.node(surface_, item, label, extras));
@@ -260,14 +230,12 @@ class JoinGameScreen : public core::Screen {
 
   ItemNodes nodes_{*this};
   game::Surface surface_;
-  int order_ = 0, frame_ = 0;
+  int frame_ = 0;
 };
 
 }  // namespace
 
 void register_join_game(core::ScreenManager& screens) {
-  claim(kLayer, kSurface);
-  claim(kViewLayer, kView);
   screens.register_screen(std::make_unique<JoinGameScreen>());
 }
 

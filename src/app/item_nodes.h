@@ -23,11 +23,28 @@ struct RowExtras {
   std::string named_from;                // a tooltip line the label was built from: not read again after the row
 };
 
+// THE GAME NAMES SOME CONTROLS WITH A TEXT BESIDE THEM, not on them: a caption before a text field, a dropdown or a
+// slider ("Server ID:" and then the field), the words after a check box. One rule for every screen: such a text is
+// the control's name and not a row of its own.
+namespace captions {
+// The caption of the control at `i` of a run of rows: for a field, a dropdown or a slider with no text of its own,
+// the text right before it; for such a check box, the text right after it. Without its closing colon. Empty when
+// the control has a text of its own or no text beside it.
+std::string of(const std::vector<game::Item>& items, std::size_t i);
+// Whether the text at `i` is the caption of the control beside it.
+bool is_caption(const std::vector<game::Item>& items, std::size_t i);
+// "Server ID:" -> "Server ID" (the full-width colon too).
+std::string without_colon(std::string s);
+}  // namespace captions
+
 class ItemNodes {
  public:
   explicit ItemNodes(core::Screen& screen) : screen_(screen) {}
   // The row's label: its own text, else the first line of its tooltip, else empty (a picture with nothing to say).
   std::string label(const game::Item& item, int frame);
+  // The label of row `i` of a run: its own text, else its caption (see captions above), else the first line of its
+  // tooltip.
+  std::string label(const std::vector<game::Item>& items, std::size_t i, int frame);
   // The first line of a widget's tooltip. Asking for a tooltip calls into the engine, so the answer is kept under
   // `key` for two seconds, not asked on every render.
   std::string tip_line(const std::string& key, game::Widget w, int frame);

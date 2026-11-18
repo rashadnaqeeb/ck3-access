@@ -46,6 +46,11 @@ class BaseScreen : public core::Screen {
 void update_surfaces(core::ScreenManager& screens, int frame);
 // A surface a modelled screen owns: the fallback stays away from it.
 void claim(const std::string& layer, const std::string& name);
+// The modelled screen gives the surface up (app/modelled_screen.h): the fallback reads it from the next tick.
+void release(const std::string& layer, const std::string& name);
+// A surface was released since the last update_surfaces: run it again before the screens are resolved, or the
+// screen beneath would have the keyboard for a tick or two and announce itself.
+bool surfaces_stale();
 // The surface with this layer and name as last read; its widget is null when it is not showing.
 game::Surface showing(const std::string& layer, const std::string& name);
 int current_frame();

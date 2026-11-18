@@ -15,7 +15,7 @@
 #include <memory>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/controls.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
@@ -59,36 +59,18 @@ std::string chosen_text(Widget window) {
   return out;
 }
 
-class HostGameScreen : public core::Screen {
+class HostGameScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "host_game"; }
-  bool is_active() override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!s.widget) return false;
-    order_ = 1000 + s.order;
-    return true;
-  }
-  int layer() const override { return order_; }
-  bool wrap() const override { return true; }
-  std::string screen_name() const override {
-    const game::Surface s = showing(kLayer, kSurface);
-    const Widget title = game::is_widget(s.widget) ? game::find(s.widget, "header_text") : nullptr;
-    return title ? game::label_of(title) : std::string();
-  }
+  HostGameScreen() : ModelledScreen("host_game", kLayer, kSurface) {}
   core::Key initial_focus_stop() const override { return core::Key("start"); }
-  // Escape is the Back button's own shortcut: the game answers it.
-  std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
-  }
 
-  void build(core::GraphBuilder& b) override {
-    surface_ = showing(kLayer, kSurface);
-    const Widget window = surface_.widget;
-    if (!game::is_widget(window)) return;
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget window = surface.widget;
     frame_ = current_frame();
-    const Widget bar = game::find(window, "header_bar");
+    const Widget bar = need(window, "header_bar");
     const Widget left = bar ? game::parent(bar) : nullptr;
-    const Widget tabs = game::find(window, "tabs");
+    const Widget tabs = need(window, "tabs");
     const Widget right = tabs ? game::parent(tabs) : nullptr;
     if (!left || !right) return;
 
@@ -182,7 +164,7 @@ class HostGameScreen : public core::Screen {
     std::size_t first = 0;
     // A first text is the block's heading, unless it is a line of its own: "Version: Florin (1.21.0)" over
     // "Checksum: 8d18" is two lines, and what tells them from a heading is the value after the colon.
-    const bool headed = items.size() > 1 && items[0].kind == game::Kind::Text && !caption_of_next(items, 0) &&
+    const bool headed = items.size() > 1 && items[0].kind == game::Kind::Text && !captions::is_caption(items, 0) &&
                         items[0].label.find(':') == std::string::npos && items[0].label.find("\xEF\xBC\x9A") == std::string::npos;
     if (headed) {
       b.set_region(core::Key(prefix + "section:" + items[0].key));
@@ -192,7 +174,7 @@ class HostGameScreen : public core::Screen {
     for (std::size_t i = first; i < items.size(); i++) {
       game::Item& item = items[i];
       if (item.kind == game::Kind::Text) {
-        if (caption_of_next(items, i)) continue;   // the caption over a field: the field's name
+        if (captions::is_caption(items, i)) continue;   // the caption over a field: the field's name
         b.add_item(ItemNodes::id(item, prefix), nodes_.node(surface_, item, item.label));
         continue;
       }
@@ -203,19 +185,13 @@ class HostGameScreen : public core::Screen {
         i++;
         continue;
       }
-      std::string label = item.label;
+      const std::string label = nodes_.label(items, i, frame_);
       RowExtras extras;
-      if (item.kind == game::Kind::Edit && i > 0 && items[i - 1].kind == game::Kind::Text) label = items[i - 1].label;
-      if (label.empty()) label = nodes_.label(item, frame_);
       // A check box's tooltip is on the row that holds it and its caption.
       if (item.kind == game::Kind::Toggle) extras.tooltip_from = game::parent(item.widget);
       b.add_item(ItemNodes::id(item, prefix), nodes_.node(surface_, item, label, extras));
     }
     if (headed) b.pop_context();
-  }
-
-  static bool caption_of_next(const std::vector<game::Item>& items, std::size_t i) {
-    return i + 1 < items.size() && items[i + 1].kind == game::Kind::Edit && items[i + 1].label.empty();
   }
 
   void add_radio(core::GraphBuilder& b, Widget holder, const std::string& label, const std::string& key) {
@@ -241,13 +217,12 @@ class HostGameScreen : public core::Screen {
 
   ItemNodes nodes_{*this};
   game::Surface surface_;
-  int order_ = 0, frame_ = 0;
+  int frame_ = 0;
 };
 
 }  // namespace
 
 void register_host_game(core::ScreenManager& screens) {
-  claim(kLayer, kSurface);
   screens.register_screen(std::make_unique<HostGameScreen>());
 }
 

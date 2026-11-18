@@ -11,6 +11,8 @@ void start(const Services* sv);
 void tick();
 void stop();
 // Dev-server commands that need the app (key, type, nav, screens). False = not one of them.
+// A line in the loader's log, from anywhere in the app ("screen settings: the model does not fit ...").
+void log_line(const std::string& line);
 bool command(const std::string& name, const std::string& arg, void* sink);
 
 }  // namespace ck3::app

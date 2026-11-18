@@ -17,7 +17,7 @@
 #include <memory>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
 
@@ -31,33 +31,26 @@ constexpr const char* kSurface = "login_window";
 
 bool is_colon(const std::string& s) { return s == ":" || s == "\xEF\xBC\x9A"; }
 
-class AccountScreen : public core::Screen {
+class AccountScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "account"; }
-  bool is_active() override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!s.widget) return false;
-    order_ = 1000 + s.order;
-    return true;
-  }
-  int layer() const override { return order_; }
-  bool wrap() const override { return true; }
+  AccountScreen() : ModelledScreen("account", kLayer, kSurface) {}
+  // The window has no name of its own to say: each of its pages announces itself by its title (see below).
+  std::string screen_name() const override { return {}; }
   std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] {
-               const game::Surface s = showing(kLayer, kSurface);
+    return {{std::string(core::action_ids::Back), [this] {
+               const game::Surface s = surface_now();
                const Widget close = game::is_widget(s.widget) ? game::find(s.widget, "button_close") : nullptr;
                if (close && game::is_button(close) && !game::disabled(close)) game::click(close);
              }}};
   }
 
-  void build(core::GraphBuilder& b) override {
-    surface_ = showing(kLayer, kSurface);
-    const Widget window = surface_.widget;
-    if (!game::is_widget(window)) return;
-    const Widget title = game::find(window, "header_text");
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget window = surface.widget;
+    const Widget title = need(window, "header_text");
     const Widget header = title ? game::parent(title) : nullptr;
     const Widget page = header ? game::parent(header) : nullptr;
-    if (!page) return;
+    if (!page) return;   // need() has said so
     const std::string base = game::path(window, page);
     const bool account = game::name(page) == "account_info";
     // Keys carry the page: each page is its own list, and focus starts at its top.
@@ -89,19 +82,12 @@ class AccountScreen : public core::Screen {
           }
         }
         // A caption over a field is the field's name, not a row.
-        if (last == i && i + 1 < items.size() && items[i + 1].kind == game::Kind::Edit && items[i + 1].label.empty()) continue;
+        if (last == i && captions::is_caption(items, i)) continue;
         i = last;
         b.add_item(ItemNodes::id(item, prefix), nodes_.node(surface_, item, line));
         continue;
       }
-      std::string label = nodes_.label(item, current_frame());
-      if (label.empty() && item.kind == game::Kind::Edit && i > 0 && items[i - 1].kind == game::Kind::Text) label = items[i - 1].label;
-      if (label.empty() && item.kind == game::Kind::Toggle && i + 1 < items.size() && items[i + 1].kind == game::Kind::Text) {
-        label = items[i + 1].label;
-        b.add_item(ItemNodes::id(item, prefix), nodes_.node(surface_, item, label));
-        i++;   // the text was the check box's caption
-        continue;
-      }
+      std::string label = nodes_.label(items, i, current_frame());
       // The picture button after the user name opens the page that changes it; the game has words for that and
       // shows them nowhere (the button has no tooltip).
       if (label.empty() && account && item.kind == game::Kind::Button)
@@ -114,13 +100,11 @@ class AccountScreen : public core::Screen {
  private:
   ItemNodes nodes_{*this};
   game::Surface surface_;
-  int order_ = 0;
 };
 
 }  // namespace
 
 void register_account(core::ScreenManager& screens) {
-  claim(kLayer, kSurface);
   screens.register_screen(std::make_unique<AccountScreen>());
 }
 

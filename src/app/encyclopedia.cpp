@@ -18,7 +18,7 @@
 
 #include "app/screens.h"
 #include "app/speech.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/controls.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
@@ -41,27 +41,10 @@ void texts_of(Widget w, Entry& out, int depth = 0) {
   for (Widget k : game::children(w)) texts_of(k, out, depth + 1);
 }
 
-class EncyclopediaScreen : public core::Screen {
+class EncyclopediaScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "encyclopedia"; }
-  bool is_active() override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!s.widget) return false;
-    order_ = 1000 + s.order;
-    return true;
-  }
-  int layer() const override { return order_; }
-  bool wrap() const override { return true; }
-  std::string screen_name() const override {
-    const game::Surface s = showing(kLayer, kSurface);
-    const Widget title = game::is_widget(s.widget) ? game::find(s.widget, "header_text") : nullptr;
-    return title ? game::label_of(title) : std::string();
-  }
+  EncyclopediaScreen() : ModelledScreen("encyclopedia", kLayer, kSurface) {}
   core::Key initial_focus_stop() const override { return core::Key("entries"); }
-  // Escape is the window's own shortcut for closing: the game answers it.
-  std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
-  }
 
   // A search (the field's Enter, the Search button, Clear Search, the two history arrows) changes the list while
   // focus is somewhere else, and the screen shows the difference at a glance: say how many entries there are now.
@@ -78,12 +61,11 @@ class EncyclopediaScreen : public core::Screen {
     speech::speak(loc::text("search.results", {{"count", std::to_string(count_)}}), false);
   }
 
-  void build(core::GraphBuilder& b) override {
-    surface_ = showing(kLayer, kSurface);
-    const Widget window = surface_.widget;
-    if (!game::is_widget(window)) return;
-    const Widget main = game::find(window, "main");
-    const Widget current = main ? game::find(main, "current") : nullptr;
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget window = surface.widget;
+    const Widget main = need(window, "main");
+    const Widget current = main ? need(main, "current") : nullptr;
     if (!current) return;
 
     // ---- the pages: every button of `main` that is not in the page itself ----
@@ -128,7 +110,7 @@ class EncyclopediaScreen : public core::Screen {
     page_ = page;
     count_ = 0;
     first_.clear();
-    if (!grid) return;
+    if (!grid) return missing("the list `entries`");
     b.begin_stop("entries").push_context(page, loc::text("role.list"));
     core::Screen* screen = this;
     std::unordered_map<std::string, int> seen;
@@ -159,7 +141,6 @@ class EncyclopediaScreen : public core::Screen {
  private:
   ItemNodes nodes_{*this};
   game::Surface surface_;
-  int order_ = 0;
   // The page, its number of entries and the first of them as the last build saw them, and as last spoken for.
   std::string page_, first_, said_page_, said_;
   int count_ = 0, steady_ = 0;
@@ -168,7 +149,6 @@ class EncyclopediaScreen : public core::Screen {
 }  // namespace
 
 void register_encyclopedia(core::ScreenManager& screens) {
-  claim(kLayer, kSurface);
   screens.register_screen(std::make_unique<EncyclopediaScreen>());
 }
 

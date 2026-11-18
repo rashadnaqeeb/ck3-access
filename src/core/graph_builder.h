@@ -116,6 +116,10 @@ class GraphBuilder {
   /// computed): rows wire themselves; raw edges may reference any node.
   GraphRenderPtr build();
 
+  /// Whether nothing has been declared yet (C++ addition: a screen's base class asks, to notice a model that
+  /// built nothing).
+  bool empty() const { return declared_.empty(); }
+
  private:
   struct Row {
     std::vector<GraphNode*> items;

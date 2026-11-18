@@ -8,7 +8,7 @@
 #include <memory>
 
 #include "app/screens.h"
-#include "app/surface_screen.h"
+#include "app/modelled_screen.h"
 #include "core/controls.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
@@ -50,27 +50,13 @@ std::string preview_summary(Widget surface, const std::string& said) {
   return join_sentences(parts);
 }
 
-class LoadGameScreen : public core::Screen {
+class LoadGameScreen : public ModelledScreen {
  public:
-  std::string_view key() const override { return "load_game"; }
-  bool is_active() override { return showing(kLayer, kSurface).widget != nullptr; }
-  int layer() const override { return 1; }
-  bool wrap() const override { return true; }
-  std::string screen_name() const override {
-    const game::Surface s = showing(kLayer, kSurface);
-    if (!game::is_widget(s.widget)) return {};
-    const Widget title = game::find(s.widget, "header_text");
-    return title ? game::label_of(title) : std::string();
-  }
-  // Escape is the shortcut of the screen's own Back button: the game answers it.
-  std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
-  }
+  LoadGameScreen() : ModelledScreen("load_game", kLayer, kSurface, 1) {}
 
-  void build(core::GraphBuilder& b) override {
-    surface_ = showing(kLayer, kSurface);
-    const Widget root = surface_.widget;
-    if (!game::is_widget(root)) return;
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget root = surface.widget;
     const Widget list = game::first_where(root, [](Widget w) { return game::is_scroll_area(w); });
     const Widget info = game::find(root, "load_info");
     const int frame = current_frame();
@@ -166,7 +152,6 @@ class LoadGameScreen : public core::Screen {
 }  // namespace
 
 void register_load_game(core::ScreenManager& screens) {
-  claim(kLayer, kSurface);
   screens.register_screen(std::make_unique<LoadGameScreen>());
 }
 
