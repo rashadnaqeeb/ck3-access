@@ -164,7 +164,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   everything past the main menu; on Windows, non-virtual functions and globals, and running anything at all.
 - `src/core/game_text.h` (the markup cleaner) was written from the format as recorded, not from a wide sample of
   real strings: check it against live text first.
-- No translation has been heard by anyone. No licence file for the project itself yet (the user's call).
+- No translation has been heard by anyone. The project is MIT licensed (`LICENSE`; the user, 2026-11-18).
 - The user's Paradox account is logged in (the first-run prompt was answered Yes on 2026-11-18, at their word).
 - `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
 
