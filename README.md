@@ -25,7 +25,8 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - `Left` and `Right`: across a row or a table; change a slider; open and close a group.
 - `Tab` and `Shift+Tab`: next and previous section of the screen.
 - `Home` and `End`: first and last item of the list.
-- `Ctrl+Up` and `Ctrl+Down`: previous and next region of a table.
+- `Ctrl+Up` and `Ctrl+Down`: previous and next group under a heading (a section of Settings or of the main menu), or
+  region of a table.
 - `Enter`: activate the item: press a button, flip a check box, open a dropdown's options, switch to a tab.
 - `Backspace`: the item's second action, where it has one.
 - `Space`: open the item's tooltip as a page you can arrow through. `Space` on a line of it follows that line's

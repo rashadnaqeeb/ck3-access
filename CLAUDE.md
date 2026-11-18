@@ -178,8 +178,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   read back through `ck3.py key` with speech muted. The user has not yet used it themselves: real key presses (as
   against keys pushed into the game's SDL queue) and the spoken output of anything but the first test line are
   UNTESTED BY A PERSON.
-- Modelled: the main menu (`src/app/main_menu.cpp`) and Settings (`src/app/settings.cpp`: tabs, sections that
-  open and close, every setting one row with its name, kind, value and tooltip). Everything else gets the honest
+- Modelled: the main menu (`src/app/main_menu.cpp`) and Settings (`src/app/settings.cpp`: tabs, then every
+  setting of the page in one flat list, one row each with its name, kind, value and tooltip). Everything else gets the honest
   fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
   text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
   the fallback: Game Rules, the loading screen, the in-game HUD.
@@ -358,6 +358,10 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   one spoken line saying so.
 - Hook as lightly as possible: call or read, then replace a pointer the engine calls through, then patch code only
   as a last resort.
+- **Small groups are flat, not trees** (the user, 2026-11-18, on Settings): a heading over a few rows is a context
+  (read on crossing into the group) and a region (`Ctrl+Up` / `Ctrl+Down` jump between headings), not a node to
+  expand. wotr-access's collapsible sections are for its long ones; here they made the player open a tree to find
+  one setting. Copy a wotr screen's behaviour only after weighing whether this game's content fits it.
 - **The mod scrolls for the player** (the user, 2026-11-18): a list is scrolled by moving through it, never by a
   scroll button the player has to find and press. Scroll bars and their arrows are not rows
   (`game::scroll_into_view` follows focus from `app.cpp`); a new screen must keep to this.

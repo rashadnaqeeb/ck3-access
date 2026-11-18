@@ -76,12 +76,20 @@ class MainMenuScreen : public core::Screen {
   // A text followed by buttons that sit under the same container is that group's heading ("Single player" over
   // Continue, New Game, Load): the group is entered and left by where the buttons are, not by counting.
   void add_sections(core::GraphBuilder& b, const std::vector<game::Item>& items) {
+    // Each headed group is also a region, and so is whatever stands outside one (Exit to Desktop): Ctrl+Up and
+    // Ctrl+Down jump from group to group.
     std::string scope;
+    b.set_region(core::Key("loose:start"));
     for (const game::Item& item : items) {
-      if (!scope.empty() && item.key.compare(0, scope.size() + 1, scope + "/") != 0) { b.pop_context(); scope.clear(); }
+      if (!scope.empty() && item.key.compare(0, scope.size() + 1, scope + "/") != 0) {
+        b.pop_context();
+        b.set_region(core::Key("loose:" + scope));
+        scope.clear();
+      }
       if (!item.button) {
         if (!scope.empty()) b.pop_context();
         scope = parent_path(item.key);
+        b.set_region(core::Key(scope));
         b.push_context(item.label);
         continue;
       }
@@ -102,6 +110,7 @@ class MainMenuScreen : public core::Screen {
     }
     if (headings.empty() || headings.size() != rows.size()) { add_plain(b, items); return; }
     for (std::size_t i = 0; i < rows.size(); i++) {
+      b.set_region(core::Key(rows[i].first));
       b.push_context(headings[i]->label);
       for (const game::Item* item : rows[i].second) add(b, *item);
       b.pop_context();

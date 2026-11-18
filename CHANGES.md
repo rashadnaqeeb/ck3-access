@@ -7,10 +7,12 @@
 - Typing letters jumps to the item with that name.
 - Pictures without text, such as the expansion icons, are named from their tooltips.
 - Settings is a proper screen. The pages (Game, Graphics, Audio) are tabs: `Up` and `Down` to move, `Enter` to
-  switch. `Tab` goes to the page's settings, grouped in sections: `Right` opens a section and `Left` closes it.
-  Each setting reads as one line with its name, kind and value: `Enter` flips a check box or opens a dropdown's
+  switch. `Tab` goes to the page's settings, one list for the whole page: a group's heading is read when you move
+  into the group, and `Ctrl+Up` and `Ctrl+Down` jump from heading to heading. Each setting reads as one line with its name, kind and value: `Enter` flips a check box or opens a dropdown's
   options as a list, `Left` and `Right` change a slider, `Space` reads the setting's tooltip. A setting that needs
   a restart says so. `Tab` again reaches Discard Changes, when there is something to discard, and OK.
+- `Ctrl+Up` and `Ctrl+Down` also jump between the main menu's groups (Single player, Multiplayer, Exit; the links
+  and the expansions).
 - The mod scrolls the game's lists itself as you move: scroll bars and their arrow buttons are no longer listed.
 - Check boxes, sliders and dropdowns are read with their state and can be operated in every window.
 - Windows the mod does not know yet (Game Rules and the rest) are read as a plain list of their controls and

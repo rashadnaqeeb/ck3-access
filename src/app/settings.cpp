@@ -1,7 +1,9 @@
 // The Settings window (`jomini_settings_window` in the `confirmation` layer; game/gui/settings/setting_types.gui).
 // The same window serves the main menu and the in-game menu. After wotr-access's SettingsScreen: the page tabs as
-// the first stop, starting on the selected one; then the page's settings as a tree of sections that expand and
-// collapse; then the window's buttons, each a stop of its own.
+// the first stop, starting on the selected one; then the page's settings as one list; then the window's buttons,
+// each a stop of its own. Unlike wotr-access the list is FLAT (the user, 2026-11-18): its sections there are
+// trees to open and close, but this game's groups are small, often a single setting. A group's heading is read on
+// crossing into it, and Ctrl+Up / Ctrl+Down jump between headings.
 //
 // The game lays a setting out as separate widgets: a title text (`setting_title`, which also carries the tooltip
 // and a "*" when the setting needs a restart) followed by the control (`setting_bool`, `setting_value`,
@@ -139,7 +141,7 @@ class SettingsScreen : public core::Screen {
     }
     b.pop_context();
 
-    // ---- the page's settings. Keys carry the page, so each page remembers its own place and open sections. ----
+    // ---- the page's settings. Keys carry the page, so each page remembers its own place. ----
     const std::string prefix = "settings:page" + std::to_string(l.page) + ":";
     b.begin_stop("content");
     for (Widget section : visible_children(l.grid)) add_section(b, section, prefix);
@@ -172,17 +174,18 @@ class SettingsScreen : public core::Screen {
     if (!rows || title.empty()) return;
     const std::vector<Widget> parts = visible_children(rows);
     if (parts.empty()) return;   // a section with nothing to show on this machine
-    const core::ControlId id = core::ControlId::referenced(section, core::Key(prefix + "section:" + title));
-    b.begin_group(id, controls::group([title] { return title; }));
-    if (b.is_expanded(id)) {   // a closed section's rows are not even read
-      Widget heading = nullptr;
-      for (Widget part : parts) {
-        if (game::name(part) == "setting_title") { heading = part; continue; }
-        add_row(b, part, heading, prefix);
-        heading = nullptr;
-      }
+    // The game's heading is the group's name, read once when focus crosses into the group, and a region:
+    // Ctrl+Up and Ctrl+Down jump from heading to heading. No tree: the game's groups are small (often one setting),
+    // and a flat list lets type-ahead reach every setting on the page.
+    b.set_region(core::Key(prefix + "section:" + title));
+    b.push_context(title);
+    Widget heading = nullptr;
+    for (Widget part : parts) {
+      if (game::name(part) == "setting_title") { heading = part; continue; }
+      add_row(b, part, heading, prefix);
+      heading = nullptr;
     }
-    b.end_group();
+    b.pop_context();
   }
 
   // One setting: its control under `part`, named by the title the game put before it.

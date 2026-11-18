@@ -262,3 +262,18 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - Not tested: a text field (none is shown in Settings on this machine); a segmented control with more than one
   option (Monitor and Graphics Card have one each and are disabled); changing the language; anything heard.
 
+## 2026-11-18, night: Settings made flat; every setting accounted for
+
+- The user, on hearing it: why a tree of sections with single entries? Because the game's headings are small
+  (Language holds one setting) and wotr-access's collapsible sections were copied without weighing that. Changed:
+  the page is one flat list, a heading is read on crossing into its group and is a region for `Ctrl+Up` /
+  `Ctrl+Down`. The main menu's groups are regions too. PASS live (muted): "Save Games, Autosave Interval, combo
+  box, Every year" on Ctrl+Down, "Multiplayer, Host Game", "Exit to Desktop", "DLC, Silk & Silver, button, 1 of
+  31". A heading that says the same as its only row is said once ("Language, combo box, English").
+- Audit, PASS: on each page every visible `setting_title` and every titleless control holder in the game's widget
+  tree was matched against the mod's rows: Game 24 of 24, Graphics 43 of 43, Audio 5 of 5; nothing in the list is
+  hidden by the game on this machine. The Game page has an "Account" heading with an empty list at the main menu:
+  the mod leaves a heading with no rows out.
+- Done while the user had the game open with speech on: the mod was muted for the audit and the key tests, the
+  pages were switched by clicking the tabs, and it was left on the main menu at Continue with the voice back on.
+
