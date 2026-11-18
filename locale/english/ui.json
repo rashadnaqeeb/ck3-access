@@ -1,6 +1,8 @@
 {
   "mod.loaded": "CK3 Access loaded",
   "mod.unsupported_build": "CK3 Access is off: it has not been checked against this version of the game yet, {version}.",
+  "mod.restarted": "CK3 Access ran into a problem and restarted.",
+  "mod.stopped": "CK3 Access has stopped after repeated problems. Restart the game to bring it back.",
   "screen.main_menu": "Main menu",
   "menu.suggested_achievement": "Suggested achievement: {name}",
   "label.tabs": "Tabs",

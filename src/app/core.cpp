@@ -28,6 +28,7 @@ const Services* g_sv = nullptr;
 unsigned long g_ticks = 0;
 game::build::Info g_build;
 bool g_off = false;   // this build of the game is not one the mod was verified on: the mod touches nothing
+bool g_gave_up = false;   // or the loader gave up on the core after repeated failures: one spoken line, then nothing
 // How long the mod's part of a frame takes: the last 120 ticks, for `core status`. The game waits for it.
 double g_tick_ms[120] = {};
 int g_fail_next_tick = 0;   // dev: 1 = throw, 2 = fault, in the next tick (the self-test's way to fail a core)
@@ -65,6 +66,13 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   else sv->log("core: NOT A VERIFIED BUILD (a game patch?). The mod is OFF: its layouts were read from other builds.%s",
                forced ? " CK3ACCESS_ANY_BUILD is set: running anyway, for research; expect nonsense or a crash." : "");
   g_off = !verified && !forced;
+  // The loader's two words to a core it loads after a failure (src/mac/loader.cpp, "a core that fails"): this is a
+  // core RESTARTED after the one before it failed in its tick, or the loader has GIVEN UP after several failures
+  // and loads this one only to say so.
+  const bool restarted = std::getenv("CK3ACCESS_RESTARTED") != nullptr;
+  g_gave_up = std::getenv("CK3ACCESS_GAVE_UP") != nullptr;
+  unsetenv("CK3ACCESS_RESTARTED");
+  if (g_gave_up) g_off = true;
   loc::current().log = [](std::string_view m) { g_sv->log("loc: %.*s", static_cast<int>(m.size()), m.data()); };
   loc::current().set_root(std::string(sv->dir) + "/locale");
   core::controls::install_announcer_wording();
@@ -79,7 +87,7 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
     // One spoken line, and nothing else: no reading of the game's memory, no keys taken.
     speech::set_muted(std::getenv("CK3ACCESS_MUTE") != nullptr && std::getenv("CK3ACCESS_VOICE") == nullptr);
     speech::start(sv->dir, [](const std::string& m) { g_sv->log("%s", m.c_str()); });
-    speech::speak(loc::text("mod.unsupported_build", {{"version", g_build.version}}), false);
+    speech::speak(g_gave_up ? loc::text("mod.stopped") : loc::text("mod.unsupported_build", {{"version", g_build.version}}), false);
     return 0;
   }
   std::string gui_error;
@@ -90,7 +98,7 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   // environment so that it survives a reload of this library.
   speech::set_muted(std::getenv("CK3ACCESS_MUTE") != nullptr && std::getenv("CK3ACCESS_VOICE") == nullptr);
   speech::start(sv->dir, [](const std::string& m) { g_sv->log("%s", m.c_str()); });
-  speech::speak(loc::text("mod.loaded"), false);
+  speech::speak(loc::text(restarted ? "mod.restarted" : "mod.loaded"), false);
   app::start(sv);
   return 0;
 }
@@ -128,7 +136,7 @@ extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* 
     double total = 0, worst = 0;
     for (double ms : g_tick_ms) { total += ms; worst = ms > worst ? ms : worst; }
     g_sv->out(sink, "game build: %s\n%s\n", game::build::describe(g_build).c_str(),
-              g_off ? "NOT A VERIFIED BUILD: THE MOD IS OFF" : game::build::verified(g_build) ? "a verified build" : "NOT VERIFIED, running because CK3ACCESS_ANY_BUILD is set");
+              g_gave_up ? "THE LOADER GAVE UP AFTER REPEATED FAILURES: THE MOD IS OFF (`reload` starts it again)" : g_off ? "NOT A VERIFIED BUILD: THE MOD IS OFF" : game::build::verified(g_build) ? "a verified build" : "NOT VERIFIED, running because CK3ACCESS_ANY_BUILD is set");
     g_sv->out(sink, "tick cost over the last 120: %.2f ms average, %.2f ms worst (a frame at 60 a second is 16.7 ms)\n",
               total / 120, worst);
     g_sv->out(sink, "ticks %lu\nspeech %s%s\ngame language %s\nspeaking %s\n", g_ticks, speech::status().c_str(),

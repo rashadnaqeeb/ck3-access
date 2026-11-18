@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Start the game directly (no launcher) with the loader injected, detached from this shell.
 # Usage: tools/mac/run.sh [--play] [game options]
+# Both ways turn the loader's dev server on (CK3ACCESS_DEV): this script is a developer's. A player's game is started
+# without it and listens to nothing.
 # Dev-run settings: muted (CK3ACCESS_MUTE), the app's self-activation refused (CK3ACCESS_NOFOCUS) and no fullscreen
 # Space, so the launch does not pull keyboard focus away from whoever is using the Mac. Extra arguments go to the game.
 # Output: <install folder>/game.out and loader.log. Stop the game with: pkill -x ck3
@@ -15,9 +17,9 @@ cd "$GAME/binaries/ck3.app/Contents/MacOS"
 if [ "${1:-}" = "--play" ]; then
   # For a person to play: the game takes the keyboard as it normally does, has its sound, and the mod speaks.
   shift
-  DYLD_INSERT_LIBRARIES="$DEST/libck3access_loader.dylib" ./ck3 -gdpr-compliant "$@" > "$DEST/game.out" 2>&1 < /dev/null &
+  DYLD_INSERT_LIBRARIES="$DEST/libck3access_loader.dylib" CK3ACCESS_DEV=1 ./ck3 -gdpr-compliant "$@" > "$DEST/game.out" 2>&1 < /dev/null &
 else
-  DYLD_INSERT_LIBRARIES="$DEST/libck3access_loader.dylib" CK3ACCESS_MUTE=1 CK3ACCESS_NOFOCUS=1 \
+  DYLD_INSERT_LIBRARIES="$DEST/libck3access_loader.dylib" CK3ACCESS_DEV=1 CK3ACCESS_MUTE=1 CK3ACCESS_NOFOCUS=1 \
     SDL_VIDEO_MAC_FULLSCREEN_SPACES=0 ./ck3 -gdpr-compliant "$@" > "$DEST/game.out" 2>&1 < /dev/null &
 fi
 disown

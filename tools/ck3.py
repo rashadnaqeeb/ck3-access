@@ -44,7 +44,9 @@ PORT = 8772
 
 def get(path, timeout=100):
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}{path}", timeout=timeout) as r:
+        # The header: the loader's server answers no request without it (src/mac/loader.cpp says why).
+        request = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", headers={"X-CK3Access": "dev"})
+        with urllib.request.urlopen(request, timeout=timeout) as r:
             return r.read().decode("utf-8", errors="replace")
     except OSError:
         return None

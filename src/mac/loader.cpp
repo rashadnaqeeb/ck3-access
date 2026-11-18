@@ -4,12 +4,16 @@
 // no function is hooked: the main thread is reached through the main dispatch queue, which the game's event pump
 // drains between frames.
 //
-// Dev facilities, for now always on: a loopback text server on 127.0.0.1:8772 (/health, /sym, /probe, /core,
-// /reload) and one-shot probe libraries. With CK3ACCESS_MUTE=1 it asks FMOD for the "no sound" output before the
-// game initializes audio; with CK3ACCESS_NOFOCUS=1 it refuses the app's self-activation.
+// A core that fails in its tick (a fault, or something thrown) is stopped and, a second later, loaded afresh: the
+// player hears one line and the screen again. Three failures inside two minutes and the loader gives up, with one
+// last spoken line. See "a core that fails".
 //
-// STATUS 2026-11-18: everything the research spike did (injection, index, probes, server, mute, no-focus) was run in
-// the live game. The core lifecycle (load, tick timer, reload, /core) is NEW AND HAS NOT BEEN RUN.
+// Dev facilities, ONLY with CK3ACCESS_DEV=1 in the game's environment (tools/mac/run.sh sets it; a player's game
+// has none of this): a loopback text server on 127.0.0.1:8772 (/health, /sym, /probe, /core, /reload) and one-shot
+// probe libraries. Every request must carry the header `X-CK3Access: dev`: the server can press keys in the game,
+// and a web page open in a browser can make the browser send a plain request to a loopback port, but not one with
+// a header of its own. With CK3ACCESS_MUTE=1 the loader asks FMOD for the "no sound" output before the game
+// initializes audio; with CK3ACCESS_NOFOCUS=1 it refuses the app's self-activation.
 #include <arpa/inet.h>
 #include <atomic>
 #include <copyfile.h>
@@ -413,6 +417,54 @@ static void core_load(Sink& out) {
     logf("core: %s", g_core_state.c_str());
 }
 
+// ---- a core that fails ---------------------------------------------------------------------------------------------
+// A core that failed in its tick is never ticked again: its state is unknown. It is stopped at once, so that nothing
+// of it (the key filter above all) stays in the game. Until 2026-11-18 that was the end: the mod was silent until a
+// developer reloaded it, which for a blind player is the game going dark with no word of why. Now the loader loads
+// the same library afresh a second later. A fresh core keeps nothing of the failed one, reads the screen from the
+// game again and says so ("ran into a problem and restarted", then the screen as on any start). A fault that comes
+// straight back would make that a loop, so the third failure inside kFailureWindow is the last: one more core is
+// loaded only to say that the mod has stopped (it does nothing else), and it stays so until the game is restarted
+// or a developer reloads. The two words to the core are environment variables, read in ck3a_start.
+static constexpr long kRestartAfterTicks = 60;       // a second
+static constexpr long kFailureWindow = 60 * 120;     // two minutes of ticks
+static constexpr int kFailuresAllowed = 2;           // restarts inside the window; the next failure gives up
+static long g_restart_at_tick = 0;                   // 0 = no restart pending
+static std::vector<long> g_failures;                 // the ticks of the recent failures
+static bool g_gave_up = false;
+
+static void core_failed(const std::string& why) {
+    g_core.running = false;
+    while (!g_failures.empty() && g_ticks - g_failures.front() > kFailureWindow) g_failures.erase(g_failures.begin());
+    g_failures.push_back(g_ticks);
+    g_gave_up = (int)g_failures.size() > kFailuresAllowed;
+    g_core_state = "tick " + why + (g_gave_up ? "; GIVING UP after repeated failures" : "; restarting in a second");
+    logf("core: %s", g_core_state.c_str());
+    core_stop();
+    g_restart_at_tick = g_ticks + kRestartAfterTicks;
+}
+
+static void core_restart() {
+    g_restart_at_tick = 0;
+    const std::string failure = g_core_state;
+    if (g_gave_up) setenv("CK3ACCESS_GAVE_UP", "1", 1);
+    else setenv("CK3ACCESS_RESTARTED", "1", 1);
+    Sink sink;
+    core_load(sink);
+    g_core_state += g_gave_up ? " (only to say that the mod has stopped; last failure: " + failure + ")" : " (restarted after: " + failure + ")";
+    logf("core: %s", g_core_state.c_str());
+}
+
+// A developer's reload is a fresh start: whatever failed before is not held against the new library.
+static void core_reload(Sink& out) {
+    g_restart_at_tick = 0;
+    g_failures.clear();
+    g_gave_up = false;
+    unsetenv("CK3ACCESS_GAVE_UP");
+    unsetenv("CK3ACCESS_RESTARTED");
+    core_load(out);
+}
+
 // The tick: a timer on the main queue. The first one loads the core.
 static void on_tick(void*) {
     static bool first = true;
@@ -421,17 +473,11 @@ static void on_tick(void*) {
         Sink sink;
         core_load(sink);
     }
+    g_ticks++;
+    if (g_restart_at_tick && g_ticks >= g_restart_at_tick) core_restart();
     if (!g_core.running) return;
     std::string why;
-    if (!run_guarded([] { g_core.tick(); }, &why)) {
-        // A core that failed in its tick is never ticked again: its state is unknown. It is stopped at once, so that
-        // nothing of it (the key filter above all) stays in the game; /reload replaces it.
-        g_core.running = false;
-        g_core_state = "tick " + why + "; the core is off until reloaded";
-        logf("core: %s", g_core_state.c_str());
-        core_stop();
-    }
-    g_ticks++;
+    if (!run_guarded([] { g_core.tick(); }, &why)) core_failed(why);
 }
 
 static void start_ticking() {
@@ -481,7 +527,7 @@ static std::string handle(const std::string& path, const std::string& query) {
         if (name.empty() || name.find('/') != std::string::npos) return "usage: /probe?name=<probe>[&arg=...][&thread=here]\n";
         return run_probe(name, param(query, "arg"), param(query, "thread") != "here");
     }
-    if (path == "/reload") return run_on_main([](Sink& sink) { core_load(sink); });
+    if (path == "/reload") return run_on_main([](Sink& sink) { core_reload(sink); });
     if (path == "/core") {
         std::string cmd = param(query, "cmd"), arg = param(query, "arg");
         return run_on_main([cmd, arg](Sink& sink) {
@@ -496,6 +542,8 @@ static void* server(void*) {
     pthread_setname_np("ck3access-dev");
     build_index();
     if (g_indexed) start_ticking();
+    // The rest is the dev server. A player's game has none: nothing listens, and no probe can be run.
+    if (!getenv("CK3ACCESS_DEV")) { logf("server: off (CK3ACCESS_DEV is not set)"); return nullptr; }
     int s = socket(AF_INET, SOCK_STREAM, 0);
     int one = 1;
     setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
@@ -519,9 +567,12 @@ static void* server(void*) {
                 if (e) target.assign(sp + 1, e);
             }
             size_t q = target.find('?');
-            std::string body = handle(target.substr(0, q), q == std::string::npos ? "" : target.substr(q + 1));
+            // Only a request that says it is the dev client's (see the top of this file).
+            const bool ours = strcasestr(buf, "\r\nX-CK3Access: dev\r\n") != nullptr;
+            std::string body = ours ? handle(target.substr(0, q), q == std::string::npos ? "" : target.substr(q + 1))
+                                    : std::string("refused: this is CK3 Access's dev server, and the request lacks the header `X-CK3Access: dev`\n");
             char head[160];
-            int hn = snprintf(head, sizeof head, "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n", body.size());
+            int hn = snprintf(head, sizeof head, "HTTP/1.1 %s\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n", ours ? "200 OK" : "403 Forbidden", body.size());
             send(c, head, hn, 0);
             send(c, body.data(), body.size(), 0);
         }

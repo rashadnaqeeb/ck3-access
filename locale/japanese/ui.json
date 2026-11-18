@@ -1,6 +1,8 @@
 {
   "mod.loaded": "CK3 Access を読み込みました",
   "mod.unsupported_build": "CK3 Access はオフです。このバージョンのゲームではまだ確認されていません。{version}。",
+  "mod.restarted": "CK3 Access で問題が発生したため、再起動しました。",
+  "mod.stopped": "CK3 Access は問題が繰り返し発生したため停止しました。再び使うにはゲームを再起動してください。",
   "screen.main_menu": "メインメニュー",
   "menu.suggested_achievement": "おすすめの実績：{name}",
   "label.tabs": "タブ",

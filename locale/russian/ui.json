@@ -1,6 +1,8 @@
 {
   "mod.loaded": "CK3 Access загружен",
   "mod.unsupported_build": "CK3 Access выключен: он ещё не проверен с этой версией игры, {version}.",
+  "mod.restarted": "CK3 Access столкнулся с ошибкой и был перезапущен.",
+  "mod.stopped": "CK3 Access остановлен после повторных ошибок. Перезапустите игру, чтобы вернуть его.",
   "screen.main_menu": "Главное меню",
   "menu.suggested_achievement": "Рекомендуемое достижение: {name}",
   "label.tabs": "Вкладки",

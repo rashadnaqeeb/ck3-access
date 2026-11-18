@@ -1,6 +1,8 @@
 {
   "mod.loaded": "CK3 Access 로드됨",
   "mod.unsupported_build": "CK3 Access가 꺼져 있습니다. 이 버전의 게임에서는 아직 검증되지 않았습니다. {version}.",
+  "mod.restarted": "CK3 Access에 문제가 발생하여 다시 시작되었습니다.",
+  "mod.stopped": "CK3 Access가 반복된 문제로 중지되었습니다. 다시 사용하려면 게임을 재시작하세요.",
   "screen.main_menu": "메인 메뉴",
   "menu.suggested_achievement": "추천 업적: {name}",
   "label.tabs": "탭",

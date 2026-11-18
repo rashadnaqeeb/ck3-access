@@ -29,9 +29,9 @@ int main() {
 CPP
 clang++ -arch arm64 -O0 "$WORK/stand_in.cpp" -o "$WORK/ck3" -framework CoreFoundation
 # The stand-in is not a build of the game the core knows, and an unknown build turns the mod off: run it anyway.
-CK3ACCESS_ANY_BUILD=1 DYLD_INSERT_LIBRARIES="$WORK/install/libck3access_loader.dylib" "$WORK/ck3" > "$WORK/out.txt" 2>&1 &
+CK3ACCESS_DEV=1 CK3ACCESS_ANY_BUILD=1 DYLD_INSERT_LIBRARIES="$WORK/install/libck3access_loader.dylib" "$WORK/ck3" > "$WORK/out.txt" 2>&1 &
 HOST=$!
-get() { curl -s --max-time 30 "http://127.0.0.1:8772$1"; }
+get() { curl -s --max-time 30 -H 'X-CK3Access: dev' "http://127.0.0.1:8772$1"; }
 for _ in $(seq 1 50); do get /health 2>/dev/null | grep -q "indexed 1" && break; sleep 0.2; done
 fail=0
 check() {   # check <label> <text> <expected substring>
@@ -39,6 +39,7 @@ check() {   # check <label> <text> <expected substring>
 }
 sleep 0.5
 check "loader indexed the image"          "$(get /health)"                 "indexed 1"
+check "a request without the header is refused" "$(curl -s --max-time 30 'http://127.0.0.1:8772/core?cmd=key&arg=enter')" "refused"
 check "symbol lookup by name"             "$(get '/sym?name=_LocalizeGetCurrentLanguage')" "0x1"
 status="$(get '/core?cmd=status')"
 check "core started on the first tick"    "$(get /core)"                   "core running, load 1"
@@ -53,19 +54,38 @@ check "a probe runs on the main thread"   "$(get '/probe?name=hello')"     "main
 check "a faulting probe is contained"     "$(get '/probe?name=hello&arg=fault')" "FAULTED"
 check "the core still answers afterwards" "$(get '/core?cmd=status')"      "ticks"
 check "an unknown command is refused"     "$(get '/core?cmd=nonsense')"    "unknown command"
-# A core that fails in its tick must be turned off AND stopped (or its key filter would outlive it), and a reload
-# must then bring a working core back with the host still alive.
+# A core that fails in its tick must be turned off AND stopped (or its key filter would outlive it), and the loader
+# then starts it afresh a second later, with a line that says so. The third failure in a row is the last: the
+# loader gives up, one more core says that the mod has stopped, and only a reload starts it again.
 get '/core?cmd=fail&arg=throw' > /dev/null; sleep 0.3
-check "a throwing tick turns the core off" "$(get /core)"                  "THREW: failing on request"
+check "a throwing tick turns the core off" "$(get /core)"                  "THREW: failing on request; restarting"
 check "and the failed core was stopped"   "$(cat "$WORK/install/loader.log")" "core: stopped"
-check "reload after a throw"              "$(get /reload)"                 "core running, load 3"
+sleep 1.5
+check "the loader restarted it"           "$(get /core)"                   "core running, load 3 (restarted after: tick THREW"
+check "and the new core says so"          "$(get '/core?cmd=spoken')"      "0: CK3 Access ist auf ein Problem"
 get '/core?cmd=fail&arg=fault' > /dev/null; sleep 0.3
 check "a faulting tick turns the core off" "$(get /core)"                  "FAULTED"
-check "reload after a fault"              "$(get /reload)"                 "core running, load 4"
+sleep 1.5
+check "restarted after a fault"           "$(get /core)"                   "core running, load 4"
+get '/core?cmd=fail&arg=throw' > /dev/null; sleep 1.8
+check "the third failure: the loader gives up" "$(get '/core?cmd=status')" "THE LOADER GAVE UP"
+check "and the last core says so"         "$(get '/core?cmd=spoken')"      "0: CK3 Access wurde nach wiederholten Problemen"
+check "a reload starts it again"          "$(get /reload)"                 "core running, load 6"
+check "as a working core"                 "$(get '/core?cmd=spoken')"      "0: CK3 Access geladen"
 check "the host is still alive"           "$(get /health)"                 "indexed 1"
 # Quitting with the core loaded and its speech thread running must be a clean exit: static destructors run then, and
 # one that terminates (a running std::thread's) makes the game "crash" on every quit.
 kill -TERM "$HOST"; rc=0; wait "$HOST" 2>/dev/null || rc=$?
 if [ "$rc" -eq 0 ]; then echo "ok    a normal quit with the core loaded exits cleanly"; else echo "FAIL  quit: exit status $rc"; fail=1; fi
+# A player's game: no CK3ACCESS_DEV, so nothing listens, and the core is loaded and ticked all the same.
+: > "$WORK/install/loader.log"
+CK3ACCESS_ANY_BUILD=1 DYLD_INSERT_LIBRARIES="$WORK/install/libck3access_loader.dylib" "$WORK/ck3" > "$WORK/out2.txt" 2>&1 &
+HOST=$!
+for _ in $(seq 1 50); do grep -q "core: running" "$WORK/install/loader.log" 2>/dev/null && break; sleep 0.2; done
+log="$(cat "$WORK/install/loader.log")"
+check "without CK3ACCESS_DEV the core still runs" "$log"                   "core: running, load 1"
+check "and the dev server is off"         "$log"                           "server: off"
+if curl -s --max-time 3 -H 'X-CK3Access: dev' 'http://127.0.0.1:8772/health' > /dev/null; then echo "FAIL  something answers on the dev port"; fail=1; else echo "ok    nothing listens on the dev port"; fi
+kill -TERM "$HOST"; wait "$HOST" 2>/dev/null || true
 if [ "$fail" -ne 0 ]; then echo "--- loader.log"; cat "$WORK/install/loader.log" 2>/dev/null; echo "--- output"; cat "$WORK/out.txt"; fi
 exit $fail

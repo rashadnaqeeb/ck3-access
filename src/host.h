@@ -11,7 +11,7 @@
 //   void ck3a_command(const char* name, const char* arg, void* sink);   a dev-server request; answer with sv->out.
 //
 // A probe is one .cpp exporting   extern "C" void probe_run(const Services* sv, void* sink);
-// run once inside the live game with:  curl 'http://127.0.0.1:8772/probe?name=<probe>'
+// run once inside the live game with:  uv run tools/ck3.py probe <probe>   (the loader's dev server, dev runs only)
 // on the main thread (or on the server thread with &thread=here), under a fault guard.
 #pragma once
 #include <cstddef>
