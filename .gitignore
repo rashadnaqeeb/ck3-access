@@ -1,0 +1,4 @@
+docs/rtti-map.txt
+dist/
+.claude/settings.local.json
+.DS_Store
