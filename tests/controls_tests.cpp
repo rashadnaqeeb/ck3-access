@@ -1,0 +1,211 @@
+// The control library, tables, the option list and the tooltip reader, driven through a real ScreenManager and
+// GraphNavigator the way the game host drives them.
+#include <doctest/doctest.h>
+#include <memory>
+#include <string>
+#include <vector>
+#include "core/controls.h"
+#include "core/graph_announcer.h"
+#include "core/graph_builder.h"
+#include "core/graph_sheet.h"
+#include "core/navigator.h"
+#include "core/overlay_screens.h"
+#include "core/screen.h"
+
+using namespace ck3::core;
+
+namespace {
+ControlId id(const std::string& s) { return ControlId::structural(Key(s)); }
+
+struct Host {
+  std::vector<std::string> spoken;
+  int frame = 0;
+  ScreenManager screens;
+  GraphNavigator nav{NavigatorHost{[this](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; },
+                                   [this] { return frame; }, {}}};
+  decltype(GraphAnnouncer::position_text) saved_position = GraphAnnouncer::position_text;
+  decltype(GraphAnnouncer::expanded_state_text) saved_expanded = GraphAnnouncer::expanded_state_text;
+  Host() {
+    controls::install_announcer_wording();
+    Screen::set_host([this](std::string_view t) { spoken.emplace_back(t); }, [this](Screen* s) { nav.screen_closed(s); });
+    screens.set_navigator([this](Screen* s) { nav.attach(s); }, [this] { nav.ensure_focus(); });
+  }
+  ~Host() {
+    Screen::set_host({}, {});
+    Screen::drain_retired();
+    GraphAnnouncer::position_text = saved_position;
+    GraphAnnouncer::expanded_state_text = saved_expanded;
+  }
+  void tick() { frame += 100; screens.tick(); }
+  // Presses an action, runs a frame, returns everything spoken, joined with " | ".
+  std::string act(std::string_view key) {
+    spoken.clear();
+    nav.on_action(key);
+    tick();
+    std::string all;
+    for (const std::string& s : spoken) all += (all.empty() ? "" : " | ") + s;
+    return all;
+  }
+};
+
+struct Menu : Screen {
+  bool music = false, locked = true;
+  int volume = 5, language = 1, clicks = 0;
+  std::vector<std::string> languages{"English", "French", "German"};
+  std::string_view key() const override { return "menu"; }
+  bool is_active() override { return true; }
+  std::string screen_name() const override { return "Settings"; }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("items");
+    b.add_item(id("play"), controls::button([] { return std::string("Play"); }, [this] { ++clicks; }));
+    b.add_item(id("locked"), controls::button([] { return std::string("Ironman"); }, [this] { ++clicks; }, [this] { return !locked; }));
+    b.add_item(id("music"), controls::toggle([] { return std::string("Music"); }, [this] { return music; }, [this] { music = !music; }));
+    b.add_item(id("volume"), controls::slider([] { return std::string("Volume"); }, [this] { return std::to_string(volume); },
+                                               [this](int sign, bool) { volume += sign; }));
+    b.add_item(id("language"), controls::dropdown([] { return std::string("Language"); }, [this] { return languages[(size_t)language]; },
+                                                   [this] { ChoiceScreen::open(*this, "Language", languages, language, [this](int i) { language = i; }); }));
+  }
+};
+}  // namespace
+
+TEST_CASE("controls read as label, role, value, state, position") {
+  Host h;
+  auto* menu = new Menu;
+  h.screens.register_screen(std::unique_ptr<Screen>(menu));
+  h.spoken.clear();
+  h.tick();
+  REQUIRE(h.spoken.size() == 2);
+  CHECK(h.spoken[0] == "Settings");
+  CHECK(h.spoken[1] == "Play, button, 1 of 5");
+  CHECK(h.act(ui_actions::Activate) == "");
+  CHECK(menu->clicks == 1);
+  CHECK(h.act(ui_actions::Down) == "Ironman, button, disabled, 2 of 5");
+  h.act(ui_actions::Activate);
+  CHECK(menu->clicks == 1);                                   // a disabled button swallows Enter
+  CHECK(h.act(ui_actions::Down) == "Music, toggle, off, 3 of 5");
+  CHECK(h.act(ui_actions::Activate) == "on");                 // the new state at once, and only once
+  CHECK(h.act(ui_actions::Down) == "Volume, slider, 5, 4 of 5");
+  CHECK(h.act(ui_actions::Right) == "6");
+  CHECK(h.act(ui_actions::Left) == "5");
+  CHECK(h.act(ui_actions::Down) == "Language, combo box, French, 5 of 5");
+}
+
+TEST_CASE("a dropdown opens its list on the current option; picking closes it and the new value is announced") {
+  Host h;
+  auto* menu = new Menu;
+  h.screens.register_screen(std::unique_ptr<Screen>(menu));
+  h.tick();
+  h.act(ui_actions::End);
+  CHECK(h.act(ui_actions::Activate) == "Language | French, radio button, selected, 2 of 3");
+  CHECK(h.act(ui_actions::Down) == "German, radio button, 3 of 3");
+  // Enter picks, the list closes itself from inside its own action, and focus is back on the dropdown.
+  std::string after = h.act(ui_actions::Activate);
+  CHECK(menu->language == 2);
+  CHECK(menu->active_child() == nullptr);
+  CHECK(after.find("Language, combo box, German") != std::string::npos);
+  // Back closes without changing anything.
+  h.act(ui_actions::Activate);
+  REQUIRE(menu->active_child() != nullptr);
+  h.act(ui_actions::Up);
+  h.act(ui_actions::Back);
+  CHECK(menu->active_child() == nullptr);
+  CHECK(menu->language == 2);
+}
+
+namespace {
+struct Claims : Screen {
+  struct Claim { std::string who, title, strength; };
+  std::vector<Claim> claims{{"Matilda", "Tuscany", "strong"}, {"Robert", "Apulia", ""}, {"Sancho", "Navarre", "weak"}};
+  std::string picked;
+  std::string_view key() const override { return "claims"; }
+  bool is_active() override { return true; }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("table");
+    GraphSheet sheet(b, "claims:");
+    sheet.region("Claimants", {"Title", "Strength"});
+    for (Claim& c : claims) {
+      Claim* p = &c;
+      sheet.row(controls::button([p] { return p->who; }, [this, p] { picked = p->who; }), p,
+                {[p] { return p->title; }, [p] { return p->strength; }});
+    }
+    sheet.finish();
+  }
+};
+}  // namespace
+
+TEST_CASE("a table: rows down the first column, cells across with their header, the row named off the first column") {
+  Host h;
+  auto* claims = new Claims;
+  h.screens.register_screen(std::unique_ptr<Screen>(claims));
+  h.spoken.clear();
+  h.tick();
+  CHECK(h.spoken.back() == "Claimants, table, Matilda, button");
+  CHECK(h.act(ui_actions::Right) == "Title, Tuscany");
+  CHECK(h.act(ui_actions::Right) == "Strength, strong");
+  CHECK(h.act(ui_actions::Down) == "Robert, blank");          // the column is kept; the row is named
+  CHECK(h.act(ui_actions::Left) == "Title, Apulia");
+  h.act(ui_actions::Activate);                                // any cell answers Enter as its row
+  CHECK(claims->picked == "Robert");
+  CHECK(h.act(ui_actions::Left) == "Robert, button");
+  CHECK(h.act(ui_actions::Down) == "Sancho, button");
+  // The focused row vanishes: focus lands on a neighbouring row and says so.
+  claims->claims.pop_back();
+  h.spoken.clear();
+  h.tick();
+  REQUIRE(!h.spoken.empty());
+  CHECK(h.spoken.back() == "Robert, button");
+}
+
+namespace {
+struct Page : Screen {
+  std::string_view key() const override { return "page"; }
+  bool is_active() override { return true; }
+  static std::shared_ptr<TooltipDoc> concept_doc() {
+    auto d = std::make_shared<TooltipDoc>();
+    d->rows.push_back({"Prestige", 1, {}, true});
+    d->rows.push_back({"A measure of fame.\nSpent on decisions.", 0, {}, false});
+    return d;
+  }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("items");
+    b.add_item(id("levy"), controls::text([] { return std::string("Levies 1200"); }, [this] {
+      TooltipDoc d;
+      d.rows.push_back({"Levies", 1, {}, true});
+      d.rows.push_back({"Costs Prestige and Gold", 0, {{"Prestige", [] { return concept_doc(); }}, {"Gold", [] { return std::shared_ptr<TooltipDoc>(); }}}, false});
+      d.rows.push_back({"Raised from holdings", 0, {{"holdings", [] { return concept_doc(); }}}, false});
+      TooltipScreen::open(*this, std::move(d));
+    }));
+    b.add_item(id("bare"), controls::text([] { return std::string("Nameless"); }, [this] {
+      TooltipDoc d;
+      d.rows.push_back({"Nameless", 0, {}, true});
+      TooltipScreen::open(*this, std::move(d));
+    }));
+  }
+};
+}  // namespace
+
+TEST_CASE("the tooltip reader: rows to arrow through, links to follow, Back steps out one level at a time") {
+  Host h;
+  auto* page = new Page;
+  h.screens.register_screen(std::unique_ptr<Screen>(page));
+  h.tick();
+  CHECK(h.act(ui_actions::Tooltip) == "Levies, heading level 1, 1 of 3");
+  CHECK(h.act(ui_actions::Tooltip) == "No tooltip");                         // a row with nothing to follow
+  CHECK(h.act(ui_actions::Down) == "Costs Prestige and Gold, 2 of 3");
+  CHECK(h.act(ui_actions::Tooltip) == "Tooltip and links, Prestige, button, 1 of 2");   // two targets: the chooser
+  CHECK(h.act(ui_actions::Activate) == "Prestige, heading level 1, 1 of 3");
+  CHECK(h.act(ui_actions::Down) == "A measure of fame., 2 of 3");            // multi-line text is one row per line
+  CHECK(h.act(ui_actions::Down) == "Spent on decisions., 3 of 3");
+  CHECK(h.act(ui_actions::Back) == "Tooltip and links, Prestige, button, 1 of 2");   // back on the chooser, read as an entry
+  h.act(ui_actions::Down);
+  CHECK(h.act(ui_actions::Activate) == "No tooltip");                        // a link that leads nowhere says so
+  CHECK(h.act(ui_actions::Back) == "Costs Prestige and Gold, 2 of 3");       // back on the first page, same row
+  h.act(ui_actions::Down);
+  CHECK(h.act(ui_actions::Tooltip) == "Prestige, heading level 1, 1 of 3");  // a single target opens directly
+  h.act(ui_actions::Back);
+  CHECK(h.act(ui_actions::Back) == "Levies 1200, 1 of 2");                   // out of the reader, where we were
+  CHECK(page->active_child() == nullptr);
+  h.act(ui_actions::Down);
+  CHECK(h.act(ui_actions::Tooltip) == "Nameless, 1 of 2");
+  CHECK(h.act(ui_actions::Down) == "No tooltip information., 2 of 2");       // only a name: say so
+}

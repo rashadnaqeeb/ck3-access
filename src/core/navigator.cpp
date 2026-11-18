@@ -315,7 +315,8 @@ void GraphNavigator::announce_move(const MoveResult& r) {
 void GraphNavigator::feedback_after_change() {
   const GraphNode* node = graph_->current_node();
   if (!node || !node->vtable || !node->vtable->state_text) return;
-  speak(node->vtable->state_text(), true);
+  auto state = node->vtable->state_text;
+  speak(state(), true);
   graph_->rerender();
   live_key_.reset();
 }
@@ -323,6 +324,7 @@ bool GraphNavigator::vtable_activate() {
   const GraphNode* node = graph_->current_node();
   if (!node || !node->vtable || !node->vtable->on_activate) return false;
   graph_->activate();
+  if (!graph_) return true;  // the action closed its own screen (a list picking on Enter): nothing left to read
   feedback_after_change();
   return true;
 }
@@ -331,6 +333,7 @@ bool GraphNavigator::vtable_adjust(int sign) {
   const GraphNode* node = graph_->current_node();
   if (!node || !node->vtable || !node->vtable->on_adjust) return false;
   graph_->try_adjust(sign, false);
+  if (!graph_) return true;
   feedback_after_change();
   return true;
 }

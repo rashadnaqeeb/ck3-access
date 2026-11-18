@@ -530,7 +530,8 @@ bool KeyGraph::activate() {
   if (!rerender()) return false;
   GraphNode* node = current_node();
   if (node == nullptr || node->vtable == nullptr || !node->vtable->on_activate) return false;
-  node->vtable->on_activate();
+  auto action = node->vtable->on_activate;  // a copy: the action may close its own screen, which frees this render
+  action();
   return true;
 }
 
@@ -538,7 +539,8 @@ bool KeyGraph::secondary() {
   if (!rerender()) return false;
   GraphNode* node = current_node();
   if (node == nullptr || node->vtable == nullptr || !node->vtable->on_secondary) return false;
-  node->vtable->on_secondary();
+  auto action = node->vtable->on_secondary;  // a copy: the action may close its own screen, which frees this render
+  action();
   return true;
 }
 
@@ -546,7 +548,8 @@ bool KeyGraph::tooltip() {
   if (!rerender()) return false;
   GraphNode* node = current_node();
   if (node == nullptr || node->vtable == nullptr || !node->vtable->on_tooltip) return false;
-  node->vtable->on_tooltip();
+  auto action = node->vtable->on_tooltip;  // a copy: the action may close its own screen, which frees this render
+  action();
   return true;
 }
 
@@ -554,7 +557,8 @@ bool KeyGraph::try_adjust(int sign, bool large) {
   if (!rerender()) return false;
   GraphNode* node = current_node();
   if (node == nullptr || node->vtable == nullptr || !node->vtable->on_adjust) return false;
-  node->vtable->on_adjust(sign, large);
+  auto action = node->vtable->on_adjust;  // a copy, as in activate()
+  action(sign, large);
   return true;
 }
 

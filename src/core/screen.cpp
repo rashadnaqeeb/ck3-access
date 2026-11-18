@@ -5,6 +5,15 @@ namespace ck3::core {
 
 std::function<void(std::string_view)> Screen::speak_;
 std::function<void(Screen*)> Screen::screen_closed_;
+std::vector<std::unique_ptr<Screen>> Screen::retired_;
+
+void Screen::drain_retired() {
+  // A destructor may retire more (it must not, but stay correct if one does): empty by swapping.
+  while (!retired_.empty()) {
+    std::vector<std::unique_ptr<Screen>> dead;
+    dead.swap(retired_);
+  }
+}
 
 void Screen::set_host(std::function<void(std::string_view)> speak, std::function<void(Screen*)> screen_closed) {
   speak_ = std::move(speak);
@@ -44,7 +53,7 @@ void Screen::remove_child() {
   child_->on_pop();
   if (screen_closed_) screen_closed_(child_.get());
   child_->parent_ = nullptr;
-  child_.reset();
+  retired_.push_back(std::move(child_));
 }
 
 Screen* ScreenManager::current() { return stack_.empty() ? nullptr : stack_.back()->deepest(); }
@@ -123,6 +132,7 @@ void ScreenManager::sync_focus() {
 }
 
 void ScreenManager::tick() {
+  Screen::drain_retired();  // nothing from the last frame is still running
   apply_diff(resolve());
   sync_focus();
   if (Screen* c = current()) c->on_update();  // may push/remove child screens

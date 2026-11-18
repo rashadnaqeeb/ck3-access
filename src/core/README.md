@@ -25,3 +25,11 @@ Changes from Grimdark's files are listed here as they are made.
   the scripts of the nine languages the game ships.
 - Input: action labels and groups are `loc::Message`; modifier names come from the locale; the categories are this
   game's (Global, UI, Map, InGame, Windows).
+- New, ported from wotr-access's C# (Grimdark has no equivalent or does it differently): `controls.h` (the control
+  type registry and node factories, from `src/UI/ControlTypes.cs` and `src/UI/GraphNodes.cs`), `graph_sheet.h`
+  (tables, from `src/UI/GraphSheet.cs`), `overlay_screens.h` (the dropdown's option list and the tooltip reader,
+  from `src/Screens/ChoiceSubmenuScreen.cs`, `src/Screens/TooltipScreen.cs`, `src/UI/Tooltips/TooltipFlowBuilder.cs`).
+  The tooltip reader takes an engine-free `TooltipDoc` (rows, heading levels, links); the game layer builds it.
+- A removed child screen is retired until the next tick instead of destroyed at once, and the key graph copies an
+  action before running it: a screen that closes itself from its own action (a list on Enter) must not free the
+  code that is running. The navigator checks that its graph still exists after an activation.

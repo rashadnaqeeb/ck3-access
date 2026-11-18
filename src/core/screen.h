@@ -82,7 +82,12 @@ class Screen {
   Screen* active_child() const { return child_.get(); }
   Screen* deepest();
   void push_child(std::unique_ptr<Screen> child);
-  void remove_child();  // disposes the whole subtree, deepest first
+  // Closes the whole child subtree, deepest first. The screens are RETIRED, not destroyed: a screen routinely
+  // closes itself from inside its own action (a list on Enter, a page on Back), and destroying it there would free
+  // the object whose code is still running. ScreenManager::tick() frees them; a host with no manager calls
+  // drain_retired() itself.
+  void remove_child();
+  static void drain_retired();
 
   // Host hooks (set once by the mod): speech and "a screen closed, drop its nav state".
   static void set_host(std::function<void(std::string_view)> speak, std::function<void(Screen*)> screen_closed);
@@ -92,6 +97,7 @@ class Screen {
   static std::function<void(Screen*)> screen_closed_;
 
  private:
+  static std::vector<std::unique_ptr<Screen>> retired_;
   friend class ScreenManager;
   Screen* parent_ = nullptr;
   std::unique_ptr<Screen> child_;
