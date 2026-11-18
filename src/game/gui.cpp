@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <cxxabi.h>
+#include <functional>
 #include <unordered_map>
 
 #include "game/internal.h"
@@ -78,6 +79,20 @@ void (*g_set_visible)(void*, bool, bool) = nullptr;
 void (*g_update_data)(void* manager, void* widget, unsigned short tick) = nullptr;
 void (*g_tooltip_destroy)(void*) = nullptr;
 void (*g_on_click)(void*, const uint32_t*) = nullptr;
+// Dev only, optional: the game's own screenshot   [NScreenshotHelper::AddScreenshotTask]
+// CGfxMasterContext::QueueRenderTask is static, takes the function alone, and RETURNS a CPdxPtr<CGfxTask> (one
+// counted pointer) through the caller's buffer in x8: it tail-calls CGfxRenderThread::AddTask, which writes the
+// handle there. Called as a function returning nothing it wrote through a stale x8 and faulted (2026-11-18).
+// A struct with a destructor is returned the same way; the destructor is the game's own, which drops the count.
+void (*g_task_ptr_destroy)(void*) = nullptr;   // CPdxPtr<CGfxTask>::~CPdxPtr()
+struct TaskPtr {
+  void* task = nullptr;
+  TaskPtr() = default;
+  TaskPtr(const TaskPtr&) = delete;
+  ~TaskPtr() { if (task && g_task_ptr_destroy) g_task_ptr_destroy(this); }
+};
+TaskPtr (*g_queue_render_task)(const std::function<void()>*) = nullptr;
+void (*g_take_screenshot)(const std::string*) = nullptr;                // NScreenshotHelper::TakeScreenshotTask
 void (*g_set_focus)(void* widget, int reason) = nullptr;
 void (*g_set_focus_widget)(void* context, void* widget, int policy, int reason) = nullptr;
 // CPdxStringView: a pointer, a 32-bit length and a flag byte   [CGameRuleSetting::GetName builds one for a key]
@@ -226,6 +241,12 @@ bool init(const Services* sv, std::string* error) {
   g_tooltip_event_vptr = event_vtable ? static_cast<char*>(event_vtable) + 16 : nullptr;
   g_event_helper = reinterpret_cast<void* (*)(void*, void*, void*, void*)>(
       need("__ZN14CPdxGuiContext11EventHelperEP13CPdxGuiWidgetS1_P12CPdxGuiEvent"));
+  // not needed to run: a build without them only loses the dev screenshot
+  g_queue_render_task = reinterpret_cast<TaskPtr (*)(const std::function<void()>*)>(
+      sv->sym("__ZN17CGfxMasterContext15QueueRenderTaskERKNSt3__18functionIFvvEEE"));
+  g_take_screenshot = reinterpret_cast<void (*)(const std::string*)>(
+      sv->sym("__ZN17NScreenshotHelper18TakeScreenshotTaskERK7CString"));
+  g_task_ptr_destroy = reinterpret_cast<void (*)(void*)>(sv->sym("__ZN7CPdxPtrI8CGfxTaskED1Ev"));
   if (!missing.empty()) {
     if (error) *error = "names not found in the game: " + missing;
     return false;
@@ -369,6 +390,15 @@ std::string localize(std::string_view key) {
   std::string text(static_cast<std::size_t>(out.size), '\0');
   if (!g_sv->read(out.data, text.data(), text.size())) return {};
   return text == key ? std::string() : text;
+}
+
+bool screenshot(const std::string& path) {
+  if (!g_ready || !g_queue_render_task || !g_take_screenshot || !g_task_ptr_destroy || path.empty()) return false;
+  // What the game's own screenshot key does: a task for its render thread that saves the frame it has just drawn.
+  // The task is this library's code: it runs within a frame or two, long before a reload could unload it.
+  const std::function<void()> task = [path, take = g_take_screenshot] { take(&path); };
+  const TaskPtr handle = g_queue_render_task(&task);   // released at once: nothing here waits for the task
+  return true;
 }
 
 void click(Widget button) {

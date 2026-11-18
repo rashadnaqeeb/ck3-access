@@ -267,9 +267,12 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   widgets exist, report the front app before and after), `status` (not running / starting / loading or stalled /
   running / CRASHED), `reload` (build, put the new core into the running game, print its status and what it said),
   `key NAME...` (press keys INSIDE the game one by one and print what the mod said after each: `up`, `enter`,
-  `shift+tab`, `ctrl+down`, `a`), `core [CMD] [ARG]` (`status`, `nav`, `dump`, `screens`, `type TEXT`, `fail`),
+  `shift+tab`, `ctrl+down`, `a`), `type TEXT`, `nav [all]` (the screen as the mod has it: every stop with its size
+  and the rows around focus; `all` for everything), `shot [NAME]` (a picture of what the game is drawing, see
+  below), `core [CMD] [ARG]` (`status`, `dump`, `screens`, `loc KEY`, `fail`),
   `spoken [SINCE]` (what the mod has said, by index), `voice on|off`, `say TEXT`, `play` (start the game for the
-  user: in front, with sound, speaking), `tree [all|info]`, `tip`, `click TARGET [--full]`,
+  user: in front, with sound, speaking), `tree [all|info] [--under NAME] [--brief]` (one widget's part of the tree;
+  only the widgets with a name, a text or a tooltip), `tip`, `click TARGET [--full]`,
   `probe NAME [ARG] [--here]`, `build`, `log`, `front`, `quit` (the game's own Exit button), `kill`. Run `status`
   after any call that times out, before relaunching anything.
 - **A dev run is MUTED: the mod records what it would say and sends nothing to the screen reader** (the user,
@@ -278,7 +281,14 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - **After a `reload`, check that `core status` still says MUTED** when the game was started with `play`. A reload
   starts the core afresh; on 2026-11-18 one came back speaking and talked over the user. `voice off` now marks the
   process muted so the next core keeps it; `ck3.py probe env CK3ACCESS_MUTE=1` sets the mark by hand.
-- **Never print `core nav` whole**: Game Rules alone is 100 lines. Pipe it through `head` or `sed -n`.
+- **Look at the screen** (the user, 2026-11-18: "you don't have to picture and can see"). `ck3.py shot` has the
+  game save its own frame (its screenshot function, queued on its render thread: no focus, no macOS permission, works
+  in the background) and prints the picture's path; Read it. Do this when starting on a screen, and again when it is
+  modelled, and compare: what is large and first on screen should be first in the row, what the eye groups should
+  be a group, nothing visible should be missing, nothing invisible read. The widget tree's order is not the
+  layout's (a bookmark character's widgets come title, difficulty, name, dynasty; the banner shows the name large
+  and the title small beneath). Describe a picture to the user in words; never show it.
+- Use `ck3.py nav`, not `core nav`: Game Rules alone is 100 rows.
 - A search typed with `core type` stays active: `Space` is then a search character, not the tooltip key. Press
   `escape` ("Search cleared") first.
 - **Read what is focused before pressing Enter, Left or Right.** `key` prints the row each press landed on; a blind
@@ -346,8 +356,18 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   every game patch**, the other tools warn when the binary is newer than the dump). `sym.py find REGEX [-t tT] [-c]`
   searches demangled names; `sym.py class NAME` lists a class's vtable and member functions; `sym.py src REGEX` lists
   functions by source file or library. The `.tsv` files are plain text: Grep works on them directly.
-- `tools/disasm.py NAME|0xADDR [count]`: disassembles one function by name, with calls, branches, string literals
-  and data references annotated. The name must match one function; parameters disambiguate overloads.
+  `sym.py find -i` ignores case; `sym.py mangled NAME` prints the mangled names the binding asks the loader for.
+- `tools/disasm.py NAME|0xADDR`: one function, **always whole and nothing after it**, with calls, branches, string
+  literals and data references annotated. Its `entry:` line says which argument registers the function reads before
+  writing them, followed through tail calls, and shouts when it reads x8 (it returns an object through the caller's
+  buffer). The name must match one function; parameters disambiguate overloads.
+- `tools/disasm_all.py`: every function of the game (599,366) written that way into `build/disasm/arm64/`, one `.s`
+  file per source file of the game at its own path, in 22 seconds on this Mac (1.6 GB; **rerun after a game patch**,
+  after `sym.py dump`). Read functions there with Read, search all of them with Grep (who writes `#0x418]`, who
+  calls `SetFocus`); `disasm.py --where NAME` gives file and line.
+- `tools/gui.py`: the game's interface files and words: `find NAME`, `outline FILE [FROM TO]` (the lines that say
+  what a window is made of), `block FILE LINE` (one widget, complete), `type NAME` (a .gui type's definition),
+  `loc KEY [--all]`, `text WORDS` (keys by what they say).
 - `tools/vtable.py CLASS [filter]`: the virtual table slot by slot with function names and the byte offset a call
   site uses.
 - `tools/xref.py NAME`: every direct call or jump to a function and every vtable slot holding it.
@@ -401,6 +421,16 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 
 - Read the game live; never cache its state. Reading is the default; a call into the engine is a deliberate, named
   choice, made on the game's thread.
+- **Read the whole function before calling it or taking an offset from it** (the user, 2026-11-18: "always fully
+  read a disassembled function rather than guessing"). Every line, and the functions it tail-calls. Before a call,
+  settle and write down beside the binding: is it static or a member (does it use x0 as `this`); how many
+  arguments and in which registers; what it returns and how (a struct or a class by value comes back through a
+  buffer the CALLER passes in x8: declare the function pointer as returning such a type); what it writes; which
+  thread it expects. A mangled name does not say static from member, and a demangled one does not show a return
+  type. On 2026-11-18 a function read by its first five lines was called as a member returning nothing: it was
+  static and returned a counted pointer, wrote through a stale x8, and faulted in the game. The same day a 30-line
+  look at another function ran past its end into the next one and was read as one. `disasm.py` now prints exactly
+  one function and warns about x8; the full dump makes reading the callees free. Guessing is not cheaper.
 - Activate things through the game's own handlers, so their sounds and checks run. **No synthesized input to the
   real desktop and no focus stealing: the user is blind and their screen reader lives there.**
 - Never speak data read through a location that failed its check. An unknown game build means the mod is off, with

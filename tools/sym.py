@@ -2,7 +2,10 @@
 and global has its real C++ name, and the debug map says which source file each function came from and how long it is.
 
   uv run tools/sym.py dump                      write build/symbols/<arch>.*.tsv (about 15 s; rerun after a game patch)
-  uv run tools/sym.py find REGEX [-t tT] [-n 60] [-c]     search demangled names (-t: nm type letters, -c: count only)
+  uv run tools/sym.py find REGEX [-t tT] [-n 60] [-c] [-i]   search demangled names (-t: nm type letters, -c: count
+                                                only, -i: ignore case)
+  uv run tools/sym.py mangled NAME              the mangled names (what the mod's binding asks the loader for) of the
+                                                symbols whose demangled name contains NAME, with addresses
   uv run tools/sym.py class NAME                a class's vtable, typeinfo and member functions
   uv run tools/sym.py src REGEX                 functions by source file or object (pdx_gui_widget, libpdx_input)
   uv run tools/sym.py info                      which game build the dump was made from
@@ -120,8 +123,8 @@ def rows(arch):
             yield int(a, 16), t, int(s, 16), name
 
 
-def find(arch, pattern, types, limit, count_only):
-    rx = re.compile(pattern)
+def find(arch, pattern, types, limit, count_only, ignore_case=False):
+    rx = re.compile(pattern, re.IGNORECASE if ignore_case else 0)
     n = 0
     with open(need(arch)["syms"]) as f:
         for line in f:
@@ -132,6 +135,24 @@ def find(arch, pattern, types, limit, count_only):
             if not count_only and n <= limit:
                 print(f"{a}  {t}  {int(s, 16):6x}  {name}")
     print(f"{n} match(es)" + (f", first {limit} shown (-n to raise)" if n > limit and not count_only else ""))
+
+
+def mangled(arch, needle):
+    """The two dumps list the same symbols in the same order: read them side by side."""
+    p = need(arch)
+    n = 0
+    with open(p["syms"]) as plain, open(p["mangled"]) as raw:
+        for line, m in zip(plain, raw):
+            a, t, s, name = line.rstrip("\n").split("\t", 3)
+            if needle not in name or COLD.search(name):
+                continue
+            ma, mname = m.rstrip("\n").split("\t", 1)
+            if ma != a:
+                sys.exit("the two dumps are out of step: rerun `sym.py dump`")
+            n += 1
+            if n <= 40:
+                print(f"{a}  {t}  {mname}\n            {name[:200]}")
+    print(f"{n} match(es)" + (", first 40 shown" if n > 40 else ""))
 
 
 def klass(arch, name):
@@ -177,6 +198,9 @@ def main():
     f.add_argument("-t", "--types", default="")
     f.add_argument("-n", "--limit", type=int, default=60)
     f.add_argument("-c", "--count", action="store_true")
+    f.add_argument("-i", "--ignore-case", action="store_true")
+    g = sub.add_parser("mangled")
+    g.add_argument("name")
     c = sub.add_parser("class")
     c.add_argument("name")
     s = sub.add_parser("src")
@@ -187,7 +211,9 @@ def main():
     elif a.cmd == "info":
         print(open(need(a.arch)["info"]).read(), end="")
     elif a.cmd == "find":
-        find(a.arch, a.regex, a.types, a.limit, a.count)
+        find(a.arch, a.regex, a.types, a.limit, a.count, a.ignore_case)
+    elif a.cmd == "mangled":
+        mangled(a.arch, a.name)
     elif a.cmd == "class":
         klass(a.arch, a.name)
     elif a.cmd == "src":

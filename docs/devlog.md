@@ -371,3 +371,33 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   off the list is EMPTY on this machine (every save is from game version 1.10.2). The new state is spoken a little
   late, when the list has been rebuilt.
 - Load was not pressed (the user: do not start a game). Delete All was not pressed.
+
+## 2026-11-18, late: a pause for tools (the user asked for it)
+
+- Where the work stood: New Game (`frontend_bookmarks`) opened and explored through the fallback, not modelled yet.
+  Seen: a first-run "Welcome" overlay (`tutorial_prompt_overlay`; Escape closes only it); year tabs
+  (`bookmark_group_tab`), the bookmarks of the year (scroll area `bookmarks`), the bookmark's characters on a map
+  (`map_characters`, each a `bookmark_character_selection_button`, the selected one a second widget), the selected
+  character's panel (`selected_character_info`, laid out like the main menu's Character of the Week, with
+  `start_button`), `pick_any_character_button`, and a bottom bar (Back, Game Rules, a difficulty arrow pair that is
+  the game rule `difficulty`, Ironman Mode, Achievements, DLC). Start and Start Tutorial were not pressed.
+- SCREENSHOTS. `ck3.py shot` has the game write its own frame. Read whole: `NScreenshotHelper::
+  TakeScreenshotTask(CString const&)` saves the back buffer through `NGfxTexture::SavePixelBuffer` (type 1 = PNG);
+  it must run on the render thread, which `CGfxMasterContext::QueueRenderTask(std::function<void()> const&)`
+  arranges; the file is opened as a `CVirtualFile`, so the path is RELATIVE TO THE GAME'S USER FOLDER (an absolute
+  path fails with "Failed to open file for writing" in error.log). The client moves the picture out and removes the
+  `screenshots` folder if it made it. PASS: 1728 by 1117 PNG of the New Game screen with the game in the background.
+- MISTAKE, twice, on the way: `QueueRenderTask` was called after reading its first lines only. First as a member
+  function (it is static), then, fixed, as returning nothing: it tail-calls `CGfxRenderThread::AddTask`, which
+  returns a `CPdxPtr<CGfxTask>` through x8. With no buffer passed, x8 still held the function's own address and
+  the game wrote to its code page: SIGBUS, caught by the guard both times, the game lived. Now called through a
+  type that returns a struct whose destructor is the game's `CPdxPtr<CGfxTask>::~CPdxPtr()`. The rule this made is
+  in CLAUDE.md ("Read the whole function").
+- `disasm.py` rewritten around that: exactly one function (it used to run on into the next when given a count),
+  and an `entry:` line computed from the code: argument registers read before written, x8 or not, tail calls
+  followed. It says "READS x8" for `QueueRenderTask`, `CGameRuleSetting::GetName` and every other function that
+  returns an object.
+- `disasm_all.py`: all 599,366 functions into `build/disasm/arm64/` by source file, 22 seconds on 16 processes,
+  1.6 GB, with an index. `sym.py` got `-i` and `mangled`. `tools/gui.py` replaces the grep lines typed all day
+  (find, outline, block, type, loc, text). `ck3.py` got `shot`, `nav` (short), `type`, `tree --under / --brief`,
+  and `reload` now warns in capitals when the voice is on.

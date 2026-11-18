@@ -71,7 +71,12 @@ class MainMenuScreen : public core::Screen {
   void add(core::GraphBuilder& b, const game::Item& item) {
     const std::string label = nodes_.label(item, current_frame());
     if (label.empty()) return;   // a picture with no text and no tooltip says nothing: not a row
-    b.add_item(ItemNodes::id(item, "main_menu"), nodes_.node(surface_, item, label));
+    // Continue is two buttons, one shown while there is a save to continue and one while there is none (which is
+    // also the case for a moment each time the menu comes back). One identity for both keeps focus on Continue.
+    game::Item same = item;
+    constexpr std::string_view kNoSave = "/continue_button_disabled";
+    if (ends_with(same.key, kNoSave)) same.key = same.key.substr(0, same.key.size() - kNoSave.size()) + "/continue_button";
+    b.add_item(core::ControlId::referenced(item.widget, core::Key("main_menu" + same.key)), nodes_.node(surface_, item, label));
   }
   // The .gui file lays each suggested achievement out as `container = { icon  highlight_icon }`, with no names: a
   // textless picture button directly inside a container. (The dynasty's coat of arms is a button group, the

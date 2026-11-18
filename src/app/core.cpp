@@ -128,6 +128,8 @@ extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* 
     // The game's own text for one of its localization keys.
     const std::string text = game::localize(arg ? arg : "");
     g_sv->out(sink, "%s\n", text.empty() ? "(no such key)" : text.c_str());
+  } else if (cmd == "shot") {
+    g_sv->out(sink, "%s\n", game::screenshot(arg ? arg : "") ? "queued" : "the game's screenshot functions were not found");
   } else if (cmd == "fail") {
     g_fail_next_tick = arg && !std::strcmp(arg, "fault") ? 2 : 1;
     g_sv->out(sink, "the next tick will %s\n", g_fail_next_tick == 2 ? "fault" : "throw");
@@ -136,6 +138,6 @@ extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* 
     g_sv->out(sink, "silenced\n");
   } else if (app::command(cmd, arg ? arg : "", sink)) {
   } else {
-    g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, loc KEY, screens, nav, key NAME, type TEXT\n", cmd.c_str());
+    g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, loc KEY, shot PATH, screens, nav, key NAME, type TEXT\n", cmd.c_str());
   }
 }

@@ -92,6 +92,11 @@ void scroll_to(Widget area, Widget target);
 // widget that does not exist yet); it saves the mod a string of its own in nine languages.
 std::string localize(std::string_view key);
 
+// DEV ONLY, CALLS THE ENGINE: has the game save a picture of what it is drawing to `path`, the way its own
+// screenshot key does (the file appears a frame or two later). Works with the game in the background, takes no
+// focus and needs no permission from macOS. False when this build of the game lacks the functions.
+bool screenshot(const std::string& path);
+
 // CALLS THE ENGINE: the game's own click handler for a button, with no modifier keys: its click callbacks and its
 // click sound. It does not check the disabled flag; the caller must.
 void click(Widget button);

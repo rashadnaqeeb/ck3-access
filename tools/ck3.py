@@ -9,10 +9,18 @@ never touches focus or real input. One place for what was a pile of curl, pgrep 
   uv run tools/ck3.py reload            build, then put the new core into the running game; prints what it said on start
   uv run tools/ck3.py core [CMD] [ARG]  a command to the core: status (default), say TEXT, spoken [SINCE], silence
   uv run tools/ck3.py spoken [SINCE]    what the mod has said, each line with its index (! = interrupting)
+  uv run tools/ck3.py nav [all]         the screen as the mod has it, cut to what matters: every stop with its size, the
+                                        rows around the focused one (>), the first rows of the others. `all`: everything
+  uv run tools/ck3.py type TEXT         type text inside the game (type-ahead, or a text field being edited)
   uv run tools/ck3.py key NAME...       press keys inside the game one by one (up, down, enter, shift+tab, ctrl+down, a...)
                                         and print what the mod said after each: the way a change is driven and checked
   uv run tools/ck3.py probe NAME [ARG] [--here]     run a probe (on the game's main thread unless --here)
-  uv run tools/ck3.py tree [all|info]   the visible widget tree (all: hidden too; info: with the game's GetWidgetInfo)
+  uv run tools/ck3.py tree [all|info] [--under NAME] [--brief]
+                                        the visible widget tree (all: hidden too; info: with the game's GetWidgetInfo);
+                                        --under: only the widget of that name and what is in it; --brief: only widgets
+                                        with a name, a text or a tooltip (their depth kept)
+  uv run tools/ck3.py shot [NAME]       a picture of what the game is drawing, made by the game itself (no focus, no
+                                        macOS permission); prints the file's path, scaled down to 1600 pixels wide
   uv run tools/ck3.py tip               tooltips of the visible buttons
   uv run tools/ck3.py click TARGET [--full]   name | name@ancestor | text=Label[@ancestor]; --full = press and release events
   uv run tools/ck3.py say TEXT          speak through the core's speech (debug only; the user hears it, muted or not)
@@ -114,8 +122,89 @@ def reload_core():
         return print("built; the game is not running")
     print(get("/reload", 100) or "dev server unreachable; run `ck3.py status`\n", end="")
     time.sleep(0.5)
-    print(core("status"), end="")
+    state = core("status")
+    print(state, end="")
     print(core("spoken"), end="")
+    if "MUTED" not in state and "unreachable" not in state:
+        print("WARNING: THE VOICE IS ON. The user hears everything the mod says. `ck3.py voice off` unless they asked to listen.")
+
+
+def shot(name):
+    """Has the game save its own frame, waits for the file, moves it out of the game's folder, scales it down and
+    prints its path. The game writes through its own file layer, which only takes a path inside its user folder."""
+    import shutil
+    folder = os.path.join(DEST, "shots")
+    os.makedirs(folder, exist_ok=True)
+    final = os.path.join(folder, (name or time.strftime("shot-%H%M%S")) + ".png")
+    relative = "screenshots/ck3access-shot.png"
+    made = os.path.join(USER, relative)
+    had_folder = os.path.isdir(os.path.dirname(made))
+    os.makedirs(os.path.dirname(made), exist_ok=True)
+    if os.path.exists(made):
+        os.remove(made)
+    out = core("shot", relative)
+    if "queued" not in out:
+        sys.exit(out.strip())
+    size = -1
+    for _ in range(60):   # the render thread writes it a frame or two later; wait until it has stopped growing
+        time.sleep(0.1)
+        now = os.path.getsize(made) if os.path.exists(made) else 0
+        if now > 0 and now == size:
+            break
+        size = now
+    else:
+        sys.exit("no file appeared; see the game's logs/error.log (`ck3.py log`)")
+    shutil.move(made, final)
+    if not had_folder and not os.listdir(os.path.dirname(made)):
+        os.rmdir(os.path.dirname(made))   # leave the user's game folder as it was
+    subprocess.run(["sips", "-Z", "1600", final], capture_output=True)
+    print(final)
+
+
+def nav(everything):
+    """`core nav`, shortened: a long list is cut to the rows around focus, a long row to 220 characters."""
+    text = core("nav")
+    if everything:
+        return print(text, end="")
+    stops, current = [], None
+    for line in text.splitlines():
+        if line.startswith("-- stop "):
+            current = [line, []]
+            stops.append(current)
+        elif current is not None:
+            current[1].append(line)
+        else:
+            print(line)
+    for header, rows in stops:
+        focus = next((i for i, r in enumerate(rows) if r.startswith(">")), None)
+        print(f"{header[:100]}  ({len(rows)} row{'s' if len(rows) != 1 else ''})")
+        if focus is None:
+            shown = range(0, min(3, len(rows)))
+        else:
+            shown = range(max(0, focus - 4), min(len(rows), focus + 5))
+        if shown and shown[0] > 0:
+            print(f"    ... {shown[0]} above")
+        for i in shown:
+            print(rows[i][:220] + (" ..." if len(rows[i]) > 220 else ""))
+        if shown and shown[-1] < len(rows) - 1:
+            print(f"    ... {len(rows) - 1 - shown[-1]} below")
+
+
+def tree(mode, under, brief):
+    """The tree probe's output, optionally only one widget's part of it and only the lines that say something."""
+    lines = probe("tree", mode).splitlines()
+    if under:
+        start = next((i for i, l in enumerate(lines) if f"'{under}'" in l), None)
+        if start is None:
+            sys.exit(f"no visible widget named {under!r}")
+        depth = len(lines[start]) - len(lines[start].lstrip())
+        end = start + 1
+        while end < len(lines) and (len(lines[end]) - len(lines[end].lstrip()) > depth) and not lines[end].startswith("--"):
+            end += 1
+        lines = lines[start:end]
+    if brief:
+        lines = [l for l in lines if "'" in l or '="' in l or l.startswith("--")]
+    print("\n".join(lines))
 
 
 def press(names):
@@ -165,9 +254,12 @@ def main():
     for name in ("status", "health", "tip", "quit", "kill", "front", "build", "reload", "play"):
         sub.add_parser(name)
     s = sub.add_parser("probe"); s.add_argument("name"); s.add_argument("arg", nargs="?", default=""); s.add_argument("--here", action="store_true")
-    s = sub.add_parser("tree"); s.add_argument("mode", nargs="?", default="")
+    s = sub.add_parser("tree"); s.add_argument("mode", nargs="?", default=""); s.add_argument("--under", default=""); s.add_argument("--brief", action="store_true")
+    s = sub.add_parser("nav"); s.add_argument("mode", nargs="?", default="")
+    s = sub.add_parser("type"); s.add_argument("text")
     s = sub.add_parser("click"); s.add_argument("target"); s.add_argument("--full", action="store_true")
     s = sub.add_parser("say"); s.add_argument("text")
+    s = sub.add_parser("shot"); s.add_argument("name", nargs="?", default="")
     s = sub.add_parser("core"); s.add_argument("command", nargs="?", default=""); s.add_argument("arg", nargs="?", default="")
     s = sub.add_parser("spoken"); s.add_argument("since", nargs="?", default="")
     s = sub.add_parser("key"); s.add_argument("keys", nargs="+")
@@ -189,10 +281,13 @@ def main():
     elif a.cmd == "voice": print(core("voice", a.state), end="")
     elif a.cmd == "health": print(get("/health", 5) or "dev server unreachable; run `ck3.py status`", end="")
     elif a.cmd == "probe": print(probe(a.name, a.arg, a.here), end="")
-    elif a.cmd == "tree": print(probe("tree", a.mode), end="")
+    elif a.cmd == "tree": tree(a.mode, a.under, a.brief)
+    elif a.cmd == "nav": nav(a.mode == "all")
+    elif a.cmd == "type": print(core("type", a.text), end="")
     elif a.cmd == "tip": print(probe("tip"), end="")
     elif a.cmd == "click": print(probe("click", ("full:" if a.full else "") + a.target), end="")
     elif a.cmd == "say": print(core("say", a.text), end="")
+    elif a.cmd == "shot": shot(a.name)
     elif a.cmd == "quit": quit_game()
     elif a.cmd == "kill": kill()
     elif a.cmd == "front": print(front())

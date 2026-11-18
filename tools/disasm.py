@@ -4,7 +4,17 @@ branch and data reference annotated with the symbol it lands on (or the string l
   uv run tools/disasm.py 'CPdxGuiTextWidget::GetText() const'      the name must match exactly one function:
   uv run tools/disasm.py CPdxGuiWidget::AccessParent                a substring is enough when it is unique,
   uv run tools/disasm.py 0x106a0e1ac                                or give the address (overloads, folded bodies)
-  uv run tools/disasm.py NAME 400                                   optional instruction limit (default: whole function)
+  uv run tools/disasm.py NAME --past 40                             40 more instructions after the function's end
+
+ALWAYS THE WHOLE FUNCTION, and nothing after it: read all of it before calling it or taking an offset from it
+(CLAUDE.md, "Read the whole function"). The header's `entry:` line says what the function reads before it writes
+anything, followed through tail calls: which argument registers it takes (x0 is `this` for a member function; a
+static one starts at its first parameter) and whether it reads x8, which means it RETURNS AN OBJECT THROUGH THE
+CALLER'S BUFFER and must be called through a function type that returns a struct. That line is a straight-line
+estimate up to the first call; the body is the truth.
+
+`tools/disasm_all.py` writes every function this way into build/disasm/ once, for grep and for reading without
+waiting; `disasm.py --where NAME` says which file and line a function is in there.
 
 Needs `sym.py dump` first. arm64 by default; --arch x86_64 reads the Intel slice. Offsets you read off a
 `[x0, #0x..]` operand are this-relative member offsets in the MAC build's layout (libc++, Itanium ABI): they are
@@ -77,64 +87,169 @@ def describe(addr, mo, table, stubs):
     return table.at(addr)
 
 
+ARGS = ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7"]
+
+
+def canonical(name):
+    """w3 -> x3, d1 / s1 / q1 -> v1: the register an argument travels in, whatever width it is read at."""
+    if len(name) >= 2 and name[1:].isdigit():
+        if name[0] in "wx":
+            return "x" + name[1:]
+        if name[0] in "bhsdqv":
+            return "v" + name[1:]
+    return name
+
+
+class Disassembler:
+    def __init__(self, arch="arm64"):
+        self.arch = arch
+        self.arm = arch == "arm64"
+        self.mo = macho.MachO(gamepath.BINARY, arch)
+        self.table = Table(arch)
+        self.stubs = self.mo.stubs()
+        self.md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM) if self.arm else \
+            capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
+        self.md.detail = True
+
+    def size_of(self, start):
+        return self.table.size.get(start) or 0
+
+    def lines(self, start, size):
+        """The function at `start` as text lines, one per instruction."""
+        mo, table, stubs, arm = self.mo, self.table, self.stubs, self.arm
+        out = []
+        pages = {}                                  # register -> page address from the last adrp (arm64)
+        for ins in self.md.disasm(mo.read(start, size), start):
+            note = ""
+            ops = ins.operands
+            if arm:
+                if ins.mnemonic == "adrp":
+                    pages[ops[0].reg] = ops[1].imm
+                elif ins.mnemonic == "adr":
+                    note = describe(ops[1].imm, mo, table, stubs)
+                elif ins.mnemonic == "add" and len(ops) == 3 and ops[1].type == capstone.arm64.ARM64_OP_REG and \
+                        ops[1].reg in pages and ops[2].type == capstone.arm64.ARM64_OP_IMM:
+                    note = describe(pages[ops[1].reg] + ops[2].imm, mo, table, stubs)
+                elif ins.mnemonic.startswith("ldr") or ins.mnemonic.startswith("str"):
+                    mem = next((o for o in ops if o.type == capstone.arm64.ARM64_OP_MEM), None)
+                    if mem is not None and mem.mem.base in pages and not mem.mem.index:
+                        note = describe(pages[mem.mem.base] + mem.mem.disp, mo, table, stubs)
+                elif ops and ops[-1].type == capstone.arm64.ARM64_OP_IMM and \
+                        (ins.mnemonic in ("b", "bl", "cbz", "cbnz", "tbz", "tbnz") or ins.mnemonic.startswith("b.")):
+                    target = ops[-1].imm
+                    if not (start <= target < start + size):
+                        note = describe(target, mo, table, stubs)
+                if ins.mnemonic in ("bl", "blr"):   # calls clobber the caller-saved registers
+                    pages.clear()
+                elif ins.mnemonic != "adrp" and pages:   # a register written by anything else no longer holds a page
+                    try:
+                        for r in ins.regs_access()[1]:
+                            pages.pop(r, None)
+                    except capstone.CsError:
+                        pass
+            else:
+                for o in ops:
+                    if o.type == capstone.x86.X86_OP_IMM and ins.mnemonic in ("call", "jmp") or \
+                            (ins.mnemonic.startswith("j") and o.type == capstone.x86.X86_OP_IMM):
+                        if not (start <= o.imm < start + size):
+                            note = describe(o.imm, mo, table, stubs)
+                    elif o.type == capstone.x86.X86_OP_MEM and o.mem.base == capstone.x86.X86_REG_RIP:
+                        note = describe(ins.address + ins.size + o.mem.disp, mo, table, stubs)
+            out.append(f"  {ins.address:x}  {ins.mnemonic:8}{ins.op_str}" + (f"    ; {note}" if note else ""))
+        return out
+
+    def entry(self, start):
+        """How the function must be called, as far as its first straight run of code says: the argument registers
+        it reads before writing them, x8 among them or not, followed through tail calls. arm64 only."""
+        if not self.arm:
+            return ""
+        read, written, trail = [], set(), []
+        addr, ended = start, "runs past this look"
+        for _ in range(4):                              # this function and up to three it tail-calls
+            size = self.size_of(addr) or 0x100
+            follow = None
+            for ins in self.md.disasm(self.mo.read(addr, min(size, 0x400)), addr):
+                try:
+                    r, w = ins.regs_access()
+                except capstone.CsError:
+                    r, w = [], []
+                for reg in r:
+                    name = canonical(ins.reg_name(reg))
+                    if name in ARGS and name not in written and name not in read:
+                        read.append(name)
+                if ins.mnemonic in ("bl", "blr"):
+                    target = describe(ins.operands[0].imm, self.mo, self.table, self.stubs) if ins.mnemonic == "bl" else "a pointer"
+                    ended = f"then calls {target or hex(ins.operands[0].imm)}, which may read more"
+                    break
+                if ins.mnemonic in ("ret", "br"):
+                    ended = "then returns" if ins.mnemonic == "ret" else "then jumps through a pointer"
+                    break
+                if ins.mnemonic == "b" and not (addr <= ins.operands[0].imm < addr + size):
+                    follow = ins.operands[0].imm
+                    break
+                for reg in w:
+                    written.add(canonical(ins.reg_name(reg)))
+            if follow is None:
+                break
+            trail.append(self.table.at(follow) or hex(follow))
+            addr = follow
+            ended = "runs past this look"
+        ints = [r for r in read if r[0] == "x" and r != "x8"]
+        floats = [r for r in read if r[0] == "v"]
+        parts = ["reads " + (" ".join(sorted(ints, key=lambda r: int(r[1:])) + sorted(floats)) or "no argument register")]
+        if "x8" in read:
+            parts.append("READS x8: returns an object through the caller's buffer (call it as returning a struct)")
+        if trail:
+            parts.append("tail-calls " + " -> ".join(trail))
+        return "; ".join(parts) + "; " + ended
+
+    def function(self, start, name=None, past=0):
+        """Header and body of one function, as text lines."""
+        size = self.size_of(start)
+        known = bool(size)
+        if not known:
+            size = 0x100
+        out = [f"=== {start:#x}  {size:#x} bytes{'' if known else ' (size unknown: 0x100 shown)'}  {self.table.at(start) or name or ''}"]
+        e = self.entry(start)
+        if e:
+            out.append(f"    entry: {e}")
+        out += self.lines(start, size)
+        out.append(f"=== end of function, {size // 4 if self.arm else '?'} instructions")
+        if past:
+            out += self.lines(start + size, past * 4)
+        return out
+
+
+def where(needle, arch):
+    """Which file of the full dump (tools/disasm_all.py) holds a function, and at which line."""
+    index = os.path.join(sym.ROOT, "build", "disasm", arch, "index.tsv")
+    if not os.path.isfile(index):
+        sys.exit("no dump yet: run `uv run tools/disasm_all.py` once (a few minutes)")
+    n = 0
+    with open(index) as f:
+        for line in f:
+            if needle in line:
+                addr, size, path, lineno, name = line.rstrip("\n").split("\t", 4)
+                print(f"build/disasm/{arch}/{path}:{lineno}  {addr}  {size} bytes  {name[:160]}")
+                n += 1
+                if n >= 40:
+                    print("... more; give more of the name")
+                    break
+    if not n:
+        print("not in the dump")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("name")
-    ap.add_argument("count", nargs="?", type=int, default=0)
+    ap.add_argument("--past", type=int, default=0, help="also print this many instructions after the function's end")
+    ap.add_argument("--where", action="store_true", help="find the function in the full dump instead")
     ap.add_argument("--arch", default="arm64", choices=sorted(macho.CPU))
     a = ap.parse_args()
-    mo = macho.MachO(gamepath.BINARY, a.arch)
+    if a.where:
+        return where(a.name, a.arch)
     start, name = resolve(a.name, a.arch)
-    table = Table(a.arch)
-    stubs = mo.stubs()
-    size = table.size.get(start) or 0x400
-    if a.count:
-        size = max(size, a.count * (4 if a.arch == "arm64" else 15))
-    code = mo.read(start, size)
-    print(f"=== {start:#x}  {size:#x} bytes  {table.at(start) or name or ''}")
-    arm = a.arch == "arm64"
-    md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM) if arm else capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
-    md.detail = True
-    pages = {}                                  # register -> page address from the last adrp (arm64)
-    for n, ins in enumerate(md.disasm(code, start)):
-        if a.count and n >= a.count:
-            break
-        note = ""
-        ops = ins.operands
-        if arm:
-            if ins.mnemonic == "adrp":
-                pages[ops[0].reg] = ops[1].imm
-            elif ins.mnemonic == "adr":
-                note = describe(ops[1].imm, mo, table, stubs)
-            elif ins.mnemonic == "add" and len(ops) == 3 and ops[1].type == capstone.arm64.ARM64_OP_REG and \
-                    ops[1].reg in pages and ops[2].type == capstone.arm64.ARM64_OP_IMM:
-                note = describe(pages[ops[1].reg] + ops[2].imm, mo, table, stubs)
-            elif ins.mnemonic.startswith("ldr") or ins.mnemonic.startswith("str"):
-                mem = next((o for o in ops if o.type == capstone.arm64.ARM64_OP_MEM), None)
-                if mem is not None and mem.mem.base in pages and not mem.mem.index:
-                    note = describe(pages[mem.mem.base] + mem.mem.disp, mo, table, stubs)
-            elif ops and ops[-1].type == capstone.arm64.ARM64_OP_IMM and \
-                    (ins.mnemonic in ("b", "bl", "cbz", "cbnz", "tbz", "tbnz") or ins.mnemonic.startswith("b.")):
-                target = ops[-1].imm
-                if not (start <= target < start + size):
-                    note = describe(target, mo, table, stubs)
-            if ins.mnemonic != "adrp":         # a register written by anything else no longer holds a page
-                try:
-                    for r in ins.regs_access()[1]:
-                        pages.pop(r, None)
-                except capstone.CsError:
-                    pass
-            if ins.mnemonic in ("bl", "blr"):   # calls clobber the caller-saved registers
-                pages.clear()
-        else:
-            for o in ops:
-                if o.type == capstone.x86.X86_OP_IMM and ins.mnemonic in ("call", "jmp") or \
-                        (ins.mnemonic.startswith("j") and o.type == capstone.x86.X86_OP_IMM):
-                    if not (start <= o.imm < start + size):
-                        note = describe(o.imm, mo, table, stubs)
-                elif o.type == capstone.x86.X86_OP_MEM and o.mem.base == capstone.x86.X86_REG_RIP:
-                    note = describe(ins.address + ins.size + o.mem.disp, mo, table, stubs)
-        print(f"  {ins.address:x}  {ins.mnemonic:8}{ins.op_str}" + (f"    ; {note}" if note else ""))
+    print("\n".join(Disassembler(a.arch).function(start, name, a.past)))
 
 
 if __name__ == "__main__":
