@@ -459,14 +459,25 @@ void GraphNavigator::clear_search(bool announce) {
   if (announce && had) speak(loc::text("search.cleared"), true);
 }
 
-std::string GraphNavigator::dump() {
+std::string GraphNavigator::dump(bool contexts) {
   if (!graph_ || !screen_) return "(no screen)\n";
   if (!graph_->rerender()) return "(no content)\n";
   std::string out;
   const GraphNode* cur = graph_->current_node();
-  Key last_stop;
+  Key last_stop, last_region;
+  std::string last_under;
   for (const GraphNode* n : graph_->current()->order()) {
-    if (n->stop_key != last_stop) { out += "-- stop " + n->stop_key.to_string() + "\n"; last_stop = n->stop_key; }
+    if (n->stop_key != last_stop) { out += "-- stop " + n->stop_key.to_string() + "\n"; last_stop = n->stop_key; last_under.clear(); last_region = {}; }
+    if (contexts) {
+      // What a row is under (the headings and lists spoken when focus enters them) and its Ctrl+arrow region.
+      std::string under;
+      for (const GraphNode* p = n->parent; p; p = p->parent) {
+        const auto t = GraphAnnouncer::leaf_text(p);
+        under = (t ? *t : std::string("(silent)")) + (under.empty() ? "" : " > " + under);
+      }
+      if (under != last_under) { out += "   under: " + (under.empty() ? std::string("(nothing)") : under) + "\n"; last_under = under; }
+      if (n->region_key != last_region) { out += "   region: " + n->region_key.to_string() + "\n"; last_region = n->region_key; }
+    }
     auto t = GraphAnnouncer::leaf_text(n);
     out += std::string(n == cur ? "> " : "  ") + (t ? *t : std::string("(silent)")) + "\n";
   }

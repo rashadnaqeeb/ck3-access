@@ -160,7 +160,7 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
   }
   if (name == "nav") {
     // line by line: one call to the loader's printer carries at most 8 KB
-    const std::string dump = g->nav->dump();
+    const std::string dump = g->nav->dump(arg == "contexts");   // `contexts`: with what each row is under
     for (std::size_t from = 0; from < dump.size();) {
       std::size_t to = dump.find('\n', from);
       to = to == std::string::npos ? dump.size() : to + 1;

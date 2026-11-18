@@ -84,7 +84,7 @@ class GraphNavigator {
   void tick_typeahead(const TypeaheadInput& in);
 
   // Debug inspection (the /gui dump): one line per node as the announcer reads it, focused one prefixed '>'.
-  std::string dump();
+  std::string dump(bool contexts = false);
 
  private:
   GraphRenderPtr build_render(Screen* screen);

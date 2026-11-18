@@ -1,0 +1,213 @@
+"""The regression walk: opens every modelled screen of the main menu in the running game, takes the mod's own
+reading of each (`core nav contexts`: every stop, what each row is under, every row as it would be spoken) and
+compares it with the reading recorded earlier. A change to shared code that alters an older screen shows up here
+as a diff, instead of weeks later as a screen that reads wrong.
+
+  uv run tools/walk.py              walk and compare with the recorded readings; exit status 1 on any difference
+  uv run tools/walk.py record       walk and record: the readings become the ones to compare with
+  uv run tools/walk.py only NAME... walk only these (main_menu, new_game, settings, ...), comparing
+
+Needs the game at the main menu and MUTED (it refuses otherwise): it presses keys inside the game. It presses Enter
+only on a row whose label it has just read back and that is in its own list below, and it never presses Start,
+Continue, a save or a server. The readings hold the game's text and this machine's saves and account, so they live
+beside the screenshots in the install folder (CK3ACCESS_DIR/walk), never in the repo."""
+import difflib, os, sys, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ck3
+
+FOLDER = os.path.join(ck3.DEST, "walk")
+HOME = "main_menu"
+
+# (name, the main menu row that opens it, the screen it must bring up, what to do inside it)
+#   tabs: also read every tab of the stop of that name, then go back to the one that was chosen
+#   through: a prompt the game may put up first (once a session): read it too, then Escape, which closes only it
+#   mask: stops whose rows are not this machine's to predict (other people's servers): only their presence is kept
+SCREENS = [
+    ("new_game", "New Game", "new_game", {"through": "tutorial_prompt"}),
+    ("load_game", "Load", "load_game", {}),
+    ("host_game", "Host Game", "host_game", {"tabs": "tabs"}),
+    ("join_game", "Join Game", "join_game", {"mask": ["games"]}),
+    ("achievements", "Achievements", "achievements", {}),
+    ("encyclopedia", "Encyclopedia", "encyclopedia", {}),
+    ("credits", "Credits", "credits", {}),
+    ("account", "Account", "account", {}),
+    ("settings", "Settings", "settings", {"tabs": "tabs"}),
+    ("game_rules", "Game Rules", "game_rules", {}),
+]
+
+
+class Stop(Exception):
+    pass
+
+
+def current():
+    for line in ck3.core("screens").splitlines():
+        if line.startswith("current: "):
+            return line[len("current: "):].split(";")[0]
+    return ""
+
+
+def rows():
+    """The screen as (stop, focused, text) for every row."""
+    out, stop = [], ""
+    for line in ck3.core("nav").splitlines():
+        if line.startswith("-- stop "):
+            stop = line[len("-- stop "):]
+        elif line[:2] in ("> ", "  "):
+            out.append((stop, line.startswith(">"), line[2:]))
+    return out
+
+
+def is_row(text, label):
+    return text == label or text.startswith(label + ",")
+
+
+def press(key):
+    if "pushed" not in ck3.core("key", key):
+        raise Stop(f"the key {key} was not taken")
+    time.sleep(0.15)
+
+
+def wait(what, test, seconds=8):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if test():
+            return
+        time.sleep(0.2)
+    raise Stop(f"gave up waiting for {what}; the mod's current screen is {current()!r}")
+
+
+def focus(label, stop=None):
+    """Moves focus to the row with this label (in this stop, when given) with Tab and the arrows, reading the screen
+    back after every key."""
+    for _ in range(120):
+        r = rows()
+        at = next((i for i, x in enumerate(r) if x[1]), None)
+        want = next((i for i, x in enumerate(r) if is_row(x[2], label) and (stop is None or x[0] == stop)), None)
+        if want is None:
+            raise Stop(f"no row {label!r} on {current()!r}")
+        if at == want:
+            return
+        if at is None or r[at][0] != r[want][0]:
+            press("tab")
+        else:
+            press("down" if want > at else "up")
+    raise Stop(f"could not reach the row {label!r}")
+
+
+def activate(label, stop=None):
+    """Enter on a row, only after reading back that focus is on it."""
+    focus(label, stop)
+    focused = next((x[2] for x in rows() if x[1]), "")
+    if not is_row(focused, label):
+        raise Stop(f"focus is on {focused!r}, not on {label!r}: not pressing Enter")
+    press("enter")
+
+
+def reading(mask=()):
+    """The screen's reading once it has stood still for two looks."""
+    last = None
+    for _ in range(12):
+        now = ck3.core("nav", "contexts")
+        if now == last:
+            break
+        last = now
+        time.sleep(0.4)
+    out, hidden = [], False
+    for line in last.splitlines():
+        if line.startswith("-- stop "):
+            hidden = line[len("-- stop "):] in mask
+            out.append(line + ("   (rows not recorded: not this machine's to predict)" if hidden else ""))
+        elif not hidden:
+            out.append(line[2:] if line[:2] == "> " else line.lstrip() if line[:2] == "  " and not line.startswith("   ") else line)
+    return "\n".join(out) + "\n"
+
+
+def go_home():
+    for _ in range(4):
+        if current() == HOME:
+            return
+        press("escape")
+        time.sleep(0.6)
+    raise Stop(f"Escape did not lead back to the main menu; the mod's current screen is {current()!r}")
+
+
+def walk(names):
+    found = {}
+    if current() != HOME:
+        raise Stop(f"the game is not at the main menu (the mod's current screen is {current()!r})")
+    for name, label, screen, inside in SCREENS:
+        if names and name not in names:
+            continue
+        activate(label)
+        through = inside.get("through")
+        wait(f"the screen {screen}", lambda: current() in (screen, through))
+        if current() == through:
+            found[through] = reading()
+            press("escape")
+            wait(f"the screen {screen}", lambda: current() == screen)
+        mask = inside.get("mask", ())
+        found[name] = reading(mask)
+        tabs = inside.get("tabs")
+        if tabs:
+            labels = [x[2] for x in rows() if x[0] == tabs]
+            chosen = next((t for t in labels if ", selected" in t), labels[0] if labels else None)
+            for tab in labels:
+                tab_name = tab.split(",")[0]
+                activate(tab_name, tabs)
+                time.sleep(0.4)
+                found[f"{name}.{tab_name.lower().replace(' ', '_')}"] = reading(mask)
+            if chosen:
+                activate(chosen.split(",")[0], tabs)
+                time.sleep(0.3)
+        go_home()
+        time.sleep(0.3)
+    # The main menu is read LAST: visiting the other screens changes it (the game stops suggesting an achievement
+    # once the multiplayer screens have been open), and read first it would differ between a first and a second walk.
+    if not names or HOME in names:
+        found[HOME] = reading()
+    return found
+
+
+def main():
+    args = sys.argv[1:]
+    record = args[:1] == ["record"]
+    names = args[1:] if args[:1] in (["only"], ["record"]) else []
+    state = ck3.core("status")
+    if "unreachable" in state:
+        sys.exit("the game is not running (or its dev server does not answer): `ck3.py status`")
+    if "MUTED" not in state:
+        sys.exit("THE VOICE IS ON: the walk presses keys in the game and the user would hear all of it. `ck3.py voice off` first.")
+    try:
+        found = walk(names)
+    except Stop as e:
+        sys.exit(f"WALK STOPPED: {e}. Nothing was recorded. Look with `ck3.py nav` and `ck3.py shot`.")
+    base = os.path.join(FOLDER, "recorded")
+    os.makedirs(base, exist_ok=True)
+    if record:
+        for name, text in found.items():
+            with open(os.path.join(base, name + ".txt"), "w") as f:
+                f.write(text)
+        return print(f"recorded {len(found)} readings in {base}: " + ", ".join(found))
+    differ = 0
+    for name, text in found.items():
+        path = os.path.join(base, name + ".txt")
+        if not os.path.isfile(path):
+            print(f"NEW   {name}: no recorded reading (`walk.py record` makes one)")
+            differ += 1
+            continue
+        old = open(path).read()
+        if old == text:
+            print(f"same  {name}")
+            continue
+        differ += 1
+        print(f"DIFF  {name}")
+        for line in list(difflib.unified_diff(old.splitlines(), text.splitlines(), "recorded", "now", lineterm="", n=1))[:60]:
+            print("        " + line[:300])
+    print(f"{len(found) - differ} of {len(found)} readings are as recorded" + ("" if not differ else f"; {differ} DIFFER"))
+    sys.exit(1 if differ else 0)
+
+
+if __name__ == "__main__":
+    main()
