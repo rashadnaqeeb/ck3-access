@@ -355,3 +355,19 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - Not tested: Game Rules opened in a running game (read-only rows); the category filter in other languages; a
   password field (the mod would read its real text: look before modelling a login); typing with the real keyboard
   and an input method; anything heard.
+
+## 2026-11-18, late: Load Game
+
+- The Load screen (`mainmenu_load`, `game/gui/frontend_load.gui`) is a plain column, not a grid: all 75 saves are
+  widgets. Modelled (`src/app/load_game.cpp`): the saves, the selected save's details, Delete Game, Load, then Show
+  Invalid Savegames, Back and Delete All.
+- PASS, driven muted: a save reads "duchess_matilda_of_tuscany_1066_10_07, Duchess Matilda, button, 2 of 75, Cloud
+  Save, Missing Mods, Different version" (the flags are the small pictures' tooltips, the cloud's word is the
+  game's `LOAD_CLOUDSAVE_TOOLTIP`); Enter says "selected" and then what the game shows about it ("House: di
+  Canossa. Duchy of Tuscany. Date: 7 October, 1066. Last Played: 3 years ago. Version: 1.10.2. Achievements
+  Allowed"). Delete Game opened the game's confirmation, read as a dialog; Escape cancelled; nothing was deleted.
+- A check box with a caption (`button_checkbox_label`: a button group around a `CPdxGuiCheckButton` and a text) is
+  now a toggle everywhere; it read as a plain button before. Show Invalid Savegames went off and on again: with it
+  off the list is EMPTY on this machine (every save is from game version 1.10.2). The new state is spoken a little
+  late, when the list has been rebuilt.
+- Load was not pressed (the user: do not start a game). Delete All was not pressed.

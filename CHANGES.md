@@ -28,6 +28,11 @@
   its linked words can be followed. Typing letters jumps to a rule by name. `Shift+Tab` reaches the category
   filter, the saved presets (a list, Save and Delete), and Ironman and Achievements; `Tab` reaches Reset to
   defaults and Apply. Nothing changes until Apply; `Escape` closes without applying.
+- Load Game is a proper screen: the saves as a list (the file name, the ruler, then what the small pictures say:
+  cloud save, Ironman, missing mods, a different version). `Enter` selects a save and reads what the game shows
+  about it; `Tab` goes through those details line by line, then Delete Game and Load, then Show Invalid Savegames,
+  Back and Delete All. Typing letters jumps to a save by its file name.
+- A check box that has its caption beside it is read as a toggle with its state, not as a plain button.
 - Text fields can be typed into. `Enter` on one starts typing: letters are read as you type, `Backspace` and
   `Delete` say what they removed, `Left`, `Right`, `Home` and `End` say the character the caret lands on. `Enter`,
   `Escape` or `Tab` ends typing and reads what the field holds.

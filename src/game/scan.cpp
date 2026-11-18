@@ -68,6 +68,16 @@ std::vector<Widget> dropdown_rows(Widget dropdown) {
   return out;
 }
 
+// The check box of a toggle: the button itself, or the check box inside a button that carries the click (the .gui
+// files' `button_checkbox_label`: a button group around a check box and its caption).
+Widget check_in(Widget w, int depth) {
+  if (depth > 4 || hidden(w)) return nullptr;
+  if (is_checkbox(w)) return w;
+  for (Widget k : children(w))
+    if (Widget found = check_in(k, depth + 1)) return found;
+  return nullptr;
+}
+
 // What kind of row a widget is by itself, or nothing when it is only a container.
 std::optional<Item> row_of(Widget w, const std::string& path) {
   Item item;
@@ -94,7 +104,7 @@ std::optional<Item> row_of(Widget w, const std::string& path) {
   }
   if (is_button(w)) {
     item.button = true;
-    if (is_checkbox(w)) { item.kind = Kind::Toggle; item.checked = checked(w); }
+    if (Widget check = check_in(w, 0)) { item.kind = Kind::Toggle; item.checked = checked(check); }
     else { item.kind = Kind::Button; item.selected = pressed_in(w); }
     std::vector<std::string> texts;
     for (Widget k : children(w)) button_texts(k, 0, texts);
@@ -133,6 +143,12 @@ void walk(Widget w, const std::string& path, int depth, std::vector<Item>& out) 
 }
 
 }  // namespace
+
+bool toggle_checked(Widget control) {
+  if (!is_widget(control)) return false;
+  const Widget check = check_in(control, 0);
+  return check && checked(check);
+}
 
 bool ends_sentence(const std::string& s) {
   if (s.empty()) return true;

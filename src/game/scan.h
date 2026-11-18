@@ -54,6 +54,9 @@ Widget find(Widget w, std::string_view name);
 // The visible texts under a widget, cleaned, joined the way the language joins a list.
 std::string label_of(Widget w);
 
+// Whether a Toggle row is on: the check box may be the control itself or sit inside the button that takes the click.
+bool toggle_checked(Widget control);
+
 // A dropdown's value as shown while it is closed.
 std::string dropdown_value(Widget dropdown);
 // An OPEN dropdown's options. The game makes the list's rows only while the list is open, and a frame or so after

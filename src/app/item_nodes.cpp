@@ -139,8 +139,8 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
       break;
     case game::Kind::Toggle:
       // The game shows a click's effect a frame later: the new value is spoken when it arrives, not guessed.
-      vt = controls::toggle(name, [w] { return game::is_widget(w) && game::is_checkbox(w) && game::checked(w); },
-                            [w] { if (game::is_widget(w) && game::is_checkbox(w) && !game::disabled(w)) game::click(w); },
+      vt = controls::toggle(name, [w] { return game::toggle_checked(w); },
+                            [w] { if (game::is_widget(w) && game::is_button(w) && !game::disabled(w)) game::click(w); },
                             enabled, {}, false);
       break;
     case game::Kind::Slider: {

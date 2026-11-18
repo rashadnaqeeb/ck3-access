@@ -213,7 +213,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Modelled: the main menu (`src/app/main_menu.cpp`), Settings (`src/app/settings.cpp`: tabs, then every
   setting of the page in one flat list, one row each with its name, kind, value and tooltip), Game Rules with its
   Save Preset window (`src/app/game_rules.cpp`: all 86 rules from the game's data), the game's small dialogs
-  (`src/app/dialogs.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
+  (`src/app/dialogs.cpp`), Load Game (`src/app/load_game.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
   fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
   text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
   the fallback: Game Rules, the loading screen, the in-game HUD.
