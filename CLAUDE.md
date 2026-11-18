@@ -233,7 +233,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   (`src/app/dialogs.cpp`), Load Game (`src/app/load_game.cpp`), New Game with its tutorial prompt
   (`src/app/new_game.cpp`), the DLC List (`src/app/dlc_list.cpp`), Achievements
   (`src/app/achievements.cpp`), the Encyclopedia (`src/app/encyclopedia.cpp`), Credits
-  (`src/app/credits.cpp`), the Paradox Account window (`src/app/account.cpp`; only its logged-in pages seen). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
+  (`src/app/credits.cpp`), the Paradox Account window (`src/app/account.cpp`; only its logged-in pages seen), Host Game
+  (`src/app/host_game.cpp`; never hosted). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
   fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
   text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
   the fallback: Game Rules, the loading screen, the in-game HUD.

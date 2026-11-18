@@ -561,3 +561,21 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   `SetTextInternal` settled it. New probe `tok` (the lexer's number for a .gui word: `password` is 0xde).
 - The main menu's Account row now reads the tooltip of the small picture inside it: "Account, button, Logged in"
   (the picture shows a green dot; logged out, the game's text is "Open Login window").
+
+## 2026-11-18, late night: Host Game
+
+- Read first: `CFrontEndMainView::OnHost` (whole): logged in with a user name, it calls
+  `CContextOwner::InitMatchmakingSystem()` and switches the front end to the setup screen. Nothing is hosted until
+  that screen's Host Game (`GameMpSetup.OnStart`), which was NOT pressed.
+- Modelled from its picture (`src/app/host_game.cpp`; `mainmenu_mp_game_setup` in `windows_layer`): the start
+  dates and the saves as one list in two groups, starting on the chosen one, whose description (the last block of
+  the Game Setup page) is read after its row; the two tabs; the tab's page as one flat list with its headings as
+  contexts and regions; Host Game; Back. The round Visibility options are radio buttons: two buttons in one
+  place, the second shown while the option is chosen (as Settings' segmented control), the tooltip on the row
+  that holds them. PASS, driven muted: both tabs compared with their pictures, the 1066 start chosen and the page
+  followed, then 867 chosen again; Escape back to the main menu. NOT DONE: Private was not pressed, nothing was
+  typed into the fields here, no save was in the list (it was empty in the picture too), Host Game not pressed.
+- A first text of a block is its heading unless it carries a value after a colon: "Version: Florin (1.21.0)" had
+  become the heading of "Checksum: 8d18". Seen by comparing the Game Info picture with `nav`.
+- The server Password field is not a `password` field in the .gui file: the game shows it in the clear, and so
+  does the mod.
