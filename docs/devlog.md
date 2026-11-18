@@ -100,6 +100,7 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   VoiceOver backend and returned OK, but the user does not run VoiceOver. Redone the way the sibling mods do it
   (`../hades2/native/core/src/speech.rs`, NonVisualCalculus's `PrismNative.cs`): a `prism-plugins/` folder in the
   install folder, every `.dylib` in it added through a registry builder before `prism_init`. The reader's plugin was
-  added (1 backend), was chosen as the best backend, and output returned OK. Lesson: Prism's return code does not
+  added (1 backend), was chosen as the best backend, and output returned OK. The user confirmed hearing it: speech
+  from inside the game through the reader's plugin is verified end to end. Lesson: Prism's return code does not
   say anyone heard it; the mod must load `prism-plugins/` from the start.
 

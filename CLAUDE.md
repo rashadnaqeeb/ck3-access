@@ -68,7 +68,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   (cause not found; a first-run prompt was open at the time).
 - Windows exist before they are shown: at the main menu about 2,500 widgets exist and 246 are visible; a window such as
   `jomini_settings_window` or `game_rules` is a hidden subtree that becomes visible.
-- Speech (LIVE): Prism 0.18.2 loaded inside the game speaks. As in the sibling mods, every `.dylib` in the install
+- Speech (LIVE, heard by the user): Prism 0.18.2 loaded inside the game speaks. As in the sibling mods, every `.dylib` in the install
   folder's `prism-plugins/` is added to Prism's registry before it starts (`prism_registry_builder_add_library`), and
   a plugin's backend outranks the built-in ones: that is how a screen reader that ships its own Prism plugin is
   reached. The plugin is a machine-local file or link, never in the repo. With no plugin Prism chose its built-in
