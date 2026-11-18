@@ -7,7 +7,7 @@ Status: not playable. There is nothing to install yet. The project is at the sta
 prototype in mid 2026 proved that a library loaded into the game can read on-screen text straight out of the game's
 own interface objects, and development has since moved to the Mac build of the game, whose program file still
 carries the real names of its functions. A research spike on the Mac has read the whole main menu, its tooltips
-included, pressed its buttons and spoken through VoiceOver, all from inside the game.
+included, pressed its buttons and spoken through the screen reader, all from inside the game.
 
 The goal is a mod for both macOS and Windows.
 

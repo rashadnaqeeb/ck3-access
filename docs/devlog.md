@@ -96,4 +96,10 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   Windows `GetText` slot 74, text at +0x450; `GetWidgetInfo` slot 20, widget name at +0x1b8. The Mac-to-Windows plan
   holds for virtual functions and for offsets read out of a matched function. Non-virtual functions and globals not
   tried.
+- Speech, corrected the same day: the first speech test was NOT heard. With no plugin Prism picked its built-in
+  VoiceOver backend and returned OK, but the user does not run VoiceOver. Redone the way the sibling mods do it
+  (`../hades2/native/core/src/speech.rs`, NonVisualCalculus's `PrismNative.cs`): a `prism-plugins/` folder in the
+  install folder, every `.dylib` in it added through a registry builder before `prism_init`. The reader's plugin was
+  added (1 backend), was chosen as the best backend, and output returned OK. Lesson: Prism's return code does not
+  say anyone heard it; the mod must load `prism-plugins/` from the start.
 
