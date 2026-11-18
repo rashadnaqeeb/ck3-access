@@ -7,6 +7,7 @@
 // following the words in it that have a tooltip of their own.
 #include <string>
 #include <unordered_map>
+#include <vector>
 #include "core/graph_types.h"
 #include "core/screen.h"
 #include "game/scan.h"
@@ -18,7 +19,8 @@ namespace ck3::app {
 struct RowExtras {
   game::Widget tooltip_from = nullptr;   // whose tooltip Space opens; null = the row's own widget
   game::Widget value_text = nullptr;     // the text widget that shows the control's value (a slider's "50%")
-  std::string description;               // read after the value ("requires a restart")
+  std::string description;               // read after the row, before its tooltip ("requires a restart")
+  std::string named_from;                // a tooltip line the label was built from: not read again after the row
 };
 
 class ItemNodes {
@@ -29,6 +31,8 @@ class ItemNodes {
   // The first line of a widget's tooltip. Asking for a tooltip calls into the engine, so the answer is kept under
   // `key` for two seconds, not asked on every render.
   std::string tip_line(const std::string& key, game::Widget w, int frame);
+  // Every line of it, kept the same way.
+  const std::vector<std::string>& tip_lines(const std::string& key, game::Widget w, int frame);
   // The node for a row of `surface`. What the node SAYS is read from the game when it is said (a state changes
   // under focus, and the game only shows a click's effect a frame later), through the widget pointer, which is
   // checked before every use: a render is at most a few frames old, and is rebuilt before any key acts on it.
@@ -44,11 +48,11 @@ class ItemNodes {
   // nothing says so.
   static void open_tooltip(core::Screen& screen, game::Widget tip_from, game::Widget row = nullptr);
   // A row's tooltip as one spoken run, for reading after the row: its lines joined, without any line that only
-  // repeats `label`. CALLS THE ENGINE (game::tooltip).
-  static std::string tooltip_summary(game::Widget tip_from, const std::string& label);
+  // repeats `label` (or `also`, when given). CALLS THE ENGINE (game::tooltip).
+  static std::string tooltip_summary(game::Widget tip_from, const std::string& label, const std::string& also = {});
 
  private:
-  struct TipLabel { std::string label; int frame; };
+  struct TipLabel { std::vector<std::string> lines; int frame; };
   core::Screen& screen_;
   std::unordered_map<std::string, TipLabel> tip_labels_;
 };

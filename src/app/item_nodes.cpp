@@ -73,26 +73,33 @@ void ItemNodes::open_tooltip(core::Screen& screen, game::Widget tip_from, game::
   core::TooltipScreen::follow(screen, std::move(own), std::move(links));
 }
 
-std::string ItemNodes::tooltip_summary(game::Widget tip_from, const std::string& label) {
+std::string ItemNodes::tooltip_summary(game::Widget tip_from, const std::string& label, const std::string& also) {
   if (!game::is_widget(tip_from)) return {};
   const core::GameText tip = core::clean_game_text(game::tooltip(tip_from));
   const loc::Punctuation& p = loc::current().punctuation();
   std::string out;
   for (const core::TextLine& line : tip.lines) {
     if (same_text(line.text, label)) continue;   // a tooltip's title is usually the control's own name
+    if (!also.empty() && same_text(line.text, also)) continue;
     if (!out.empty()) out += game::ends_sentence(out) ? p.words : p.sentence;
     out += line.text;
   }
   return out;
 }
 
-std::string ItemNodes::tip_line(const std::string& key, game::Widget w, int frame) {
+const std::vector<std::string>& ItemNodes::tip_lines(const std::string& key, game::Widget w, int frame) {
   auto it = tip_labels_.find(key);
   if (it == tip_labels_.end() || frame - it->second.frame > 120) {
-    const core::GameText tip = core::clean_game_text(game::tooltip(w));
-    it = tip_labels_.insert_or_assign(key, TipLabel{tip.lines.empty() ? std::string() : tip.lines[0].text, frame}).first;
+    std::vector<std::string> lines;
+    for (const core::TextLine& line : core::clean_game_text(game::tooltip(w)).lines) lines.push_back(line.text);
+    it = tip_labels_.insert_or_assign(key, TipLabel{std::move(lines), frame}).first;
   }
-  return it->second.label;
+  return it->second.lines;
+}
+
+std::string ItemNodes::tip_line(const std::string& key, game::Widget w, int frame) {
+  const std::vector<std::string>& lines = tip_lines(key, w, frame);
+  return lines.empty() ? std::string() : lines[0];
 }
 
 std::string ItemNodes::label(const game::Item& item, int frame) {
@@ -154,9 +161,9 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
   vt->on_tooltip = tooltip;
   // Read after the row, once focus is on it: what the screen says about it ("Requires restart"), then its tooltip.
   // Asked of the game only when the row is spoken, never for every row of every render.
-  const std::string description = extras.description;
-  vt->announcements.push_back(controls::tooltip_part([tip_from, spoken, description] {
-    const std::string tip = tooltip_summary(tip_from, spoken);
+  const std::string description = extras.description, named_from = extras.named_from;
+  vt->announcements.push_back(controls::tooltip_part([tip_from, spoken, description, named_from] {
+    const std::string tip = tooltip_summary(tip_from, spoken, named_from);
     if (description.empty() || tip.empty()) return description + tip;
     return description + loc::current().punctuation().list + tip;
   }));

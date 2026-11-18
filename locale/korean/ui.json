@@ -1,6 +1,7 @@
 {
   "mod.loaded": "CK3 Access 로드됨",
   "screen.main_menu": "메인 메뉴",
+  "menu.suggested_achievement": "추천 업적: {name}",
   "label.tabs": "탭",
   "role.button": "버튼",
   "role.toggle": "전환 버튼",

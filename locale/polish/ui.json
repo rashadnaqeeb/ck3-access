@@ -1,6 +1,7 @@
 {
   "mod.loaded": "CK3 Access wczytany",
   "screen.main_menu": "Menu główne",
+  "menu.suggested_achievement": "Sugerowane osiągnięcie: {name}",
   "label.tabs": "Karty",
   "role.button": "przycisk",
   "role.toggle": "przełącznik",

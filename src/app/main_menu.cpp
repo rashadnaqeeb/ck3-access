@@ -55,7 +55,11 @@ class MainMenuScreen : public core::Screen {
       // The panel's first text is its title ("Character of the Week"): the group's name, read once on entering.
       std::size_t first = 0;
       if (!character[0].button) { b.push_context(character[0].label); first = 1; }
-      add_plain(b, std::vector<game::Item>(character.begin() + static_cast<std::ptrdiff_t>(first), character.end()));
+      for (std::size_t i = first; i < character.size(); i++) {
+        // The only pictures without text in this panel are the achievements suggested for the character.
+        if (character[i].button && character[i].label.empty()) add_achievement(b, character[i]);
+        else add(b, character[i]);
+      }
       if (first == 1) b.pop_context();
     }
     b.begin_stop("links");
@@ -69,6 +73,20 @@ class MainMenuScreen : public core::Screen {
     const std::string label = nodes_.label(item, current_frame());
     if (label.empty()) return;   // a picture with no text and no tooltip says nothing: not a row
     b.add_item(ItemNodes::id(item, "main_menu"), nodes_.node(surface_, item, label));
+  }
+  // An achievement the game suggests for the Character of the Week: a picture whose tooltip is the status ("Achievement
+  // locked"), the achievement's name and what it asks. Not a button (the .gui file gives it no click): a line named
+  // after the achievement, the status and the task read after it like any tooltip.
+  void add_achievement(core::GraphBuilder& b, game::Item item) {
+    const std::vector<std::string>& lines = nodes_.tip_lines(item.key, item.widget, current_frame());
+    if (lines.empty()) return;
+    const std::string name = lines.size() > 1 ? lines[1] : lines[0];
+    item.kind = game::Kind::Text;
+    item.button = false;
+    RowExtras extras;
+    extras.named_from = name;
+    b.add_item(ItemNodes::id(item, "main_menu"),
+               nodes_.node(surface_, item, loc::text("menu.suggested_achievement", {{"name", name}}), extras));
   }
   void add_plain(core::GraphBuilder& b, const std::vector<game::Item>& items) {
     for (const game::Item& item : items) add(b, item);
