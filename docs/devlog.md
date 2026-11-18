@@ -423,3 +423,8 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   details panel reads in the picture's order, all eleven lines.
 - The first picture taken this way was half black: the file was read while the game was still writing it. The
   client now waits for the PNG's closing chunk.
+- Two more things the pictures and the read-back turned up on the main menu, fixed: coming back from Load it said
+  "Continue, button, disabled, No Save Game found" (true for about a second: `CFrontEndLoadView::CanDoContinue`,
+  read whole, is "the save list is loaded and not empty", and the list is reloaded each time the menu comes up),
+  and it forgot where the player had been. It now waits for the real Continue button, two seconds at most, and
+  keeps its place: back from Load lands on Load.

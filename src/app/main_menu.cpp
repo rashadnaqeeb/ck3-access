@@ -25,17 +25,29 @@ std::string parent_path(const std::string& key) { return key.substr(0, key.rfind
 class MainMenuScreen : public core::Screen {
  public:
   std::string_view key() const override { return "main_menu"; }
-  bool is_active() override { return showing(kLayer, kSurface).widget != nullptr; }
+  bool is_active() override {
+    const bool now = showing(kLayer, kSurface).widget != nullptr;
+    if (now && !was_active_) shown_frame_ = current_frame();
+    was_active_ = now;
+    return now;
+  }
   int layer() const override { return 1; }
   std::string screen_name() const override { return loc::text("screen.main_menu"); }
   bool wrap() const override { return true; }
   // The menu fades in after the version line and the links are already there: land on the menu all the same.
   core::Key initial_focus_stop() const override { return core::Key("menu"); }
+  // Load, New Game and the multiplayer screens replace the menu and Escape brings it back: be where the player was.
+  bool keep_state_on_pop() const override { return true; }
 
   void build(core::GraphBuilder& b) override {
     const game::Surface surface = showing(kLayer, kSurface);
     if (!game::is_widget(surface.widget)) return;
     surface_ = surface;
+    // Each time the menu comes up the game shows "Continue, disabled, No Save Game found" for a moment while it
+    // looks through the saves again (about a second with 75 cloud saves; CFrontEndLoadView::CanDoContinue is "the
+    // list is loaded and has a save"), then swaps the button for the real one. Saying that would be saying
+    // something false: wait for the real button, two seconds at most. With no save at all the menu is read then.
+    if (current_frame() - shown_frame_ < 120 && game::find(surface.widget, "continue_button_disabled")) return;
     std::vector<game::Item> menu, more, character, links, version;
     bool past_exit = false;
     for (game::Item& item : game::items(surface.widget)) {
@@ -168,6 +180,8 @@ class MainMenuScreen : public core::Screen {
 
   ItemNodes nodes_{*this};
   game::Surface surface_;   // as read by the build in progress: never used outside one
+  bool was_active_ = false;
+  int shown_frame_ = 0;     // the frame the menu came up
 };
 
 }  // namespace
