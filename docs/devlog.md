@@ -125,4 +125,7 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   (441 visible widgets back to 216) while another app was in front.
 - `tools/ck3.py`, after Grimdark's `gd.py`: launch, status, tree, tip, click, probe, say, log, front, quit, kill.
   Used for a full cycle: launch (front app unchanged), click, key, quit through the Exit button.
+- Compared Grimdark's core with wotr-access for the user (tooltips, layout, type-ahead). The graph foundation is a
+  faithful port; the differences and the ruling (wotr is the spec, Grimdark's additions are not wanted) are in
+  CLAUDE.md "Decisions".
 
