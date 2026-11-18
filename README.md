@@ -3,15 +3,15 @@
 A screen-reader accessibility mod for Crusader Kings III, so the game can be played by a blind player through speech,
 with no OCR.
 
-Status: early. On the Mac, in a developer's set-up, the mod reads the main menu, Settings and Game Rules and lets you use them from the keyboard: menus, tabs, check boxes, sliders, dropdowns and tooltips. There is nothing to install yet and nothing else has been made comfortable. The project is at the stage of reading the game: a Windows
-prototype in mid 2026 proved that a library loaded into the game can read on-screen text straight out of the game's
-own interface objects, and development has since moved to the Mac build of the game, whose program file still
-carries the real names of its functions. A research spike on the Mac has read the whole main menu, its tooltips
-included, pressed its buttons and spoken through the screen reader, all from inside the game.
+Status: early, and for developers only: there is nothing to install yet. On the Mac the mod runs inside the game and
+reads the whole front end, with every screen usable from the keyboard: the main menu, Settings, Game Rules, New
+Game, Load Game, Host Game, Join Game, Achievements, the Encyclopedia, Credits, the Paradox account window and the
+game's dialogs, with their tabs, check boxes, sliders, dropdowns, text fields and tooltips. Any window not yet
+modelled is still read, plainly, in the game's own order. Nothing inside a running game has been made comfortable
+yet, nothing runs on Windows yet, and so far the mod has been checked by its author's tools rather than by ear.
 
-The mod's interface layer now exists as tested code with no game attached: the navigation model (after wotr-access
-and Grimdark), controls, tables, a tooltip reader, type-ahead search, rebindable keys, and every spoken string in
-the nine languages the game ships. Connecting it to the game is the next step.
+Every string the mod speaks exists in the nine languages the game ships; the translations have not been reviewed
+by speakers of those languages.
 
 The goal is a mod for both macOS and Windows.
 

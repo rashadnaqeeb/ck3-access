@@ -1,5 +1,10 @@
 # Unreleased
 
+- If the mod runs into a problem it now restarts itself and says so ("CK3 Access ran into a problem and
+  restarted"), then reads the screen again. If that keeps happening it stops and tells you to restart the game,
+  instead of going silent.
+- If a game update changes a window the mod knows, that window is read in the plain way (every button and text in
+  order) instead of not being read at all.
 - The main menu is read aloud and can be used from the keyboard: `Up` and `Down` through the menu, `Tab` to its other
   sections (the smaller buttons, the Character of the Week, the links and expansions, the version line), `Enter` to
   activate.

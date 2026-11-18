@@ -124,7 +124,8 @@ inferred from a Mac offset by arithmetic: it is read from Windows code.
 - Mac, code moved only: nothing to do. Names resolve at start.
 - Mac, a class gained or lost a member: the offsets read from code are stale. Each offset is recorded with the
   function it was read from, so the check is rerunning `tools/disasm.py` on those functions and comparing. This
-  should become a script that prints the table and fails loudly on a function whose shape changed (not written yet).
+  is a script since 2026-11-18: `tools/layout_check.py` checks every offset of `src/mac/game_binding.cpp` against its
+  function and reports the functions whose shape changed since the last recorded build.
 - Mac, a function was renamed, removed or its signature changed: the start-up lookup fails for that name. A failed
   lookup turns off the feature that needs it, says so in the log and on the dev server, and never guesses.
 - Windows, any patch: the exe is relinked and every address moves. The build is unknown to the version gate, so the

@@ -14,160 +14,21 @@ permission to reuse their code (keep their licence notices with anything copied)
   reloadable core) and the model for translating the mod's strings.
 
 Dated history is in `docs/devlog.md`. **Append new dated notes there, not here**; add to this file only a durable
-fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.md`.
+fact, rule or trap. Facts about the game go in `docs/game-facts.md`; their evidence is in `docs/re_mac_binary.md`.
 
-## Game facts (Mac build 1.21.0; read statically, and where marked LIVE confirmed in the running game 2026-11-18)
+## Game facts: `docs/game-facts.md`
 
-- Crusader Kings III 1.21.0 "Florin", Steam app 1158310, build id 26622941. Install:
-  `~/Library/Application Support/Steam/steamapps/common/Crusader Kings III`. `uv run tools/gamepath.py` prints the
-  install, the binary and the build's identity. Paradox ships its source revisions beside the game (`titus_rev.txt`,
-  `clausewitz_rev.txt`; "titus" is CK3): equal revisions on two platforms mean the same source.
-- The executable is `binaries/ck3.app/Contents/MacOS/ck3`, a 904 MB universal Mach-O (x86_64 + arm64). This Mac runs
-  the arm64 slice (UUID AAE77BB2-99BF-3496-B8B9-F3FE260CC8C0, the value a version gate should compare).
-- **It is not stripped.** 2,488,000 named symbols in the arm64 slice (919,525 functions, 51,518 vtables, named
-  globals), full C++ signatures, plus a debug map giving 598,627 functions their source file and exact size. No
-  DWARF: no struct layouts, so member offsets still come from reading a named function's code. Inlined functions
-  (most one-line getters) have no symbol.
-- Engine: Clausewitz + Jomini, C++, statically linked. The widget toolkit is `clausewitz/pdx_gui` (`CPdxGuiWidget`
-  and 129 more `CPdxGui*` classes, `CPdxGuiContext`); CK3's own windows are `source/interface`. No Lua, no managed
-  runtime, no accessibility layer of any kind.
-- Reaching things (LIVE): `PdxTools::GetGuiContext()` returns the global GUI context (`GuiContextGUI*` is a
-  `CPdxGuiContext*`); the context's root widget is at +0xb0 and the root's children are the layers (`_layer_`,
-  `windows_layer`, `console_layer`, `cursor_layer`...); `CApplication::AccessInstance()` the application. Widgets: `AccessParent()`, virtual
-  `GetText()` on text widgets, `GetTooltip()`, `GetWidgetInfo(CUTF8String&)` (the game's own text description of a
-  widget), `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)`. Context: `SendEvent`, `SetFocusWidget`,
-  `AccessWidgetByWidgetId`, `AccessActiveTooltip`, tooltip added/removed callbacks, `AddEventFilter`. Console:
-  `CConsole::RunCommandNow(CString const&)`.
-- Input: SDL 2.26.5, statically linked (Windows uses SDL too). LIVE: the game installs no SDL event filter of its
-  own, and a filter of ours dropped one pushed key while passing another. Path: `SDL_PollEvent` in
-  `CSdlEvents::HandlePdxEventsNormal` -> `CGameInterfaceHandler::QueueInput` -> `CGameInterfaceHandler::HandleInput`
-  -> `CPdxGuiContext::HandleInput`. `SDL_SetEventFilter`, `SDL_AddEventWatch` and `SDL_PushEvent` are present.
-- Frame (LIVE, from `sample`): the game's logic and GUI run on the MAIN thread: `main` -> `CPdxApplication::Run()` ->
-  `CPdxLegacyApplicationRunner::Update(double)` -> `CApplication::UpdateOneFrame(bool)` ->
-  `CJominiApplication::UpdateOneFrameInhertited()` -> the current idler (`CFrontendInterfaceIdlerGfx::UpdateOneFrame()` at
-  the main menu). Rendering is a separate "Render Thread" (Vulkan through MoltenVK). The game keeps updating while it
-  is not the front app, and its event pump drains the main dispatch queue, so `dispatch_async` to the main queue runs
-  code on the game's thread between frames with no hook at all.
-- The root's layers, bottom to top (LIVE): `_layer_`, `bottom_bottom`, `bottom`, `windows_layer`, `hud_layer`,
-  `royal_court`, `middle`, `events`, `toasts`, `top`, `tutorial`, `frontend`, `confirmation`, then the console and
-  cursor layers. The front end's views are children of `_layer_`, one visible at a time (`mainmenu_panel_bottom`,
-  `mainmenu_load`, `frontend_bookmarks`, `load_screen`...). The game's windows are `CPdxGuiWindow` objects, mostly
-  in `confirmation` (`jomini_settings_window`, `game_rules`, `achievements_window`, `save_game_window`) and
-  `windows_layer`; in a game the HUD is panels in `bottom` and `hud_layer` (`bottom_bar`, `ingame_topbar`...).
-- A window can be visible for a moment while the game starts (`mainmenu_mp_game_setup` was), and siblings can share
-  a name (a list's rows; two `button_checkbox`): a path of names alone is not a unique key.
-- The game data binding functions .gui files call are named too (14,175 `DelegateFunction<...>` instantiations carry
-  the real `&Class::Method`). 581 .gui files ship under `game/gui`, `jomini/gui`, `clausewitz/gui`.
-- Signing: the game is ad-hoc, linker-signed, no hardened runtime, no entitlements. LIVE: `DYLD_INSERT_LIBRARIES` on
-  the game binary works, and the game runs normally when started directly, without its launcher. The launcher (`launcher/dowser`) IS hardened, so the variable must be set on the game
-  itself, not the launcher. The launcher runs the game as `ck3 -gdpr-compliant`; `steam_appid.txt` is beside the
-  binary. `game/_commandline_options.info` documents the options (`-debug_mode`, `-continuelastsave`,
-  `-loadsave=`, `-skip_checksum`, `-disable_encyclopedia`, ...).
-- User folder (saves, settings, logs, the game's mod list): `~/Documents/Paradox Interactive/Crusader Kings III`
-  (`pdx_settings.txt`, `logs/game.log`, `logs/error.log`, `logs/system.log`). Created by the first run on 2026-11-18.
-  `~/Documents` is shared with the Windows VM, so a Windows copy of the game run there would use the SAME folder.
-- Layout, Mac arm64 1.21.0 only, LIVE (a tree walk built on these matched the game's own `GetWidgetInfo` output): `CString` / `CUTF8String` are libc++ `std::string` (24 bytes);
-  `CPdxArray<T, int>` is a data pointer with the count 12 bytes in; `CPdxGuiWidget` flags +0xd0 (0x2 disabled, 0x8
-  hidden), parent +0xe8, children +0xf0 with count +0xfc, name +0x1b0, tooltip object +0x1e8, type token +0x388;
-  `CPdxGuiTextWidget` text +0x428 (virtual `GetText`, slot 75). Each is listed with the function it was read from in
-  `docs/re_mac_binary.md`; the probes keep them in `probes/game.h`.
-- Controls (LIVE; members and sources in `docs/re_mac_binary.md`, read by `probes/ctl.cpp`): a check box is a
-  `CPdxGuiCheckButton` (checked flag); a slider is a `CPdxGuiScrollBar` (value, min, max, step), and so is the
-  scroll bar of a `CPdxGuiScrollArea`; a dropdown is a `CPdxGuiDropdown` (chosen index, expanded flag); a text field
-  a `CPdxGuiEditbox`. A tab or any button with a `down = ...` state keeps it in the object that DRAWS it
-  (`CPdxGuiGfxTypeTogglePushButton`, reached through the widget), not in the button.
-- **State bound to the game's data arrives a frame late** (LIVE): straight after a click a check box's flag is
-  unchanged, straight after a slider step the value text beside it is the old one, and a clicked tab is not yet
-  `down`. Never read a state back in the same call that changed it: watch it and speak the change when it comes.
-- A dropdown's rows exist only while its list is open, and not yet in the call that opens it (they were there on
-  the next tick). A row's button has `button_trigger = none`: `OnClick` on it does nothing, the dropdown chooses
-  through `CPdxGuiDropdown::ItemSelected(widget, {0, index})`, which also closes the list (LIVE).
-- **A grid builds widgets only for what is in view** (LIVE): a `fixedgridbox` (`CPdxGuiFixedGridBox`, on
-  `CPdxGuiGridBox`) fed from a data model had 8 children for the 86 game rules. What is scrolled out of view does
-  not exist as widgets, so a long list is read from the game's data, not from the screen, and the game's list is
-  scrolled to follow focus (`game::scroll_grid_to`). Expect this in every long list of the game (characters,
-  titles). Game Rules is the model: `src/game/rules.h`.
-- A `dynamicgridbox` (`CPdxGuiDynamicGridBox`) is the opposite (LIVE): it builds a widget for every entry. The
-  Encyclopedia's All Pages list has 5,801 children, and a sanity cap of 5,000 in `game::children` once made that
-  list silently empty: a cap against garbage must sit far above anything the game does.
-- The game's Encyclopedia search is loose, not a filter: "zzz" kept 20 of the 21 governments and reordered them.
-  A changed list is not proof of a match.
-- Game Rules (LIVE; `probes/rules.cpp`): `CInterfaceApplication::AccessInterfaceInstancePtr()` then
-  `AccessGameRules()` is the window's object, `CJominiGameRulesGui`; its `AccessVisibleSettings()` lists pairs of a
-  `CGameRule` and its chosen `CGameRuleSetting`; `GetName()` / `GetDescription()` return a `CString` by value;
-  `CGuiGameRule::Next()` is the window's arrow. A choice is pending until Apply. Escape closes without applying,
-  and the window still shows the unapplied choices when it opens again.
-- A function of the game that returns a `CString` by value can be called through a function pointer whose return
-  type is `std::string` (same library, same allocator: the game defines no `operator new` of its own).
-- **"Which one is chosen" is often not a widget state** (LIVE): the chosen year and bookmark on New Game are lit by
-  a texture layer, their buttons' drawing class has no `down` flag, and the only trace is the widget flag the .gui
-  file binds to the same test (`alwaystransparent`, `game::mouse_through`). Look at the picture, then at what the
-  .gui file binds to the same expression. Three classes draw buttons: the toggle button (tabs in Settings), the
-  ordinary button's (`game::pressed_in` reads both), and the plain push button, which has no such state.
-- A tooltip can be wrong in the game itself: Start on New Game says to choose a character while one is chosen
-  (`CFrontEndGameSetupView::PlayTooltip`, the test is inverted). A tooltip the mod reads aloud unasked must be
-  true; read the function behind a tooltip that contradicts the screen, and leave it out if the game is wrong.
-- The game's own words (LIVE): `LocalizeStringView(CPdxStringView const&)` returns the stored text for a
-  localization key in the current language (`game::localize`). Use it for a plain sentence the game keeps under a
-  key before adding a string of the mod's own in nine languages.
-- Text fields (LIVE): `CPdxGuiWidget::SetFocus(6)` on a `CPdxGuiEditbox` gives it the keyboard as the game does for
-  its own save-name field; it then takes typed text even with the game in the background. The caret is a member
-  (characters, not bytes); the context's focus widget is a member too. `SetFocusWidget(null)` ends it.
-- **A password field must never be read from its member.** The field keeps what was typed at the ordinary text
-  offset and a starred copy beside it; only its virtual `GetText` returns the stars (read statically, three
-  functions whole; `docs/re_mac_binary.md`). `game::raw_text` goes through the virtual: keep it so, and never add
-  a direct read of an edit box's text. Not seen live: that needs the player logged out of their Paradox account.
-- The small dialogs (`game/gui/shared/dialogs.gui`): `basic_info_popup`, `basic_confirmation_popup`,
-  `basic_image_info_popup`, `rename_popup`, all a `header_text`, a `description`, then `decline_button` and
-  `accept_button`, plus a full-screen button behind that means Cancel.
-- Settings (`jomini_settings_window`, `game/gui/settings/setting_types.gui`) is used from the main menu and in
-  game. The page tabs are data-model buttons; the list is `settings` > `settings_grouping` (a title text and a
-  `grouping_gridbox`) > pairs of `setting_title` (it holds the tooltip, and a "*" child when a restart is needed)
-  and the control's holder (`setting_bool`, `setting_value`, `setting_enum`, `setting_callback`,
-  `setting_string`). A `setting_enum` shows a dropdown, or a `segmented_control` (one button pair per option) when
-  there is one option. Discard Changes and the restart note exist only while the page has changes.
-- The game's language (read statically 2026-11-18, not yet seen live): the C function `LocalizeGetCurrentLanguage`
-  (symbol `_LocalizeGetCurrentLanguage`, 13 instructions, no side effects) returns the current language as a C
-  string from `CLocalizationManager::_pInstance`, or null before the manager exists. Whether the string is
-  `l_english` or `english` is not known yet; the core accepts both. `CSystemSettings::GetLanguage()` and
-  `CLocalizationManager::SetLanguage(CPdxStringView const&)` exist too.
-- Widget text is the game's formatted source, not plain text (LIVE): byte 0x15 opens a tag that runs to a space
-  (`high`, `bold`, `V;`, `E;`, `TOOLTIP:GAME_CONCEPT,culture`) and 0x15 followed by `!` closes it; byte 0x16 opens an
-  icon name closed by `!`. The mod needs a cleaner, and the `TOOLTIP:` tags mark the words that have their own tooltip.
-- Tooltips without a mouse (LIVE): build a `CPdxGuiTooltipEvent` and pass it to
-  `CPdxGuiContext::EventHelper(widget, widget, &event)`; the widget fills a `CPdxGuiTooltip` whose first pointer leads
-  to the text (strings at +0x10, +0x28, +0x40) and whose +0x18 is a custom tooltip widget when there is one. This
-  named every unlabeled icon button on the main menu. The tooltip holds counted references: run
-  `CPdxGuiTooltip::~CPdxGuiTooltip()` on it when done. Layout and method: `probes/tip.cpp`.
-- **A tooltip that is a widget is hidden and EMPTY until the game shows it** (LIVE): its texts are bound to data.
-  Do what `CPdxGuiContext::UpdateActiveTooltip` does: `SetVisible(true, false)`, then
-  `CPdxGuiDataManager::UpdateDataProperties(widget, tick)` (manager at context +0x3a0, tick +0x434), read, hide
-  again. All in one call; the texts are there at once. The game keeps one such widget per kind and reuses it.
-- A linked word (LIVE): the text carries `TOOLTIP:<tag>` (`GAME_CONCEPT,culture`,
-  `GOVERNMENT_TYPE,feudal_government`); the game resolves a tag with
-  `CPdxGuiContext::CallTagTooltipCallbacks(text widget, tooltip event, tag)`, which reaches
-  `NTagTooltips::TagTooltipCallback` and its table of 87 tag kinds and fills the event with a tooltip widget
-  (`GameConceptTooltipDefault`, `GovernmentTypeTooltip`; an unknown tag gets `DefaultTooltipWidget` showing the tag).
-  **The text widget must be a real one: null faulted.** The tooltip's own texts carry further links. `probes/tag.cpp`.
-- Activation (LIVE): a button holds three sets of callbacks (on press, on release, on click).
-  `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)` with a zero 4-byte modifiers value runs the click set and the
-  click sound; the button's virtual `MouseButtonPressEvent` / `MouseButtonReleaseEvent` (slots 33 and 34) with an
-  event whose +0x20 is the button (2 left, 4 right) and +0x24 the modifiers run all three. Neither checks the
-  disabled flag (0x2): the caller must.
-- **The click often belongs to an ancestor, not to the widget that looks like the button.** The main menu's Settings
-  is a `button_group` (`CPdxGuiButtonGroup`, itself a button class) carrying `onclick = "[FrontEndMainView.OnSettings]"`
-  around an icon button named `settings` and a text; clicking the inner button does nothing, clicking the group opens
-  the window. The .gui file says where the `onclick` is (`game/gui/frontend_main.gui`): read it when modelling a
-  window.
-- Keys (LIVE): a key event pushed with `SDL_PushEvent` acts in the game while it is in the background (a pushed
-  Escape closed the Settings window). The source form of the text tags is `#tag text#!` in the localization files.
-- Windows exist before they are shown: at the main menu about 2,500 widgets exist and 246 are visible; a window such as
-  `jomini_settings_window` or `game_rules` is a hidden subtree that becomes visible.
-- Speech (LIVE, heard by the user): Prism 0.18.2 loaded inside the game speaks. As in the sibling mods, every `.dylib` in the install
-  folder's `prism-plugins/` is added to Prism's registry before it starts (`prism_registry_builder_add_library`), and
-  a plugin's backend outranks the built-in ones: that is how a screen reader that ships its own Prism plugin is
-  reached. The plugin is a machine-local file or link, never in the repo. With no plugin Prism chose its built-in
-  VoiceOver backend and reported success although VoiceOver was not running, so a success code is not proof of sound.
+Everything known about the game's insides lives there, not here (it was 150 lines of this file): how the interface
+is built (the context, layers, widgets, the .gui files, data binding), text and its formatting, tooltips and tag
+links, focus and text fields, input through SDL, grids that build only what is in view, the front end's windows,
+localization, and how game state is locked between the simulation and the interface. **Read it before touching
+`src/game` or modelling a screen, and add to it** (with the function or file a fact was read from and whether it
+was seen live). The three facts that bite most often:
+
+- A `fixedgridbox` builds widgets only for the entries in view (8 of Game Rules' 86): such a list is read from the
+  game's data, not from widgets. A `dynamicgridbox` builds them all (the Encyclopedia has 5,801).
+- The widget tree's order is not the layout's, and a control's label is often a separate text beside it.
+- The game shows a click's effect a frame later: what a node says is read when it is said, never captured.
 
 ## Mac and Windows (`docs/platforms.md`)
 
@@ -175,9 +36,13 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   on Mac and 32 on Windows, vtables are ordered by different rules, so **member offsets and vtable indices differ
   between the platforms and a Windows number is never derived from a Mac number by arithmetic**.
 - Code is written against names. A resolved location (address, member offset, vtable index) lives in one binding
-  table per platform, never as a bare number in logic. On the Mac the table fills itself at start from the loaded
-  image's symbol table; on Windows it ships with the mod, one row set per supported game build, behind a version
-  gate that turns the mod off on an unknown build.
+  table per platform, never as a bare number in logic: **`src/game/binding.h` declares the table, and
+  `src/mac/game_binding.cpp` is the ONLY file with a symbol spelling, an offset, the layout of the game's string or
+  the compiler's dynamic cast** (since 2026-11-18; before that they sat in `src/game/gui.cpp` and `rules.cpp`). On
+  the Mac functions resolve by name at start; on Windows the table will ship with the mod, one row set per
+  supported game build, behind a version gate that turns the mod off on an unknown build. Something new the mod
+  needs from the game: a field in `binding.h`, a line in the Mac file (an offset with the function it was read
+  from, in the format `tools/layout_check.py` reads), and an item in `docs/windows-todo.md`.
 - Windows has RTTI class names only. Its table is found with the Mac as the guide: vtable walks side by side,
   functions located by the strings they mention, offsets read from a matched function, constructors.
 - The Windows 1.21.0 `ck3.exe` is at `build/windows/` (copied from the VM, read-only; same source revisions and
@@ -222,6 +87,9 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 
 ## Where things stand (2026-11-18)
 
+- **Before going in-game: the review of 2026-11-18** (devlog, "The review") fixed what was structurally weak, and
+  left three things that only the user or a Windows session can do: nobody has LISTENED to the mod (every screen
+  was checked by text and picture), nothing has run on Windows, and the translations are unreviewed.
 - **The mod runs in the game and reads the main menu.** Loader, reloadable core, speech, the game's language, key
   ownership, the navigation graph, the tooltip reader and activation all work together in the live game, driven and
   read back through `ck3.py key` with speech muted. The user has not yet used it themselves: real key presses (as
@@ -261,9 +129,24 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   `cmake --build build/mac --target check` builds the core and runs its tests (a few seconds). C++20, clang.
   CMake also builds the core library (`ck3access_core`); `tools/mac/build.sh` builds that, the loader and the
   probes and copies them with `locale/` into the install folder.
-- `tools/mac/selftest.sh` (about 10 seconds, needs no game and speaks nothing; it refuses to run while the game is
-  up, so run it BEFORE launching, and it had been failing unnoticed for a day when it was next run): the real loader and core injected
-  into a stand-in program. Run it after any change to `src/mac/loader.cpp`, `src/host.h` or the core's entry points.
+- **`tools/check.sh` runs every automatic check in one command; run it before a commit that touches code.** The
+  unit tests, a warning-free build of the core, the languages, every name asked of the game (`bindings.py`), every
+  offset against its function (`layout_check.py`), and then the self-test when the game is down or the regression
+  walk when it is up. It says which of the last two it skipped.
+- `tools/mac/selftest.sh` (about 20 seconds, needs no game and speaks nothing; it refuses to run while the game is
+  up, and it once failed unnoticed for a day because of that): the real loader and core injected into a stand-in
+  program: start, tick, reload, a failing core restarted, the loader giving up, the dev server refusing a request
+  without its header and staying off in a player's run, a clean exit. Run it after any change to
+  `src/mac/loader.cpp`, `src/host.h` or the core's entry points.
+- **`uv run tools/walk.py` is the regression check for screens** (30 seconds; the game running, muted, at the main
+  menu). It opens every modelled screen of the main menu, takes the mod's reading of each (`core nav contexts`:
+  stops, what each row is under, regions, every row as spoken) and compares it with the reading recorded before
+  (`walk.py record`; kept in the dev folder's `walk/`, never in the repo: it is the game's text and this machine's
+  saves). Run it after any change to shared code (`src/game`, `item_nodes`, `modelled_screen`, the core); on its
+  first day it caught a caption rule that renamed Join Game's search field. A deliberate change to a screen is
+  followed by `walk.py record`, after reading the diff. A new modelled screen gets a line in its `SCREENS`. It
+  presses Enter only on a row it has just read back, and reads the main menu last (the game stops suggesting an
+  achievement once the multiplayer screens have been open).
 - `uv run tools/locale_status.py [-v]` checks the locale files and counts what each language has.
 - The Windows build (MSVC) is not set up. The core uses nothing platform-specific, but that is untested there.
 
@@ -292,7 +175,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   `key NAME...` (press keys INSIDE the game one by one and print what the mod said after each: `up`, `enter`,
   `shift+tab`, `ctrl+down`, `a`), `type TEXT`, `nav [all]` (the screen as the mod has it: every stop with its size
   and the rows around focus; `all` for everything), `shot [NAME]` (a picture of what the game is drawing, see
-  below), `core [CMD] [ARG]` (`status`, `dump`, `screens`, `loc KEY`, `fail`),
+  below), `core [CMD] [ARG]` (`status`, `dump`, `screens`, `loc KEY`, `fail [fault]`, `fail_screen KEY`,
+  `nav contexts`),
   `spoken [SINCE]` (what the mod has said, by index), `voice on|off`, `say TEXT`, `play` (start the game for the
   user: in front, with sound, speaking), `tree [all|info] [--under NAME] [--brief]` (one widget's part of the tree;
   only the widgets with a name, a text or a tooltip), `tip`, `click TARGET [--full]`,
@@ -321,8 +205,9 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - **The build check.** The core's first log line (and `core status`) is the game's build: version, the program
   file's UUID, the two source revisions. A UUID that is not in `kVerified` (`src/mac/game_build.cpp`) turns the mod
   OFF with one spoken line: no keys taken, no memory read. After a game patch: `sym.py dump`, `disasm_all.py`,
-  `bindings.py`, re-check every offset in `src/game/gui.cpp` and `rules.cpp` against its function, drive the
-  modelled screens, and only then add the new UUID. `CK3ACCESS_ANY_BUILD=1` in the game's environment runs the mod
+  `bindings.py`, `layout_check.py` (every offset of `src/mac/game_binding.cpp` against its function; it also says
+  which of those functions changed shape since the build it last recorded, and those want reading again), the
+  regression walk, and only then add the new UUID. `CK3ACCESS_ANY_BUILD=1` in the game's environment runs the mod
   on an unverified build, for that research only; `CK3ACCESS_TEST_UNKNOWN_BUILD=1` pretends the build is unknown.
 - `core status` shows what the mod costs per frame ("tick cost"). Look at it with a new screen open, and with its
   longest list: under half a millisecond is normal; the Encyclopedia's All Pages (5,801 rows) is 1.5 ms.
@@ -340,15 +225,21 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   core (`libck3access_core.dylib`, everything the mod does) is replaced by `ck3.py reload` in about a second while
   the game stays where it is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch. The core
   must undo everything it installed in the game in `ck3a_stop` (threads ended and joined, filters removed), and
-  never from a static destructor. A fault or an exception in the core's tick turns the core off until the next
-  reload, the loader calls its `ck3a_stop` at once (so its key filter does not outlive it), and the game lives on.
+  never from a static destructor. A fault or an exception in the core's tick: the loader calls its `ck3a_stop` at
+  once (so its key filter does not outlive it), **loads it afresh a second later, and the new core says "ran into
+  a problem and restarted"** and reads the screen again; the third failure inside two minutes is the last, with
+  one spoken line ("has stopped ... restart the game"), until a `reload`. The game lives on throughout.
   A screen whose `build` throws only loses that screen for that render (the navigator logs it once).
 - Underneath: `tools/mac/build.sh [probe ...]` builds into `~/Library/Application Support/CK3Access/dev` (the loader
   is skipped while the game runs), and `tools/mac/run.sh [game options]` starts the game directly with the loader
   injected, muted (FMOD's "no sound" output) and with the app's self-activation refused. On 2026-11-18 it reached
   the main menu in well under a minute.
-- The server: `curl 'http://127.0.0.1:8772/health'` (never touches the main thread), `/sym?name=<mangled>`,
-  `/core?cmd=<command>[&arg=...]`, `/reload`, `/probe?name=<probe>[&arg=...][&thread=here]`.
+- The server (loopback, port 8772) exists ONLY in a game started with `CK3ACCESS_DEV=1`, which `run.sh` sets, and
+  answers only a request carrying the header `X-CK3Access: dev` (it can press keys in the game, and a web page can
+  make a browser send a plain request to a loopback port). `ck3.py` sends it; by hand:
+  `curl -H 'X-CK3Access: dev' 'http://127.0.0.1:8772/health'` (never touches the main thread),
+  `/sym?name=<mangled>`, `/core?cmd=<command>[&arg=...]`, `/reload`, `/probe?name=<probe>[&arg=...][&thread=here]`.
+  A player's game listens to nothing.
 - Probes (`probes/`, research tools): one .cpp exporting `probe_run` (`src/host.h`), run once on the game's main
   thread under the fault guard (a bad pointer comes back as "FAULTED", the game lives). So far: `hello`, `tree`
   (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click` (`arg=name`,
@@ -365,14 +256,26 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 ## The mod's own code outside the core
 
 - `src/host.h`: what the loader gives the core and the probes. `src/mac/loader.cpp`: the loader.
-- `src/game/gui.h`: the game's widgets behind names (the ONLY file that knows offsets and engine functions; the
-  layout table in `gui.cpp` is Mac arm64 1.21.0). `src/game/scan.h`: surfaces and their rows, generically.
+- `src/game/binding.h` with `src/mac/game_binding.cpp`: the game binding (see "Mac and Windows").
+  `src/game/gui.h`: the game's widgets behind names, written against the binding. `src/game/scan.h`: surfaces
+  and their rows, generically.
   `src/game/keys.h`: the SDL event filter, key ownership, keys handed back to the game, dev key pushes.
 - `src/app/core.cpp`: the four entry points and the dev commands. `src/app/app.cpp`: the per-frame order (keys,
   surfaces, screens, input, type-ahead) and the default key bindings. `src/app/speech.h` with `src/mac/speech.cpp`.
 - `src/app/item_nodes.h`: scan rows to graph nodes (click, tooltip on Space, names from tooltips).
   `src/app/surface_screen.h`: the fallback. `src/app/main_menu.cpp`: the first modelled screen, and the pattern
-  for the next: claim the surface, find rows by the .gui names in their paths, never by position.
+  for the next: find rows by the .gui names in their paths, never by position.
+- **`src/app/modelled_screen.h`: the base class of every screen modelled on a surface.** It claims the surface,
+  is active while it shows, is named by the window's `header_text`, sends Escape to the game, and calls the
+  screen's `model(builder, surface)`. A model says when a part it cannot do without is missing (`need(under,
+  name)`, `missing(what)`); a model that reports one, or builds nothing, for four seconds running GIVES THE
+  SURFACE BACK TO THE FALLBACK until it closes, with a line in the log saying what was missing. So a game patch
+  that renames a widget costs a screen its comfort, not its speech. Every `game::find` a model depends on should
+  be a `need`. `core fail_screen KEY` makes a screen report a missing part, to watch it give up.
+- **`captions` (`src/app/item_nodes.h`): the one rule for a text that names the control beside it** (the text
+  before an unnamed field, dropdown or slider; the text after an unnamed check box; its closing colon dropped).
+  `nodes_.label(items, i, frame)` gives a row's own text, else its caption, else its tooltip's first line, and
+  `captions::is_caption(items, i)` says a text is not a row of its own. Use these, do not write the rule again.
 - `src/app/settings.cpp`: the second modelled screen, and the pattern for a window whose rows the game lays out
   as separate widgets: walk the widgets by the .gui names, make each row with `game::describe` and
   `ItemNodes::node`, and pass what belongs to the row but lives elsewhere (the title's tooltip, the value text) as
@@ -381,16 +284,20 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   the row's button as the primary cell carrying the row's readout as extra parts, the other cells as texts, the
   headings from the game's own column buttons.
 - `src/app/game_rules.cpp`: the third, and the pattern for a list the game does not build whole: rows made from
-  the game's data (`src/game/rules.h`, the second file that knows offsets), identified by a key and no widget, with
+  the game's data (`src/game/rules.h`), identified by a key and no widget, with
   a `follow_...` function `app.cpp` calls to scroll the game's list. `src/app/dialogs.cpp`: one screen class for
   every small dialog. `src/app/text_entry.h`: typing into a game text field (the field gets the game's focus and
   the keys; the mod echoes what changed and keeps only Enter, Escape and Tab, which end it).
 - What a node SAYS must be read from the game when it is said, not captured when the node is built: the navigator
   speaks a control's state from the render made BEFORE the key acted.
 - Two kinds of pointer (`src/game/gui.cpp`). A widget reached THIS tick by walking down from the root is read
-  directly (`live_class`, `live_string`: a guarded read is a system call, and one per widget was 9% of the main
-  thread). A pointer kept from an earlier frame (inside a node's lambda) goes through `game::is_widget` first,
-  which is the guarded check. Never use a kept pointer without it.
+  directly (`binding::class_key`, `binding::live_string`: a guarded read is a system call, and one per widget
+  was 9% of the main thread). A pointer kept from an earlier frame (inside a node's lambda) goes through
+  `game::is_widget` first. **`is_widget` means "on screen now"**: not flagged destroyed, and hanging from the root
+  with every ancestor listing the one below (the game takes a destroyed widget out of its parent first;
+  `docs/game-facts.md`). Until 2026-11-18 it meant "has a vtable", which a destroyed widget still has. It costs
+  a few system calls per ancestor: for the one widget about to be used, never inside a walk. Never use a kept pointer
+  without it. What it cannot tell is a new widget built at a dead one's address under the same parent.
 - A new modelled screen: `ck3.py shot` first (Conventions, "A screen is modelled from a picture of it"); then one
   .cpp in `src/app/` with its own register function, called from `register_screens`
   (`src/app/screens.cpp`), driven with `ck3.py key` and read back; `ck3.py nav` prints the screen as the mod
@@ -415,7 +322,12 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   after `sym.py dump`). Read functions there with Read, search all of them with Grep (who writes `#0x418]`, who
   calls `SetFocus`); `disasm.py --where NAME` gives file and line.
 - `tools/bindings.py [PATH]`: every name of the game the mod's source asks for, with what it is and, for a function,
-  its `entry:` line. Run it after adding a binding and after a game patch.
+  its `entry:` line. Run it after adding a binding and after a game patch; it fails on a name the game lacks.
+- `tools/layout_check.py [-v]`: every offset in `src/mac/game_binding.cpp` must appear in the code of the function
+  its line names; numbers that are not offsets in code (flag bits, a vtable slot, enum values) are listed as NOT
+  CHECKED. It records each function's shape per game build under `build/layout/` and reports the ones that
+  changed since another build's record. Passing is necessary, not sufficient.
+- `tools/walk.py [record | only NAME...]` and `tools/check.sh`: see "Build and test".
 - `tools/gui.py`: the game's interface files and words: `find NAME`, `outline FILE [FROM TO]` (the lines that say
   what a window is made of), `block FILE LINE` (one widget, complete), `type NAME` (a .gui type's definition),
   `loc KEY [--all]`, `text WORDS` (keys by what they say).
@@ -473,6 +385,9 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   This repo is under Documents, so a deploy step must copy to `~/Library/Application Support/`.
 - A `NAME=value %command%` Steam launch option fails ("OS Error 260"); Hades 2 Access uses a small launcher app as
   the first word instead.
+- The walk and anything else that drives Settings: a slider at its maximum does not move right, so "right, then
+  left" is not there-and-back (on 2026-11-18 that left Master volume at 90% until it was put back). Read the value
+  first and step away from the end it is at.
 - From the sibling mods, to carry in from day one: never hold a game pointer or a graph node across frames (hold an
   identity and re-find it); never tear down from a library destructor; a crashed game can look alive (CK3 has its
   own crash reporter process, and the mod must not load into it); load and call Prism from one speech thread.
@@ -517,7 +432,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - **Commit each finished change on main without asking** (the user tests in batches and reports back). An untested
   change is still committed, and both the commit and the report say it is untested. Never push or publish without
   being asked.
-- A change is finished when the engine-free tests pass and, for anything touching the game, it was driven through
+- A change is finished when `tools/check.sh` passes and, for anything touching the game, it was driven through
   the dev loop and the spoken result read back. What could not be verified is stated, not implied.
 - **A screen is modelled from a picture of it and finished against a picture of it** (the user, 2026-11-18).
   Starting on a screen: `ck3.py shot`, look, and write down what the picture shows (what is there, how it is

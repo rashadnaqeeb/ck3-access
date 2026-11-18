@@ -1,0 +1,189 @@
+# Game facts
+
+What is known about the game's insides, for whoever touches `src/game` or models a screen. Mac build 1.21.0; read
+statically, and where marked LIVE confirmed in the running game (2026-11-18 unless dated otherwise). Evidence and
+method are in `docs/re_mac_binary.md`. This was a section of CLAUDE.md until 2026-11-18, when that file had grown
+past what is worth loading into every session; a new durable fact about the game goes HERE, with the function or
+file it was read from and whether it was seen live.
+
+- Crusader Kings III 1.21.0 "Florin", Steam app 1158310, build id 26622941. Install:
+  `~/Library/Application Support/Steam/steamapps/common/Crusader Kings III`. `uv run tools/gamepath.py` prints the
+  install, the binary and the build's identity. Paradox ships its source revisions beside the game (`titus_rev.txt`,
+  `clausewitz_rev.txt`; "titus" is CK3): equal revisions on two platforms mean the same source.
+- The executable is `binaries/ck3.app/Contents/MacOS/ck3`, a 904 MB universal Mach-O (x86_64 + arm64). This Mac runs
+  the arm64 slice (UUID AAE77BB2-99BF-3496-B8B9-F3FE260CC8C0, the value a version gate should compare).
+- **It is not stripped.** 2,488,000 named symbols in the arm64 slice (919,525 functions, 51,518 vtables, named
+  globals), full C++ signatures, plus a debug map giving 598,627 functions their source file and exact size. No
+  DWARF: no struct layouts, so member offsets still come from reading a named function's code. Inlined functions
+  (most one-line getters) have no symbol.
+- Engine: Clausewitz + Jomini, C++, statically linked. The widget toolkit is `clausewitz/pdx_gui` (`CPdxGuiWidget`
+  and 129 more `CPdxGui*` classes, `CPdxGuiContext`); CK3's own windows are `source/interface`. No Lua, no managed
+  runtime, no accessibility layer of any kind.
+- Reaching things (LIVE): `PdxTools::GetGuiContext()` returns the global GUI context (`GuiContextGUI*` is a
+  `CPdxGuiContext*`); the context's root widget is at +0xb0 and the root's children are the layers (`_layer_`,
+  `windows_layer`, `console_layer`, `cursor_layer`...); `CApplication::AccessInstance()` the application. Widgets: `AccessParent()`, virtual
+  `GetText()` on text widgets, `GetTooltip()`, `GetWidgetInfo(CUTF8String&)` (the game's own text description of a
+  widget), `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)`. Context: `SendEvent`, `SetFocusWidget`,
+  `AccessWidgetByWidgetId`, `AccessActiveTooltip`, tooltip added/removed callbacks, `AddEventFilter`. Console:
+  `CConsole::RunCommandNow(CString const&)`.
+- Input: SDL 2.26.5, statically linked (Windows uses SDL too). LIVE: the game installs no SDL event filter of its
+  own, and a filter of ours dropped one pushed key while passing another. Path: `SDL_PollEvent` in
+  `CSdlEvents::HandlePdxEventsNormal` -> `CGameInterfaceHandler::QueueInput` -> `CGameInterfaceHandler::HandleInput`
+  -> `CPdxGuiContext::HandleInput`. `SDL_SetEventFilter`, `SDL_AddEventWatch` and `SDL_PushEvent` are present.
+- Frame (LIVE, from `sample`): the game's logic and GUI run on the MAIN thread: `main` -> `CPdxApplication::Run()` ->
+  `CPdxLegacyApplicationRunner::Update(double)` -> `CApplication::UpdateOneFrame(bool)` ->
+  `CJominiApplication::UpdateOneFrameInhertited()` -> the current idler (`CFrontendInterfaceIdlerGfx::UpdateOneFrame()` at
+  the main menu). Rendering is a separate "Render Thread" (Vulkan through MoltenVK). The game keeps updating while it
+  is not the front app, and its event pump drains the main dispatch queue, so `dispatch_async` to the main queue runs
+  code on the game's thread between frames with no hook at all.
+- The root's layers, bottom to top (LIVE): `_layer_`, `bottom_bottom`, `bottom`, `windows_layer`, `hud_layer`,
+  `royal_court`, `middle`, `events`, `toasts`, `top`, `tutorial`, `frontend`, `confirmation`, then the console and
+  cursor layers. The front end's views are children of `_layer_`, one visible at a time (`mainmenu_panel_bottom`,
+  `mainmenu_load`, `frontend_bookmarks`, `load_screen`...). The game's windows are `CPdxGuiWindow` objects, mostly
+  in `confirmation` (`jomini_settings_window`, `game_rules`, `achievements_window`, `save_game_window`) and
+  `windows_layer`; in a game the HUD is panels in `bottom` and `hud_layer` (`bottom_bar`, `ingame_topbar`...).
+- A window can be visible for a moment while the game starts (`mainmenu_mp_game_setup` was), and siblings can share
+  a name (a list's rows; two `button_checkbox`): a path of names alone is not a unique key.
+- The game data binding functions .gui files call are named too (14,175 `DelegateFunction<...>` instantiations carry
+  the real `&Class::Method`). 581 .gui files ship under `game/gui`, `jomini/gui`, `clausewitz/gui`.
+- Signing: the game is ad-hoc, linker-signed, no hardened runtime, no entitlements. LIVE: `DYLD_INSERT_LIBRARIES` on
+  the game binary works, and the game runs normally when started directly, without its launcher. The launcher (`launcher/dowser`) IS hardened, so the variable must be set on the game
+  itself, not the launcher. The launcher runs the game as `ck3 -gdpr-compliant`; `steam_appid.txt` is beside the
+  binary. `game/_commandline_options.info` documents the options (`-debug_mode`, `-continuelastsave`,
+  `-loadsave=`, `-skip_checksum`, `-disable_encyclopedia`, ...).
+- User folder (saves, settings, logs, the game's mod list): `~/Documents/Paradox Interactive/Crusader Kings III`
+  (`pdx_settings.txt`, `logs/game.log`, `logs/error.log`, `logs/system.log`). Created by the first run on 2026-11-18.
+  `~/Documents` is shared with the Windows VM, so a Windows copy of the game run there would use the SAME folder.
+- Layout, Mac arm64 1.21.0 only, LIVE (a tree walk built on these matched the game's own `GetWidgetInfo` output): `CString` / `CUTF8String` are libc++ `std::string` (24 bytes);
+  `CPdxArray<T, int>` is a data pointer with the count 12 bytes in; `CPdxGuiWidget` flags +0xd0 (0x2 disabled, 0x8
+  hidden), parent +0xe8, children +0xf0 with count +0xfc, name +0x1b0, tooltip object +0x1e8, type token +0x388;
+  `CPdxGuiTextWidget` text +0x428 (virtual `GetText`, slot 75). Each is listed with the function it was read from in
+  `docs/re_mac_binary.md`; the probes keep them in `probes/game.h`.
+- Controls (LIVE; members and sources in `docs/re_mac_binary.md`, read by `probes/ctl.cpp`): a check box is a
+  `CPdxGuiCheckButton` (checked flag); a slider is a `CPdxGuiScrollBar` (value, min, max, step), and so is the
+  scroll bar of a `CPdxGuiScrollArea`; a dropdown is a `CPdxGuiDropdown` (chosen index, expanded flag); a text field
+  a `CPdxGuiEditbox`. A tab or any button with a `down = ...` state keeps it in the object that DRAWS it
+  (`CPdxGuiGfxTypeTogglePushButton`, reached through the widget), not in the button.
+- **State bound to the game's data arrives a frame late** (LIVE): straight after a click a check box's flag is
+  unchanged, straight after a slider step the value text beside it is the old one, and a clicked tab is not yet
+  `down`. Never read a state back in the same call that changed it: watch it and speak the change when it comes.
+- A dropdown's rows exist only while its list is open, and not yet in the call that opens it (they were there on
+  the next tick). A row's button has `button_trigger = none`: `OnClick` on it does nothing, the dropdown chooses
+  through `CPdxGuiDropdown::ItemSelected(widget, {0, index})`, which also closes the list (LIVE).
+- **A grid builds widgets only for what is in view** (LIVE): a `fixedgridbox` (`CPdxGuiFixedGridBox`, on
+  `CPdxGuiGridBox`) fed from a data model had 8 children for the 86 game rules. What is scrolled out of view does
+  not exist as widgets, so a long list is read from the game's data, not from the screen, and the game's list is
+  scrolled to follow focus (`game::scroll_grid_to`). Expect this in every long list of the game (characters,
+  titles). Game Rules is the model: `src/game/rules.h`.
+- A `dynamicgridbox` (`CPdxGuiDynamicGridBox`) is the opposite (LIVE): it builds a widget for every entry. The
+  Encyclopedia's All Pages list has 5,801 children, and a sanity cap of 5,000 in `game::children` once made that
+  list silently empty: a cap against garbage must sit far above anything the game does.
+- The game's Encyclopedia search is loose, not a filter: "zzz" kept 20 of the 21 governments and reordered them.
+  A changed list is not proof of a match.
+- Game Rules (LIVE; `probes/rules.cpp`): `CInterfaceApplication::AccessInterfaceInstancePtr()` then
+  `AccessGameRules()` is the window's object, `CJominiGameRulesGui`; its `AccessVisibleSettings()` lists pairs of a
+  `CGameRule` and its chosen `CGameRuleSetting`; `GetName()` / `GetDescription()` return a `CString` by value;
+  `CGuiGameRule::Next()` is the window's arrow. A choice is pending until Apply. Escape closes without applying,
+  and the window still shows the unapplied choices when it opens again.
+- A function of the game that returns a `CString` by value can be called through a function pointer whose return
+  type is `std::string` (same library, same allocator: the game defines no `operator new` of its own).
+- **"Which one is chosen" is often not a widget state** (LIVE): the chosen year and bookmark on New Game are lit by
+  a texture layer, their buttons' drawing class has no `down` flag, and the only trace is the widget flag the .gui
+  file binds to the same test (`alwaystransparent`, `game::mouse_through`). Look at the picture, then at what the
+  .gui file binds to the same expression. Three classes draw buttons: the toggle button (tabs in Settings), the
+  ordinary button's (`game::pressed_in` reads both), and the plain push button, which has no such state.
+- A tooltip can be wrong in the game itself: Start on New Game says to choose a character while one is chosen
+  (`CFrontEndGameSetupView::PlayTooltip`, the test is inverted). A tooltip the mod reads aloud unasked must be
+  true; read the function behind a tooltip that contradicts the screen, and leave it out if the game is wrong.
+- The game's own words (LIVE): `LocalizeStringView(CPdxStringView const&)` returns the stored text for a
+  localization key in the current language (`game::localize`). Use it for a plain sentence the game keeps under a
+  key before adding a string of the mod's own in nine languages.
+- Text fields (LIVE): `CPdxGuiWidget::SetFocus(6)` on a `CPdxGuiEditbox` gives it the keyboard as the game does for
+  its own save-name field; it then takes typed text even with the game in the background. The caret is a member
+  (characters, not bytes); the context's focus widget is a member too. `SetFocusWidget(null)` ends it.
+- **A password field must never be read from its member.** The field keeps what was typed at the ordinary text
+  offset and a starred copy beside it; only its virtual `GetText` returns the stars (read statically, three
+  functions whole; `docs/re_mac_binary.md`). `game::raw_text` goes through the virtual: keep it so, and never add
+  a direct read of an edit box's text. Not seen live: that needs the player logged out of their Paradox account.
+- The small dialogs (`game/gui/shared/dialogs.gui`): `basic_info_popup`, `basic_confirmation_popup`,
+  `basic_image_info_popup`, `rename_popup`, all a `header_text`, a `description`, then `decline_button` and
+  `accept_button`, plus a full-screen button behind that means Cancel.
+- Settings (`jomini_settings_window`, `game/gui/settings/setting_types.gui`) is used from the main menu and in
+  game. The page tabs are data-model buttons; the list is `settings` > `settings_grouping` (a title text and a
+  `grouping_gridbox`) > pairs of `setting_title` (it holds the tooltip, and a "*" child when a restart is needed)
+  and the control's holder (`setting_bool`, `setting_value`, `setting_enum`, `setting_callback`,
+  `setting_string`). A `setting_enum` shows a dropdown, or a `segmented_control` (one button pair per option) when
+  there is one option. Discard Changes and the restart note exist only while the page has changes.
+- The game's language (read statically 2026-11-18, not yet seen live): the C function `LocalizeGetCurrentLanguage`
+  (symbol `_LocalizeGetCurrentLanguage`, 13 instructions, no side effects) returns the current language as a C
+  string from `CLocalizationManager::_pInstance`, or null before the manager exists. Whether the string is
+  `l_english` or `english` is not known yet; the core accepts both. `CSystemSettings::GetLanguage()` and
+  `CLocalizationManager::SetLanguage(CPdxStringView const&)` exist too.
+- Widget text is the game's formatted source, not plain text (LIVE): byte 0x15 opens a tag that runs to a space
+  (`high`, `bold`, `V;`, `E;`, `TOOLTIP:GAME_CONCEPT,culture`) and 0x15 followed by `!` closes it; byte 0x16 opens an
+  icon name closed by `!`. The mod needs a cleaner, and the `TOOLTIP:` tags mark the words that have their own tooltip.
+- Tooltips without a mouse (LIVE): build a `CPdxGuiTooltipEvent` and pass it to
+  `CPdxGuiContext::EventHelper(widget, widget, &event)`; the widget fills a `CPdxGuiTooltip` whose first pointer leads
+  to the text (strings at +0x10, +0x28, +0x40) and whose +0x18 is a custom tooltip widget when there is one. This
+  named every unlabeled icon button on the main menu. The tooltip holds counted references: run
+  `CPdxGuiTooltip::~CPdxGuiTooltip()` on it when done. Layout and method: `probes/tip.cpp`.
+- **A tooltip that is a widget is hidden and EMPTY until the game shows it** (LIVE): its texts are bound to data.
+  Do what `CPdxGuiContext::UpdateActiveTooltip` does: `SetVisible(true, false)`, then
+  `CPdxGuiDataManager::UpdateDataProperties(widget, tick)` (manager at context +0x3a0, tick +0x434), read, hide
+  again. All in one call; the texts are there at once. The game keeps one such widget per kind and reuses it.
+- A linked word (LIVE): the text carries `TOOLTIP:<tag>` (`GAME_CONCEPT,culture`,
+  `GOVERNMENT_TYPE,feudal_government`); the game resolves a tag with
+  `CPdxGuiContext::CallTagTooltipCallbacks(text widget, tooltip event, tag)`, which reaches
+  `NTagTooltips::TagTooltipCallback` and its table of 87 tag kinds and fills the event with a tooltip widget
+  (`GameConceptTooltipDefault`, `GovernmentTypeTooltip`; an unknown tag gets `DefaultTooltipWidget` showing the tag).
+  **The text widget must be a real one: null faulted.** The tooltip's own texts carry further links. `probes/tag.cpp`.
+- Activation (LIVE): a button holds three sets of callbacks (on press, on release, on click).
+  `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)` with a zero 4-byte modifiers value runs the click set and the
+  click sound; the button's virtual `MouseButtonPressEvent` / `MouseButtonReleaseEvent` (slots 33 and 34) with an
+  event whose +0x20 is the button (2 left, 4 right) and +0x24 the modifiers run all three. Neither checks the
+  disabled flag (0x2): the caller must.
+- **The click often belongs to an ancestor, not to the widget that looks like the button.** The main menu's Settings
+  is a `button_group` (`CPdxGuiButtonGroup`, itself a button class) carrying `onclick = "[FrontEndMainView.OnSettings]"`
+  around an icon button named `settings` and a text; clicking the inner button does nothing, clicking the group opens
+  the window. The .gui file says where the `onclick` is (`game/gui/frontend_main.gui`): read it when modelling a
+  window.
+- Keys (LIVE): a key event pushed with `SDL_PushEvent` acts in the game while it is in the background (a pushed
+  Escape closed the Settings window). The source form of the text tags is `#tag text#!` in the localization files.
+- Windows exist before they are shown: at the main menu about 2,500 widgets exist and 246 are visible; a window such as
+  `jomini_settings_window` or `game_rules` is a hidden subtree that becomes visible.
+- Speech (LIVE, heard by the user): Prism 0.18.2 loaded inside the game speaks. As in the sibling mods, every `.dylib` in the install
+  folder's `prism-plugins/` is added to Prism's registry before it starts (`prism_registry_builder_add_library`), and
+  a plugin's backend outranks the built-in ones: that is how a screen reader that ships its own Prism plugin is
+  reached. The plugin is a machine-local file or link, never in the repo. With no plugin Prism chose its built-in
+  VoiceOver backend and reported success although VoiceOver was not running, so a success code is not proof of sound.
+
+## A widget's death (read statically 2026-11-18; the check built on it runs live in every screen)
+
+- `CPdxGuiWidget::DestroyWidgetInternal` (read whole): destroys the children last to first, tells the context
+  (`CPdxGuiContext::WidgetDestroyed`), calls `SetParent(null)`, releases the drawing object and clears its pointer
+  (+0xc8), and last sets bit 0x1 of the flags (+0xd0). `SetParent` (read as far as the store of the new parent)
+  takes the widget out of the old parent's child array, decrements the count and stores the new parent (+0xe8).
+- The object's memory is NOT cleared and keeps its vtable pointer until it is used again: "has a vtable" does not
+  mean alive. `game::is_widget` tests the flag and that every ancestor up to the root lists the one below.
+
+## Game state and threads (read statically 2026-11-18; NOT yet used or seen live)
+
+- The simulation's data (characters, titles, the map) is guarded by ONE exclusive lock, and the interface takes it
+  for part of every frame: `CScopedGameStateLock(EGameStateAccess, char const*)` and its three-argument form (both
+  read whole) lock `(anonymous namespace)::GameStateAcquisitionMutex`, then `GameStateMutex`, then the Jomini
+  application's recursive mutex at +0x1c0, release the first, and set a per-thread "has the lock" flag; a thread
+  that already has it takes nothing (so it nests). The destructor (read whole) undoes it. The object is 0x48 bytes.
+  `EGameStateAccess` 1 is read-only (it sets `g_HumansReadOnly`), and the two-argument form passes "sync status =
+  access is 2".
+- The interface's own frame is split around it: `CIngameInterfaceHandler::UpdatePostGameStateLock`,
+  `CIngameInterfaceIdlerGfx::UpdateWithLockedGameState`, `CMapGraphics::UpdatePreGameStateLock` /
+  `UpdateOnGameStateLockTaken` / `UpdatePostGameStateLock`; `NGameState::IsInterfaceWaitingForLock` exists.
+- NOT KNOWN: which threads touch the simulation in a running game. The frame fact above (everything on the main
+  thread) was sampled at the main menu, where there is no simulation. That the lock exists, is exclusive, and has
+  a "session thread sync status" and an "interface is waiting" flag says some other thread does; nobody has
+  sampled a running game yet. Do that first (`sample ck3 2`).
+- What it means for the mod: its tick runs on the main thread BETWEEN frames, outside that lock. Widgets are the
+  main thread's own and are read there, which is all the mod does today. Anything read straight from the
+  simulation (the map, and every list the game does not build as widgets) must assume it needs a
+  `CScopedGameStateLock` of the mod's own around the read, held as briefly as possible since it is exclusive. Read
+  the callers named above before the first use, and try it in a running game before relying on it.

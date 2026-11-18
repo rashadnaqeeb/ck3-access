@@ -30,7 +30,7 @@ Widget root();
 // Whether `w` is a widget that is ON SCREEN NOW: an object of a class the game knows that hangs from the root, each
 // ancestor listing the one below among its children. This is the test for a pointer that was KEPT (a closure's
 // widget, a focus's reference): a widget the game has destroyed fails it. It reads through the kernel all the way
-// up (some sixty system calls), so it is for the one widget about to be used, never for every widget of a walk.
+// up (a few system calls per ancestor), so it is for the one widget about to be used, never for every widget of a walk.
 // Everything below assumes it was checked: children() and parent() only ever return widgets taken from a live one.
 bool is_widget(Widget w);
 

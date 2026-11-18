@@ -285,3 +285,13 @@ TEST_CASE("menu rows and raw nodes mix") {
   CHECK(render->node_at(id("cell1"))->transition(GraphDir::Right)->destination == id("cell2"));
   CHECK(render->node_at(id("cell1"))->transition(GraphDir::Up)->destination == id("list1"));
 }
+
+TEST_CASE("empty() is true until something is declared") {
+  GraphBuilder b;
+  CHECK(b.empty());
+  b.begin_stop("s");
+  b.push_context("heading");
+  CHECK(b.empty());   // a stop and a context are not content
+  b.add_item(id("a"), vt("a"));
+  CHECK(!b.empty());
+}

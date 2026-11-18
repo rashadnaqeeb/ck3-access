@@ -340,3 +340,34 @@ TEST_CASE("Escape during a type-ahead search clears it and says so, instead of a
   nav.on_action(ui_actions::Back);            // with no search, Escape is Back again
   CHECK(screen.backs == 1);
 }
+
+TEST_CASE("the dump with contexts says what each row is under and its region") {
+  struct GroupedScreen : Screen {
+    std::string_view key() const override { return "grouped"; }
+    bool is_active() override { return true; }
+    void build(GraphBuilder& b) override {
+      b.begin_stop("items");
+      b.set_region(Key("group"));
+      b.push_context("Group", "list");
+      b.add_item(id("a"), vt("a"));
+      b.add_item(id("b"), vt("b"));
+      b.pop_context();
+      b.add_item(id("free"), vt("free"));
+    }
+  } screen;
+  GraphNavigator nav{NavigatorHost{[](std::string_view, bool) {}, {}, [] { return true; }, [] { return 0; }, {}, {}}};
+  nav.attach(&screen);
+  nav.ensure_focus();
+  const std::string plain = nav.dump();
+  CHECK(plain.find("under:") == std::string::npos);
+  const std::string full = nav.dump(true);
+  const std::size_t nothing = full.find("   under: (nothing)"), group = full.find("   under: Group"), region = full.find("   region: group");
+  REQUIRE(nothing != std::string::npos);
+  REQUIRE(group != std::string::npos);
+  REQUIRE(region != std::string::npos);
+  CHECK(group < full.find("a\n"));
+  CHECK(nothing > full.find("b\n"));      // said when the rows leave the group
+  CHECK(nothing < full.find("free"));
+  // said once for the two rows that share it
+  CHECK(full.find("   under: Group", group + 1) == std::string::npos);
+}

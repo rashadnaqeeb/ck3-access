@@ -652,3 +652,59 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - Seen in passing: the screen reader has a crash report of its own from 13:30 today, in the hours when every
   muted reload sent it a stop and shut its plugin's context down. Cause not established; a muted core no longer
   reaches it at all (the entry before this one).
+
+## 2026-11-18, evening: the review ("are we adhering to good practices ... before we start tackling harder stuff?")
+
+The user asked for an evaluation of everything built so far, then: "fix them". What was found, and what was done.
+
+- FOUND, by reading the code whole: (1) nobody has listened to the mod; (2) nothing has run on Windows, and the
+  platform facts sat in the logic of `src/game`, against docs/platforms.md's own rule; (3) `game::is_widget` meant
+  "has a vtable", which a destroyed widget still has; (4) a failed core stayed off, silently, until a developer
+  reloaded it, and a model whose widget was renamed built nothing and said nothing; (5) the dev server was always
+  on and took any request; (6) no check covered the screens, and the self-test had failed unnoticed; (7) the
+  caption rule was written out in five screens and the screen boilerplate in eleven; (8) nothing was known about
+  reading game state safely, and the offset check after a patch was not written; (9) CLAUDE.md was 541 lines.
+- `tools/walk.py` FIRST, so the rest could be checked: every main menu screen opened in the muted game, the mod's
+  reading of each recorded and compared. 16 readings, 30 s. `core nav contexts` adds what each row is under and
+  its region. FOUND on the way: the main menu loses its "Suggested achievement" row once the multiplayer screens
+  have been open in the session (the game hides the button; seen in the tree), so the walk reads the main menu
+  last. The tutorial prompt comes up on the first New Game of a session: the walk reads it and Escapes it.
+- `is_widget`: READ WHOLE `CPdxGuiWidget::DestroyWidgetInternal` (destroys children, tells the context, calls
+  `SetParent(null)`, drops the drawing object, sets flag bit 0x1 last) and `SetParent` as far as the store of the
+  new parent (takes the widget out of the old parent's child array and decrements its count). So "on screen" is:
+  not flagged destroyed, and every ancestor up to the root lists the one below. Every read through the kernel.
+  PASS: walk 16 of 16; tick cost on the Encyclopedia 0.36 ms (Game Concepts), 1.63 ms average and 10 ms worst
+  moving through All Pages (5,801 siblings to compare), against 0.34 and 1.55 before.
+- `ModelledScreen` (`src/app/modelled_screen.h`): the eleven surface screens converted. A model that reports a
+  missing part or builds nothing for 240 frames releases its surface to the fallback until it closes. PASS, with
+  `core fail_screen encyclopedia`: after 4 s the screen stack showed `surface:top/jomini_encyclopedia`, the log
+  said what was missing, the fallback read the window, and reopening it gave the model back. FAIL first: for two
+  ticks between the model leaving and the fallback's screen being made, the main menu had the keyboard and said
+  "Main menu"; `release` now marks the surfaces stale and they are read again before the screens are resolved.
+- `captions`: one rule in `item_nodes`, used by Dialogs, Account, Host Game, Join Game. The walk caught its first
+  version: "Same Checksum", the caption AFTER a check box, also named the unnamed search field after it. A check
+  box's caption no longer names the next field. Walk 16 of 16.
+- The game binding: `src/game/binding.h`, `src/mac/game_binding.cpp`. Every symbol spelling, offset, the libc++
+  string layout and the dynamic cast moved there; `gui.cpp`, `rules.cpp`, `keys.cpp`, `core.cpp` hold none. Walk
+  16 of 16; by hand a screenshot and a slider step. MISTAKE: I checked the slider with Right then Left on Master
+  volume, which stood at 100%: Right did nothing, Left made it 90%, and I closed Settings (which saves). Put back
+  to 100% and checked against the recorded reading. Now a trap in CLAUDE.md.
+- `tools/layout_check.py`: 29 offsets found in the code of the function each line names, 12 numbers not checkable
+  that way (flag bits, the vtable slot, enum values). It records function shapes per build under `build/layout/`
+  for the next patch. One source was wrong in my table (the up-down button's flag is in its `SetProperty`).
+- The loader: a failed core is stopped and loaded afresh a second later with `CK3ACCESS_RESTARTED` set, and says
+  "CK3 Access ran into a problem and restarted" (nine languages); the third failure inside two minutes loads one
+  last core that only says the mod has stopped. The dev server starts only with `CK3ACCESS_DEV` and refuses a
+  request without `X-CK3Access: dev`. PASS: self-test 29 of 29 (restart after a throw and after a fault, giving
+  up, reload afterwards, the refusal, a run without `CK3ACCESS_DEV` listening to nothing). PASS in the real game:
+  `core fail fault`, and 2 s later load 2, "ran into a problem and restarted", "Main menu", the focused row.
+- `tools/check.sh`: all of it in one command. `bindings.py` now fails on a missing name.
+- Game state (READ STATICALLY ONLY): `CScopedGameStateLock`'s constructor and destructor, whole. One exclusive
+  mutex with a per-thread "has it" flag. Written up in the new `docs/game-facts.md`, with what is not known
+  (which threads touch the simulation in a running game: nobody has sampled one).
+- CLAUDE.md: the game facts moved to `docs/game-facts.md`; 541 lines became 456 with all of the above added.
+- NOT DONE, and why: a listening pass (only the user can); anything on Windows (needs the VM, which needs the
+  user's word); a review of the translations (needs speakers); a remote for the repo (the user's to decide).
+- NOT TESTED: the spoken path aloud, including the two new lines; a real fault inside a game call (the test fault
+  is the core's own); a model giving up on a real renamed widget (only the forced one); `layout_check.py` on a
+  second build.

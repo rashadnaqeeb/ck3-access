@@ -44,3 +44,7 @@ Changes from Grimdark's files are listed here as they are made.
   The typing itself is the game layer's (`src/app/text_entry.h`).
 - A control's description (the `tooltip` kind) is read last, after the position ("..., 2 of 5, <description>"):
   this game's tooltips run to several sentences. wotr-access reads it before the position.
+- `GraphBuilder::empty()` (nothing declared yet), for a screen's base class to notice a model that built nothing
+  (`src/app/modelled_screen.h`).
+- `GraphNavigator::dump(contexts)`: the debug dump can say what each row is under and its region; the regression
+  walk (`tools/walk.py`) compares screens by it.
