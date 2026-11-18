@@ -27,8 +27,11 @@ bool ready();
 
 // The GUI context's root widget, whose children are the layers; null before the game has a GUI.
 Widget root();
-// Whether `w` points at an object whose class the game's symbol table knows (one guarded read). Everything below
-// assumes it was checked: children() and parent() only ever return checked widgets.
+// Whether `w` is a widget that is ON SCREEN NOW: an object of a class the game knows that hangs from the root, each
+// ancestor listing the one below among its children. This is the test for a pointer that was KEPT (a closure's
+// widget, a focus's reference): a widget the game has destroyed fails it. It reads through the kernel all the way
+// up (some sixty system calls), so it is for the one widget about to be used, never for every widget of a walk.
+// Everything below assumes it was checked: children() and parent() only ever return widgets taken from a live one.
 bool is_widget(Widget w);
 
 std::string class_name(Widget w);   // "CPdxGuiTextbox"

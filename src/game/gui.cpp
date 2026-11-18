@@ -2,6 +2,7 @@
 // it was read from (docs/re_mac_binary.md). Windows needs its own table and its own string reader (docs/platforms.md).
 #include "game/gui.h"
 
+#include <algorithm>
 #include <cstring>
 #include <cxxabi.h>
 #include <functional>
@@ -24,6 +25,7 @@ constexpr size_t kWidgetChildCount = 0xfc;  // int                            [G
 constexpr size_t kWidgetName = 0x1b0;       // CString                        [GetWidgetInfo]
 constexpr size_t kSlotGetText = 75;         // virtual const CUTF8String& GetText() const   [vtable of CPdxGuiTextWidget]
 constexpr uint16_t kFlagDisabled = 0x2, kFlagHidden = 0x8;
+constexpr uint16_t kFlagDestroyed = 0x1;    // set last by CPdxGuiWidget::DestroyWidgetInternal   [read whole]
 constexpr uint16_t kFlagMouseThrough = 0x20;   // `alwaystransparent`   [CPdxGuiWidget::SetAlwaysTransparent, read whole]
 // CPdxGuiTooltip, as filled in by a widget answering a tooltip event   [CPdxGuiTooltipHandler::GetNextToolTip]
 constexpr size_t kTooltipText = 0x0;        // pointer to the text object; strings at +0x10, +0x28, +0x40
@@ -107,6 +109,10 @@ void* (*g_event_helper)(void* context, void* from, void* at, void* event) = null
 std::unordered_map<const char*, std::string> g_class_names;  // by the symbol table's own name pointer
 std::unordered_map<uintptr_t, const char*> g_known_vptrs;    // vtable pointer -> that name pointer (live_class)
 
+// An object of a class the game's symbol table knows, read through the kernel: it cannot fault. This is all that can
+// be asked of a widget that hangs from nothing (a tooltip's own widget, the root itself).
+bool known_object(const void* w) { return g_ready && w && g_sv->vtable_name(w) != nullptr; }
+
 template <class T>
 T field(Widget w, size_t offset) {
   T value;
@@ -153,7 +159,7 @@ std::string read_tooltip(void* context, unsigned char* tip) {
       out += s;
     }
   }
-  if (is_widget(tip_widget)) {
+  if (known_object(tip_widget)) {   // it hangs from nothing: is_widget() would say no
     // A tooltip that is a widget stays hidden and EMPTY until the game shows it. Do what the game does then
     // [CPdxGuiContext::UpdateActiveTooltip]: make it visible, have the data manager fill in what is bound to the
     // game's data, read it, and put it back as it was.
@@ -278,10 +284,44 @@ Widget root() {
   void* context = g_get_context();
   void* r = nullptr;
   if (!context || !g_sv->read(static_cast<char*>(context) + layout::kContextRoot, &r, sizeof r)) return nullptr;
-  return is_widget(r) ? r : nullptr;
+  return known_object(r) ? r : nullptr;
 }
 
-bool is_widget(Widget w) { return g_ready && w && g_sv->vtable_name(w) != nullptr; }
+// "Has a vtable" was the whole test until 2026-11-18, and it is not enough for a pointer a screen kept: a widget the
+// game destroyed keeps its vtable pointer until its memory is used again, so a dead widget passed, and the click or
+// the virtual call that followed went into a destroyed object. What the game does to a widget it destroys
+// [CPdxGuiWidget::DestroyWidgetInternal, read whole]: destroys its children, tells the context, calls
+// SetParent(null) -- which takes it out of its parent's list of children and clears its parent pointer
+// [CPdxGuiWidget::SetParent, read as far as the store of the new parent] -- drops its drawing object, and sets
+// bit 0x1 of its flags. So a widget on screen is one that is not flagged destroyed and HANGS FROM THE ROOT: every
+// ancestor lists the one below among its children. Every read on the way is through the kernel, because every
+// pointer on the way came out of memory that may be stale.
+// What this cannot tell: a NEW widget that the game built at the very address of the dead one, under the same
+// parent. The kind is checked by every caller (is_button and so on), and a key acts on a render made in the same
+// tick, so that leaves a line of text read from the wrong row for at most a few frames.
+bool is_widget(Widget w) {
+  if (!known_object(w)) return false;
+  const Widget top = root();
+  if (!top) return false;
+  std::vector<void*> siblings;
+  uint16_t flags = 0;
+  if (!g_sv->read(static_cast<const char*>(w) + layout::kWidgetFlags, &flags, sizeof flags) || (flags & layout::kFlagDestroyed)) return false;
+  const void* at = w;
+  for (int depth = 0; depth < 80; depth++) {
+    if (at == top) return true;
+    const void* up = nullptr;
+    struct { void** array; int pad; int count; } list{};   // the children pointer, and the count 12 bytes after it
+    static_assert(layout::kWidgetChildCount - layout::kWidgetChildren == 12 && sizeof list == 16);
+    if (!g_sv->read(static_cast<const char*>(at) + layout::kWidgetParent, &up, sizeof up) || !known_object(up)) return false;
+    if (!g_sv->read(static_cast<const char*>(up) + layout::kWidgetChildren, &list, sizeof list)) return false;
+    if (!list.array || list.count <= 0 || list.count > 200000) return false;
+    siblings.resize(static_cast<size_t>(list.count));
+    if (!g_sv->read(list.array, siblings.data(), siblings.size() * sizeof(void*))) return false;
+    if (std::find(siblings.begin(), siblings.end(), at) == siblings.end()) return false;
+    at = up;
+  }
+  return false;
+}
 
 namespace {
 
