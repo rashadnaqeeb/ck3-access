@@ -1,38 +1,23 @@
-// rules.h for the Mac build. The layout below is for arm64, game 1.21.0 ONLY; each entry names the game function it
-// was read from (docs/re_mac_binary.md, probes/rules.cpp). Windows needs its own.
+// rules.h: the Game Rules window's own data, through the game binding (game/binding.h; probes/rules.cpp was the
+// research). No offset and no symbol spelling lives here.
 #include "game/rules.h"
 
 #include <chrono>
 #include <cstring>
 #include <unordered_map>
 
-#include "game/internal.h"
+#include "game/binding.h"
 #include "host.h"
 
 namespace ck3::game::rules {
 namespace {
 
-namespace layout {
-constexpr size_t kArrayCount = 12;        // CPdxArray<T, int>: the data pointer, then the count 12 bytes in
-constexpr size_t kPairRule = 0;           // CGuiGameRule: CGameRule const*          [CGuiGameRule::GetRule]
-constexpr size_t kPairSetting = 8;        // CGameRuleSetting const*, the chosen one [CGuiGameRule::GetSetting]
-constexpr size_t kRuleKey = 0x10;         // CString, CGameRule's name in the files  [CGameRule::GetName]
-constexpr size_t kRuleSettings = 0x30;    // CPdxArray<CGameRuleSetting const*>      [CGuiGameRule::Next]
-constexpr size_t kSettingFlags = 0x50;    // CPdxArray<int>: lexer tokens            [CJominiGameRulesGui::HasRuleWithFlag]
-}  // namespace layout
-
-struct StringView { const char* data; int32_t size; uint8_t flag; uint8_t pad[3]; };   // CPdxStringView
+using binding::StringView;
 
 const Services* g_sv = nullptr;
 bool g_ready = false;
-void* (*g_interface)() = nullptr;                    // CInterfaceApplication::AccessInterfaceInstancePtr()
-void* (*g_rules_gui)(void*) = nullptr;               // CInterfaceApplication::AccessGameRules()
-void* (*g_visible)(void*) = nullptr;                 // CJominiGameRulesGui::AccessVisibleSettings()
-std::string (*g_rule_name)(const void*) = nullptr;   // CGameRule::GetName() const, a CString by value
-std::string (*g_setting_name)(const void*) = nullptr;
-std::string (*g_setting_description)(const void*) = nullptr;
-void (*g_next)(void*) = nullptr;                     // CJominiGameRulesGui::CGuiGameRule::Next()
-int (*g_find_token)(const StringView*) = nullptr;    // CStaticLexer::FindTok(CPdxStringView const&)
+const binding::Layout& at = binding::table().at;
+const binding::Rules& fn = binding::table().rules;
 
 template <class T>
 bool read(const void* base, size_t offset, T* out) {
@@ -42,7 +27,7 @@ bool read(const void* base, size_t offset, T* out) {
 struct Array { const void* data = nullptr; int count = 0; };
 Array array_at(const void* a) {
   Array out;
-  if (!read(a, 0, &out.data) || !read(a, layout::kArrayCount, &out.count)) return {};
+  if (!read(a, 0, &out.data) || !read(a, at.array_count, &out.count)) return {};
   if (!out.data || out.count < 0 || out.count > 100000) return {};
   return out;
 }
@@ -74,14 +59,13 @@ bool blocks_achievements(const void* setting) {
   if (!g_blocks_token_known) {
     static constexpr char kFlag[] = "blocks_achievements";   // game/common/game_rules/_game_rules.info
     const StringView view{kFlag, static_cast<int32_t>(sizeof kFlag - 1), 0, {0, 0, 0}};
-    g_blocks_token = g_find_token(&view);
+    g_blocks_token = fn.find_token(&view);
     g_blocks_token_known = true;
   }
   // FindTok answers 12 for a word the lexer does not know (read whole and seen live: 22398 for the flag, 12 for a
   // made-up word). A game that drops the flag must not make every setting with an unknown flag "block".
-  constexpr int kUnknownToken = 12;
-  if (g_blocks_token == kUnknownToken) return false;
-  const Array flags = array_at(static_cast<const char*>(setting) + layout::kSettingFlags);
+  if (g_blocks_token == at.unknown_token) return false;
+  const Array flags = array_at(static_cast<const char*>(setting) + at.setting_flags);
   for (int i = 0; i < flags.count; i++) {
     int token = 0;
     if (read(flags.data, static_cast<size_t>(i) * sizeof(int), &token) && token == g_blocks_token) return true;
@@ -93,9 +77,9 @@ const RuleInfo& rule_info(const void* rule) {
   auto it = g_rule_info.find(rule);
   if (it != g_rule_info.end()) return it->second;
   RuleInfo info;
-  info.key = internal::read_string(static_cast<const char*>(rule) + layout::kRuleKey);
-  info.name = g_rule_name(rule);
-  const Array settings = array_at(static_cast<const char*>(rule) + layout::kRuleSettings);
+  info.key = binding::guarded_string(static_cast<const char*>(rule) + at.rule_key);
+  info.name = fn.rule_name(rule);
+  const Array settings = array_at(static_cast<const char*>(rule) + at.rule_settings);
   for (int i = 0; i < settings.count && i < 1000; i++) info.settings.push_back(pointer_at(settings, i));
   return g_rule_info.emplace(rule, std::move(info)).first->second;
 }
@@ -103,7 +87,7 @@ const RuleInfo& rule_info(const void* rule) {
 const SettingInfo& setting_info(const void* setting) {
   auto it = g_setting_info.find(setting);
   if (it != g_setting_info.end()) return it->second;
-  SettingInfo info{g_setting_name(setting), g_setting_description(setting), blocks_achievements(setting)};
+  SettingInfo info{fn.setting_name(setting), fn.setting_description(setting), blocks_achievements(setting)};
   return g_setting_info.emplace(setting, std::move(info)).first->second;
 }
 
@@ -113,14 +97,14 @@ std::vector<Entry> entries() {
   std::vector<Entry> out;
   if (!g_ready) return out;
   expire_info();
-  void* app = g_interface();
-  void* gui = app ? g_rules_gui(app) : nullptr;
+  void* app = fn.interface();
+  void* gui = app ? fn.rules_gui(app) : nullptr;
   if (!gui) return out;
-  const Array list = array_at(g_visible(gui));   // CPdxArray<CGuiGameRule*>
+  const Array list = array_at(fn.visible(gui));   // CPdxArray<CGuiGameRule*>
   for (int i = 0; i < list.count; i++) {
     Entry e;
     e.pair = const_cast<void*>(pointer_at(list, i));
-    if (!read(e.pair, layout::kPairRule, &e.rule) || !read(e.pair, layout::kPairSetting, &e.setting)) continue;
+    if (!read(e.pair, at.pair_rule, &e.rule) || !read(e.pair, at.pair_setting, &e.setting)) continue;
     if (e.rule && e.setting) out.push_back(e);
   }
   return out;
@@ -134,21 +118,7 @@ bool init(const Services* sv, std::string* error) {
   g_rule_info.clear();
   g_setting_info.clear();
   g_blocks_token_known = false;
-  std::string missing;
-  auto need = [&](const char* mangled) {
-    void* p = sv->sym(mangled);
-    if (!p) missing += std::string(missing.empty() ? "" : ", ") + mangled;
-    return p;
-  };
-  g_interface = reinterpret_cast<void* (*)()>(need("__ZN21CInterfaceApplication26AccessInterfaceInstancePtrEv"));
-  g_rules_gui = reinterpret_cast<void* (*)(void*)>(need("__ZN21CInterfaceApplication15AccessGameRulesEv"));
-  g_visible = reinterpret_cast<void* (*)(void*)>(need("__ZN19CJominiGameRulesGui21AccessVisibleSettingsEv"));
-  g_rule_name = reinterpret_cast<std::string (*)(const void*)>(need("__ZNK9CGameRule7GetNameEv"));
-  g_setting_name = reinterpret_cast<std::string (*)(const void*)>(need("__ZNK16CGameRuleSetting7GetNameEv"));
-  g_setting_description =
-      reinterpret_cast<std::string (*)(const void*)>(need("__ZNK16CGameRuleSetting14GetDescriptionEv"));
-  g_next = reinterpret_cast<void (*)(void*)>(need("__ZN19CJominiGameRulesGui12CGuiGameRule4NextEv"));
-  g_find_token = reinterpret_cast<int (*)(const StringView*)>(need("__ZN12CStaticLexer7FindTokERK14CPdxStringView"));
+  const std::string& missing = binding::table().rules_missing;
   if (!missing.empty()) {
     if (error) *error = "names not found in the game: " + missing;
     return false;
@@ -203,8 +173,8 @@ void choose(const std::string& key, int index) {
     // Next() moves the choice one along and wraps: at most one lap.
     for (std::size_t presses = 0; presses < rule.settings.size(); presses++) {
       const void* now = nullptr;
-      if (!read(e.pair, layout::kPairSetting, &now) || now == wanted) return;
-      g_next(e.pair);
+      if (!read(e.pair, at.pair_setting, &now) || now == wanted) return;
+      fn.next(e.pair);
     }
     return;
   }

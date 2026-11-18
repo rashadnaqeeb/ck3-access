@@ -13,6 +13,7 @@
 #include "app/speech.h"
 #include "core/controls.h"
 #include "core/loc.h"
+#include "game/binding.h"
 #include "game/build.h"
 #include "game/gui.h"
 #include "game/rules.h"
@@ -67,7 +68,11 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   loc::current().log = [](std::string_view m) { g_sv->log("loc: %.*s", static_cast<int>(m.size()), m.data()); };
   loc::current().set_root(std::string(sv->dir) + "/locale");
   core::controls::install_announcer_wording();
-  g_current_language = reinterpret_cast<const char* (*)()>(sv->sym("_LocalizeGetCurrentLanguage"));
+  // The game binding: where this build of the game keeps everything the mod uses (game/binding.h). Binding only
+  // looks names up; nothing of the game is read or called through it on a build that is not verified, except the
+  // game's own C function for its language, which is asked by name and has no layout to be wrong about.
+  game::binding::bind(sv);
+  g_current_language = game::binding::table().current_language;
   if (!g_current_language) sv->log("core: LocalizeGetCurrentLanguage not found; speaking English");
   follow_game_language();
   if (g_off) {

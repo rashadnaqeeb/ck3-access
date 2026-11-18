@@ -1,0 +1,244 @@
+// game/binding.h for the Mac. Everything here is the Mac build's own: the symbol spellings (the Itanium C++ ABI, with
+// Mach-O's leading underscore), the offsets (arm64, game 1.21.0 ONLY), libc++'s string, and the compiler's dynamic
+// cast. The Windows build gets a file of its own beside this one (docs/platforms.md, docs/windows-todo.md).
+//
+// FUNCTIONS are looked up by name in the game's own symbol table when the core starts: a game patch that only moves
+// code costs nothing here. `tools/bindings.py` checks every name below against the binary and says how each
+// function must be called.
+// OFFSETS are not in any symbol table: each was read out of the code of a named function of the game, and each line
+// below says which, in square brackets. `tools/layout_check.py` reads this file, disassembles those functions and
+// fails when an offset no longer appears in its function: run it after a game patch, before adding the new build
+// to src/mac/game_build.cpp. Its format: `at.<member> = <value>;   // [Function; Function]`, the functions named
+// as tools/disasm.py takes them; `[-: why]` for a number that cannot be checked that way.
+#include "game/binding.h"
+
+#include <cstring>
+#include <cxxabi.h>
+#include <typeinfo>
+#include <unordered_map>
+
+#include "host.h"
+
+extern "C" void* __dynamic_cast(const void* object, const void* src_type, const void* dst_type, std::ptrdiff_t hint);
+
+namespace ck3::game::binding {
+namespace {
+
+const Services* g_sv = nullptr;
+Table g_table;
+const void* g_typeinfo[10] = {};   // by Class
+const char* g_toggle_gfx = nullptr;   // the class keys of the two drawing classes with a "pressed in" flag,
+const char* g_updown_gfx = nullptr;   //   learned the first time one is met
+std::unordered_map<uintptr_t, const char*> g_known_vptrs;    // vtable pointer -> the loader's name pointer for it
+std::unordered_map<const char*, std::string> g_class_names;  // that name pointer -> "CPdxGuiTextbox"
+
+// Typed lookup: the address of a symbol as a pointer of the member it is stored in; missing names are collected.
+struct Lookup {
+  const Services* sv;
+  std::string* missing;
+  template <class T>
+  void operator()(T& into, const char* mangled) const {
+    void* p = sv->sym(mangled);
+    if (!p && missing) *missing += std::string(missing->empty() ? "" : ", ") + mangled;
+    into = reinterpret_cast<T>(p);
+  }
+};
+
+void layout(Layout& at) {
+  // CPdxGuiContext
+  at.context_root = 0xb0;            // [CPdxGuiContext::FindLayerByName]
+  at.context_focus = 0xe0;           // [CPdxGuiContext::SetFocusWidget]
+  at.context_data_manager = 0x3a0;   // [CPdxGuiContext::UpdateDataProperties]
+  at.context_data_tick = 0x434;      // [CPdxGuiContext::UpdateDataProperties]
+  // CPdxGuiWidget
+  at.widget_gfx = 0xc8;              // [CPdxGuiWidget::AccessGfxType]
+  at.widget_flags = 0xd0;            // [CPdxGuiWidget::SetDisabledInternal; CPdxGuiWidget::SetHiddenInternal]
+  at.widget_parent = 0xe8;           // [CPdxGuiWidget::AccessParent]
+  at.widget_children = 0xf0;         // [CPdxGuiWidget::CountVisibleChildren]
+  at.widget_child_count = 0xfc;      // [CPdxGuiWidget::GetChildrenCount]
+  at.widget_name = 0x1b0;            // [CPdxGuiWidget::GetWidgetInfo]
+  at.flag_destroyed = 0x1;           // [-: the bit CPdxGuiWidget::DestroyWidgetInternal sets last, read whole]
+  at.flag_disabled = 0x2;            // [-: the bit CPdxGuiWidget::SetDisabledInternal sets]
+  at.flag_hidden = 0x8;              // [-: the bit CPdxGuiWidget::SetHiddenInternal sets]
+  at.flag_mouse_through = 0x20;      // [-: the bit CPdxGuiWidget::SetAlwaysTransparent sets, read whole]
+  at.slot_get_text = 75;             // [-: the vtable of CPdxGuiTextWidget, tools/vtable.py]
+  // The two drawing classes with a "pressed in" state
+  at.toggle_gfx_down = 0x254;        // [CPdxGuiGfxTypeTogglePushButton::DetermineFrame]
+  at.updown_gfx_down = 0x248;        // [CPdxGuiGfxTypeUpDownFramedPushButton::SetProperty]
+  // The controls
+  at.check_checked = 0x8e8;          // [CPdxGuiCheckButton::SetChecked]
+  at.scroll_value = 0x3f0;           // [CPdxGuiScrollBar::SetValue]
+  at.scroll_min = 0x3f4;             // [CPdxGuiScrollBar::SetMinValue]
+  at.scroll_max = 0x3f8;             // [CPdxGuiScrollBar::SetMaxValue]
+  at.scroll_step = 0x3fc;            // [CPdxGuiScrollBar::SetStepSize]
+  at.dropdown_expanded = 0x3e8;      // [CPdxGuiDropdown::ToggleExpand]
+  at.dropdown_selected = 0x404;      // [CPdxGuiDropdown::GetSelectedIndex]
+  at.edit_caret = 0x418;             // [CPdxGuiEditbox::SetCursorIndex]
+  at.grid_columns = 0x3fc;           // [CPdxGuiGridBox::SetMaxHorizontalSlots]
+  // CPdxGuiTooltip
+  at.tooltip_size = 0x100;           // [-: room given on the stack, more than CPdxGuiTooltipHandler::GetNextToolTip uses]
+  at.tooltip_text = 0x0;             // [-: the first member; CPdxGuiTooltipHandler::GetNextToolTip]
+  at.tooltip_text_strings[0] = 0x10; // [CPdxGuiTooltipHandler::GetNextToolTip]
+  at.tooltip_text_strings[1] = 0x28; // [CPdxGuiTooltipHandler::GetNextToolTip]
+  at.tooltip_text_strings[2] = 0x40; // [CPdxGuiTooltipHandler::GetNextToolTip]
+  at.tooltip_widget = 0x18;          // [CPdxGuiTooltipHandler::GetNextToolTip]
+  at.tooltip_event_type = 30;        // [-: the type CPdxGuiTooltipHandler::GetNextToolTip gives its event]
+  at.focus_reason = 6;               // [-: what CSaveGameWindowBase<CFrontEndView>::Show passes to SetFocus]
+  // The game rules
+  at.array_count = 12;               // [-: CPdxArray<T, int>, seen in every function that walks one]
+  at.pair_rule = 0;                  // [-: the first member; CJominiGameRulesGui::CGuiGameRule::GetRule]
+  at.pair_setting = 8;               // [CJominiGameRulesGui::CGuiGameRule::GetSetting]
+  at.rule_key = 0x10;                // [CGameRule::GetName]
+  at.rule_settings = 0x30;           // [CJominiGameRulesGui::CGuiGameRule::Next]
+  at.setting_flags = 0x50;           // [CJominiGameRulesGui::HasRuleWithFlag]
+  at.unknown_token = 12;             // [-: what CStaticLexer::FindTok answers for an unknown word, read whole and seen live]
+}
+
+// libc++'s std::string, which the game's CString and CUTF8String are on the Mac: 24 bytes; the top bit of byte 23
+// set = on the heap (pointer +0, size +8), else the bytes are in place and byte 23 is the length.
+template <class Read>
+std::string parse_string(const unsigned char* b, Read read_heap) {
+  if (b[23] & 0x80) {
+    const char* data;
+    uint64_t size;
+    std::memcpy(&data, b, 8);
+    std::memcpy(&size, b + 8, 8);
+    if (!data || size == 0 || size > (1u << 20)) return {};
+    return read_heap(data, static_cast<size_t>(size));
+  }
+  return b[23] <= 22 ? std::string(reinterpret_cast<const char*>(b), b[23]) : std::string();
+}
+
+}  // namespace
+
+TaskPtr::~TaskPtr() {
+  if (task && g_table.gui.task_ptr_destroy) g_table.gui.task_ptr_destroy(this);
+}
+
+const Table& table() { return g_table; }
+
+void bind(const Services* sv) {
+  g_sv = sv;
+  g_table = Table{};
+  g_known_vptrs.clear();
+  g_class_names.clear();
+  g_toggle_gfx = g_updown_gfx = nullptr;
+  layout(g_table.at);
+
+  Gui& gui = g_table.gui;
+  const Lookup need{sv, &g_table.gui_missing};
+  const Lookup maybe{sv, nullptr};
+  need(gui.get_context, "__ZN8PdxTools13GetGuiContextEv");
+  need(gui.on_click, "__ZN17CPdxGuiButtonBase7OnClickERK13SKeyModifiers");
+  need(gui.set_focus, "__ZN13CPdxGuiWidget8SetFocusEN6PdxGui12EFocusReasonE");
+  need(gui.set_focus_widget, "__ZN14CPdxGuiContext14SetFocusWidgetEP13CPdxGuiWidgetN6PdxGui12EFocusPolicyENS2_12EFocusReasonE");
+  need(gui.localize, "__Z18LocalizeStringViewRK14CPdxStringView");
+  need(gui.scroll_change_start, "__ZN16CPdxGuiScrollBar23TriggerValueChangeStartEv");
+  need(gui.scroll_set_value, "__ZN16CPdxGuiScrollBar16SetValueInteractEf");
+  need(gui.scroll_change_finish, "__ZN16CPdxGuiScrollBar24TriggerValueChangeFinishEv");
+  need(gui.dropdown_toggle, "__ZN15CPdxGuiDropdown12ToggleExpandEv");
+  need(gui.dropdown_item_selected, "__ZN15CPdxGuiDropdown12ItemSelectedEPK13CPdxGuiWidgetRK7CVectorIiLi2EE");
+  need(gui.scroll_to_widget, "__ZN17CPdxGuiScrollArea14ScrollToWidgetEPK13CPdxGuiWidgetRK13SPdxGuiMargin");
+  need(gui.tag_tooltip, "__ZNK14CPdxGuiContext23CallTagTooltipCallbacksEP17CPdxGuiTextWidgetP19CPdxGuiTooltipEventRK7CString");
+  need(gui.set_visible, "__ZN13CPdxGuiWidget10SetVisibleEbb");
+  need(gui.update_data, "__ZN18CPdxGuiDataManager20UpdateDataPropertiesEP13CPdxGuiWidgett");
+  need(gui.tooltip_destroy, "__ZN14CPdxGuiTooltipD1Ev");
+  need(gui.event_helper, "__ZN14CPdxGuiContext11EventHelperEP13CPdxGuiWidgetS1_P12CPdxGuiEvent");
+  // An object's first word points 16 bytes into its class's vtable symbol (the Itanium ABI: two words come first).
+  char* event_vtable = nullptr;
+  need(event_vtable, "__ZTV19CPdxGuiTooltipEvent");
+  gui.tooltip_event_vptr = event_vtable ? event_vtable + 16 : nullptr;
+  // The classes: their type information, for the compiler's own dynamic cast.
+  static const char* const kTypeinfo[10] = {
+      "__ZTI13CPdxGuiWidget",     "__ZTI17CPdxGuiTextWidget", "__ZTI17CPdxGuiButtonBase", "__ZTI13CPdxGuiWindow",
+      "__ZTI18CPdxGuiCheckButton", "__ZTI16CPdxGuiScrollBar",  "__ZTI17CPdxGuiScrollArea", "__ZTI15CPdxGuiDropdown",
+      "__ZTI14CPdxGuiEditbox",    "__ZTI14CPdxGuiGridBox"};
+  for (int i = 0; i < 10; i++) need(g_typeinfo[i], kTypeinfo[i]);
+  // The drawing class of a tab must exist for pressed_in() to mean anything.
+  void* toggle_vtable = nullptr;
+  need(toggle_vtable, "__ZTV30CPdxGuiGfxTypeTogglePushButton");
+  maybe(gui.tooltip_helper, "__ZN12_GLOBAL__N_113TooltipHelperE");
+  maybe(gui.queue_render_task, "__ZN17CGfxMasterContext15QueueRenderTaskERKNSt3__18functionIFvvEEE");
+  maybe(gui.take_screenshot, "__ZN17NScreenshotHelper18TakeScreenshotTaskERK7CString");
+  maybe(gui.task_ptr_destroy, "__ZN7CPdxPtrI8CGfxTaskED1Ev");
+
+  Rules& rules = g_table.rules;
+  const Lookup rule{sv, &g_table.rules_missing};
+  rule(rules.interface, "__ZN21CInterfaceApplication26AccessInterfaceInstancePtrEv");
+  rule(rules.rules_gui, "__ZN21CInterfaceApplication15AccessGameRulesEv");
+  rule(rules.visible, "__ZN19CJominiGameRulesGui21AccessVisibleSettingsEv");
+  rule(rules.rule_name, "__ZNK9CGameRule7GetNameEv");
+  rule(rules.setting_name, "__ZNK16CGameRuleSetting7GetNameEv");
+  rule(rules.setting_description, "__ZNK16CGameRuleSetting14GetDescriptionEv");
+  rule(rules.next, "__ZN19CJominiGameRulesGui12CGuiGameRule4NextEv");
+  rule(rules.find_token, "__ZN12CStaticLexer7FindTokERK14CPdxStringView");
+
+  Sdl& sdl = g_table.sdl;
+  const Lookup key{sv, &g_table.sdl_missing};
+  key(sdl.get_event_filter, "_SDL_GetEventFilter");
+  key(sdl.set_event_filter, "_SDL_SetEventFilter");
+  key(sdl.push_event, "_SDL_PushEvent");
+  maybe(sdl.ticks, "_SDL_GetTicks");
+
+  maybe(g_table.current_language, "_LocalizeGetCurrentLanguage");
+}
+
+bool is_a(const void* widget, Class c) {
+  const void* type = g_typeinfo[static_cast<int>(c)];
+  return widget && type && g_typeinfo[0] && __dynamic_cast(widget, g_typeinfo[0], type, 0) != nullptr;
+}
+
+// The loader names an object by its vtable pointer (its symbol table knows every vtable) and hands out one name
+// pointer per class. Asking it reads through the kernel; the answer is kept per vtable pointer, so a walk over
+// thousands of live widgets asks once per class.
+const char* class_key(const void* object) {
+  if (!object || !g_sv) return nullptr;
+  uintptr_t vptr;
+  std::memcpy(&vptr, object, sizeof vptr);
+  const auto it = g_known_vptrs.find(vptr);
+  if (it != g_known_vptrs.end()) return it->second;
+  const char* name = g_sv->vtable_name(object);
+  if (name) g_known_vptrs.emplace(vptr, name);
+  return name;
+}
+
+std::string class_name(const void* object) {
+  const char* mangled = class_key(object);
+  if (!mangled) return {};
+  auto it = g_class_names.find(mangled);
+  if (it != g_class_names.end()) return it->second;
+  int status = 0;
+  char* d = abi::__cxa_demangle(mangled + 1, nullptr, nullptr, &status);  // skip the Mach-O underscore
+  std::string out = d && !std::strncmp(d, "vtable for ", 11) ? d + 11 : mangled;
+  std::free(d);
+  return g_class_names.emplace(mangled, out).first->second;
+}
+
+std::optional<size_t> down_flag(const void* gfx) {
+  const char* key = class_key(gfx);
+  if (!key) return std::nullopt;
+  // Compare the text once per class, the pointer after that.
+  if (!g_toggle_gfx && !std::strcmp(key, "__ZTV30CPdxGuiGfxTypeTogglePushButton")) g_toggle_gfx = key;
+  if (!g_updown_gfx && !std::strcmp(key, "__ZTV36CPdxGuiGfxTypeUpDownFramedPushButton")) g_updown_gfx = key;
+  if (key == g_toggle_gfx) return g_table.at.toggle_gfx_down;
+  if (key == g_updown_gfx) return g_table.at.updown_gfx_down;
+  return std::nullopt;
+}
+
+std::string live_string(const void* s) {
+  if (!s) return {};
+  unsigned char b[24];
+  std::memcpy(b, s, sizeof b);
+  return parse_string(b, [](const char* data, size_t size) { return std::string(data, size); });
+}
+
+std::string guarded_string(const void* s) {
+  unsigned char b[24];
+  if (!s || !g_sv || !g_sv->read(s, b, sizeof b)) return {};
+  return parse_string(b, [](const char* data, size_t size) {
+    std::string out(size, '\0');
+    return g_sv->read(data, out.data(), size) ? out : std::string();
+  });
+}
+
+}  // namespace ck3::game::binding

@@ -4,6 +4,7 @@
 #include <mutex>
 #include <unordered_set>
 
+#include "game/binding.h"
 #include "host.h"
 
 namespace ck3::game::keys {
@@ -30,10 +31,7 @@ constexpr uint16_t kModShift = 0x0003, kModCtrl = 0x00C0, kModAlt = 0x0300;
 typedef int (*Filter)(void* userdata, void* event);
 
 std::mutex g_mutex;   // the filter runs wherever SDL pumps or pushes events
-int (*g_get_filter)(Filter*, void**) = nullptr;
-void (*g_set_filter)(Filter, void*) = nullptr;
-int (*g_push_event)(void*) = nullptr;
-uint32_t (*g_ticks)() = nullptr;
+const binding::Sdl& sdl = binding::table().sdl;   // the game's own SDL (game/binding.h)
 Filter g_previous = nullptr;
 void* g_previous_userdata = nullptr;
 bool g_installed = false;
@@ -123,7 +121,7 @@ Source g_source;
 KeyEvent make_key(uint32_t type, int scancode, uint16_t mod) {
   KeyEvent e{};
   e.type = type;
-  e.timestamp = g_ticks ? g_ticks() : 0;
+  e.timestamp = sdl.ticks ? sdl.ticks() : 0;
   e.state = type == kKeyDown;
   e.scancode = scancode;
   // The key code SDL pairs with the scancode: the character for the few the game checks by character, else the
@@ -138,30 +136,26 @@ KeyEvent make_key(uint32_t type, int scancode, uint16_t mod) {
 }  // namespace
 
 bool install(const Services* sv, std::string* error) {
-  g_get_filter = reinterpret_cast<int (*)(Filter*, void**)>(sv->sym("_SDL_GetEventFilter"));
-  g_set_filter = reinterpret_cast<void (*)(Filter, void*)>(sv->sym("_SDL_SetEventFilter"));
-  g_push_event = reinterpret_cast<int (*)(void*)>(sv->sym("_SDL_PushEvent"));
-  g_ticks = reinterpret_cast<uint32_t (*)()>(sv->sym("_SDL_GetTicks"));
-  if (!g_get_filter || !g_set_filter || !g_push_event) {
-    if (error) *error = "SDL_GetEventFilter, SDL_SetEventFilter or SDL_PushEvent not found in the game";
+  if (!binding::table().sdl_missing.empty()) {
+    if (error) *error = "not found in the game: " + binding::table().sdl_missing;
     return false;
   }
   g_previous = nullptr;
   g_previous_userdata = nullptr;
-  g_get_filter(&g_previous, &g_previous_userdata);
+  sdl.get_event_filter(&g_previous, &g_previous_userdata);
   g_pending = State{};
   g_frame = State{};
   g_held.clear();
   g_owner = false;
   g_text_entry = false;
-  g_set_filter(filter, nullptr);
+  sdl.set_event_filter(filter, nullptr);
   g_installed = true;
   return true;
 }
 
 void remove() {
   if (!g_installed) return;
-  g_set_filter(g_previous, g_previous_userdata);
+  sdl.set_event_filter(g_previous, g_previous_userdata);
   g_installed = false;
 }
 
@@ -193,8 +187,8 @@ void pass_to_game(int scancode) {
   if (!g_installed) return;
   KeyEvent down = make_key(kKeyDown, scancode, 0), up = make_key(kKeyUp, scancode, 0);
   { std::lock_guard<std::mutex> lock(g_mutex); g_passing = true; }
-  g_push_event(&down);
-  g_push_event(&up);
+  sdl.push_event(&down);
+  sdl.push_event(&up);
   { std::lock_guard<std::mutex> lock(g_mutex); g_passing = false; }
 }
 
@@ -202,8 +196,8 @@ bool push(int scancode, bool ctrl, bool shift, bool alt) {
   if (!g_installed || scancode < 0) return false;
   const uint16_t mod = static_cast<uint16_t>((ctrl ? 0x0040 : 0) | (shift ? 0x0001 : 0) | (alt ? 0x0100 : 0));
   KeyEvent down = make_key(kKeyDown, scancode, mod), up = make_key(kKeyUp, scancode, mod);
-  g_push_event(&down);
-  g_push_event(&up);
+  sdl.push_event(&down);
+  sdl.push_event(&up);
   return true;
 }
 
@@ -211,9 +205,9 @@ bool push_text(const std::string& utf8) {
   if (!g_installed || utf8.empty() || utf8.size() >= 32) return false;
   TextEvent e{};
   e.type = kTextInput;
-  e.timestamp = g_ticks ? g_ticks() : 0;
+  e.timestamp = sdl.ticks ? sdl.ticks() : 0;
   std::memcpy(e.text, utf8.data(), utf8.size());
-  g_push_event(&e);
+  sdl.push_event(&e);
   return true;
 }
 

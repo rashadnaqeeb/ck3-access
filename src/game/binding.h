@@ -1,0 +1,171 @@
+#pragma once
+// THE GAME BINDING: every fact about the game's insides that differs by platform or by game build, in one table.
+//
+// docs/platforms.md sorts what the mod knows about the game into three kinds, and this header is where they part:
+//   1. A NAME ("the function CPdxGuiContext::SetFocusWidget", "the member that holds a widget's children"): the
+//      same on every platform and across patches. The rest of src/game is written against the names below and
+//      holds no address, no offset and no symbol spelling.
+//   2. A RESOLVED LOCATION (that function's address, that member's offset, a vtable slot's number): per platform
+//      AND per game build. Filled in by bind(), which one file per platform implements: src/mac/game_binding.cpp
+//      resolves functions from the Mac binary's own symbol table and carries the arm64 1.21.0 offsets, each with
+//      the game function it was read from (tools/layout_check.py checks them against the binary); the Windows
+//      file will carry one row set per supported build.
+//   3. A LAYOUT CONVENTION (how the game stores a string, how a class is told from another): per platform,
+//      constant across patches. The functions at the bottom.
+//
+// Adding something the mod needs from the game: a field here, a line in each platform's file, and for a Mac-only
+// addition an item in docs/windows-todo.md. Game thread only, like everything in src/game.
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+
+struct Services;
+
+namespace ck3::game::binding {
+
+// The game's own string class (CString, CUTF8String) is the standard library's string of the compiler the game
+// was built with, and the mod is built with that same compiler and library on each platform (clang and libc++ on
+// the Mac, MSVC on Windows): a game function that takes or returns one can be called with std::string.
+using GameString = std::string;
+
+// CPdxStringView: a pointer, a 32-bit length and a flag byte   [CGameRuleSetting::GetName builds one for a key]
+struct StringView { const char* data; int32_t size; uint8_t flag; uint8_t pad[3]; };
+
+// CPdxPtr<CGfxTask>, returned BY VALUE by QueueRenderTask: a class with a destructor comes back through a buffer
+// of the caller's on both platforms, so the type must have one. The destructor is the game's own.
+struct TaskPtr {
+  void* task = nullptr;
+  TaskPtr() = default;
+  TaskPtr(const TaskPtr&) = delete;
+  ~TaskPtr();
+};
+
+// ---- 1 and 2: the game's functions, by what they are --------------------------------------------------------------
+// The interface. All of these or the GUI layer is off.
+struct Gui {
+  void* (*get_context)() = nullptr;                                       // PdxTools::GetGuiContext()
+  void (*on_click)(void* button, const uint32_t* modifiers) = nullptr;    // CPdxGuiButtonBase::OnClick(SKeyModifiers const&)
+  void (*set_focus)(void* widget, int reason) = nullptr;                  // CPdxGuiWidget::SetFocus(EFocusReason)
+  void (*set_focus_widget)(void* context, void* widget, int policy, int reason) = nullptr;   // CPdxGuiContext::SetFocusWidget
+  StringView (*localize)(const StringView* key) = nullptr;                // LocalizeStringView(CPdxStringView const&)
+  void (*scroll_change_start)(void* bar) = nullptr;                       // CPdxGuiScrollBar::TriggerValueChangeStart()
+  void (*scroll_set_value)(void* bar, float value) = nullptr;             // CPdxGuiScrollBar::SetValueInteract(float)
+  void (*scroll_change_finish)(void* bar) = nullptr;                      // CPdxGuiScrollBar::TriggerValueChangeFinish()
+  void (*dropdown_toggle)(void* dropdown) = nullptr;                      // CPdxGuiDropdown::ToggleExpand()
+  void (*dropdown_item_selected)(void* dropdown, const void* row, const int* cell) = nullptr;   // CPdxGuiDropdown::ItemSelected
+  void (*scroll_to_widget)(void* area, const void* target, const float* margin) = nullptr;      // CPdxGuiScrollArea::ScrollToWidget
+  bool (*tag_tooltip)(void* context, void* text_widget, void* event, const GameString* tag) = nullptr;   // CPdxGuiContext::CallTagTooltipCallbacks
+  void (*set_visible)(void* widget, bool visible, bool animate) = nullptr;    // CPdxGuiWidget::SetVisible(bool, bool)
+  void (*update_data)(void* manager, void* widget, unsigned short tick) = nullptr;   // CPdxGuiDataManager::UpdateDataProperties
+  void (*tooltip_destroy)(void* tooltip) = nullptr;                       // CPdxGuiTooltip::~CPdxGuiTooltip()
+  void* (*event_helper)(void* context, void* from, void* at, void* event) = nullptr;   // CPdxGuiContext::EventHelper
+  void* tooltip_event_vptr = nullptr;       // what a CPdxGuiTooltipEvent's first word must be
+  // The global whose destructor hangs the game on exit (gui.cpp, init): `(anonymous namespace)::TooltipHelper`.
+  // Null where it was not found; the exit then is the game's own.
+  void* tooltip_helper = nullptr;
+  // Dev only, may be null: the game's own screenshot.
+  TaskPtr (*queue_render_task)(const std::function<void()>* task) = nullptr;   // CGfxMasterContext::QueueRenderTask
+  void (*take_screenshot)(const GameString* path) = nullptr;              // NScreenshotHelper::TakeScreenshotTask
+  void (*task_ptr_destroy)(void* task_ptr) = nullptr;                     // CPdxPtr<CGfxTask>::~CPdxPtr()
+};
+
+// The Game Rules window's data. All of these or game/rules.h is off (the fallback reads the window).
+struct Rules {
+  void* (*interface)() = nullptr;                          // CInterfaceApplication::AccessInterfaceInstancePtr()
+  void* (*rules_gui)(void* interface) = nullptr;           // CInterfaceApplication::AccessGameRules()
+  void* (*visible)(void* rules_gui) = nullptr;             // CJominiGameRulesGui::AccessVisibleSettings()
+  GameString (*rule_name)(const void* rule) = nullptr;     // CGameRule::GetName() const
+  GameString (*setting_name)(const void* setting) = nullptr;          // CGameRuleSetting::GetName() const
+  GameString (*setting_description)(const void* setting) = nullptr;   // CGameRuleSetting::GetDescription() const
+  void (*next)(void* pair) = nullptr;                      // CJominiGameRulesGui::CGuiGameRule::Next()
+  int (*find_token)(const StringView* word) = nullptr;     // CStaticLexer::FindTok(CPdxStringView const&)
+};
+
+// SDL, which the game links statically. All but `ticks` or the keyboard layer is off.
+struct Sdl {
+  int (*get_event_filter)(int (**filter)(void*, void*), void** userdata) = nullptr;
+  void (*set_event_filter)(int (*filter)(void*, void*), void* userdata) = nullptr;
+  int (*push_event)(void* event) = nullptr;
+  uint32_t (*ticks)() = nullptr;
+};
+
+// ---- 2: where members sit, and the numbers the game's code uses ---------------------------------------------------
+struct Layout {
+  // CPdxGuiContext
+  size_t context_root = 0;           // CPdxGuiWidget*: its children are the layers
+  size_t context_focus = 0;          // CPdxGuiWidget*: who has the keyboard
+  size_t context_data_manager = 0;   // CPdxGuiDataManager*
+  size_t context_data_tick = 0;      // u16, one per frame
+  // CPdxGuiWidget
+  size_t widget_gfx = 0;             // CPdxGuiGfxType*: what draws the widget
+  size_t widget_flags = 0;           // u16: the flag bits below
+  size_t widget_parent = 0;          // CPdxGuiWidget*
+  size_t widget_children = 0;        // CPdxGuiWidget**
+  size_t widget_child_count = 0;     // int
+  size_t widget_name = 0;            // the game's string
+  uint16_t flag_destroyed = 0, flag_disabled = 0, flag_hidden = 0, flag_mouse_through = 0;
+  size_t slot_get_text = 0;          // CPdxGuiTextWidget's virtual `const CUTF8String& GetText() const`: its slot
+  // The classes that draw a button with a pressed-in state: where each keeps the flag
+  size_t toggle_gfx_down = 0;        // bool, CPdxGuiGfxTypeTogglePushButton
+  size_t updown_gfx_down = 0;        // bool, CPdxGuiGfxTypeUpDownFramedPushButton
+  // The controls
+  size_t check_checked = 0;          // bool, CPdxGuiCheckButton
+  size_t scroll_value = 0, scroll_min = 0, scroll_max = 0, scroll_step = 0;   // floats, CPdxGuiScrollBar
+  size_t dropdown_expanded = 0;      // bool, CPdxGuiDropdown
+  size_t dropdown_selected = 0;      // int
+  size_t edit_caret = 0;             // u32, CPdxGuiEditbox: the caret, in characters
+  size_t grid_columns = 0;           // int, CPdxGuiGridBox: `maxhorizontalslots`
+  // CPdxGuiTooltip, as a widget answering a tooltip event fills it in
+  size_t tooltip_size = 0;           // room to give one on the stack
+  size_t tooltip_text = 0;           // pointer to the text object
+  size_t tooltip_text_strings[3] = {0, 0, 0};   // the game's strings inside that object
+  size_t tooltip_widget = 0;         // CPdxGuiWidget* of a tooltip that is a widget of its own, or null
+  int tooltip_event_type = 0;        // CPdxGuiTooltipEvent's type number
+  int focus_reason = 0;              // PdxGui::EFocusReason as the game passes it for a field it focuses itself
+  // The game rules
+  size_t array_count = 0;            // CPdxArray<T, int>: the data pointer first, the count here
+  size_t pair_rule = 0, pair_setting = 0;   // CGuiGameRule: the rule, the chosen setting
+  size_t rule_key = 0;               // the game's string: CGameRule's name in the files
+  size_t rule_settings = 0;          // CPdxArray<CGameRuleSetting const*>
+  size_t setting_flags = 0;          // CPdxArray<int>: lexer tokens
+  int unknown_token = 0;             // what CStaticLexer::FindTok answers for a word it does not know
+};
+
+struct Table {
+  Gui gui;
+  Rules rules;
+  Sdl sdl;
+  Layout at;
+  // The game's current language as a C string, or null before its localization exists; null when not found.
+  const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
+  // What bind() could not find, by group; empty = that group is whole.
+  std::string gui_missing, rules_missing, sdl_missing;
+};
+
+// Fills the table for this platform and this build of the game. Call once per core start. It only looks things up:
+// nothing of the game is read or called. The locations belong to verified builds only (game/build.h), and the
+// layers that use them are not started on any other. A group that is not whole says what is missing, and the
+// layer that needs it stays off.
+void bind(const Services* sv);
+const Table& table();
+
+// ---- 3: the platform's conventions --------------------------------------------------------------------------------
+// The classes the mod tells apart.
+enum class Class { Widget, Text, Button, Window, CheckButton, ScrollBar, ScrollArea, Dropdown, Editbox, GridBox };
+// Whether `widget` (a live CPdxGuiWidget) is of that class or one below it: the platform's own dynamic cast.
+bool is_a(const void* widget, Class c);
+// What kind of object this is, for an object whose memory is the game's own and live: a key that is the same
+// pointer for every object of one class (compare keys, not texts), or null for memory that is no object the game
+// knows. `class_name` is its readable name ("CPdxGuiTextbox").
+const char* class_key(const void* object);
+std::string class_name(const void* object);
+// Where a drawing object (CPdxGuiGfxType) keeps its "pressed in" flag, for the two classes that have one.
+std::optional<size_t> down_flag(const void* gfx);
+// A string of the game's that is a member of a live object, read directly. Empty for a nonsense length.
+std::string live_string(const void* game_string);
+// A string of the game's at an address that may be stale, read through the kernel. Empty when unreadable.
+std::string guarded_string(const void* game_string);
+
+}  // namespace ck3::game::binding
