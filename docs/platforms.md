@@ -1,0 +1,117 @@
+# Two platforms: develop on the Mac, ship for Windows
+
+The players are on Windows. The development machine is a Mac, on purpose: the Mac build of the game carries the name
+of every function, class and global (docs/re_mac_binary.md), and the Windows build carries almost none. This file is
+the plan for getting from one to the other, and for surviving game patches on both. Written 2026-11-18 from static
+reading only; nothing in it has been run against a Windows build of 1.21.0 yet.
+
+## What the two builds share
+
+- The source. Paradox ships `titus_rev.txt` and `clausewitz_rev.txt` with the game; when the Windows install shows
+  the same two revisions as the Mac install, both were compiled from the same code. Then every class, every member,
+  every function and every string literal exists in both, in the same relationships. Check this first, always.
+- The engine design: the same widget classes, the same GUI context, the same input path. SDL is used on both (the
+  June 2026 Windows RTTI map has `CSdlEvents`, `CPdxKeyboardSdl`, `CPdxMouseSdl`, `CPdxApplicationWindowSDL`).
+- Class names. Windows keeps MSVC RTTI: every class with a virtual function has its mangled name and its vtable
+  findable at run time (`tools/win_rtti_dump.py`; the June 2026 exe had 39,987 such classes). The Mac names the same
+  classes.
+- The game's data: .gui files, localization, script. Identical files.
+
+## What differs
+
+- Names. Mac: 2.49 million. Windows: class names only (RTTI) plus the strings in the code.
+- The C++ library and ABI. Mac is clang with libc++ and the Itanium ABI; Windows is MSVC with its own library. So:
+  - `std::string` (the engine's `CString` / `CUTF8String`) is 24 bytes on the Mac and 32 on Windows, with different
+    small-string rules. Every member after a string sits at a different offset. Measured: the text of a text widget
+    is at +0x428 on Mac 1.21.0 and was at +0x390 on the June 2026 Windows build; the widget name +0x1b0 against
+    +0x1B8. (Different game versions too, so these two pairs are an illustration, not a conversion table.)
+  - Vtables are laid out by different rules. Itanium: declaration order, two destructor slots. MSVC: one destructor
+    slot, and overloads of the same name are grouped in reverse declaration order. `CPdxGuiWidget` has 72 slots on
+    Mac 1.21.0; the June Windows build had 63.
+  - Calling conventions (which register holds `this`, how a class is returned by value) differ, and so does the
+    architecture: arm64 on this Mac, x64 on Windows.
+- Getting in. Mac: `DYLD_INSERT_LIBRARIES` on the game binary. Windows: a proxy `version.dll` beside `ck3.exe` (proven
+  in June 2026, `src/win/proxy_prototype.cpp`).
+- Rendering. Mac: Vulkan through MoltenVK. Windows: Direct3D 11 (the prototype hooked `IDXGISwapChain::Present`).
+  Irrelevant if the tick is an engine function rather than a graphics call.
+
+## The rule this imposes on the code
+
+Every fact about the game's insides is one of three kinds, and the code keeps them apart:
+
+1. A name: "the function `CPdxGuiContext::SetFocusWidget`", "the global `(anonymous namespace)::GuiContext`", "the
+   class `CPdxGuiTextbox`". The same on both platforms and across patches. The mod's logic is written against names.
+2. A resolved location: the address of that function, the offset of that member, the index of that vtable slot. Per
+   platform AND per game build. Lives in one table per platform (the "game binding"), never as a number in logic.
+3. A layout convention: how a string or an array is stored. Per platform, constant across patches. Lives in one
+   small header per platform.
+
+On the Mac the binding table can fill itself at run time: the symbol table is part of the loaded image, so the mod
+looks each name up when it starts (Hades 2 Access does this, `../hades2/native/macos/src/symbols.rs`). A game patch
+that only moves code then costs nothing on the Mac. Member offsets are not in the symbol table on either platform;
+they come from reading the code of a named function (below).
+
+On Windows the binding table is data shipped with the mod, one row set per supported game build, and a version gate
+refuses any build that is not in it (Grimdark's lesson: an unknown build means "the mod is off", spoken once, not a
+crash).
+
+## Getting a Windows table from the Mac's names
+
+For each thing the mod uses, the Mac says what it is called and what it does; the job is to find the same thing in
+`ck3.exe`. In rough order of how often each method applies:
+
+- Virtual functions, through RTTI. Find the class's vtable on Windows by name, dump both tables, and walk them
+  together. The slots are the same functions in a predictable different order (destructor slots, overload groups),
+  and inherited slots keep their base-class position, so a handful of landmarks pins the rest. `GetText` on
+  `CPdxGuiTextWidget` is found this way with no code reading.
+- Functions that mention a string. A function that prints "Name: %s" (`CPdxGuiWidget::GetWidgetInfo`), logs an error
+  text or looks up a named setting contains a reference to that literal on both platforms. Find the string in the
+  exe, find the code that references it, and that is the function.
+- Member offsets, from a matched function. Once a small function is matched (a getter, a setter, the debug-info
+  printer), read the offset out of its Windows body the same way it was read out of its Mac body. `GetWidgetInfo`
+  alone yields the name, type, size, scale and parent offsets, in the same order, on both.
+- Constructors. A class's constructor writes its vtable pointer and initializes its members in declaration order on
+  both platforms; with RTTI giving the vtable, the constructor is the function that stores it. Walking the two
+  constructors side by side maps members that no small function touches.
+- Call-graph neighbours. A function with no string and no vtable slot is called by, or calls, ones that are already
+  matched; the Mac's `xref.py` says which, in which order.
+- Globals. `PdxTools::GetGuiContext()` is three instructions on the Mac; on Windows the same three-instruction
+  function exists, and its one data reference is the global.
+
+Each matched item records HOW it was found (which string, which slot, which landmark), so that redoing it for the
+next Windows build is a rerun, not a rediscovery. Grimdark's `tools/exe_reloc.py` does the build-to-build half of
+this mechanically (matching functions by normalized body between two exes); the same approach applies between two
+Windows builds of CK3 once there are two. Its Mac-to-Windows half is new work, and how much of it can be scripted
+is unknown until tried.
+
+Two cautions. The June 2026 Windows facts (vtable RVAs, +0x390, +0x1B8) are from an older game version and are not
+valid for 1.21.0; they stay in docs/re_windows_prototype.md as a record of method. And a Windows offset is never
+inferred from a Mac offset by arithmetic: it is read from Windows code.
+
+## Keeping Windows honest while developing on the Mac
+
+- Platform code is only the loader (getting in, the binding table, the layout header, speech output, key names).
+  Everything else compiles for both and is tested on the Mac.
+- Anything done on the Mac that Windows still needs goes in a running list, `docs/windows-todo.md` (create it with
+  the first such item; Hades 2 Access keeps one the same way).
+- Windows questions get answered early, not at the end: the first Windows session should come as soon as the Mac
+  has a tick, a tree walk and one spoken line, to prove the binding-table idea on the three or four things those need.
+- The Windows 11 VM on this Mac is available only when the user asks for it in that conversation (the `parallels`
+  skill). The Windows exe can be read from the Mac without running it: `tools/win_rtti_dump.py <exe>` and
+  `tools/win_disasm.py` work on a copy of `ck3.exe`.
+
+## Game patches
+
+- Mac, code moved only: nothing to do. Names resolve at start.
+- Mac, a class gained or lost a member: the offsets read from code are stale. Each offset is recorded with the
+  function it was read from, so the check is rerunning `tools/disasm.py` on those functions and comparing. This
+  should become a script that prints the table and fails loudly on a function whose shape changed (not written yet).
+- Mac, a function was renamed, removed or its signature changed: the start-up lookup fails for that name. A failed
+  lookup turns off the feature that needs it, says so in the log and on the dev server, and never guesses.
+- Windows, any patch: the exe is relinked and every address moves. The build is unknown to the version gate, so the
+  mod stays off until a new row set exists. Produce it build-to-build first (most functions are unchanged and match
+  by body), fall back to the Mac-guided methods above for what changed.
+- Both: after `sym.py dump` on a new build, the old dump is gone. Keep the previous game build's binary (Grimdark
+  archives every build the mod works on, outside the repo) so the two can be compared.
+- Never speak data read through a location that failed its check. A wrong offset reads garbage and says it
+  confidently, which is the worst failure for a blind player.

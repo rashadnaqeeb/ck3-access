@@ -1,107 +1,141 @@
-#!/usr/bin/env python3
-"""Disassemble vtable methods of the widget classes to recover member offsets.
+"""Disassemble one of the game's functions by its real name, straight from the binary on disk, with every call,
+branch and data reference annotated with the symbol it lands on (or the string literal, or the imported function).
 
-Two uses:
-  python disasm.py getters         # list trivial member-getter offsets per class
-  python disasm.py dump 0x37509E0  # full disassembly of one function RVA
+  uv run tools/disasm.py 'CPdxGuiTextWidget::GetText() const'      the name must match exactly one function:
+  uv run tools/disasm.py CPdxGuiWidget::AccessParent                a substring is enough when it is unique,
+  uv run tools/disasm.py 0x106a0e1ac                                or give the address (overloads, folded bodies)
+  uv run tools/disasm.py NAME 400                                   optional instruction limit (default: whole function)
 
-Trivial getters ("lea/mov rax,[rcx+disp]; ret") directly reveal a member offset,
-since rcx is the `this` pointer in MSVC x64. This turns the live-memory guessing
-into exact, static offsets.
-"""
-import sys, struct, pefile
-from capstone import Cs, CS_ARCH_X86, CS_MODE_64, x86_const
+Needs `sym.py dump` first. arm64 by default; --arch x86_64 reads the Intel slice. Offsets you read off a
+`[x0, #0x..]` operand are this-relative member offsets in the MAC build's layout (libc++, Itanium ABI): they are
+not the Windows offsets (see docs/platforms.md)."""
+import argparse, bisect, os, sys
 
-EXE = r"C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III\binaries\ck3.exe"
-pe = pefile.PE(EXE, fast_load=True)
-img = pe.get_memory_mapped_image()
-base = pe.OPTIONAL_HEADER.ImageBase
-md = Cs(CS_ARCH_X86, CS_MODE_64)
-md.detail = True
-MEMBER_REGS = {"rcx", "rbx", "rsi", "rdi", "rbp", "r12", "r13", "r14", "r15"}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import capstone
+import gamepath, macho, sym
 
-def sect(name):
-    for s in pe.sections:
-        if s.Name.rstrip(b"\x00").decode(errors="ignore") == name:
-            return s.VirtualAddress, s.VirtualAddress + s.Misc_VirtualSize
-TEXT = sect(".text")
-def in_text(va): return base+TEXT[0] <= va < base+TEXT[1]
 
-# Widget vtables (RVA) from rtti_dump.py output.
-VTABLES = {
-    "CPdxGuiWidget":     0x4504EA0,
-    "CPdxGuiTextWidget": 0x450E7C0,
-    "CPdxGuiTextbox":    0x451BC90,
-    "CPdxGuiContainer":  0x45177A0,
-    "CPdxGuiTree":       0x4515BA8,
-}
+class Table:
+    """address -> the best name there. Identical function bodies are folded by the linker, so one address can carry
+    many names: keep the shortest that is not a .cold fragment and count the rest."""
 
-def vmethods(vt_rva, limit=64):
-    out = []
-    for i in range(limit):
-        val = struct.unpack_from("<Q", img, vt_rva + i*8)[0]
-        if not in_text(val): break
-        out.append(val - base)
-    return out
+    def __init__(self, arch):
+        self.best, self.count, self.size, self.kind = {}, {}, {}, {}
+        for addr, t, size, name in sym.rows(arch):
+            self.count[addr] = self.count.get(addr, 0) + 1
+            old = self.best.get(addr)
+            if old is None or (sym.COLD.search(old) and not sym.COLD.search(name)) or \
+                    (len(name) < len(old) and not sym.COLD.search(name)):
+                self.best[addr], self.size[addr], self.kind[addr] = name, size, t
+        self.addrs = sorted(self.best)
 
-def insns(rva, maxn=24):
-    code = img[rva:rva+maxn*15]
-    return list(md.disasm(code, base+rva))[:maxn]
+    def at(self, addr):
+        """'name', 'name+0x10' or '' for an address; folded aliases shown as a count."""
+        i = bisect.bisect_right(self.addrs, addr) - 1
+        if i < 0:
+            return ""
+        a = self.addrs[i]
+        off = addr - a
+        if off and off >= max(self.size[a], 1):
+            return ""
+        extra = f" (+{self.count[a] - 1} folded)" if self.count[a] > 1 else ""
+        return self.best[a] + (f"+{off:#x}" if off else "") + extra
 
-def trivial_getter(rva):
-    """If method is (optional mov rax,rcx) lea/mov rax,[rcx+disp]; ret -> return disp."""
-    ins = insns(rva, 6)
-    if not ins: return None
-    i = 0
-    if ins[0].mnemonic == "mov" and ins[0].op_str == "rax, rcx":
-        i = 1
-    if i >= len(ins): return None
-    m = ins[i]
-    if m.mnemonic in ("lea", "mov") and m.op_str.startswith("rax, [rcx"):
-        # parse [rcx + 0x...]
-        s = m.op_str
-        if "+ 0x" in s:
-            disp = int(s.split("+ 0x")[1].split("]")[0], 16)
-        elif "[rcx]" in s:
-            disp = 0
+
+def resolve(needle, arch):
+    if needle.lower().startswith("0x"):
+        return int(needle, 16), None
+    hits = [(a, s, n) for a, t, s, n in sym.rows(arch) if t in "tT" and needle in n and (".cold" in needle or not sym.COLD.search(n))]
+    # the tightest reading that matches anything wins: the whole name, then the name before its parameter list,
+    # then a prefix, then anywhere (which also finds the templates that merely mention the function)
+    for tighter in (lambda n: n == needle, lambda n: n.startswith(needle + "("), lambda n: n.startswith(needle)):
+        narrowed = [h for h in hits if tighter(h[2])]
+        if narrowed:
+            hits = narrowed
+            break
+    if len({a for a, _, _ in hits}) != 1:
+        print(f"{len(hits)} functions match {needle!r}; give more of the name (parameters disambiguate) or an address:")
+        for a, s, n in hits[:30]:
+            print(f"  {a:#x}  {s:6x}  {n[:200]}")
+        sys.exit(1)
+    return hits[0][0], hits[0][2]
+
+
+def describe(addr, mo, table, stubs):
+    if addr in stubs:
+        return "import " + stubs[addr]
+    sec = mo.section_at(addr)
+    if sec is None:
+        return ""
+    if sec.name == "__cstring":
+        s = mo.cstring(addr)
+        return "" if s is None else '"' + s.replace("\n", "\\n")[:120] + '"'
+    if sec.name == "__got":
+        kind, target = mo.pointer(addr)
+        return f"got -> {target if kind == 'bind' else table.at(target)}"
+    return table.at(addr)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("name")
+    ap.add_argument("count", nargs="?", type=int, default=0)
+    ap.add_argument("--arch", default="arm64", choices=sorted(macho.CPU))
+    a = ap.parse_args()
+    mo = macho.MachO(gamepath.BINARY, a.arch)
+    start, name = resolve(a.name, a.arch)
+    table = Table(a.arch)
+    stubs = mo.stubs()
+    size = table.size.get(start) or 0x400
+    if a.count:
+        size = max(size, a.count * (4 if a.arch == "arm64" else 15))
+    code = mo.read(start, size)
+    print(f"=== {start:#x}  {size:#x} bytes  {table.at(start) or name or ''}")
+    arm = a.arch == "arm64"
+    md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM) if arm else capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64)
+    md.detail = True
+    pages = {}                                  # register -> page address from the last adrp (arm64)
+    for n, ins in enumerate(md.disasm(code, start)):
+        if a.count and n >= a.count:
+            break
+        note = ""
+        ops = ins.operands
+        if arm:
+            if ins.mnemonic == "adrp":
+                pages[ops[0].reg] = ops[1].imm
+            elif ins.mnemonic == "adr":
+                note = describe(ops[1].imm, mo, table, stubs)
+            elif ins.mnemonic == "add" and len(ops) == 3 and ops[1].type == capstone.arm64.ARM64_OP_REG and \
+                    ops[1].reg in pages and ops[2].type == capstone.arm64.ARM64_OP_IMM:
+                note = describe(pages[ops[1].reg] + ops[2].imm, mo, table, stubs)
+            elif ins.mnemonic.startswith("ldr") or ins.mnemonic.startswith("str"):
+                mem = next((o for o in ops if o.type == capstone.arm64.ARM64_OP_MEM), None)
+                if mem is not None and mem.mem.base in pages and not mem.mem.index:
+                    note = describe(pages[mem.mem.base] + mem.mem.disp, mo, table, stubs)
+            elif ops and ops[-1].type == capstone.arm64.ARM64_OP_IMM and \
+                    (ins.mnemonic in ("b", "bl", "cbz", "cbnz", "tbz", "tbnz") or ins.mnemonic.startswith("b.")):
+                target = ops[-1].imm
+                if not (start <= target < start + size):
+                    note = describe(target, mo, table, stubs)
+            if ins.mnemonic != "adrp":         # a register written by anything else no longer holds a page
+                try:
+                    for r in ins.regs_access()[1]:
+                        pages.pop(r, None)
+                except capstone.CsError:
+                    pass
+            if ins.mnemonic in ("bl", "blr"):   # calls clobber the caller-saved registers
+                pages.clear()
         else:
-            return None
-        if i+1 < len(ins) and ins[i+1].mnemonic == "ret":
-            return (m.mnemonic, disp)
-    return None
+            for o in ops:
+                if o.type == capstone.x86.X86_OP_IMM and ins.mnemonic in ("call", "jmp") or \
+                        (ins.mnemonic.startswith("j") and o.type == capstone.x86.X86_OP_IMM):
+                    if not (start <= o.imm < start + size):
+                        note = describe(o.imm, mo, table, stubs)
+                elif o.type == capstone.x86.X86_OP_MEM and o.mem.base == capstone.x86.X86_REG_RIP:
+                    note = describe(ins.address + ins.size + o.mem.disp, mo, table, stubs)
+        print(f"  {ins.address:x}  {ins.mnemonic:8}{ins.op_str}" + (f"    ; {note}" if note else ""))
 
-if sys.argv[1] == "getters":
-    for cls, vt in VTABLES.items():
-        ms = vmethods(vt)
-        print(f"== {cls}  vtable RVA 0x{vt:X}  ({len(ms)} vmethods) ==")
-        for idx, m in enumerate(ms):
-            g = trivial_getter(m)
-            if g:
-                print(f"  v[{idx:2}] RVA 0x{m:X}  {g[0]} rax,[this+0x{g[1]:X}]")
-        print()
-elif sys.argv[1] == "dump":
-    rva = int(sys.argv[2], 16)
-    for ins in insns(rva, 60):
-        print(f"  0x{ins.address-base:X}  {ins.mnemonic:7} {ins.op_str}")
-        if ins.mnemonic == "ret" or ins.mnemonic == "int3":
-            break
-elif sys.argv[1] == "members":
-    # Collect this-relative member offsets accessed by a function, to map struct
-    # layout. Reports each [reg+disp] displacement seen, with counts.
-    rva = int(sys.argv[2], 16)
-    code = img[rva:rva + 400*15]
-    counts = {}
-    n = 0
-    for ins in md.disasm(code, base + rva):
-        n += 1
-        if ins.mnemonic == "int3" or n > 400:
-            break
-        for op in ins.operands:
-            if op.type == x86_const.X86_OP_MEM and op.mem.base != 0:
-                reg = ins.reg_name(op.mem.base)
-                d = op.mem.disp
-                if reg in MEMBER_REGS and 0x10 <= d <= 0x3000:
-                    counts[d] = counts.get(d, 0) + 1
-    print(f"member offsets accessed in 0x{rva:X} (disp: count):")
-    for d in sorted(counts):
-        print(f"  +0x{d:X}: {counts[d]}")
+
+if __name__ == "__main__":
+    main()

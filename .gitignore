@@ -1,4 +1,23 @@
-docs/rtti-map.txt
+# build output, and everything generated from the game's own binary (build/symbols: the symbol dumps;
+# build/windows*: RTTI maps of the Windows exe) -- derived from Paradox's files, never commit
+build/
 dist/
+
+# reference clones of other projects (have their own git history)
+reference/
+
+# uv project environment
+.venv/
+__pycache__/
+*.pyc
+
+# machine-local
+.env
 .claude/settings.local.json
+CLAUDE.local.md
+
+# editor / OS noise
 .DS_Store
+.vscode/
+*.swp
+Thumbs.db

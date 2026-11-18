@@ -1,0 +1,4 @@
+# The repo is shared between a Mac and a Windows VM: keep scripts LF so they run on both.
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf

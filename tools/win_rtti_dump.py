@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Static RTTI extractor for ck3.exe.
+"""Static RTTI extractor for the WINDOWS ck3.exe (the Windows build has no symbols; RTTI is what names its classes).
+
+  uv run tools/win_rtti_dump.py <path to ck3.exe>      (or set CK3ACCESS_WIN_EXE; default: the Steam path on Windows)
+
+Writes build/windows/rtti-map.txt. From the exploratory phase (2026-06), paths made relocatable 2026-11-18 and not
+rerun since: the Mac counterparts are sym.py and vtable.py.
 
 Walks MSVC x64 RTTI to recover, for every class with RTTI:
   - the mangled class name
@@ -11,10 +16,12 @@ No live game and no disassembler needed. Output: a full text map plus a printed
 summary for the GUI classes we care about. Offsets are static (anchored later at
 runtime against the live module base, which moves under ASLR).
 """
-import sys, struct, pefile
+import os, sys, struct, pefile
 
-EXE = r"C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III\binaries\ck3.exe"
-OUT = r"C:\Users\rasha\Documents\ck3\docs\rtti-map.txt"
+EXE = (sys.argv[1] if len(sys.argv) > 1 else None) or os.environ.get("CK3ACCESS_WIN_EXE") or \
+    r"C:\Program Files (x86)\Steam\steamapps\common\Crusader Kings III\binaries\ck3.exe"
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build", "windows", "rtti-map.txt")
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 TARGETS = ["CPdxGuiTextbox", "CPdxGuiGfxTypeTextbox", "CPdxGuiTextWidget",
            "CPdxGuiWidget", "CPdxGuiTree", "CInterfaceApplication",
            "CPdxGuiContainer", "CPdxGuiButton"]

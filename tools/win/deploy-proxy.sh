@@ -5,7 +5,7 @@
 # The binaries dir is under Program Files, so this likely needs an elevated shell.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 GAME_BIN="/c/Program Files (x86)/Steam/steamapps/common/Crusader Kings III/binaries"
 SYS_VERSION="/c/Windows/System32/version.dll"
 
@@ -23,7 +23,7 @@ fi
 # Ship the real system version.dll as version_orig.dll (our forwarder target).
 cp -f "$SYS_VERSION" "$GAME_BIN/version_orig.dll"
 # Ship our proxy.
-cp -f "$ROOT/dist/version.dll" "$GAME_BIN/version.dll"
+cp -f "$ROOT/build/win/version.dll" "$GAME_BIN/version.dll"
 
 echo "deployed:"
 echo "  $GAME_BIN/version.dll      (proxy)"

@@ -1,0 +1,15 @@
+[project]
+name = "ck3access-tools"
+version = "0.1.0"
+description = "Python tooling for CK3 Access: the game locator and the static RE helpers (symbols, disassembly, vtables)."
+requires-python = ">=3.12"
+dependencies = [
+    "capstone>=5",
+    "numpy>=2",
+    "pefile>=2024",
+]
+
+[tool.uv]
+# Virtual project: nothing is installed as a package. Scripts live in tools/ and import each other through the
+# script directory being on sys.path (`uv run tools/sym.py ...`).
+package = false
