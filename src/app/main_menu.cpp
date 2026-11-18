@@ -1,0 +1,134 @@
+// The main menu: the first modelled screen. The surface is `mainmenu_panel_bottom` in the base layer
+// (game/gui/frontend_main.gui). The rows come from the same scan the fallback uses; what this adds is the order and
+// the grouping a player wants: the menu itself first with focus on Continue, its two headed sections read as groups,
+// the smaller buttons as their own stop, then the Character of the Week, the links, and the version line.
+// Widgets are found by the names the .gui file gives them, never by position.
+#include <map>
+
+#include "app/screens.h"
+#include "app/surface_screen.h"
+#include "core/graph_builder.h"
+#include "core/loc.h"
+
+namespace ck3::app {
+namespace {
+
+constexpr const char* kLayer = "_layer_";
+constexpr const char* kSurface = "mainmenu_panel_bottom";
+
+bool contains(const std::string& s, std::string_view part) { return s.find(part) != std::string::npos; }
+bool ends_with(const std::string& s, std::string_view end) {
+  return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
+}
+std::string parent_path(const std::string& key) { return key.substr(0, key.rfind('/')); }
+
+class MainMenuScreen : public core::Screen {
+ public:
+  std::string_view key() const override { return "main_menu"; }
+  bool is_active() override { return showing(kLayer, kSurface).widget != nullptr; }
+  int layer() const override { return 1; }
+  std::string screen_name() const override { return loc::text("screen.main_menu"); }
+  bool wrap() const override { return true; }
+
+  void build(core::GraphBuilder& b) override {
+    const game::Surface surface = showing(kLayer, kSurface);
+    if (!game::is_widget(surface.widget)) return;
+    std::vector<game::Item> menu, more, character, links, version;
+    bool past_exit = false;
+    for (game::Item& item : game::items(surface.widget)) {
+      if (contains(item.key, "/menu_portrait_")) continue;   // the three portraits behind the menu: decoration
+      if (contains(item.key, "/left_panel/")) {
+        (past_exit ? more : menu).push_back(item);
+        if (ends_with(item.key, "/exit_game_button")) past_exit = true;
+      } else if (contains(item.key, "/challenge_character/")) character.push_back(std::move(item));
+      else if (ends_with(item.key, "/copy_build_version")) version.push_back(std::move(item));
+      else links.push_back(std::move(item));
+    }
+
+    b.begin_stop("menu");
+    add_sections(b, menu);
+    b.begin_stop("more");
+    add_plain(b, more);
+    if (!character.empty()) {
+      b.begin_stop("character");
+      // The panel's first text is its title ("Character of the Week"): the group's name, read once on entering.
+      std::size_t first = 0;
+      if (!character[0].button) { b.push_context(character[0].label); first = 1; }
+      add_plain(b, std::vector<game::Item>(character.begin() + static_cast<std::ptrdiff_t>(first), character.end()));
+      if (first == 1) b.pop_context();
+    }
+    b.begin_stop("links");
+    add_headed_groups(b, links);
+    b.begin_stop("version");
+    add_plain(b, version);
+  }
+
+ private:
+  void add(core::GraphBuilder& b, const game::Item& item) {
+    const std::string label = nodes_.label(item, current_frame());
+    if (label.empty()) return;   // a picture with no text and no tooltip says nothing: not a row
+    b.add_item(ItemNodes::id(item, "main_menu"), nodes_.node(item, label));
+  }
+  void add_plain(core::GraphBuilder& b, const std::vector<game::Item>& items) {
+    for (const game::Item& item : items) add(b, item);
+  }
+  // A text followed by buttons that sit under the same container is that group's heading ("Single player" over
+  // Continue, New Game, Load): the group is entered and left by where the buttons are, not by counting.
+  void add_sections(core::GraphBuilder& b, const std::vector<game::Item>& items) {
+    std::string scope;
+    for (const game::Item& item : items) {
+      if (!scope.empty() && item.key.compare(0, scope.size() + 1, scope + "/") != 0) { b.pop_context(); scope.clear(); }
+      if (!item.button) {
+        if (!scope.empty()) b.pop_context();
+        scope = parent_path(item.key);
+        b.push_context(item.label);
+        continue;
+      }
+      add(b, item);
+    }
+    if (!scope.empty()) b.pop_context();
+  }
+  // Headings set apart from the buttons they name (SOCIALS and DLC above two rows of pictures): when there are as
+  // many headings as rows of buttons, each heading names its row; otherwise everything is read in order.
+  void add_headed_groups(core::GraphBuilder& b, const std::vector<game::Item>& items) {
+    std::vector<const game::Item*> headings, buttons;
+    for (const game::Item& item : items) (item.button ? buttons : headings).push_back(&item);
+    std::vector<std::pair<std::string, std::vector<const game::Item*>>> rows;   // by the buttons' own container
+    for (const game::Item* item : buttons) {
+      const std::string row = row_of(item->key, buttons);
+      if (rows.empty() || rows.back().first != row) rows.push_back({row, {}});
+      rows.back().second.push_back(item);
+    }
+    if (headings.empty() || headings.size() != rows.size()) { add_plain(b, items); return; }
+    for (std::size_t i = 0; i < rows.size(); i++) {
+      b.push_context(headings[i]->label);
+      for (const game::Item* item : rows[i].second) add(b, *item);
+      b.pop_context();
+    }
+  }
+  // The part of a button's path that tells its row from the others: the first segment below what all the buttons
+  // have in common.
+  static std::string row_of(const std::string& key, const std::vector<const game::Item*>& all) {
+    std::size_t common = key.size();
+    for (const game::Item* other : all) {
+      std::size_t i = 0;
+      while (i < common && i < other->key.size() && other->key[i] == key[i]) i++;
+      common = i;
+    }
+    common = key.rfind('/', common);                      // back to a whole segment
+    if (common == std::string::npos) return key;
+    const std::size_t end = key.find('/', common + 1);
+    return key.substr(0, end);
+  }
+
+  ItemNodes nodes_{*this};
+};
+
+}  // namespace
+
+void register_screens(core::ScreenManager& screens) {
+  claim(kLayer, kSurface);
+  screens.register_screen(std::make_unique<MainMenuScreen>());
+}
+
+}  // namespace ck3::app

@@ -1,5 +1,6 @@
 #include "navigator.h"
 #include <algorithm>
+#include <exception>
 #include "core/graph_announcer.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
@@ -18,9 +19,18 @@ void GraphNavigator::speak(std::string_view text, bool interrupt) {
 
 // Screens declare fresh from live state on every render (immediate mode).
 GraphRenderPtr GraphNavigator::build_render(Screen* screen) {
-  GraphBuilder b(&state_->expanded);  // groups consult the persistent expansion set
-  screen->build(b);
-  return b.build();
+  try {
+    GraphBuilder b(&state_->expanded);  // groups consult the persistent expansion set
+    screen->build(b);
+    return b.build();
+  } catch (const std::exception& e) {
+    std::string error = std::string(screen->key()) + ": " + e.what();
+    if (error != last_build_error_) {
+      last_build_error_ = error;
+      if (host_.log) host_.log("screen build failed, " + error);
+    }
+    return nullptr;
+  }
 }
 
 void GraphNavigator::attach(Screen* screen) {
@@ -398,7 +408,7 @@ bool GraphNavigator::tick_result_arrows(const TypeaheadInput& in) {
 // fire its nav meaning while a search is active. Decided by action id here (the host binds ids to keys).
 bool GraphNavigator::fired_from_search_key(std::string_view key) const {
   using namespace ui_actions;
-  return key == Up || key == Down || key == Tooltip;
+  return key == Up || key == Down || key == Tooltip || key == Back;   // Back is Escape: it clears the search
 }
 
 void GraphNavigator::type_char(std::uint32_t cp) {

@@ -1,0 +1,55 @@
+#pragma once
+// The honest fallback, for everything nobody has modelled. It reads what the game laid out: every button and every
+// text, in order. Two kinds of screen come out of the scan (game/scan.h):
+//  - a WindowScreen for each of the game's windows (CPdxGuiWindow) that is showing, stacked in the game's own
+//    drawing order, so the topmost window has the keyboard and what is beneath keeps its place;
+//  - one BaseScreen for everything else on screen (the menu panels, the in-game bars), each panel a Tab-stop.
+// A modelled screen takes a surface away from the fallback with claim().
+#include <memory>
+#include <string>
+#include <vector>
+#include "app/item_nodes.h"
+#include "core/screen.h"
+#include "game/scan.h"
+
+namespace ck3::app {
+
+class WindowScreen : public core::Screen {
+ public:
+  WindowScreen(std::string layer, std::string name);
+  std::string_view key() const override { return key_; }
+  bool is_active() override;
+  int layer() const override { return order_; }
+  void build(core::GraphBuilder& b) override;
+  std::vector<core::ScreenAction> actions() override;
+
+ private:
+  std::string layer_name_, name_, key_;
+  int order_ = 0;
+  ItemNodes nodes_{*this};
+};
+
+class BaseScreen : public core::Screen {
+ public:
+  std::string_view key() const override { return "surface:base"; }
+  bool is_active() override;
+  int layer() const override { return 0; }
+  bool wrap() const override { return true; }
+  void build(core::GraphBuilder& b) override;
+  std::vector<core::ScreenAction> actions() override;
+
+ private:
+  ItemNodes nodes_{*this};
+};
+
+// Once per tick, before the screen manager's: reads the surfaces showing now and makes a screen for any new window.
+void update_surfaces(core::ScreenManager& screens, int frame);
+// A surface a modelled screen owns: the fallback stays away from it.
+void claim(const std::string& layer, const std::string& name);
+// The surface with this layer and name as last read; its widget is null when it is not showing.
+game::Surface showing(const std::string& layer, const std::string& name);
+int current_frame();
+// Forget everything (the core is stopping).
+void reset_surfaces();
+
+}  // namespace ck3::app

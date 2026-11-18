@@ -19,6 +19,7 @@
 #include <cstring>
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
+#include <exception>
 #include <functional>
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
@@ -216,6 +217,9 @@ static bool run_guarded(const std::function<void()>& work, std::string* why) {
         t_jmp = &jb;
         try {
             work();
+        } catch (const std::exception& e) {
+            ok = false;
+            if (why) *why = std::string("THREW: ") + e.what();
         } catch (...) {
             ok = false;
             if (why) *why = "THREW a C++ exception";
@@ -324,7 +328,9 @@ struct Core {
     void (*tick)() = nullptr;
     void (*stop)() = nullptr;
     void (*command)(const char*, const char*, void*) = nullptr;
-    bool running = false;       // started and not faulted
+    bool started = false;       // ck3a_start returned 0, so the core may have installed things in the game
+    bool running = false;       // started and not failed: it is being ticked
+    bool stopped = false;       // ck3a_stop ran to its end: nothing of the core is left in the game
 };
 static Core g_core;
 static Services g_core_sv;
@@ -332,17 +338,35 @@ static std::atomic<long> g_ticks{0};
 static std::atomic<int> g_core_loads{0};
 static std::string g_core_state = "not loaded";      // main thread writes; /health reads a copy made on the main thread
 
+// Asks a started core to take everything it installed out of the game (its key filter, its threads). This must
+// happen whenever the core stops being ticked, a failed tick included: a key filter left behind by a dead core
+// swallows the player's keyboard, and one left behind by an UNLOADED core is a call into freed memory (this crashed
+// the game on 2026-11-18, when a core that had thrown in its tick was unloaded without being stopped).
+static bool core_stop() {
+    if (!g_core.started || g_core.stopped) return true;
+    g_core.running = false;
+    std::string why;
+    if (!run_guarded([] { g_core.stop(); }, &why)) {
+        logf("core: stop %s; the library stays loaded", why.c_str());
+        return false;
+    }
+    g_core.stopped = true;
+    logf("core: stopped");
+    return true;
+}
+
 static void core_unload(Sink& out) {
     if (!g_core.handle) return;
-    if (g_core.running && g_core.stop) {
-        std::string why;
-        if (!run_guarded([] { g_core.stop(); }, &why)) { out.s += "core stop " + why + "\n"; logf("core: stop %s", why.c_str()); }
+    if (core_stop()) {
+        dlclose(g_core.handle);
+        unlink(g_core.path.c_str());
+        out.s += "core unloaded\n";
+    } else {
+        // Its stop failed, so something of it may still be installed in the game: never unmap it.
+        out.s += "core could not be stopped; its library is left loaded\n";
     }
-    dlclose(g_core.handle);
-    unlink(g_core.path.c_str());
     g_core = Core{};
     g_core_state = "not loaded";
-    out.s += "core unloaded\n";
 }
 
 static void core_load(Sink& out) {
@@ -363,7 +387,7 @@ static void core_load(Sink& out) {
         std::string why;
         if (!run_guarded([&rc] { rc = g_core.start(&g_core_sv); }, &why)) g_core_state = "start " + why;
         else if (rc != 0) g_core_state = "start returned " + std::to_string(rc);
-        else { g_core.running = true; g_core_state = "running, load " + std::to_string(++g_core_loads); }
+        else { g_core.started = g_core.running = true; g_core_state = "running, load " + std::to_string(++g_core_loads); }
     }
     out.s += "core " + g_core_state + "\n";
     logf("core: %s", g_core_state.c_str());
@@ -380,10 +404,12 @@ static void on_tick(void*) {
     if (!g_core.running) return;
     std::string why;
     if (!run_guarded([] { g_core.tick(); }, &why)) {
-        // A core that faulted in its tick is left loaded but never called again: its state is unknown. /reload replaces it.
+        // A core that failed in its tick is never ticked again: its state is unknown. It is stopped at once, so that
+        // nothing of it (the key filter above all) stays in the game; /reload replaces it.
         g_core.running = false;
         g_core_state = "tick " + why + "; the core is off until reloaded";
         logf("core: %s", g_core_state.c_str());
+        core_stop();
     }
     g_ticks++;
 }
@@ -439,7 +465,7 @@ static std::string handle(const std::string& path, const std::string& query) {
     if (path == "/core") {
         std::string cmd = param(query, "cmd"), arg = param(query, "arg");
         return run_on_main([cmd, arg](Sink& sink) {
-            if (!g_core.running || cmd.empty()) sink.s += "core " + g_core_state + "\n";
+            if (!g_core.running || cmd.empty()) sink.s += "core " + g_core_state + (g_core.started && !g_core.stopped && !g_core.running ? " (NOT stopped)" : "") + "\n";
             if (g_core.running) g_core.command(cmd.empty() ? "status" : cmd.c_str(), arg.c_str(), &sink);
         });
     }

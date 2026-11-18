@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access загружен",
+  "screen.main_menu": "Главное меню",
   "role.button": "кнопка",
   "role.toggle": "переключатель",
   "role.slider": "ползунок",
@@ -23,5 +24,6 @@
   "tooltip.view": "Открыть подсказку",
   "tooltip.links_title": "Подсказка и ссылки",
   "search.no_match": "{text}, совпадений нет",
-  "search.cleared": "Поиск очищен"
+  "search.cleared": "Поиск очищен",
+  "fallback.unlabelled": "без названия"
 }

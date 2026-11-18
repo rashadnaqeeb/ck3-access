@@ -15,6 +15,12 @@ namespace ck3::speech {
 void start(const std::string& dir, std::function<void(const std::string&)> log);
 // Queues a line. interrupt = cut off what is being said (focus moves and immediate key feedback only).
 void speak(std::string_view text, bool interrupt);
+// Muted: lines are recorded in the history but never reach the screen reader. A dev run starts muted (the person at
+// the Mac is using their screen reader for something else while the game is driven in the background).
+void set_muted(bool muted);
+bool muted();
+// Speaks even when muted: for the one command whose point is to be heard.
+void speak_aloud(std::string_view text);
 // Silences speech in progress and drops what is queued.
 void silence();
 // Ends the speech thread and shuts Prism down; waits up to two seconds. After it returns no Prism call is running.

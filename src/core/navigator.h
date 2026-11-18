@@ -27,6 +27,9 @@ struct NavigatorHost {
   // Game text with its markup removed, for type-ahead matching (labels are raw game strings; a title wrapped in
   // formatting tags must still match from its first letter). Unset = text is matched as it is.
   std::function<std::string(std::string_view)> plain_text;
+  // Where a screen's failure is reported. A screen whose build throws (a misuse of the builder, a duplicate id) is
+  // treated as showing nothing for that render: one broken screen must not take the whole mod down.
+  std::function<void(std::string_view)> log;
 };
 
 // What the typeahead needs from the keyboard this frame (the C# polled Unity directly).
@@ -122,6 +125,7 @@ class GraphNavigator {
   // graph is rebuilt immediate-mode and a stored pointer dangles (crashed the game in the announcer's path
   // walk, 2026-08-21). Null when that node is not in this render.
   const GraphNode* last_spoken_node() const { return graph_ && graph_->current() ? graph_->current()->node_at(last_spoken_key_) : nullptr; }
+  std::string last_build_error_;   // so a screen that fails on every render is logged once, not sixty times a second
   std::optional<ControlId> pending_focus_;
   bool pending_announce_ = true;
   std::optional<Key> pending_stop_;

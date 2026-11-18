@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access 로드됨",
+  "screen.main_menu": "메인 메뉴",
   "role.button": "버튼",
   "role.toggle": "전환 버튼",
   "role.slider": "슬라이더",
@@ -23,5 +24,6 @@
   "tooltip.view": "툴팁 보기",
   "tooltip.links_title": "툴팁 및 링크",
   "search.no_match": "{text}, 일치 항목 없음",
-  "search.cleared": "검색 지워짐"
+  "search.cleared": "검색 지워짐",
+  "fallback.unlabelled": "레이블 없음"
 }

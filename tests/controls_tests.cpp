@@ -22,7 +22,7 @@ struct Host {
   int frame = 0;
   ScreenManager screens;
   GraphNavigator nav{NavigatorHost{[this](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; },
-                                   [this] { return frame; }, {}}};
+                                   [this] { return frame; }, {}, {}}};
   decltype(GraphAnnouncer::position_text) saved_position = GraphAnnouncer::position_text;
   decltype(GraphAnnouncer::expanded_state_text) saved_expanded = GraphAnnouncer::expanded_state_text;
   Host() {

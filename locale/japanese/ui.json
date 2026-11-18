@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access を読み込みました",
+  "screen.main_menu": "メインメニュー",
   "role.button": "ボタン",
   "role.toggle": "切り替えボタン",
   "role.slider": "スライダー",
@@ -23,5 +24,6 @@
   "tooltip.view": "ツールチップを表示",
   "tooltip.links_title": "ツールチップとリンク",
   "search.no_match": "{text}、一致なし",
-  "search.cleared": "検索をクリアしました"
+  "search.cleared": "検索をクリアしました",
+  "fallback.unlabelled": "ラベルなし"
 }

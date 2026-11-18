@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access 已加载",
+  "screen.main_menu": "主菜单",
   "role.button": "按钮",
   "role.toggle": "切换按钮",
   "role.slider": "滑块",
@@ -23,5 +24,6 @@
   "tooltip.view": "查看弹框提示",
   "tooltip.links_title": "弹框提示与链接",
   "search.no_match": "{text}，无匹配",
-  "search.cleared": "搜索已清除"
+  "search.cleared": "搜索已清除",
+  "fallback.unlabelled": "无标签"
 }

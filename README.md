@@ -3,7 +3,7 @@
 A screen-reader accessibility mod for Crusader Kings III, so the game can be played by a blind player through speech,
 with no OCR.
 
-Status: not playable. There is nothing to install yet. The project is at the stage of reading the game: a Windows
+Status: early. On the Mac, in a developer's set-up, the mod reads the main menu and lets you move through it, open its windows and read tooltips. There is nothing to install yet and nothing past the main menu has been made comfortable. The project is at the stage of reading the game: a Windows
 prototype in mid 2026 proved that a library loaded into the game can read on-screen text straight out of the game's
 own interface objects, and development has since moved to the Mac build of the game, whose program file still
 carries the real names of its functions. A research spike on the Mac has read the whole main menu, its tooltips
@@ -16,6 +16,23 @@ the nine languages the game ships. Connecting it to the game is the next step.
 The goal is a mod for both macOS and Windows.
 
 See [CHANGES.md](CHANGES.md) for what is new in each release, once there are releases.
+
+## Keys
+
+These work wherever the mod has the keyboard (the main menu and the game's windows, so far).
+
+- `Up` and `Down`: previous and next item.
+- `Left` and `Right`: across a row or a table; change a slider; open and close a group.
+- `Tab` and `Shift+Tab`: next and previous section of the screen.
+- `Home` and `End`: first and last item of the list.
+- `Ctrl+Up` and `Ctrl+Down`: previous and next region of a table.
+- `Enter`: activate the item.
+- `Backspace`: the item's second action, where it has one.
+- `Space`: open the item's tooltip as a page you can arrow through. `Space` on a line of it follows that line's
+  links; `Escape` goes back one page.
+- `Escape`: back, or close the window.
+- Letters: jump to the item whose name starts with what you type. `Up` and `Down` then move among the matches;
+  `Escape` clears the search.
 
 ## For developers
 

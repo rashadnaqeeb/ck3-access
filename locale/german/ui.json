@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access geladen",
+  "screen.main_menu": "Hauptmenü",
   "role.button": "Schalter",
   "role.toggle": "Umschalter",
   "role.slider": "Schieberegler",
@@ -23,5 +24,6 @@
   "tooltip.view": "Tooltip anzeigen",
   "tooltip.links_title": "Tooltip und Links",
   "search.no_match": "{text}, kein Treffer",
-  "search.cleared": "Suche gelöscht"
+  "search.cleared": "Suche gelöscht",
+  "fallback.unlabelled": "unbeschriftet"
 }

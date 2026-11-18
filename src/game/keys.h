@@ -1,0 +1,42 @@
+#pragma once
+// The keyboard, through the game's own SDL. The mod installs one SDL event filter: every key event reaches it before
+// the game sees it, is recorded for the mod's input layer, and is dropped when the mod owns the keyboard. Nothing is
+// synthesized on the real desktop; a key the mod wants the game to have is pushed into the game's own SDL queue.
+// The game installs no event filter of its own (seen live 2026-11-18); if one appears, ours calls it.
+#include <string>
+#include "core/input.h"
+
+struct Services;
+
+namespace ck3::game::keys {
+
+// SDL scancodes of the keys the mod binds by default.
+enum Scancode : int {
+  A = 4, Z = 29, Return = 40, Escape = 41, Backspace = 42, Tab = 43, Space = 44,
+  F1 = 58, Home = 74, End = 77, Right = 79, Left = 80, Down = 81, Up = 82, KeypadEnter = 88,
+  LeftCtrl = 224, LeftShift = 225, LeftAlt = 226, RightCtrl = 228, RightShift = 229, RightAlt = 230,
+};
+
+bool install(const Services* sv, std::string* error);
+// Puts the previous filter back. Must run before the core is unloaded: the filter is code in this library.
+void remove();
+
+// Whether the mod takes key events away from the game (true while the focused screen owns the keyboard).
+void set_owner(bool mod_owns);
+// Once per tick, first: what happened since the last tick becomes this frame's state.
+void begin_frame();
+const core::KeySource& source();
+// Text typed this frame (UTF-16), for type-ahead.
+const std::u16string& typed();
+bool escape_pressed();
+
+// Gives the GAME a key press and release the mod decided not to keep (Escape on a window the mod does not model).
+void pass_to_game(int scancode);
+// DEV ONLY: a press and release as if typed, through SDL's queue and our own filter, with the game unfocused.
+bool push(int scancode, bool ctrl, bool shift, bool alt);
+// DEV ONLY: text as if typed.
+bool push_text(const std::string& utf8);
+// A scancode by name ("up", "enter", "a"...), or -1.
+int by_name(const std::string& name);
+
+}  // namespace ck3::game::keys

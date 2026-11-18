@@ -88,3 +88,24 @@ TEST_CASE("a line is a heading only when all of it is; subheadings rank below he
   CHECK(t.lines[1].heading_level == 3);
   CHECK(t.lines[2].heading_level == 2);
 }
+
+// Read from the running game on 2026-11-18, in a started game (the lifestyle button's tooltip). The probe that
+// captured it flattens line breaks to spaces, so the two breaks here are placed where the spaces doubled.
+TEST_CASE("a real in-game tooltip: a heading holding a link, a warning with an icon, an instruction") {
+  GameText t = clean_game_text(
+      "\x15T \x15" "E; \x15TOOLTIP:GAME_CONCEPT,lifestyle Lifestyle\x15!\x15!: None\x15!\n\x16warning_icon! \x15X You have not selected a "
+      "\x15" "E; \x15TOOLTIP:GAME_CONCEPT,lifestyle Lifestyle\x15!\x15!\x15!\n\n\x15I Click to view \x15" "E; \x15TOOLTIP:GAME_CONCEPT,lifestyle Lifestyle\x15!\x15!\x15!");
+  REQUIRE(t.lines.size() == 3);
+  CHECK(t.lines[0].text == "Lifestyle: None");
+  CHECK(t.lines[0].heading_level == 1);
+  CHECK(t.lines[1].text == "You have not selected a Lifestyle");
+  CHECK(t.lines[2].text == "Click to view Lifestyle");
+  REQUIRE(t.links.size() == 3);
+  for (const TextLink& link : t.links) {
+    CHECK(link.kind == "GAME_CONCEPT");
+    CHECK(link.key == "lifestyle");
+    CHECK(link.label == "Lifestyle");
+  }
+  CHECK(t.lines[0].links.size() == 1);
+  CHECK(t.icons == std::vector<std::string>{"warning_icon"});
+}

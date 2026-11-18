@@ -42,5 +42,15 @@ check "a probe runs on the main thread"   "$(get '/probe?name=hello')"     "main
 check "a faulting probe is contained"     "$(get '/probe?name=hello&arg=fault')" "FAULTED"
 check "the core still answers afterwards" "$(get '/core?cmd=status')"      "ticks"
 check "an unknown command is refused"     "$(get '/core?cmd=nonsense')"    "unknown command"
+# A core that fails in its tick must be turned off AND stopped (or its key filter would outlive it), and a reload
+# must then bring a working core back with the host still alive.
+get '/core?cmd=fail&arg=throw' > /dev/null; sleep 0.3
+check "a throwing tick turns the core off" "$(get /core)"                  "THREW: failing on request"
+check "and the failed core was stopped"   "$(cat "$WORK/install/loader.log")" "core: stopped"
+check "reload after a throw"              "$(get /reload)"                 "core running, load 3"
+get '/core?cmd=fail&arg=fault' > /dev/null; sleep 0.3
+check "a faulting tick turns the core off" "$(get /core)"                  "FAULTED"
+check "reload after a fault"              "$(get /reload)"                 "core running, load 4"
+check "the host is still alive"           "$(get /health)"                 "indexed 1"
 if [ "$fail" -ne 0 ]; then echo "--- loader.log"; cat "$WORK/install/loader.log" 2>/dev/null; echo "--- output"; cat "$WORK/out.txt"; fi
 exit $fail

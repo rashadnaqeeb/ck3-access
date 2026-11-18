@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access chargé",
+  "screen.main_menu": "Menu principal",
   "role.button": "bouton",
   "role.toggle": "bouton bascule",
   "role.slider": "curseur",
@@ -23,5 +24,6 @@
   "tooltip.view": "Voir l’infobulle",
   "tooltip.links_title": "Infobulle et liens",
   "search.no_match": "{text}, aucun résultat",
-  "search.cleared": "Recherche effacée"
+  "search.cleared": "Recherche effacée",
+  "fallback.unlabelled": "sans étiquette"
 }

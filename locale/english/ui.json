@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access loaded",
+  "screen.main_menu": "Main menu",
   "role.button": "button",
   "role.toggle": "toggle",
   "role.slider": "slider",
@@ -23,5 +24,6 @@
   "tooltip.view": "View tooltip",
   "tooltip.links_title": "Tooltip and links",
   "search.no_match": "{text}, no match",
-  "search.cleared": "Search cleared"
+  "search.cleared": "Search cleared",
+  "fallback.unlabelled": "unlabelled"
 }

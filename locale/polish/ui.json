@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access wczytany",
+  "screen.main_menu": "Menu główne",
   "role.button": "przycisk",
   "role.toggle": "przełącznik",
   "role.slider": "suwak",
@@ -23,5 +24,6 @@
   "tooltip.view": "Pokaż podpowiedź",
   "tooltip.links_title": "Podpowiedź i odnośniki",
   "search.no_match": "{text}, brak wyników",
-  "search.cleared": "Wyszukiwanie wyczyszczone"
+  "search.cleared": "Wyszukiwanie wyczyszczone",
+  "fallback.unlabelled": "bez etykiety"
 }

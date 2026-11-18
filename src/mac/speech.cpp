@@ -32,7 +32,7 @@ struct Line {
 std::mutex g_mutex;
 std::condition_variable g_wake;
 std::deque<Line> g_queue;
-bool g_quit = false, g_running = false, g_ended = true;
+bool g_quit = false, g_running = false, g_ended = true, g_muted = false;
 std::condition_variable g_ended_cv;
 std::string g_status = "not started";
 std::function<void(const std::string&)> g_log;
@@ -149,9 +149,34 @@ void speak(std::string_view text, bool interrupt) {
   if (text.empty()) return;
   std::lock_guard<std::mutex> lock(g_mutex);
   // An interrupting line makes everything still waiting pointless.
+  g_history.push_back((interrupt ? "!" : "") + std::string(text));
+  if (g_history.size() > kHistoryMax) { g_history.pop_front(); g_history_first++; }
+  if (g_muted) return;
   if (interrupt) g_queue.clear();
   g_queue.push_back({std::string(text), interrupt, false});
-  g_history.push_back((interrupt ? "!" : "") + std::string(text));
+  g_wake.notify_one();
+}
+
+void set_muted(bool muted) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_muted = muted;
+  if (muted) {
+    g_queue.clear();
+    g_queue.push_back({{}, false, true});
+    g_wake.notify_one();
+  }
+}
+
+bool muted() {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  return g_muted;
+}
+
+void speak_aloud(std::string_view text) {
+  if (text.empty()) return;
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_queue.push_back({std::string(text), true, false});
+  g_history.push_back("!" + std::string(text));
   if (g_history.size() > kHistoryMax) { g_history.pop_front(); g_history_first++; }
   g_wake.notify_one();
 }

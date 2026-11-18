@@ -37,7 +37,7 @@ struct Harness {
   std::vector<std::string> spoken;
   int frame = 0;
   ListScreen screen;
-  GraphNavigator nav{NavigatorHost{[this](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [this] { return frame; }, {}}};
+  GraphNavigator nav{NavigatorHost{[this](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [this] { return frame; }, {}, {}}};
   Harness() { nav.attach(&screen); nav.ensure_focus(); }
   std::string act(std::string_view key) { spoken.clear(); nav.on_action(key); return spoken.empty() ? std::string() : spoken.back(); }
 };
@@ -85,7 +85,7 @@ TEST_CASE("the tooltip key runs the control's tooltip action, or says there is n
   };
   std::vector<std::string> spoken; int frame = 0;
   TipScreen screen;
-  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
   nav.attach(&screen); nav.ensure_focus();
   spoken.clear();
   CHECK(nav.on_action(ui_actions::Tooltip));
@@ -112,7 +112,7 @@ TEST_CASE("a screen's declared initial stop takes the first focus") {
   };
   std::vector<std::string> spoken; int frame = 0;
   TwoStops screen;
-  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
   nav.attach(&screen); nav.ensure_focus();
   REQUIRE(!spoken.empty());
   CHECK(spoken.back().find("p1") != std::string::npos);
@@ -131,7 +131,7 @@ TEST_CASE("type-ahead: only letters start a search, a miss is spoken from the lo
   };
   std::vector<std::string> spoken; int frame = 0;
   Titles screen;
-  NavigatorHost host{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}};
+  NavigatorHost host{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}};
   host.plain_text = [](std::string_view t) { std::string out; for (char c : t) if (c != '#') out += c; return out; };
   GraphNavigator nav{host};
   nav.attach(&screen); nav.ensure_focus();
@@ -143,9 +143,9 @@ TEST_CASE("type-ahead: only letters start a search, a miss is spoken from the lo
   tick(u"");
   CHECK(tick(u"7") == "");                    // a digit is not a search
   CHECK(tick(u"l") == "#Load Game#");         // starts-with through the markup, ahead of the l in DLC
-  nav.on_action(ui_actions::Back);            // any other action ends the search
+  nav.on_action(ui_actions::Activate);        // any action that is not the search's own ends the search
   CHECK(tick(u"\u0435") == "\xD0\x81\xD0\xBB\xD0\xBA\xD0\xB0");   // small ie finds capital Io
-  nav.on_action(ui_actions::Back);
+  nav.on_action(ui_actions::Activate);
   CHECK(tick(u"q") == "q, no match");
 }
 
@@ -173,7 +173,7 @@ TEST_CASE("type-ahead results survive rerenders between the typing and the arrow
   std::vector<std::string> spoken;
   int frame = 0;
   WordsScreen screen;
-  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
   nav.attach(&screen); nav.ensure_focus();
   auto tick = [&](std::u16string_view typed, bool down) {
     TypeaheadInput in; in.typed = typed; in.down_held = down; in.dt = 0.016; ++frame;
@@ -225,7 +225,7 @@ TEST_CASE("Home/End on a top-level tree group stay within the page stop, never t
   std::vector<std::string> spoken;
   int frame = 0;
   TabbedTreeScreen screen;
-  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
   nav.attach(&screen); nav.ensure_focus();
   auto act = [&](std::string_view k) { spoken.clear(); nav.on_action(k); return spoken.empty() ? std::string() : spoken.back(); };
   CHECK(act(ui_actions::Next).find("hdr") != std::string::npos);   // into the page stop
@@ -264,7 +264,7 @@ TEST_CASE("Enter that removes the focused row lands on the next row and reads it
   std::vector<std::string> spoken;
   int frame = 0;
   VanishScreen screen;
-  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}}};
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
   nav.attach(&screen); nav.ensure_focus();
   nav.focus_node(id("a"), false); frame += 100; nav.ensure_focus();
   spoken.clear();
@@ -277,4 +277,66 @@ TEST_CASE("Enter that removes the focused row lands on the next row and reads it
   frame += 100; nav.ensure_focus();
   REQUIRE(!spoken.empty());
   CHECK(spoken.back() == "c");
+}
+
+TEST_CASE("a screen whose build throws shows nothing and is reported once; the navigator lives") {
+  struct Broken : Screen {
+    bool broken = true;
+    std::string_view key() const override { return "broken"; }
+    bool is_active() override { return true; }
+    void build(GraphBuilder& b) override {
+      b.begin_stop("items");
+      b.add_item(id("a"), vt("a"));
+      if (broken) b.add_item(id("a"), vt("again"));   // a duplicate id: the builder throws
+    }
+  };
+  std::vector<std::string> spoken, logged; int frame = 0;
+  Broken screen;
+  NavigatorHost host{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}};
+  host.log = [&](std::string_view m) { logged.emplace_back(m); };
+  GraphNavigator nav{host};
+  nav.attach(&screen);
+  for (int i = 0; i < 5; i++) { frame += 100; nav.ensure_focus(); }
+  CHECK_FALSE(nav.on_action(ui_actions::Down));
+  CHECK(spoken.empty());
+  REQUIRE(logged.size() == 1);
+  CHECK(logged[0].find("Duplicate control id") != std::string::npos);
+  screen.broken = false;                      // the screen recovers: it is read as if it had just appeared
+  frame += 100; nav.ensure_focus();
+  REQUIRE(!spoken.empty());
+  CHECK(spoken.back().find("a") != std::string::npos);
+}
+
+TEST_CASE("Escape during a type-ahead search clears it and says so, instead of acting as Back") {
+  struct Closable : Screen {
+    int backs = 0;
+    std::string_view key() const override { return "closable"; }
+    bool is_active() override { return true; }
+    std::vector<ScreenAction> actions() override { return {{std::string(action_ids::Back), [this] { ++backs; }}}; }
+    void build(GraphBuilder& b) override {
+      b.begin_stop("items");
+      b.add_item(id("1"), vt("Continue"));
+      b.add_item(id("2"), vt("Load"));
+    }
+  };
+  std::vector<std::string> spoken; int frame = 0;
+  Closable screen;
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
+  nav.attach(&screen); nav.ensure_focus();
+  auto tick = [&](std::u16string_view typed, bool escape) {
+    TypeaheadInput in; in.typed = typed; in.escape_pressed = escape; in.dt = 0.016; ++frame;
+    nav.tick_typeahead(in);
+  };
+  tick(u"", false);
+  tick(u"l", false);
+  CHECK(spoken.back() == "Load");
+  // The host dispatches the key's action first, then feeds the type-ahead: the same frame, as in the game.
+  spoken.clear();
+  CHECK(nav.on_action(ui_actions::Back));
+  tick(u"", true);
+  CHECK(screen.backs == 0);
+  REQUIRE(spoken.size() == 1);
+  CHECK(spoken.back() == "Search cleared");
+  nav.on_action(ui_actions::Back);            // with no search, Escape is Back again
+  CHECK(screen.backs == 1);
 }

@@ -184,3 +184,30 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   the styles `T`, `TS`, `S` (tooltip_heading and friends, `game/gui/preload/textformatting.gui`) mark headings.
   The cleaner now returns lines, each with its heading level and its links. The real strings are in the tests.
 
+## 2026-11-18, late: the game layer, the fallback and the main menu, live
+
+- `src/game/gui.cpp` (names resolved at start, the layout table), `scan.cpp` (surfaces and rows), `keys.cpp` (the SDL
+  filter). PASS live: the generic scan read the whole main menu at the first reload, with the outermost-button rule
+  choosing the right click target (the Settings group, the Continue button and not the coat of arms inside it).
+- PASS live, driven with keys pushed into the game's SDL queue and read back from the speech history: arrows, Tab
+  and Shift+Tab across stops, Home and End, type-ahead ("l" lands on Load), Escape clearing a search, Space opening
+  a tooltip as a document (heading, lines), Escape stepping back to the same row, Enter on Settings and on Game
+  Rules opening the window as its own screen, Escape (handed to the game) closing it with focus back where it was.
+- The modelled main menu reads: "Main menu", then "Single player, Continue, button, 1 of 3"; five stops (menu, the
+  smaller buttons, Character of the Week, links and expansions, version). The 33 unlabelled icon buttons are named
+  from their tooltips' first lines (the two socials, 31 expansions).
+- MISTAKE: pressed Enter without reading the row and started the Character of the Week as a new game. Nothing was
+  lost (no save involved), and it showed that the fallback reads the loading screen ("Generating world from
+  history: 1%") and the in-game HUD (resources, map modes, tabs), where the game's markup has the same shapes
+  (`T`, `E;`, `X`, `I`, `TOOLTIP:` links, one icon). Rule added: read what is focused before Enter.
+- FAIL then fixed: a window visible only during start-up (`mainmenu_mp_game_setup`) had two siblings named
+  `button_checkbox`; the duplicate id threw in the tick and the loader turned the core off. Then a reload UNLOADED
+  that core without stopping it, its key filter still installed, and the game crashed. Fixes: same-named siblings
+  get their position in the path; the navigator contains a throwing screen; the loader stops a failed core at once
+  and never unloads one it could not stop; the self-test fails a core both ways and reloads (19 checks).
+- The user's complaint, and the rule from it: the first key-driving session spoke every line through their screen
+  reader. Dev runs are now muted by default (recorded, not spoken), across reloads.
+- The screen reader logged a crash of its own at 11:56 (stack overflow in its callback code) during the unmuted
+  part of the session. Not established whether the mod's speech traffic or its reloads caused it.
+- Not tested: real key presses by a person; any spoken output heard by a person since the first line.
+

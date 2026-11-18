@@ -48,6 +48,14 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   the main menu). Rendering is a separate "Render Thread" (Vulkan through MoltenVK). The game keeps updating while it
   is not the front app, and its event pump drains the main dispatch queue, so `dispatch_async` to the main queue runs
   code on the game's thread between frames with no hook at all.
+- The root's layers, bottom to top (LIVE): `_layer_`, `bottom_bottom`, `bottom`, `windows_layer`, `hud_layer`,
+  `royal_court`, `middle`, `events`, `toasts`, `top`, `tutorial`, `frontend`, `confirmation`, then the console and
+  cursor layers. The front end's views are children of `_layer_`, one visible at a time (`mainmenu_panel_bottom`,
+  `mainmenu_load`, `frontend_bookmarks`, `load_screen`...). The game's windows are `CPdxGuiWindow` objects, mostly
+  in `confirmation` (`jomini_settings_window`, `game_rules`, `achievements_window`, `save_game_window`) and
+  `windows_layer`; in a game the HUD is panels in `bottom` and `hud_layer` (`bottom_bar`, `ingame_topbar`...).
+- A window can be visible for a moment while the game starts (`mainmenu_mp_game_setup` was), and siblings can share
+  a name (a list's rows; two `button_checkbox`): a path of names alone is not a unique key.
 - The game data binding functions .gui files call are named too (14,175 `DelegateFunction<...>` instantiations carry
   the real `&Class::Method`). 581 .gui files ship under `game/gui`, `jomini/gui`, `clausewitz/gui`.
 - Signing: the game is ad-hoc, linker-signed, no hardened runtime, no entitlements. LIVE: `DYLD_INSERT_LIBRARIES` on
@@ -148,22 +156,22 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 
 ## Where things stand (2026-11-18)
 
-- Exists and tested with no game (104 unit tests): the build, and the engine-free core in `src/core/` (below).
-- Exists and tested in a stand-in process, NOT yet in the game: the loader's core lifecycle (`src/mac/loader.cpp`:
-  load the core, tick it on the main queue, replace it on `/reload`) and the core library's skeleton
-  (`src/app/core.cpp`: speech on its own thread, the game's language followed, "CK3 Access loaded", dev commands).
-  `tools/mac/selftest.sh` runs both inside a dummy program named `ck3`; all 13 of its checks pass.
-- Proven in the live game on 2026-11-18, as one-shot probes (`probes/`): injection, name lookup, running on the
-  game's thread, the fault guard, the tree walk, tooltips, activation, key filtering and key delivery, speech
-  through the user's reader. None of that is in the core yet.
-- Next, in order: run the new loader and core in the real game (does the main-queue timer tick there, does the
-  start line come out in the game's language, does a reload work); then the game binding (widgets, text, tooltips,
-  activation behind names), SDL key ownership, and the main menu as the first `Screen` with the honest fallback
-  screen for windows nobody has modelled. All of it through `ck3.py reload`, not relaunches.
-- Open research: rich (widget) tooltips, nested and locked tooltips; the engine's own controller navigation;
-  everything past the main menu; on Windows, non-virtual functions and globals, and running anything at all.
-- `src/core/game_text.h` (the markup cleaner) was written from the format as recorded, not from a wide sample of
-  real strings: check it against live text first.
+- **The mod runs in the game and reads the main menu.** Loader, reloadable core, speech, the game's language, key
+  ownership, the navigation graph, the tooltip reader and activation all work together in the live game, driven and
+  read back through `ck3.py key` with speech muted. The user has not yet used it themselves: real key presses (as
+  against keys pushed into the game's SDL queue) and the spoken output of anything but the first test line are
+  UNTESTED BY A PERSON.
+- Modelled: the main menu (`src/app/main_menu.cpp`). Everything else gets the honest fallback
+  (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every button and text in the
+  game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through the fallback:
+  Settings, Game Rules, the loading screen, the in-game HUD.
+- Known rough edges of the fallback: a slider is four unlabelled buttons and a value, a checkbox is a button with
+  no state, a text field cannot be typed into, and a window with no title text has no name.
+- Not done: following a word's own tooltip (the `TOOLTIP:` links are parsed but nothing resolves them yet); rich
+  (widget) tooltips beyond their texts; who owns the tooltip object the engine fills (each tooltip read may leak a
+  little); key rebinding and its labels; the mod's own settings; anything modelled past the main menu; Windows.
+- Open research: the engine's own controller navigation; on Windows, non-virtual functions and globals, and running
+  anything at all.
 - No translation has been heard by anyone. The project is MIT licensed (`LICENSE`; the user, 2026-11-18).
 - The user's Paradox account is logged in (the first-run prompt was answered Yes on 2026-11-18, at their word).
 - `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
@@ -201,16 +209,24 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - **`uv run tools/ck3.py <command>` is the one client.** `launch` (build, start unfocused and muted, wait until
   widgets exist, report the front app before and after), `status` (not running / starting / loading or stalled /
   running / CRASHED), `reload` (build, put the new core into the running game, print its status and what it said),
-  `core [CMD] [ARG]`, `spoken [SINCE]` (what the mod has said, by index: how a change is checked without ears),
-  `say TEXT`, `tree [all|info]`, `tip`, `click TARGET [--full]`, `probe NAME [ARG] [--here]`, `build`, `log`,
-  `front`, `quit` (the game's own Exit button), `kill`. Run `status` after any call that times out, before
-  relaunching anything.
+  `key NAME...` (press keys INSIDE the game one by one and print what the mod said after each: `up`, `enter`,
+  `shift+tab`, `ctrl+down`, `a`), `core [CMD] [ARG]` (`status`, `nav`, `dump`, `screens`, `type TEXT`, `fail`),
+  `spoken [SINCE]` (what the mod has said, by index), `voice on|off`, `say TEXT`, `play` (start the game for the
+  user: in front, with sound, speaking), `tree [all|info]`, `tip`, `click TARGET [--full]`,
+  `probe NAME [ARG] [--here]`, `build`, `log`, `front`, `quit` (the game's own Exit button), `kill`. Run `status`
+  after any call that times out, before relaunching anything.
+- **A dev run is MUTED: the mod records what it would say and sends nothing to the screen reader** (the user,
+  2026-11-18, after a session that talked over them). Check a change with `key` and `spoken`. Turn the voice on only
+  when the user asks to listen, and off again before driving the game. `say` is always heard: use it only on request.
+- **Read what is focused before pressing Enter.** `key` prints the row each press landed on; a blind Enter on the
+  main menu's "Start" began a new game on 2026-11-18.
 - **Hot reload is the normal way to work.** The loader (`libck3access_loader.dylib`) is injected once and stays; the
   core (`libck3access_core.dylib`, everything the mod does) is replaced by `ck3.py reload` in about a second while
   the game stays where it is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch. The core
   must undo everything it installed in the game in `ck3a_stop` (threads ended and joined, filters removed), and
-  never from a static destructor; a fault in the core's tick turns the core off until the next reload and the game
-  lives on.
+  never from a static destructor. A fault or an exception in the core's tick turns the core off until the next
+  reload, the loader calls its `ck3a_stop` at once (so its key filter does not outlive it), and the game lives on.
+  A screen whose `build` throws only loses that screen for that render (the navigator logs it once).
 - Underneath: `tools/mac/build.sh [probe ...]` builds into `~/Library/Application Support/CK3Access/dev` (the loader
   is skipped while the game runs), and `tools/mac/run.sh [game options]` starts the game directly with the loader
   injected, muted (FMOD's "no sound" output) and with the app's self-activation refused. On 2026-11-18 it reached
@@ -225,6 +241,21 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - `sample ck3 2 -file out.txt` gives every thread's stack with real function names.
 - Logs: the loader's `loader.log` (the core logs there too) and the game's output `game.out` in the install folder;
   the game's own under the user folder's `logs/`.
+
+## The mod's own code outside the core
+
+- `src/host.h`: what the loader gives the core and the probes. `src/mac/loader.cpp`: the loader.
+- `src/game/gui.h`: the game's widgets behind names (the ONLY file that knows offsets and engine functions; the
+  layout table in `gui.cpp` is Mac arm64 1.21.0). `src/game/scan.h`: surfaces and their rows, generically.
+  `src/game/keys.h`: the SDL event filter, key ownership, keys handed back to the game, dev key pushes.
+- `src/app/core.cpp`: the four entry points and the dev commands. `src/app/app.cpp`: the per-frame order (keys,
+  surfaces, screens, input, type-ahead) and the default key bindings. `src/app/speech.h` with `src/mac/speech.cpp`.
+- `src/app/item_nodes.h`: scan rows to graph nodes (click, tooltip on Space, names from tooltips).
+  `src/app/surface_screen.h`: the fallback. `src/app/main_menu.cpp`: the first modelled screen, and the pattern
+  for the next: claim the surface, find rows by the .gui names in their paths, never by position.
+- A new modelled screen: one .cpp in `src/app/`, registered in `register_screens`, driven with `ck3.py key` and read
+  back; `ck3.py core nav` prints the screen as the mod sees it, `core dump` what the scan sees, `core screens` the
+  stack.
 
 ## Tools (Python: `uv run tools/<script>.py`; the root `pyproject.toml` declares capstone, numpy, pefile)
 
@@ -248,6 +279,13 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - All tool addresses are the file's preferred addresses (image base 0x100000000); at run time add the image slide.
 
 ## Traps and lessons
+
+- A core that stops being ticked must be STOPPED, and one that could not be stopped must never be unloaded: a key
+  filter left installed by an unloaded core is a call into freed memory (crashed the game 2026-11-18; the loader now
+  does this itself, and `tools/mac/selftest.sh` fails a core on purpose to check it).
+- Speech traffic may matter to the screen reader: it logged a crash of its own (a stack overflow in its callback
+  code) at 11:56 on 2026-11-18, during unmuted reloads and rapid interrupting lines. Cause not established. One more
+  reason dev runs are muted.
 
 - Identical functions are folded into one address: a body that only returns carries 41,438 names. A name does not
   identify a folded address, a hook there hits every one of them, and callers listed for it are callers of all.

@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access cargado",
+  "screen.main_menu": "Menú principal",
   "role.button": "botón",
   "role.toggle": "botón conmutador",
   "role.slider": "deslizador",
@@ -23,5 +24,6 @@
   "tooltip.view": "Ver ayuda emergente",
   "tooltip.links_title": "Ayuda emergente y enlaces",
   "search.no_match": "{text}, sin coincidencias",
-  "search.cleared": "Búsqueda borrada"
+  "search.cleared": "Búsqueda borrada",
+  "fallback.unlabelled": "sin etiqueta"
 }

@@ -1,0 +1,151 @@
+#include "app/app.h"
+
+#include <chrono>
+#include <memory>
+
+#include "app/screens.h"
+#include "app/speech.h"
+#include "app/surface_screen.h"
+#include "core/controls.h"
+#include "core/input.h"
+#include "core/navigator.h"
+#include "core/screen.h"
+#include "game/gui.h"
+#include "game/keys.h"
+#include "host.h"
+
+namespace ck3::app {
+namespace {
+
+using core::InputCategory;
+namespace keys = game::keys;
+
+struct App {
+  const Services* sv = nullptr;
+  int frame = 0;
+  bool keys_installed = false;
+  core::ScreenManager screens;
+  core::InputManager input;
+  std::unique_ptr<core::GraphNavigator> nav;
+  std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now(), last_tick = started;
+};
+std::unique_ptr<App> g;
+
+// The navigation keys (README.md lists them for players). Labels for the key settings come when that screen does.
+void register_actions(core::InputManager& m) {
+  namespace ui = core::ui_actions;
+  struct Bind { std::string_view id; int key; bool ctrl, shift, repeat; };
+  static const Bind kBinds[] = {
+      {ui::Up, keys::Up, false, false, true},        {ui::Down, keys::Down, false, false, true},
+      {ui::Left, keys::Left, false, false, true},    {ui::Right, keys::Right, false, false, true},
+      {ui::Next, keys::Tab, false, false, true},     {ui::Prev, keys::Tab, false, true, true},
+      {ui::Home, keys::Home, false, false, false},   {ui::End, keys::End, false, false, false},
+      {ui::RegionPrev, keys::Up, true, false, false}, {ui::RegionNext, keys::Down, true, false, false},
+      {ui::Activate, keys::Return, false, false, false}, {ui::Activate, keys::KeypadEnter, false, false, false},
+      {ui::Secondary, keys::Backspace, false, false, false}, {ui::Back, keys::Escape, false, false, false},
+      {ui::Tooltip, keys::Space, false, false, false},
+  };
+  for (const Bind& b : kBinds) {
+    core::InputAction* a = m.find(b.id);
+    if (!a) a = &m.register_action(std::string(b.id), {}, InputCategory::UI);
+    a->bind(b.key, b.ctrl, b.shift, false);
+    if (b.repeat) a->repeating();
+  }
+}
+
+}  // namespace
+
+void start(const Services* sv) {
+  g = std::make_unique<App>();
+  g->sv = sv;
+  g->nav = std::make_unique<core::GraphNavigator>(core::NavigatorHost{
+      [](std::string_view text, bool interrupt) { speech::speak(text, interrupt); },
+      {},                         // no landing sound of the mod's own yet
+      [] { return true; },        // the mod owns the keyboard wherever a screen says so; there is no separate focus mode
+      [] { return g ? g->frame : 0; },
+      {},
+      [](std::string_view m) { if (g) g->sv->log("core: %.*s", static_cast<int>(m.size()), m.data()); }});
+  core::Screen::set_host([](std::string_view text) { speech::speak(text, false); },
+                         [](core::Screen* s) { if (g && g->nav) g->nav->screen_closed(s); });
+  g->screens.set_navigator([](core::Screen* s) { if (g) g->nav->attach(s); }, [] { if (g) g->nav->ensure_focus(); });
+  register_actions(g->input);
+  register_screens(g->screens);
+  std::string error;
+  g->keys_installed = keys::install(sv, &error);
+  if (!g->keys_installed) sv->log("core: the keyboard layer is off: %s", error.c_str());
+}
+
+void tick() {
+  if (!g || !game::ready()) return;
+  g->frame++;
+  const auto now = std::chrono::steady_clock::now();
+  const double seconds = std::chrono::duration<double>(now - g->started).count();
+  const double dt = std::chrono::duration<double>(now - g->last_tick).count();
+  g->last_tick = now;
+
+  keys::begin_frame();
+  if (g->frame % 3 == 1) update_surfaces(g->screens, g->frame);   // the windows showing: about 20 times a second
+  g->screens.tick();
+  keys::set_owner(g->screens.owns_keyboard());
+
+  core::Screen* current = g->screens.current();
+  if (current && current->captures_raw_input()) return;
+  g->input.set_live_categories(g->screens.live_categories());
+  g->input.tick(seconds, keys::source(), [](core::InputAction& a) { return g->nav->on_action(a.key()); });
+
+  core::TypeaheadInput typed;
+  typed.typed = keys::typed();
+  typed.ctrl = keys::source().ctrl();
+  typed.alt = keys::source().alt();
+  typed.shift = keys::source().shift();
+  typed.escape_pressed = keys::escape_pressed();
+  typed.up_held = keys::source().held(keys::Up);
+  typed.down_held = keys::source().held(keys::Down);
+  typed.dt = dt;
+  g->nav->tick_typeahead(typed);
+}
+
+void stop() {
+  if (!g) return;
+  if (g->keys_installed) keys::remove();
+  reset_surfaces();
+  core::Screen::set_host({}, {});
+  g.reset();
+  core::Screen::drain_retired();
+}
+
+bool command(const std::string& name, const std::string& arg, void* sink) {
+  if (!g) return false;
+  const Services* sv = g->sv;
+  if (name == "key") {
+    // "up", "ctrl+down", "shift+tab"
+    std::string rest = arg;
+    bool ctrl = false, shift = false, alt = false;
+    for (std::size_t plus; (plus = rest.find('+')) != std::string::npos; rest = rest.substr(plus + 1)) {
+      const std::string mod = rest.substr(0, plus);
+      if (mod == "ctrl") ctrl = true; else if (mod == "shift") shift = true; else if (mod == "alt") alt = true;
+    }
+    const int code = keys::by_name(rest);
+    sv->out(sink, "%s\n", keys::push(code, ctrl, shift, alt) ? "pushed" : "unknown key or the keyboard layer is off");
+    return true;
+  }
+  if (name == "type") {
+    sv->out(sink, "%s\n", keys::push_text(arg) ? "pushed" : "not pushed");
+    return true;
+  }
+  if (name == "nav") {
+    sv->out(sink, "%s", g->nav->dump().c_str());
+    return true;
+  }
+  if (name == "screens") {
+    for (core::Screen* s : g->screens.stack())
+      sv->out(sink, "%s layer %d%s\n", std::string(s->key()).c_str(), s->layer(), s->deepest() != s ? " (has a child screen)" : "");
+    core::Screen* current = g->screens.current();
+    sv->out(sink, "current: %s; the mod %s the keyboard\n", current ? std::string(current->key()).c_str() : "(none)",
+            g->screens.owns_keyboard() ? "owns" : "does not own");
+    return true;
+  }
+  return false;
+}
+
+}  // namespace ck3::app

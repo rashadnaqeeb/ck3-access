@@ -1,14 +1,19 @@
 // The mod's core library: everything the mod does, loaded into the game by the loader (host.h) and replaceable while
 // the game runs. This file is its four entry points and the per-frame order of work.
 //
-// STATUS 2026-11-18: compiles; NOT YET RUN in the game. So far it starts speech, follows the game's language, says it
-// has loaded, and answers the dev server. No screen is modelled yet.
+// Entry points only: the work is in app/app.cpp.
+#include <cstdlib>
 #include <cstring>
+#include <exception>
+#include <stdexcept>
 #include <string>
 
+#include "app/app.h"
 #include "app/speech.h"
 #include "core/controls.h"
 #include "core/loc.h"
+#include "game/gui.h"
+#include "game/scan.h"
 #include "host.h"
 
 using namespace ck3;
@@ -17,6 +22,7 @@ namespace {
 
 const Services* g_sv = nullptr;
 unsigned long g_ticks = 0;
+int g_fail_next_tick = 0;   // dev: 1 = throw, 2 = fault, in the next tick (the self-test's way to fail a core)
 // The game's own C function: its current language as a C string, or null before its localization exists. A pure
 // read of CLocalizationManager::_pInstance (read from its code 2026-11-18, docs/re_mac_binary.md).
 const char* (*g_current_language)() = nullptr;
@@ -46,19 +52,38 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   g_current_language = reinterpret_cast<const char* (*)()>(sv->sym("_LocalizeGetCurrentLanguage"));
   if (!g_current_language) sv->log("core: LocalizeGetCurrentLanguage not found; speaking English");
   follow_game_language();
+  std::string gui_error;
+  if (!game::init(sv, &gui_error)) sv->log("core: the GUI layer is off: %s", gui_error.c_str());
+  // A dev run (tools/mac/run.sh sets CK3ACCESS_MUTE) is silent unless the voice was turned on: the game is being
+  // driven in the background and must not talk over whoever is at the Mac. The choice is kept in the process's
+  // environment so that it survives a reload of this library.
+  speech::set_muted(std::getenv("CK3ACCESS_MUTE") != nullptr && std::getenv("CK3ACCESS_VOICE") == nullptr);
   speech::start(sv->dir, [](const std::string& m) { g_sv->log("%s", m.c_str()); });
   speech::speak(loc::text("mod.loaded"), false);
+  app::start(sv);
   return 0;
 }
 
 extern "C" __attribute__((visibility("default"))) void ck3a_tick(void) {
   g_ticks++;
+  if (g_fail_next_tick == 1) { g_fail_next_tick = 0; throw std::runtime_error("failing on request"); }
+  if (g_fail_next_tick == 2) { g_fail_next_tick = 0; *reinterpret_cast<volatile int*>(8) = 1; }
   follow_game_language();
+  // A screen that misuses the graph builder throws. Say what it was before the loader turns the core off: the
+  // loader only knows that something was thrown.
+  try {
+    app::tick();
+  } catch (const std::exception& e) {
+    if (g_sv) g_sv->log("core: tick threw: %s", e.what());
+    throw;
+  }
 }
 
 extern "C" __attribute__((visibility("default"))) void ck3a_stop(void) {
+  app::stop();      // first: it removes the key filter, which is code in this library
   speech::stop();
   loc::current().log = nullptr;
+  g_fail_next_tick = 0;
   g_sv = nullptr;
 }
 
@@ -66,17 +91,36 @@ extern "C" __attribute__((visibility("default"))) void ck3a_stop(void) {
 extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* name, const char* arg, void* sink) {
   const std::string cmd = name ? name : "";
   if (cmd == "status") {
-    g_sv->out(sink, "ticks %lu\nspeech %s\ngame language %s\nspeaking %s\n", g_ticks, speech::status().c_str(),
+    g_sv->out(sink, "ticks %lu\nspeech %s%s\ngame language %s\nspeaking %s\n", g_ticks, speech::status().c_str(),
+              speech::muted() ? ", MUTED (recorded, not spoken; `voice on` to hear it)" : "",
               g_game_language.empty() ? "(not known yet)" : g_game_language.c_str(), loc::current().language().c_str());
   } else if (cmd == "say") {
-    speech::speak(arg ? arg : "", true);   // debug only: the one place raw text is spoken
+    speech::speak_aloud(arg ? arg : "");   // debug only: the one place raw text is spoken; heard even when muted
     g_sv->out(sink, "queued\n");
+  } else if (cmd == "voice") {
+    const bool on = arg && !std::strcmp(arg, "on");
+    if (on) setenv("CK3ACCESS_VOICE", "1", 1); else unsetenv("CK3ACCESS_VOICE");
+    speech::set_muted(!on);
+    g_sv->out(sink, "voice %s\n", on ? "on" : "off: lines are recorded, not spoken");
   } else if (cmd == "spoken") {
     g_sv->out(sink, "%s", speech::history(arg && *arg ? std::strtoul(arg, nullptr, 10) : 0).c_str());
+  } else if (cmd == "dump") {
+    // What the generic scan makes of the screen: every surface, bottom to top, with its rows.
+    if (!game::ready()) { g_sv->out(sink, "the GUI layer is off\n"); return; }
+    for (const game::Surface& surface : game::surfaces()) {
+      g_sv->out(sink, "== %s / %s (order %d%s)\n", surface.layer.c_str(), surface.name.c_str(), surface.order, surface.window ? ", window" : "");
+      for (const game::Item& item : game::items(surface.widget))
+        g_sv->out(sink, "  %s%s %s    [%s]\n", item.button ? "button" : "text", item.disabled ? " DISABLED" : "",
+                  item.label.empty() ? "(no label)" : item.label.c_str(), item.key.c_str());
+    }
+  } else if (cmd == "fail") {
+    g_fail_next_tick = arg && !std::strcmp(arg, "fault") ? 2 : 1;
+    g_sv->out(sink, "the next tick will %s\n", g_fail_next_tick == 2 ? "fault" : "throw");
   } else if (cmd == "silence") {
     speech::silence();
     g_sv->out(sink, "silenced\n");
+  } else if (app::command(cmd, arg ? arg : "", sink)) {
   } else {
-    g_sv->out(sink, "unknown command '%s'. status, say, spoken [since], silence\n", cmd.c_str());
+    g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, screens, nav, key NAME, type TEXT\n", cmd.c_str());
   }
 }

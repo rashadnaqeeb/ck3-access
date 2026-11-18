@@ -1,0 +1,220 @@
+#include "game/keys.h"
+
+#include <cstring>
+#include <mutex>
+#include <unordered_set>
+
+#include "host.h"
+
+namespace ck3::game::keys {
+namespace {
+
+// SDL 2 event layouts (SDL_KeyboardEvent, SDL_TextInputEvent); SDL_Event is a 56-byte union. The game links SDL
+// 2.26.5 statically, so these are fixed for a game build.
+struct KeyEvent {
+  uint32_t type, timestamp, window_id;
+  uint8_t state, repeat, pad2, pad3;
+  int32_t scancode, sym;
+  uint16_t mod;
+  uint32_t unused;
+  uint8_t rest[24];
+};
+struct TextEvent {
+  uint32_t type, timestamp, window_id;
+  char text[32];
+  uint8_t rest[12];
+};
+constexpr uint32_t kKeyDown = 0x300, kKeyUp = 0x301, kTextInput = 0x303;
+constexpr uint16_t kModShift = 0x0003, kModCtrl = 0x00C0, kModAlt = 0x0300;
+
+typedef int (*Filter)(void* userdata, void* event);
+
+std::mutex g_mutex;   // the filter runs wherever SDL pumps or pushes events
+int (*g_get_filter)(Filter*, void**) = nullptr;
+void (*g_set_filter)(Filter, void*) = nullptr;
+int (*g_push_event)(void*) = nullptr;
+uint32_t (*g_ticks)() = nullptr;
+Filter g_previous = nullptr;
+void* g_previous_userdata = nullptr;
+bool g_installed = false;
+bool g_owner = false;
+bool g_passing = false;   // inside pass_to_game: our own pushed events go straight to the game
+
+struct State {
+  std::unordered_set<int> pressed, released;
+  std::u16string typed;
+  uint16_t press_mods = 0;   // the modifiers at the last press
+  bool any_press = false;
+};
+State g_pending, g_frame;
+std::unordered_set<int> g_held;
+bool g_ctrl = false, g_shift = false, g_alt = false;
+
+uint16_t held_mods() {
+  uint16_t m = 0;
+  if (g_held.count(LeftCtrl) || g_held.count(RightCtrl)) m |= kModCtrl;
+  if (g_held.count(LeftShift) || g_held.count(RightShift)) m |= kModShift;
+  if (g_held.count(LeftAlt) || g_held.count(RightAlt)) m |= kModAlt;
+  return m;
+}
+
+void append_utf16(std::u16string& out, const char* utf8) {
+  const auto* s = reinterpret_cast<const unsigned char*>(utf8);
+  while (*s) {
+    uint32_t cp;
+    int extra;
+    if (*s < 0x80) { cp = *s; extra = 0; }
+    else if ((*s & 0xE0) == 0xC0) { cp = *s & 0x1F; extra = 1; }
+    else if ((*s & 0xF0) == 0xE0) { cp = *s & 0x0F; extra = 2; }
+    else if ((*s & 0xF8) == 0xF0) { cp = *s & 0x07; extra = 3; }
+    else { s++; continue; }
+    s++;
+    for (; extra > 0 && (*s & 0xC0) == 0x80; extra--, s++) cp = (cp << 6) | (*s & 0x3F);
+    if (extra != 0) continue;
+    if (cp >= 0x10000) {
+      cp -= 0x10000;
+      out += static_cast<char16_t>(0xD800 + (cp >> 10));
+      out += static_cast<char16_t>(0xDC00 + (cp & 0x3FF));
+    } else {
+      out += static_cast<char16_t>(cp);
+    }
+  }
+}
+
+int filter(void* userdata, void* event) {
+  uint32_t type;
+  std::memcpy(&type, event, sizeof type);
+  if (type != kKeyDown && type != kKeyUp && type != kTextInput) return g_previous ? g_previous(g_previous_userdata, event) : 1;
+  std::lock_guard<std::mutex> lock(g_mutex);
+  if (g_passing) return 1;
+  if (type == kTextInput) {
+    append_utf16(g_pending.typed, static_cast<TextEvent*>(event)->text);
+    return g_owner ? 0 : 1;
+  }
+  const auto* e = static_cast<const KeyEvent*>(event);
+  if (type == kKeyDown) {
+    g_held.insert(e->scancode);
+    if (!e->repeat) {   // the input layer repeats on its own clock
+      g_pending.pressed.insert(e->scancode);
+      g_pending.press_mods = static_cast<uint16_t>(held_mods() | (e->mod & (kModCtrl | kModShift | kModAlt)));
+      g_pending.any_press = true;
+    }
+  } else {
+    g_held.erase(e->scancode);
+    g_pending.released.insert(e->scancode);
+  }
+  return g_owner ? 0 : 1;
+}
+
+class Source : public core::KeySource {
+ public:
+  bool just_pressed(int key) const override { return g_frame.pressed.count(key) != 0; }
+  bool held(int key) const override { return g_frame.pressed.count(key) != 0 || g_held.count(key) != 0; }
+  bool released(int key) const override { return g_frame.released.count(key) != 0; }
+  bool ctrl() const override { return g_ctrl; }
+  bool shift() const override { return g_shift; }
+  bool alt() const override { return g_alt; }
+};
+Source g_source;
+
+KeyEvent make_key(uint32_t type, int scancode, uint16_t mod) {
+  KeyEvent e{};
+  e.type = type;
+  e.timestamp = g_ticks ? g_ticks() : 0;
+  e.state = type == kKeyDown;
+  e.scancode = scancode;
+  // The key code SDL pairs with the scancode: the character for the few the game checks by character, else the
+  // scancode with SDL's "no character" bit.
+  e.sym = scancode == Escape ? 27 : scancode == Return ? 13 : scancode == Tab ? 9 : scancode == Space ? 32
+          : scancode == Backspace ? 8 : (scancode | (1 << 30));
+  e.mod = mod;
+  return e;
+}
+
+}  // namespace
+
+bool install(const Services* sv, std::string* error) {
+  g_get_filter = reinterpret_cast<int (*)(Filter*, void**)>(sv->sym("_SDL_GetEventFilter"));
+  g_set_filter = reinterpret_cast<void (*)(Filter, void*)>(sv->sym("_SDL_SetEventFilter"));
+  g_push_event = reinterpret_cast<int (*)(void*)>(sv->sym("_SDL_PushEvent"));
+  g_ticks = reinterpret_cast<uint32_t (*)()>(sv->sym("_SDL_GetTicks"));
+  if (!g_get_filter || !g_set_filter || !g_push_event) {
+    if (error) *error = "SDL_GetEventFilter, SDL_SetEventFilter or SDL_PushEvent not found in the game";
+    return false;
+  }
+  g_previous = nullptr;
+  g_previous_userdata = nullptr;
+  g_get_filter(&g_previous, &g_previous_userdata);
+  g_pending = State{};
+  g_frame = State{};
+  g_held.clear();
+  g_owner = false;
+  g_set_filter(filter, nullptr);
+  g_installed = true;
+  return true;
+}
+
+void remove() {
+  if (!g_installed) return;
+  g_set_filter(g_previous, g_previous_userdata);
+  g_installed = false;
+}
+
+void set_owner(bool mod_owns) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_owner = mod_owns;
+}
+
+void begin_frame() {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_frame = std::move(g_pending);
+  g_pending = State{};
+  const uint16_t mods = g_frame.any_press ? g_frame.press_mods : held_mods();
+  g_ctrl = (mods & kModCtrl) != 0;
+  g_shift = (mods & kModShift) != 0;
+  g_alt = (mods & kModAlt) != 0;
+}
+
+const core::KeySource& source() { return g_source; }
+const std::u16string& typed() { return g_frame.typed; }
+bool escape_pressed() { return g_frame.pressed.count(Escape) != 0; }
+
+void pass_to_game(int scancode) {
+  if (!g_installed) return;
+  KeyEvent down = make_key(kKeyDown, scancode, 0), up = make_key(kKeyUp, scancode, 0);
+  { std::lock_guard<std::mutex> lock(g_mutex); g_passing = true; }
+  g_push_event(&down);
+  g_push_event(&up);
+  { std::lock_guard<std::mutex> lock(g_mutex); g_passing = false; }
+}
+
+bool push(int scancode, bool ctrl, bool shift, bool alt) {
+  if (!g_installed || scancode < 0) return false;
+  const uint16_t mod = static_cast<uint16_t>((ctrl ? 0x0040 : 0) | (shift ? 0x0001 : 0) | (alt ? 0x0100 : 0));
+  KeyEvent down = make_key(kKeyDown, scancode, mod), up = make_key(kKeyUp, scancode, mod);
+  g_push_event(&down);
+  g_push_event(&up);
+  return true;
+}
+
+bool push_text(const std::string& utf8) {
+  if (!g_installed || utf8.empty() || utf8.size() >= 32) return false;
+  TextEvent e{};
+  e.type = kTextInput;
+  e.timestamp = g_ticks ? g_ticks() : 0;
+  std::memcpy(e.text, utf8.data(), utf8.size());
+  g_push_event(&e);
+  return true;
+}
+
+int by_name(const std::string& name) {
+  static const struct { const char* name; int code; } kNames[] = {
+      {"up", Up}, {"down", Down}, {"left", Left}, {"right", Right}, {"tab", Tab}, {"home", Home}, {"end", End},
+      {"enter", Return}, {"backspace", Backspace}, {"escape", Escape}, {"space", Space}, {"f1", F1}};
+  for (const auto& n : kNames)
+    if (name == n.name) return n.code;
+  if (name.size() == 1 && name[0] >= 'a' && name[0] <= 'z') return A + (name[0] - 'a');
+  return -1;
+}
+
+}  // namespace ck3::game::keys
