@@ -12,6 +12,7 @@ void register_screens(core::ScreenManager& screens) {
   register_dlc_list(screens);
   register_achievements(screens);
   register_encyclopedia(screens);
+  register_credits(screens);
 }
 
 }  // namespace ck3::app

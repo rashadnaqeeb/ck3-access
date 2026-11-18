@@ -228,7 +228,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   Save Preset window (`src/app/game_rules.cpp`: all 86 rules from the game's data), the game's small dialogs
   (`src/app/dialogs.cpp`), Load Game (`src/app/load_game.cpp`), New Game with its tutorial prompt
   (`src/app/new_game.cpp`), the DLC List (`src/app/dlc_list.cpp`), Achievements
-  (`src/app/achievements.cpp`), the Encyclopedia (`src/app/encyclopedia.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
+  (`src/app/achievements.cpp`), the Encyclopedia (`src/app/encyclopedia.cpp`), Credits
+  (`src/app/credits.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
   fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
   text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
   the fallback: Game Rules, the loading screen, the in-game HUD.

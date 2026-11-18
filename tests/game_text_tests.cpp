@@ -123,3 +123,19 @@ TEST_CASE("a real concept tooltip from a followed link: a list indented with no-
   CHECK(t.lines[1].links[0].label == "S\xC5\x8Dry\xC5\x8D");
   CHECK(t.lines[2].text == "Feudalism was the dominant government form");
 }
+
+TEST_CASE("the credits: a product, a department and a role are headings of three levels, names are plain lines") {
+  GameText t = clean_game_text(
+      "\x15" "credits_title SOME GAME\x15!\n\n\x15" "credits_header DESIGN\x15!\n\x15" "credits_subheader Game Design\x15!\n"
+      "First Person\nSecond Person\n\n\n");
+  REQUIRE(t.lines.size() == 5);
+  CHECK(t.lines[0].text == "SOME GAME");
+  CHECK(t.lines[0].heading_level == 1);
+  CHECK(t.lines[1].text == "DESIGN");
+  CHECK(t.lines[1].heading_level == 2);
+  CHECK(t.lines[2].text == "Game Design");
+  CHECK(t.lines[2].heading_level == 3);
+  CHECK(t.lines[3].text == "First Person");
+  CHECK(t.lines[3].heading_level == 0);
+  CHECK(t.lines[4].text == "Second Person");
+}

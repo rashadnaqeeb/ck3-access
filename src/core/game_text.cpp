@@ -39,6 +39,10 @@ int heading_of(std::string_view tag) {
     if (name == "T" || name == "tooltip_heading") l = 1;
     else if (name == "TS" || name == "tooltip_heading_small") l = 2;
     else if (name == "S" || name == "tooltip_subheading") l = 3;
+    // The credits' three sizes of heading (gui/preload/textformatting.gui): the product, a department, a role.
+    else if (name == "credits_title") l = 1;
+    else if (name == "credits_header") l = 2;
+    else if (name == "credits_subheader") l = 3;
     if (l != 0 && (level == 0 || l < level)) level = l;
     start = end + 1;
   }

@@ -133,6 +133,9 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
     case game::Kind::Button:
       vt = controls::button(name, [w] { if (game::is_widget(w) && game::is_button(w) && !game::disabled(w)) game::click(w); },
                             enabled);
+      // A button can change its caption under focus (the credits' Pause becomes Continue when pressed): the new
+      // one is spoken when it comes. Every render makes the node afresh from the caption of the moment.
+      if (!item.label.empty() && label == item.label) vt->announcements[0].live = true;
       if (item.selected)
         vt->announcements.push_back(controls::selected_part(
             [w] { return game::is_widget(w) && game::is_button(w) && game::pressed_in(w).value_or(false); }));

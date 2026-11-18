@@ -519,3 +519,25 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - Earlier today's entry lacked its CLAUDE.md and CHANGES.md parts (an edit failed on a changed anchor and the
   commit went out without them): added now (Achievements, the build check, tick cost, the two kinds of pointer,
   BUILD FAILED).
+
+## 2026-11-18, late night: Credits
+
+- Modelled from its picture (`src/app/credits.cpp`): two surfaces of `_layer_`, `JominiFrontEndCreditsView` (the
+  painting and Back) and `JominiCreditsWindow` (the crawling text and Pause). The text is ONE text widget holding
+  all the credits; its three heading styles (`credits_title`, `credits_header`, `credits_subheader`, from
+  gui/preload/textformatting.gui) are now heading levels 1 to 3 in `core/game_text.cpp` (test added). 6,246 rows:
+  a row per name, the product, department and role as contexts read on crossing, a region per department. PASS,
+  driven muted: arrows, `Ctrl+Down` to DESIGN and PROGRAMMING, End (the licences of the base game), typing a
+  name, Tab to Back and Pause. Compared with pictures: running and paused. 1.5 ms a tick.
+- A heading with no names under it would never have been read as a context (a company's name over its people's
+  roles, "QLOC S.A."; the first line of a role that runs over two lines, "French / Localization Service
+  Provider"; a department that shows only logos): such a heading is a row of its own. Seen in the paused picture.
+- The portraits beside the text are not rows: pictures of people the text names.
+- Pause turns into Continue when pressed, and nothing was said. A button named by its own caption now has a live
+  label (`ItemNodes::node`): "Pause" was spoken when Continue was pressed. Applies to every screen.
+- Leaving: the game takes the text away a frame before the screen, and the screen left with only Back said "Back,
+  button" on the way out: the screen is active only while both parts show.
+- Back at the main menu focus was on the version line, not on Credits: the menu fades in some frames after the
+  links and the version line, and a render of those alone moved the remembered focus. The main menu now builds
+  nothing until its menu is there (two seconds at most), as it already did for Continue. PASS: "Main menu,
+  Credits, button, 3 of 5".

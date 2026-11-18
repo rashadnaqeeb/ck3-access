@@ -30,6 +30,7 @@ struct TextLink {
 struct TextLine {
   std::string text;
   int heading_level = 0;        // 1 `T` / tooltip_heading, 2 `TS` / tooltip_heading_small, 3 `S` / tooltip_subheading;
+                                // (the credits' `credits_title`, `credits_header`, `credits_subheader` likewise);
                                 // set when everything on the line is inside such a tag
   std::vector<TextLink> links;  // the links that START on this line
 };

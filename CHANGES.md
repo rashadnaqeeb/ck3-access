@@ -55,6 +55,11 @@
   typing letters jumps to an entry by its heading, and `Space` opens the text as a page where its linked words can
   be followed. `Tab` reaches the pages (All Pages, Game Concepts, Traits and the rest; `Enter` switches) and the
   game's own search: type into the field and press `Enter`, and the mod says how many entries the search left.
+- Credits can be read at your own pace instead of waiting for them to crawl by: one row per name, with the role
+  and the department read when you move into them. `Ctrl+Up` and `Ctrl+Down` jump from department to department,
+  typing letters finds a name, `Tab` reaches Back and Pause.
+- A button whose caption changes when you press it (Pause becoming Continue) says its new caption.
+- Coming back to the main menu from Credits lands on the Credits button, not on the version line.
 - When the game has been updated to a version the mod has not been checked against, the mod says so once and stays
   off, instead of reading the new version wrongly.
 - Windows the mod does not know yet are read as a plain list of their controls and texts, in the game's order.

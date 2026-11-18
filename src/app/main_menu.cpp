@@ -59,6 +59,10 @@ class MainMenuScreen : public core::Screen {
       else if (ends_with(item.key, "/copy_build_version")) version.push_back(std::move(item));
       else links.push_back(std::move(item));
     }
+    // Coming back from Credits the menu fades in some frames after the links and the version line: a screen built
+    // from those alone would move the remembered focus (the Credits button) to the version line and leave it
+    // there. Wait for the menu the same way.
+    if (current_frame() - shown_frame_ < 120 && (menu.empty() || more.empty())) return;
 
     b.begin_stop("menu");
     add_sections(b, menu);
