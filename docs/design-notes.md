@@ -1,6 +1,7 @@
 # Design notes carried from the exploratory phase
 
-Ideas, not plans. None of this is built. They come from the exploratory Windows work (2026-06 to 2026-08), the sibling
+Ideas, not plans. None of this is built as a mod; a research spike (`spikes/mac/`) tried the mechanisms marked
+"seen live" once each in the running game on 2026-11-18 (docs/devlog.md). They come from the exploratory Windows work (2026-06 to 2026-08), the sibling
 mods, and the static reading of the Mac build on 2026-11-18. The original nine planning documents, including the old
 roadmap, were retired on 2026-11-18 because they were written for a stripped binary; they are in git history (the
 first commit, `docs/01-architecture.md` to `docs/09-agami-notes.md`). When a piece gets built, its real mechanism doc
@@ -22,14 +23,18 @@ The exploratory design assumed a stripped binary: scan memory for vtable pointer
 offsets, click by moving the real mouse, take keys with an OS keyboard hook. With names the engine's own functions
 are in reach (docs/re_mac_binary.md), and each beats its workaround:
 
-- Find the GUI with `PdxTools::GetGuiContext()` instead of a heap scan.
+- Find the GUI with `PdxTools::GetGuiContext()` instead of a heap scan. Seen live.
 - Read text with the widget's virtual `GetText()`, tooltips with `GetTooltip()`, and compare against the game's own
   `GetWidgetInfo(CUTF8String&)` debug description.
 - Activate by delivering the engine's own event (`CPdxGuiContext::SendEvent`) or calling the button's `OnClick`, so
-  sounds and checks run and no real cursor moves.
+  sounds run and no real cursor moves. `OnClick` seen live on three buttons; it skips the disabled check, and two
+  other buttons ignored it, so the event route still needs trying.
 - Take keys at SDL's event filter (`SDL_SetEventFilter` can drop an event before the game sees it; SDL is the input
   layer on Windows too) rather than an OS hook. This was the exploratory phase's top unsolved risk.
-- Tick from a named engine function rather than a graphics call.
+- Tick from a named engine function rather than a graphics call. Seen live: no hook is needed at all on the Mac,
+  because the game's event pump drains the main dispatch queue.
+- Get a tooltip by sending the widget the engine's own tooltip event, with no mouse and no waiting. Seen live for
+  text tooltips.
 
 Reading stays the default. Every call into the engine is a deliberate, named, guarded choice.
 

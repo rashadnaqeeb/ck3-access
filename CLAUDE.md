@@ -8,7 +8,7 @@ Hades 2 Access (`../hades2`: native, Mac and Windows, loader plus reloadable cor
 Dated history is in `docs/devlog.md`. **Append new dated notes there, not here**; add to this file only a durable
 fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.md`.
 
-## Game facts (Mac build, read statically 2026-11-18; nothing verified in a running game yet)
+## Game facts (Mac build 1.21.0; read statically, and where marked LIVE confirmed in the running game 2026-11-18)
 
 - Crusader Kings III 1.21.0 "Florin", Steam app 1158310, build id 26622941. Install:
   `~/Library/Application Support/Steam/steamapps/common/Crusader Kings III`. `uv run tools/gamepath.py` prints the
@@ -23,30 +23,52 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Engine: Clausewitz + Jomini, C++, statically linked. The widget toolkit is `clausewitz/pdx_gui` (`CPdxGuiWidget`
   and 129 more `CPdxGui*` classes, `CPdxGuiContext`); CK3's own windows are `source/interface`. No Lua, no managed
   runtime, no accessibility layer of any kind.
-- Reaching things: `PdxTools::GetGuiContext()` returns the global GUI context (`GuiContextGUI*` is a
-  `CPdxGuiContext*`); `CApplication::AccessInstance()` the application. Widgets: `AccessParent()`, virtual
+- Reaching things (LIVE): `PdxTools::GetGuiContext()` returns the global GUI context (`GuiContextGUI*` is a
+  `CPdxGuiContext*`); the context's root widget is at +0xb0 and the root's children are the layers (`_layer_`,
+  `windows_layer`, `console_layer`, `cursor_layer`...); `CApplication::AccessInstance()` the application. Widgets: `AccessParent()`, virtual
   `GetText()` on text widgets, `GetTooltip()`, `GetWidgetInfo(CUTF8String&)` (the game's own text description of a
   widget), `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)`. Context: `SendEvent`, `SetFocusWidget`,
   `AccessWidgetByWidgetId`, `AccessActiveTooltip`, tooltip added/removed callbacks, `AddEventFilter`. Console:
   `CConsole::RunCommandNow(CString const&)`.
-- Input: SDL 2.26.5, statically linked (Windows uses SDL too). Path: `SDL_PollEvent` in
+- Input: SDL 2.26.5, statically linked (Windows uses SDL too). LIVE: the game installs no SDL event filter of its
+  own, and a filter of ours dropped one pushed key while passing another. Path: `SDL_PollEvent` in
   `CSdlEvents::HandlePdxEventsNormal` -> `CGameInterfaceHandler::QueueInput` -> `CGameInterfaceHandler::HandleInput`
   -> `CPdxGuiContext::HandleInput`. `SDL_SetEventFilter`, `SDL_AddEventWatch` and `SDL_PushEvent` are present.
-- Frame: `CApplication::Update(double)` (virtual, vtable offset 0x30) tail-calls `CApplication::UpdateOneFrame(bool)`;
-  per-state "idlers" and their interface handlers hang off it. Rendering is Vulkan through MoltenVK.
+- Frame (LIVE, from `sample`): the game's logic and GUI run on the MAIN thread: `main` -> `CPdxApplication::Run()` ->
+  `CPdxLegacyApplicationRunner::Update(double)` -> `CApplication::UpdateOneFrame(bool)` ->
+  `CJominiApplication::UpdateOneFrameInhertited()` -> the current idler (`CFrontendInterfaceIdlerGfx::UpdateOneFrame()` at
+  the main menu). Rendering is a separate "Render Thread" (Vulkan through MoltenVK). The game keeps updating while it
+  is not the front app, and its event pump drains the main dispatch queue, so `dispatch_async` to the main queue runs
+  code on the game's thread between frames with no hook at all.
 - The game data binding functions .gui files call are named too (14,175 `DelegateFunction<...>` instantiations carry
   the real `&Class::Method`). 581 .gui files ship under `game/gui`, `jomini/gui`, `clausewitz/gui`.
-- Signing: the game is ad-hoc, linker-signed, no hardened runtime, no entitlements, so `DYLD_INSERT_LIBRARIES` on
-  the game binary should work. The launcher (`launcher/dowser`) IS hardened, so the variable must be set on the game
+- Signing: the game is ad-hoc, linker-signed, no hardened runtime, no entitlements. LIVE: `DYLD_INSERT_LIBRARIES` on
+  the game binary works, and the game runs normally when started directly, without its launcher. The launcher (`launcher/dowser`) IS hardened, so the variable must be set on the game
   itself, not the launcher. The launcher runs the game as `ck3 -gdpr-compliant`; `steam_appid.txt` is beside the
   binary. `game/_commandline_options.info` documents the options (`-debug_mode`, `-continuelastsave`,
   `-loadsave=`, `-skip_checksum`, `-disable_encyclopedia`, ...).
-- User folder (saves, settings, logs, the game's mod list): `~/Documents/Paradox Interactive/Crusader Kings III`.
-  It does not exist yet: the game has never been run on this Mac.
-- Layout read so far, Mac arm64 1.21.0 only: `CString` / `CUTF8String` are libc++ `std::string` (24 bytes);
+- User folder (saves, settings, logs, the game's mod list): `~/Documents/Paradox Interactive/Crusader Kings III`
+  (`pdx_settings.txt`, `logs/game.log`, `logs/error.log`, `logs/system.log`). Created by the first run on 2026-11-18.
+  `~/Documents` is shared with the Windows VM, so a Windows copy of the game run there would use the SAME folder.
+- Layout, Mac arm64 1.21.0 only, LIVE (a tree walk built on these matched the game's own `GetWidgetInfo` output): `CString` / `CUTF8String` are libc++ `std::string` (24 bytes);
   `CPdxArray<T, int>` is a data pointer with the count 12 bytes in; `CPdxGuiWidget` flags +0xd0 (0x2 disabled, 0x8
   hidden), parent +0xe8, children +0xf0 with count +0xfc, name +0x1b0, tooltip object +0x1e8, type token +0x388;
-  `CPdxGuiTextWidget` text +0x428. Each is listed with the function it was read from in `docs/re_mac_binary.md`.
+  `CPdxGuiTextWidget` text +0x428 (virtual `GetText`, slot 75). Each is listed with the function it was read from in
+  `docs/re_mac_binary.md`; the probes keep them in `spikes/mac/probes/game.h`.
+- Widget text is the game's formatted source, not plain text (LIVE): byte 0x15 opens a tag that runs to a space
+  (`high`, `bold`, `V;`, `E;`, `TOOLTIP:GAME_CONCEPT,culture`) and 0x15 followed by `!` closes it; byte 0x16 opens an
+  icon name closed by `!`. The mod needs a cleaner, and the `TOOLTIP:` tags mark the words that have their own tooltip.
+- Tooltips without a mouse (LIVE): build a `CPdxGuiTooltipEvent` and pass it to
+  `CPdxGuiContext::EventHelper(widget, widget, &event)`; the widget fills a `CPdxGuiTooltip` whose first pointer leads
+  to the text (strings at +0x10, +0x28, +0x40) and whose +0x18 is a custom tooltip widget when there is one. This
+  named every unlabeled icon button on the main menu. Layout and method: `spikes/mac/probes/tip.cpp`.
+- Activation (LIVE): `CPdxGuiButtonBase::OnClick(SKeyModifiers const&)` with a zero 4-byte modifiers value opened the
+  Game Rules window, closed it through its `button_close`, and quit the game through `exit_game_button`. It does
+  not check the disabled flag itself. The main menu's `settings` and `achievements` buttons did nothing this way
+  (cause not found; a first-run prompt was open at the time).
+- Windows exist before they are shown: at the main menu about 2,500 widgets exist and 246 are visible; a window such as
+  `jomini_settings_window` or `game_rules` is a hidden subtree that becomes visible.
+- Speech (LIVE): Prism 0.18.2 loaded inside the game picks the "VoiceOver (macOS)" backend and speaks.
 
 ## Mac and Windows (`docs/platforms.md`)
 
@@ -65,24 +87,35 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 
 ## Where things stand (2026-11-18)
 
-- Exists: the recon tools below, the fact sheets, the Windows prototype source. No mod code, no build system, no
-  loader for the Mac.
+- Exists: the recon tools, the fact sheets, the Windows prototype source, and a research loader with probes for the
+  Mac (`spikes/mac/`, below). The spike proved every piece once in the live game: injection, name lookup, a tick on
+  the game's thread, a fault guard, the tree walk, tooltips, activation, key filtering, speech. It is a spike, not the
+  mod: no mod code and no build system exist yet.
 - `docs/design-notes.md` holds the design ideas carried from the exploratory phase. They are ideas, not decisions;
   the old planning documents and roadmap were retired.
 - Undecided, the user's call: the language (C++ recommended, Rust is what Hades 2 Access uses), a generic tree walk
   or window-by-window models, English only or localizable.
+- Open after the live session: why `OnClick` did nothing on `settings` and `achievements`; whether a key pushed with
+  `SDL_PushEvent` reaches the game while it is unfocused; rich (widget) tooltips, nested and locked tooltips; the
+  engine's own controller navigation; everything past the main menu; the same on Windows.
+- The game shows a first-run prompt ("Account login: Do you want to use Steam account to login automatically?", No /
+  Yes, window `jomini_message`). It has NOT been answered: that is the user's choice.
 
-## What to find out first, in order (all need the game running)
+## The dev loop (the research spike, `spikes/mac/`)
 
-1. Does an injected dylib load when the game binary is started directly with `DYLD_INSERT_LIBRARIES`, and does the
-   game run normally without its launcher? What does Steam hand a launch-options wrapper as `%command%`?
-2. How long does the game take to reach the main menu on this Mac, and with `-skip_checksum -disable_encyclopedia`?
-3. Resolve names from the loaded image's symbol table (add the image slide) and call `PdxTools::GetGuiContext()`.
-4. Which thread runs `CApplication::Update`, and does it keep running when the game is not the front window?
-5. Walk the widget tree at the main menu and print class, name and text; compare with `GetWidgetInfo`.
-6. Can `SDL_SetEventFilter` drop one key without disturbing the rest?
-7. Activate one main-menu button through the engine (event or `OnClick`).
-8. Speak one line through Prism.
+- `spikes/mac/build.sh [probe ...]` builds the loader and the probes into `~/Library/Application Support/CK3Access/dev`
+  (the loader is skipped while the game runs). `spikes/mac/run.sh [game options]` starts the game directly with the
+  loader injected, muted (FMOD's "no sound" output) and with the app's self-activation refused, so it does not take
+  the keyboard from the user. On 2026-11-18 it reached the main menu in well under a minute.
+- `curl 'http://127.0.0.1:8772/health'`, `/sym?name=<mangled>`, `/probe?name=<probe>[&arg=...][&thread=here]`. A probe
+  is one .cpp exporting `probe_run` (`spikes/mac/probe.h`); it runs once on the game's main thread under a fault guard
+  (a bad pointer comes back as "PROBE FAULTED", the game lives) and its text output is the response. Probes so far:
+  `hello`, `tree` (`arg=all`, `arg=info`), `text`, `tip`, `sdl`, `speak`, `click` (`arg=name`, `name@ancestor`,
+  `text=Label`).
+- `sample ck3 2 -file out.txt` gives every thread's stack with real function names.
+- Stop the game with the `click` probe on `exit_game_button`, or `pkill -9 -x ck3` (it ignores a plain `pkill`).
+- Logs: the loader's `loader.log` and the game's output `game.out` in the install folder; the game's own under the
+  user folder's `logs/`.
 
 ## Tools (Python: `uv run tools/<script>.py`; the root `pyproject.toml` declares capstone, numpy, pefile)
 
@@ -112,6 +145,14 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Xcode's `llvm-objdump` on the universal binary takes minutes and ignored its address-range options. Use
   `tools/disasm.py`.
 - Never name a tool after a standard-library module (`dis.py` shadows Python's `dis`).
+- With `DYLD_INSERT_LIBRARIES` the game is NOT dyld image 0 (the inserted library is): find the image whose type is
+  `MH_EXECUTE`. An `__attribute__((constructor))` ran before the same file's C++ globals were initialized, which then
+  wiped what it stored: start from a static object defined last in the file.
+- `nohup` and `env` are system binaries and dyld strips `DYLD_*` variables from them: put the variable directly on
+  the game's command. The process is named `ck3` (`pgrep -x ck3`); its command line is `./ck3`, so matching a path
+  finds nothing.
+- A plainly launched game activates itself and takes keyboard focus (SDL calls `activateIgnoringOtherApps:` and
+  activates the Dock first). `run.sh` refuses those calls in-process; `SDL_MAC_BACKGROUND_APP` alone did not help.
 - Nothing the game loads may live under `~/Documents`: macOS privacy protection made dyld abort Hades II's launch.
   This repo is under Documents, so a deploy step must copy to `~/Library/Application Support/`.
 - A `NAME=value %command%` Steam launch option fails ("OS Error 260"); Hades 2 Access uses a small launcher app as

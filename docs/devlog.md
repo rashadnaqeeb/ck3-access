@@ -40,3 +40,47 @@ behind them.
   Windows 1.21.0 exe.
 - Not done: the game was not launched (it has never run on this Mac; the user folder does not exist yet). Nothing
   about the running process is verified, starting with whether an injected library loads at all.
+
+## 2026-11-18, later: first live session on the Mac
+
+The user allowed launching. All of it at the main menu, game unfocused and muted, through `spikes/mac/`.
+
+- Injection: PASS. `DYLD_INSERT_LIBRARIES` on the game binary, started directly from its `Contents/MacOS` folder with
+  `-gdpr-compliant`, no launcher. Steam's API initialized (Steam was running), the game reached the main menu about
+  ten seconds of game log after start and wrote no errors. First attempt FAILED silently: `nohup` in front of the
+  command stripped the variable, and that uninjected instance took keyboard focus from the user; it was force-quit.
+- Not stealing focus: PASS on the second design. The loader replaces `-[NSApplication activateIgnoringOtherApps:]`,
+  `-[NSApplication activate]` and `-[NSRunningApplication activateWithOptions:]` (method implementations swapped
+  through the Objective-C runtime) when `CK3ACCESS_NOFOCUS=1`; two activations were refused per launch and the front
+  app stayed the user's. `SDL_VIDEO_MAC_FULLSCREEN_SPACES=0` keeps the fullscreen window from making its own Space.
+- Mute: PASS. Interposing `FMOD::Studio::System::initialize` and calling `setOutput(NOSOUND)` on the core system first;
+  both returned 0.
+- Two loader bugs found and fixed by relaunching: dyld image 0 was the inserted library, not the game (65 symbols
+  indexed); and the attribute constructor ran before the file's C++ globals were initialized.
+- Names at run time: PASS. Walking `LC_SYMTAB` of the loaded image: 925,050 distinct names and 50,807 vtables indexed;
+  `PdxTools::GetGuiContext` resolved to its file address plus the slide.
+- A tick with no hook: PASS. A block sent to the main dispatch queue runs on the game's main thread (the game's SDL
+  event pump drains the queue), while the game is unfocused.
+- Fault guard: PASS. A probe reading address 8 came back as "PROBE FAULTED: signal 11 at address 0x8" and the game
+  kept running (a `sigsetjmp` guard with SIGSEGV/SIGBUS handlers installed only for the probe's duration; the game's
+  PLCrashReporter did not get in the way).
+- Threads (`sample`): logic and GUI on the main thread, a separate render thread, 15 primary and 7 secondary task
+  threads. The game keeps presenting frames while unfocused.
+- Tree walk: PASS. From the GUI context's root (+0xb0): 246 visible widgets of about 2,500 at the main menu, every menu
+  entry with class, name and text; names and types agree with the game's own `GetWidgetInfo` for the 15 compared.
+- Text markup found: 0x15 tags and 0x16 icons inside widget text (examples in CLAUDE.md).
+- Tooltips without a mouse: PASS for text tooltips, by sending the engine's own tooltip event to a widget. Unnamed
+  icon buttons identified themselves (YouTube, Discord, each DLC by name and description); `continue_button` gave the
+  save's name, ruler, realm and date. No custom tooltip widget appeared at the main menu, so that branch is untested.
+- SDL event filter: PASS. The game has no filter; ours dropped pushed F14 key events (`SDL_PushEvent` returned 0) and
+  passed F15. SDL reported no keyboard or mouse focus window, as expected for an unfocused game. NOT tested: that a
+  pushed key has an effect in the game.
+- Activation: PASS with gaps. `CPdxGuiButtonBase::OnClick` on `game_rules_button` opened the Game Rules window (its
+  whole content readable), on `button_close` inside it closed it again, on `exit_game_button` quit the game cleanly
+  with no confirmation. On `settings` and `achievements` it returned and nothing visible changed: unexplained.
+- Speech: PASS as far as the code can tell. Prism 0.18.2 (copied from the Hades 2 Access install), loaded and called
+  on the server thread: backend "VoiceOver (macOS)", initialize returned "already initialized", output returned OK.
+  Whether it was heard is for the user to say.
+- Left alone: the first-run "Account login" prompt (use the Steam account to log in automatically, No / Yes).
+- Not measured, on the user's word: time to the main menu (the machine was under heavy load).
+
