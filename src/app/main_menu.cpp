@@ -56,8 +56,7 @@ class MainMenuScreen : public core::Screen {
       std::size_t first = 0;
       if (!character[0].button) { b.push_context(character[0].label); first = 1; }
       for (std::size_t i = first; i < character.size(); i++) {
-        // The only pictures without text in this panel are the achievements suggested for the character.
-        if (character[i].button && character[i].label.empty()) add_achievement(b, character[i]);
+        if (is_achievement(character[i])) add_achievement(b, character[i]);
         else add(b, character[i]);
       }
       if (first == 1) b.pop_context();
@@ -74,13 +73,24 @@ class MainMenuScreen : public core::Screen {
     if (label.empty()) return;   // a picture with no text and no tooltip says nothing: not a row
     b.add_item(ItemNodes::id(item, "main_menu"), nodes_.node(surface_, item, label));
   }
+  // The .gui file lays each suggested achievement out as `container = { icon  highlight_icon }`, with no names: a
+  // textless picture button directly inside a container. (The dynasty's coat of arms is a button group, the
+  // portrait a portrait button.)
+  static bool is_achievement(const game::Item& item) {
+    if (!item.button || !item.label.empty()) return false;
+    const std::size_t last = item.key.rfind('/');
+    if (last == std::string::npos || last == 0) return false;
+    const std::size_t before = item.key.rfind('/', last - 1);
+    if (before == std::string::npos) return false;
+    return item.key.compare(last + 1, 17, "CPdxGuiPushButton") == 0 && item.key.compare(before + 1, 16, "CPdxGuiContainer") == 0;
+  }
   // An achievement the game suggests for the Character of the Week: a picture whose tooltip is the status ("Achievement
   // locked"), the achievement's name and what it asks. Not a button (the .gui file gives it no click): a line named
   // after the achievement, the status and the task read after it like any tooltip.
   void add_achievement(core::GraphBuilder& b, game::Item item) {
     const std::vector<std::string>& lines = nodes_.tip_lines(item.key, item.widget, current_frame());
-    if (lines.empty()) return;
-    const std::string name = lines.size() > 1 ? lines[1] : lines[0];
+    if (lines.size() < 2) { add(b, item); return; }   // not the tooltip an achievement has: read it as it is
+    const std::string name = lines[1];
     item.kind = game::Kind::Text;
     item.button = false;
     RowExtras extras;

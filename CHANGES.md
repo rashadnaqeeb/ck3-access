@@ -10,6 +10,8 @@
   ("Culture: Polabian"). This goes as deep as the game's tooltips do, and `Escape` steps back one level.
 - Typing letters jumps to the item with that name.
 - Pictures without text, such as the expansion icons, are named from their tooltips.
+- The achievement shown with the Character of the Week reads as "Suggested achievement:" and its name, then
+  whether you have it and what it asks.
 - Settings is a proper screen. The pages (Game, Graphics, Audio) are tabs: `Up` and `Down` to move, `Enter` to
   switch. `Tab` goes to the page's settings, one list for the whole page: a group's heading is read when you move
   into the group, and `Ctrl+Up` and `Ctrl+Down` jump from heading to heading. Each setting reads as one line with its name, kind and value: `Enter` flips a check box or opens a dropdown's

@@ -303,3 +303,14 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - Not tested: tag kinds that need a running game (characters, titles, faiths, traits); a control whose own tooltip
   is a widget (none found on the main menu or in Settings); anything heard.
 
+## 2026-11-18, night: the Character of the Week's achievement
+
+- The user asked what "Achievement locked, button" was: the picture of the achievement the game suggests for the
+  character, named from its tooltip's first line (the status) and called a button though
+  `game/gui/frontend_main.gui` gives it no click. Now "Suggested achievement: Dreadful Ruler, 10 of 13,
+  Achievement locked. Have the maximum amount of Dread", a plain line.
+- MISTAKE: the first version took every textless button in the panel for an achievement and was committed before
+  the panel was read back: the dynasty's coat of arms became "Suggested achievement: Dynasty Wizlawid". Fixed in
+  the next commit by the layout the .gui file gives an achievement (a textless push button directly inside a
+  container) and a tooltip of at least two lines. Read the result back BEFORE committing.
+
