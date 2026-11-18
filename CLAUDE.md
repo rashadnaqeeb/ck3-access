@@ -113,7 +113,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 
 - **Language: C++** (the user left it to Claude). Almost all of this mod's native work is calling C++ member
   functions and reading C++ strings and arrays on two C++ ABIs; Grimdark's C++ core is reusable as it stands; a
-  probe and shipped code share one language. CMake and Ninja as in Grimdark, clang on the Mac. Not set up yet.
+  probe and shipped code share one language. CMake and Ninja as in Grimdark, clang on the Mac ("Build and test").
 - **UI: the wotr-access standard**, through its C++ form in Grimdark's `src/core`. One `Screen` per game window: an
   activity predicate polled every frame, a layer, and an immediate-mode `Build(GraphBuilder)` that declares the
   window's controls fresh from the live widgets on every render. Focus persists by two-tier `ControlId` (the widget,
@@ -136,23 +136,52 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   English literal in a speech path, ever; debug output is the only exception. Speech is a deferred message (table,
   key, variables) resolved at the output boundary, as wotr-access's `Message`; flat JSON per language with English as
   the complete manifest and the fallback; the language follows the game's own setting, polled, so a mid-session
-  switch applies at once. Joining and plurals go through per-language rules, never a literal ", " (Hades 2 Access:
-  `../hades2/docs/translating.md`, `locale/en/punctuation.json`). Game text passes through untouched. Grimdark's
-  `strings.h` is English-only and is the one part of its core that cannot be taken as it is.
+  switch applies at once. Joining and plurals go through per-language rules, never a literal ", ". Game text passes
+  through untouched. Built 2026-11-18: `src/core/loc.h`, files in `locale/<language>/<table>.json`, the rules for
+  whoever translates in `docs/translating.md`. **A change that adds or changes an English key translates it into
+  the other eight languages in the same change** (`tools/locale_status.py` must show every language complete).
 
 ## Where things stand (2026-11-18)
 
-- Exists: the recon tools, the fact sheets, the Windows prototype source, and a research loader with probes for the
-  Mac (`spikes/mac/`, below). The spike proved every piece once in the live game: injection, name lookup, a tick on
-  the game's thread, a fault guard, the tree walk, tooltips, activation, key filtering and key delivery, speech
-  through the user's reader. It is a spike, not the mod: no mod code and no build system exist yet.
-- Next, in order: the CMake build with the engine-free core brought over from Grimdark and its tests passing on the
-  Mac; the localized message layer in place of `strings.h`; the loader and reloadable core proper (the spike's
-  loader is the sketch); the main menu as the first `Screen`.
+- Exists and tested (104 unit tests, no game needed): the build, and the engine-free core in `src/core/` (below).
+- Exists, proven live once, but still a spike: the research loader and probes for the Mac (`spikes/mac/`, "The dev
+  loop" below): injection, name lookup, a tick on the game's thread, a fault guard, the tree walk, tooltips,
+  activation, key filtering and key delivery, speech through the user's reader.
+- Not started: any mod code that touches the game. Next, in order: the loader and reloadable core proper (the
+  spike's loader is the sketch), with the binding table, speech and SDL key ownership; then the main menu as the
+  first `Screen`, and the honest fallback screen for windows nobody has modelled.
 - Open research: rich (widget) tooltips, nested and locked tooltips; the engine's own controller navigation;
   everything past the main menu; on Windows, non-virtual functions and globals, and running anything at all.
+- `src/core/game_text.h` (the markup cleaner) was written from the format as recorded, not from a wide sample of
+  real strings: check it against live text first.
+- No translation has been heard by anyone. No licence file for the project itself yet (the user's call).
 - The user's Paradox account is logged in (the first-run prompt was answered Yes on 2026-11-18, at their word).
 - `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
+
+## Build and test
+
+- `cmake -S . -B build/mac -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo` once, then
+  `cmake --build build/mac --target check` builds the core and runs its tests (a few seconds). C++20, clang.
+  Nothing else is built by CMake yet; the spike has its own `spikes/mac/build.sh`.
+- `uv run tools/locale_status.py [-v]` checks the locale files and counts what each language has.
+- The Windows build (MSVC) is not set up. The core uses nothing platform-specific, but that is untested there.
+
+## The core (`src/core/`, engine-free; `src/core/README.md` lists every change from Grimdark's files)
+
+- `graph_types.h`, `control_id.h`, `graph_builder.h`, `key_graph.h`, `graph_announcer.h`, `navigator.h`: the
+  navigation graph. A screen declares its controls fresh on every render; focus persists by `ControlId`; the
+  navigator announces each focus change once, from the path difference.
+- `screen.h`: `Screen` (activity predicate, layer, `build`, actions, child screens) and `ScreenManager` (the stack,
+  poll and diff). A removed child screen is retired until the next tick, never destroyed on the spot.
+- `controls.h`: the control types and node factories (button, toggle, slider, dropdown, tab, radio option, heading,
+  text, group). Use these; do not assemble a `NodeVtable` by hand for a control they cover.
+- `graph_sheet.h`: tables. `overlay_screens.h`: `ChoiceScreen` (a dropdown's list) and `TooltipScreen` (the tooltip
+  as a document of rows and followable links, built by the game layer as a `TooltipDoc`).
+- `input.h`: named, rebindable actions in categories (Global, UI, Map, InGame, Windows), chords, typematic repeat.
+- `typeahead.h`: the tiered type-ahead search and its text folding.
+- `loc.h`, `message_builder.h`: the mod's words. `loc::text("key", {{"name", value}})` for speech made now,
+  `loc::Message` for text stored and resolved later, `MessageBuilder` to join parts with the language's separators.
+- `game_text.h`: the game's formatted text made speakable; `TOOLTIP:` tags come out as links.
 
 ## The dev loop (the research spike, `spikes/mac/`)
 
@@ -247,6 +276,9 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   the dev loop and the spoken result read back. What could not be verified is stated, not implied.
 
 - Every player-facing KEY goes in README.md in the same change that adds or rebinds it.
+- Nothing engine-free goes untested: a change to `src/core/` comes with its test in `tests/`, and
+  `cmake --build build/mac --target check` passes before the commit. Copied or ported code keeps its origin noted
+  (`third_party/README.md`, `src/core/README.md`), and a change away from Grimdark's file is added to that list.
 - CHANGES.md is the player-facing changelog: each player-visible change gets a `- ` bullet under `# Unreleased` at
   the top, in plain player language, keys in backticks; a release renames the heading to `# <version> (<date>)`.
 - Record every live experiment's result, pass or fail, in `docs/devlog.md` with its date.

@@ -129,3 +129,20 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   faithful port; the differences and the ruling (wotr is the spec, Grimdark's additions are not wanted) are in
   CLAUDE.md "Decisions".
 
+## 2026-11-18, later: the build and the engine-free core
+
+- CMake and Ninja, C++20, clang. Grimdark's generic core (graph, navigator, screens, input, type-ahead, message
+  builder) and its tests copied in at Grimdark a024422 and built unchanged apart from the namespace: 89 tests passed
+  on the Mac at the first attempt, so the core has nothing MSVC-specific in it.
+- Localization layer written (`src/core/loc.h`) and Grimdark's English wording file removed. All nine languages
+  have every string (31 keys); none has been heard.
+- Navigator brought back to wotr-access: silent list edges, vertical-only Home and End, letters-only type-ahead,
+  declared initial stop; Grimdark's tooltip lines, long tooltip, compare, on_focus and Ctrl+Tab removed.
+- Ported from wotr-access's C#: the control library, tables (GraphSheet), the dropdown list, the tooltip reader.
+- Found while porting: a child screen that closes itself from its own action (the dropdown list on Enter) would, in
+  C++, destroy the screen, the graph and the closure that is still running. Grimdark avoided child screens for
+  this. Fixed in the core instead: removed children are retired until the next tick, actions are copied before
+  they run, and the navigator checks its graph still exists after an activation. Covered by a test.
+- `game_text.h` cleans the 0x15 / 0x16 markup and turns `TOOLTIP:` tags into links. Written from the recorded
+  description of the format only; NOT yet checked against live strings.
+- 104 tests pass. The game was not launched in this stretch of work.
