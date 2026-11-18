@@ -2,6 +2,7 @@
 // the game runs. This file is its four entry points and the per-frame order of work.
 //
 // Entry points only: the work is in app/app.cpp.
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
@@ -12,6 +13,7 @@
 #include "app/speech.h"
 #include "core/controls.h"
 #include "core/loc.h"
+#include "game/build.h"
 #include "game/gui.h"
 #include "game/rules.h"
 #include "game/scan.h"
@@ -23,6 +25,10 @@ namespace {
 
 const Services* g_sv = nullptr;
 unsigned long g_ticks = 0;
+game::build::Info g_build;
+bool g_off = false;   // this build of the game is not one the mod was verified on: the mod touches nothing
+// How long the mod's part of a frame takes: the last 120 ticks, for `core status`. The game waits for it.
+double g_tick_ms[120] = {};
 int g_fail_next_tick = 0;   // dev: 1 = throw, 2 = fault, in the next tick (the self-test's way to fail a core)
 // The game's own C function: its current language as a C string, or null before its localization exists. A pure
 // read of CLocalizationManager::_pInstance (read from its code 2026-11-18, docs/re_mac_binary.md).
@@ -47,12 +53,30 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   if (!sv || sv->abi != kServicesAbi) return 1;
   g_sv = sv;
   g_ticks = 0;
+  // FIRST: which build of the game this is. Steam patches the game unasked, and every layout in src/game belongs
+  // to one exact program file (game/build.h). This line is the top of every run's log.
+  g_build = game::build::read();
+  const char* verified = game::build::verified(g_build);
+  if (std::getenv("CK3ACCESS_TEST_UNKNOWN_BUILD")) verified = nullptr;   // dev: to see what an unknown build does
+  const bool forced = std::getenv("CK3ACCESS_ANY_BUILD") != nullptr;
+  sv->log("core: GAME BUILD: %s", game::build::describe(g_build).c_str());
+  if (verified) sv->log("core: a verified build: %s", verified);
+  else sv->log("core: NOT A VERIFIED BUILD (a game patch?). The mod is OFF: its layouts were read from other builds.%s",
+               forced ? " CK3ACCESS_ANY_BUILD is set: running anyway, for research; expect nonsense or a crash." : "");
+  g_off = !verified && !forced;
   loc::current().log = [](std::string_view m) { g_sv->log("loc: %.*s", static_cast<int>(m.size()), m.data()); };
   loc::current().set_root(std::string(sv->dir) + "/locale");
   core::controls::install_announcer_wording();
   g_current_language = reinterpret_cast<const char* (*)()>(sv->sym("_LocalizeGetCurrentLanguage"));
   if (!g_current_language) sv->log("core: LocalizeGetCurrentLanguage not found; speaking English");
   follow_game_language();
+  if (g_off) {
+    // One spoken line, and nothing else: no reading of the game's memory, no keys taken.
+    speech::set_muted(std::getenv("CK3ACCESS_MUTE") != nullptr && std::getenv("CK3ACCESS_VOICE") == nullptr);
+    speech::start(sv->dir, [](const std::string& m) { g_sv->log("%s", m.c_str()); });
+    speech::speak(loc::text("mod.unsupported_build", {{"version", g_build.version}}), false);
+    return 0;
+  }
   std::string gui_error;
   if (!game::init(sv, &gui_error)) sv->log("core: the GUI layer is off: %s", gui_error.c_str());
   else if (!game::rules::init(sv, &gui_error)) sv->log("core: the game rules are off: %s", gui_error.c_str());
@@ -68,17 +92,20 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
 
 extern "C" __attribute__((visibility("default"))) void ck3a_tick(void) {
   g_ticks++;
+  if (g_off) return;
   if (g_fail_next_tick == 1) { g_fail_next_tick = 0; throw std::runtime_error("failing on request"); }
   if (g_fail_next_tick == 2) { g_fail_next_tick = 0; *reinterpret_cast<volatile int*>(8) = 1; }
   follow_game_language();
   // A screen that misuses the graph builder throws. Say what it was before the loader turns the core off: the
   // loader only knows that something was thrown.
+  const auto begun = std::chrono::steady_clock::now();
   try {
     app::tick();
   } catch (const std::exception& e) {
     if (g_sv) g_sv->log("core: tick threw: %s", e.what());
     throw;
   }
+  g_tick_ms[g_ticks % 120] = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count();
 }
 
 extern "C" __attribute__((visibility("default"))) void ck3a_stop(void) {
@@ -93,6 +120,12 @@ extern "C" __attribute__((visibility("default"))) void ck3a_stop(void) {
 extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* name, const char* arg, void* sink) {
   const std::string cmd = name ? name : "";
   if (cmd == "status") {
+    double total = 0, worst = 0;
+    for (double ms : g_tick_ms) { total += ms; worst = ms > worst ? ms : worst; }
+    g_sv->out(sink, "game build: %s\n%s\n", game::build::describe(g_build).c_str(),
+              g_off ? "NOT A VERIFIED BUILD: THE MOD IS OFF" : game::build::verified(g_build) ? "a verified build" : "NOT VERIFIED, running because CK3ACCESS_ANY_BUILD is set");
+    g_sv->out(sink, "tick cost over the last 120: %.2f ms average, %.2f ms worst (a frame at 60 a second is 16.7 ms)\n",
+              total / 120, worst);
     g_sv->out(sink, "ticks %lu\nspeech %s%s\ngame language %s\nspeaking %s\n", g_ticks, speech::status().c_str(),
               speech::muted() ? ", MUTED (recorded, not spoken; `voice on` to hear it)" : "",
               g_game_language.empty() ? "(not known yet)" : g_game_language.c_str(), loc::current().language().c_str());

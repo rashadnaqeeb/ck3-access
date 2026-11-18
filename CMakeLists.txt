@@ -32,7 +32,7 @@ add_custom_target(check COMMAND ck3core_tests DEPENDS ck3core_tests USES_TERMINA
 
 # --- the core library the loader puts into the game (macOS for now; the Windows loader and speech are not written) ---
 if(APPLE)
-  file(GLOB APP_SOURCES CONFIGURE_DEPENDS src/app/*.cpp src/game/*.cpp src/mac/speech.cpp)
+  file(GLOB APP_SOURCES CONFIGURE_DEPENDS src/app/*.cpp src/game/*.cpp src/mac/speech.cpp src/mac/game_build.cpp)
   add_library(ck3access_core SHARED ${APP_SOURCES})
   target_include_directories(ck3access_core PRIVATE src)
   target_link_libraries(ck3access_core PRIVATE ck3core)

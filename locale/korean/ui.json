@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access 로드됨",
+  "mod.unsupported_build": "CK3 Access가 꺼져 있습니다. 이 버전의 게임에서는 아직 검증되지 않았습니다. {version}.",
   "screen.main_menu": "메인 메뉴",
   "menu.suggested_achievement": "추천 업적: {name}",
   "label.tabs": "탭",

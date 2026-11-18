@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access 已加载",
+  "mod.unsupported_build": "CK3 Access 已关闭：尚未针对此版本的游戏进行验证，{version}。",
   "screen.main_menu": "主菜单",
   "menu.suggested_achievement": "推荐成就：{name}",
   "label.tabs": "选项卡",

@@ -116,8 +116,40 @@ def core(cmd="", arg="", timeout=100):
     return out if out is not None else "dev server unreachable; run `ck3.py status`\n"
 
 
+def build(quiet=False):
+    """Runs the build. On failure prints the compiler's errors and stops, in words a filter cannot hide."""
+    p = subprocess.run([os.path.join(SCRIPTS, "build.sh")], capture_output=True, text=True)
+    out = p.stdout + p.stderr
+    if p.returncode != 0:
+        errors = [l for l in out.splitlines() if "error" in l.lower()]
+        print("\n".join(errors[:30] or out.splitlines()[-30:]))
+        sys.exit("BUILD FAILED: nothing was reloaded, the game still runs the previous core")
+    if not quiet:
+        print(out, end="")
+
+
+def build_warnings():
+    """The game can be patched under us (Steam does it unasked, overnight). Says so when the program file is no longer
+    the one the symbol dump and the disassembly were made from: every address in them is then wrong."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gamepath, sym
+    out = []
+    now = sym.stamp() if os.path.isfile(gamepath.BINARY) else None
+    for label, path, key in (("symbol dump", sym.paths("arm64")["info"], "stamp: "),
+                             ("disassembly dump", os.path.join(ROOT, "build", "disasm", "arm64", "info.txt"), "binary ")):
+        if not os.path.isfile(path):
+            continue
+        made = next((l[len(key):].strip() for l in open(path) if l.startswith(key)), None)
+        if now and made and made != now:
+            out.append(f"WARNING: THE GAME'S PROGRAM FILE CHANGED since the {label} was made (a game patch?). "
+                       "Rerun `sym.py dump` and `disasm_all.py`, then `bindings.py`; see src/game/build.h.")
+    return out
+
+
 def reload_core():
-    subprocess.check_call([os.path.join(SCRIPTS, "build.sh")])
+    build(quiet=True)
+    for w in build_warnings():
+        print(w)
     if not pids("ck3"):
         return print("built; the game is not running")
     print(get("/reload", 100) or "dev server unreachable; run `ck3.py status`\n", end="")
@@ -267,13 +299,16 @@ def main():
     s = sub.add_parser("log"); s.add_argument("n", nargs="?", type=int, default=20)
     a = ap.parse_args()
     if a.cmd == "launch": launch(a)
-    elif a.cmd == "status": print(status())
+    elif a.cmd == "status":
+        print(status())
+        for w in build_warnings():
+            print(w)
     elif a.cmd == "play":
         if pids("ck3"):
             sys.exit("the game is already running: " + status())
         subprocess.check_call([os.path.join(SCRIPTS, "build.sh")])
         subprocess.check_call([os.path.join(SCRIPTS, "run.sh"), "--play"])
-    elif a.cmd == "build": subprocess.check_call([os.path.join(SCRIPTS, "build.sh")])
+    elif a.cmd == "build": build()
     elif a.cmd == "reload": reload_core()
     elif a.cmd == "core": print(core(a.command, a.arg), end="")
     elif a.cmd == "spoken": print(core("spoken", a.since), end="")

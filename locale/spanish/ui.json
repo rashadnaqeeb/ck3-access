@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access cargado",
+  "mod.unsupported_build": "CK3 Access está desactivado: todavía no se ha comprobado con esta versión del juego, {version}.",
   "screen.main_menu": "Menú principal",
   "menu.suggested_achievement": "Logro sugerido: {name}",
   "label.tabs": "Pestañas",

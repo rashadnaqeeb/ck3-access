@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gamepath
 
 ROOTS = [os.path.join(gamepath.GAME_DIR, d, "gui") for d in ("game", "jomini", "clausewitz")]
-LOC = os.path.join(gamepath.GAME_DIR, "game", "localization")
+LOCS = [os.path.join(gamepath.GAME_DIR, d, "localization") for d in ("game", "jomini", "clausewitz")]
 KEYS = re.compile(r"\b(name|text|raw_text|onclick|onrightclick|datamodel|datacontext|visible|enabled|tooltip|"
                   r"tooltipwidget|shortcut|down|checked|layer|using|blockoverride|block|selectedindex|"
                   r"onselectionchanged|ontextedited|onreturnpressed|onvaluechanged|value|min|max)\b\s*=?|"
@@ -109,13 +109,24 @@ def type_def(name):
 
 
 def loc_files(language):
-    return glob.glob(os.path.join(LOC, language, "**", "*.yml"), recursive=True)
+    """Every file of that language: the game keeps them in a folder per language, the engine's libraries by name."""
+    out = []
+    for root in LOCS:
+        out += glob.glob(os.path.join(root, "**", f"*_l_{language}.yml"), recursive=True)
+    return out
+
+
+def languages():
+    names = set()
+    for root in LOCS:
+        for path in glob.glob(os.path.join(root, "**", "*_l_*.yml"), recursive=True):
+            names.add(os.path.basename(path).rsplit("_l_", 1)[1][:-4])
+    return sorted(names)
 
 
 def loc(key, every):
     rx = re.compile(r"^\s*" + re.escape(key) + r":\d*\s*(.*)$")
-    languages = sorted(os.listdir(LOC)) if every else ["english"]
-    for language in languages:
+    for language in (languages() if every else ["english"]):
         for path in loc_files(language):
             with open(path, encoding="utf-8-sig", errors="replace") as f:
                 for line in f:

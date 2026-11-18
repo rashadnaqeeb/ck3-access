@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access wczytany",
+  "mod.unsupported_build": "CK3 Access jest wyłączony: nie został jeszcze sprawdzony z tą wersją gry, {version}.",
   "screen.main_menu": "Menu główne",
   "menu.suggested_achievement": "Sugerowane osiągnięcie: {name}",
   "label.tabs": "Karty",

@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access chargé",
+  "mod.unsupported_build": "CK3 Access est désactivé : il n'a pas encore été vérifié avec cette version du jeu, {version}.",
   "screen.main_menu": "Menu principal",
   "menu.suggested_achievement": "Succès suggéré : {name}",
   "label.tabs": "Onglets",

@@ -105,6 +105,7 @@ StringView (*g_localize)(const StringView*) = nullptr;
 void* g_tooltip_event_vptr = nullptr;
 void* (*g_event_helper)(void* context, void* from, void* at, void* event) = nullptr;
 std::unordered_map<const char*, std::string> g_class_names;  // by the symbol table's own name pointer
+std::unordered_map<uintptr_t, const char*> g_known_vptrs;    // vtable pointer -> that name pointer (live_class)
 
 template <class T>
 T field(Widget w, size_t offset) {
@@ -203,6 +204,7 @@ bool init(const Services* sv, std::string* error) {
   g_sv = sv;
   g_ready = false;
   g_class_names.clear();
+  g_known_vptrs.clear();
   std::string missing;
   auto need = [&](const char* mangled) {
     void* p = sv->sym(mangled);
@@ -272,8 +274,48 @@ Widget root() {
 
 bool is_widget(Widget w) { return g_ready && w && g_sv->vtable_name(w) != nullptr; }
 
+namespace {
+
+// TWO KINDS OF POINTER. One a screen kept from an earlier frame (a closure's widget): the game may have freed it,
+// so is_widget() above asks the loader, which reads through the kernel and cannot fault. And one taken THIS tick
+// out of a live widget's own members (its children, its parent, its drawing object, its strings): that memory is
+// the game's own, which the game itself walks every frame, and reading it through the kernel cost a system call
+// per widget: 9% of the game's main thread with the 218 achievements on screen (`sample`, 2026-11-18). These are
+// read directly. What stays checked is the class: the object's vtable pointer must be one the loader knows, asked
+// once per class and remembered (g_known_vptrs).
+
+const char* live_class(const void* object) {
+  if (!object) return nullptr;
+  uintptr_t vptr;
+  std::memcpy(&vptr, object, sizeof vptr);
+  const auto it = g_known_vptrs.find(vptr);
+  if (it != g_known_vptrs.end()) return it->second;
+  const char* name = g_sv->vtable_name(object);
+  if (name) g_known_vptrs.emplace(vptr, name);
+  return name;
+}
+
+// A CString / CUTF8String that is a member of a live object (see above): libc++'s std::string, 24 bytes; the top
+// bit of byte 23 set = on the heap (pointer +0, size +8), else the bytes are in place and byte 23 is the length.
+std::string live_string(const void* s) {
+  if (!s) return {};
+  unsigned char b[24];
+  std::memcpy(b, s, sizeof b);
+  if (b[23] & 0x80) {
+    const char* data;
+    uint64_t size;
+    std::memcpy(&data, b, 8);
+    std::memcpy(&size, b + 8, 8);
+    if (!data || size == 0 || size > (1u << 20)) return {};
+    return std::string(data, size);
+  }
+  return b[23] <= 22 ? std::string(reinterpret_cast<const char*>(b), b[23]) : std::string();
+}
+
+}  // namespace
+
 std::string class_name(Widget w) {
-  const char* mangled = g_ready && w ? g_sv->vtable_name(w) : nullptr;
+  const char* mangled = g_ready && w ? live_class(w) : nullptr;
   if (!mangled) return {};
   auto it = g_class_names.find(mangled);
   if (it != g_class_names.end()) return it->second;
@@ -284,7 +326,7 @@ std::string class_name(Widget w) {
   return g_class_names.emplace(mangled, out).first->second;
 }
 
-std::string name(Widget w) { return internal::read_string(static_cast<const char*>(w) + layout::kWidgetName); }
+std::string name(Widget w) { return live_string(static_cast<const char*>(w) + layout::kWidgetName); }
 bool hidden(Widget w) { return (field<uint16_t>(w, layout::kWidgetFlags) & layout::kFlagHidden) != 0; }
 bool disabled(Widget w) { return (field<uint16_t>(w, layout::kWidgetFlags) & layout::kFlagDisabled) != 0; }
 bool mouse_through(Widget w) { return (field<uint16_t>(w, layout::kWidgetFlags) & layout::kFlagMouseThrough) != 0; }
@@ -294,17 +336,15 @@ std::vector<Widget> children(Widget w) {
   void** array = field<void**>(w, layout::kWidgetChildren);
   const int count = field<int>(w, layout::kWidgetChildCount);
   if (!array || count <= 0 || count > 5000) return out;
-  std::vector<void*> raw(static_cast<size_t>(count));
-  if (!g_sv->read(array, raw.data(), raw.size() * sizeof(void*))) return out;
-  out.reserve(raw.size());
-  for (void* k : raw)
-    if (is_widget(k)) out.push_back(k);
+  out.reserve(static_cast<size_t>(count));
+  for (int i = 0; i < count; i++)
+    if (live_class(array[i])) out.push_back(array[i]);
   return out;
 }
 
 Widget parent(Widget w) {
   Widget p = field<Widget>(w, layout::kWidgetParent);
-  return is_widget(p) ? p : nullptr;
+  return live_class(p) ? p : nullptr;
 }
 
 bool is_text(Widget w) { return __dynamic_cast(w, g_ti_widget, g_ti_text, 0) != nullptr; }
@@ -314,9 +354,9 @@ bool is_window(Widget w) { return __dynamic_cast(w, g_ti_widget, g_ti_window, 0)
 std::string raw_text(Widget w) {
   if (!is_text(w)) return {};
   void** vtable = field<void**>(w, 0);
-  void* fn = nullptr;
-  if (!g_sv->read(vtable + layout::kSlotGetText, &fn, sizeof fn) || !fn) return {};
-  return internal::read_string(reinterpret_cast<const void* (*)(const void*)>(fn)(w));
+  void* fn = vtable[layout::kSlotGetText];
+  if (!fn) return {};
+  return live_string(reinterpret_cast<const void* (*)(const void*)>(fn)(w));
 }
 
 namespace {
@@ -355,7 +395,7 @@ int grid_columns(Widget w) { return is_grid(w) ? field<int>(w, layout::kGridColu
 
 std::optional<bool> pressed_in(Widget w) {
   void* gfx = field<void*>(w, layout::kWidgetGfx);
-  const char* vtable = gfx ? g_sv->vtable_name(gfx) : nullptr;
+  const char* vtable = live_class(gfx);
   if (!vtable) return std::nullopt;
   // The loader hands out one name pointer per vtable: compare the text once, the pointer after that.
   if (!g_toggle_gfx_vtable && !std::strcmp(vtable, "__ZTV30CPdxGuiGfxTypeTogglePushButton")) g_toggle_gfx_vtable = vtable;
@@ -366,7 +406,7 @@ std::optional<bool> pressed_in(Widget w) {
   else if (vtable == g_updown_gfx_vtable) offset = layout::kUpDownGfxDown;
   else return std::nullopt;
   uint8_t down = 0;
-  if (!g_sv->read(static_cast<char*>(gfx) + offset, &down, 1)) return std::nullopt;
+  std::memcpy(&down, static_cast<char*>(gfx) + offset, 1);
   return down != 0;
 }
 

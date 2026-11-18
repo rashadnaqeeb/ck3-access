@@ -461,3 +461,31 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   up, so the flags are `yes` as they were found.
 - The entry line of `disasm.py` was wrong for compares (capstone reports the register `cmp` reads as written) and
   only looked along one path. It now follows every path to its first call or return; the dump was regenerated (33 s).
+
+## 2026-11-18, night: Achievements, the cost of a frame, the build check
+
+- Achievements (`achievements_window`) modelled from its picture (`src/app/achievements.cpp`): the filter, then all
+  218 entries as one list in five groups by difficulty (the group's bar, "Easy - 20 / 41", read on crossing into
+  it; Ctrl+Up / Ctrl+Down between groups), each "name, Achievement unlocked! / Achievement locked", then what it
+  asks. PASS, driven muted: group jumps, Space on an entry opened its linked concept, Locked filtered the list to
+  148 and All restored it. The state is the entry's picture: a plain picture when unlocked (the game's words from
+  `ACHIEVEMENT_UNLOCKED`), a greyed button whose tooltip says "Achievement locked" when not.
+- MEASURED: `core status` now shows what the mod costs per frame. With Achievements open: 2.0 ms average, 12.6 ms
+  worst of a 16.7 ms frame. `sample ck3 2`: 9% of the main thread in `ck3a_tick`, all of it rebuilding the screen's
+  graph, nearly all of that in `mach_vm_read_overwrite`: the loader's guarded read is a system call, and the walk
+  made one or more per widget (the class check, the child array, the name, the text). FIXED in `src/game/gui.cpp`:
+  what is read out of a live widget's own members during a walk is read directly, and the class check asks the
+  loader once per class and remembers the vtable pointer. After: 0.34 ms average, 2.1 ms worst. A pointer a screen
+  kept from an earlier frame still goes through the guarded check (`game::is_widget`).
+  Also quadratic and removed: `game::path` for each of a group's entries names every sibling each time.
+- THE BUILD CHECK (the user: "make sure the version doesn't change under us, like during an overnight update").
+  `src/game/build.h`: at every start the core's first log line is the game's build (the launcher's version, the
+  program file's Mach-O UUID read from the loaded image, the two source revisions), and the UUID is compared with
+  the builds the layouts were verified on. PASS on this build ("a verified build: 1.21.0 (Florin), Steam build
+  26622941, Mac arm64"). PASS for an unknown one, pretended with `CK3ACCESS_TEST_UNKNOWN_BUILD`: one spoken line
+  ("CK3 Access is off: it has not been checked against this version of the game yet, 1.21.0 (Florin)."), no keys
+  taken, no memory read, `core status` says "THE MOD IS OFF". `CK3ACCESS_ANY_BUILD` runs it anyway, for research.
+  The dev client warns in capitals when the program file is newer than the symbol and disassembly dumps.
+- A failed build was invisible: `reload` crashed with a Python traceback that a grep for "error" did not show, and
+  two measurements were taken on the old core before that was noticed. `reload` now prints the compiler's errors
+  and "BUILD FAILED: nothing was reloaded".

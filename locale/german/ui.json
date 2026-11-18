@@ -1,5 +1,6 @@
 {
   "mod.loaded": "CK3 Access geladen",
+  "mod.unsupported_build": "CK3 Access ist ausgeschaltet: Es wurde noch nicht mit dieser Version des Spiels geprüft, {version}.",
   "screen.main_menu": "Hauptmenü",
   "menu.suggested_achievement": "Empfohlener Erfolg: {name}",
   "label.tabs": "Reiter",
