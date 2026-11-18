@@ -58,6 +58,12 @@ void thread_main(std::string dir) {
   int (*stop_backend)(void*) = nullptr;
   void (*shutdown)(void*) = nullptr;
 
+  // Prism is loaded and the screen reader reached only when there is a line to say aloud. A muted run (every dev
+  // run) therefore never touches the reader at all: no initialize, no stop, no shutdown. Until 2026-11-18 each
+  // start of a muted core sent the reader a "stop speaking", which cut off whatever the person at the Mac was
+  // listening to, once per reload.
+  bool connected = false, spoke = false;
+  auto connect = [&] {
   const std::string path = dir + "/libprism.dylib";
   void* h = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
   if (!h) set_status(std::string("no speech: ") + dlerror());
@@ -112,6 +118,8 @@ void thread_main(std::string dir) {
     }
   }
 
+  };
+
   for (;;) {
     Line line;
     {
@@ -121,9 +129,13 @@ void thread_main(std::string dir) {
       line = std::move(g_queue.front());
       g_queue.pop_front();
     }
+    // The reader is only told to stop when a line of the mod's own may still be in its mouth: what else it is
+    // saying is not the mod's to cut off.
+    if (line.silence && !spoke) continue;
+    if (!connected) { connect(); connected = true; }
     if (!backend) continue;
-    if (line.silence) stop_backend(backend);
-    else output(backend, line.text.c_str(), line.interrupt);
+    if (line.silence) { stop_backend(backend); spoke = false; }
+    else { output(backend, line.text.c_str(), line.interrupt); spoke = true; }
   }
   // The context is shut down here, on the thread that made it. The library itself stays loaded: unloading Prism
   // under a screen reader's plugin is not worth the risk, and the next core finds it already there.
@@ -142,7 +154,7 @@ void start(const std::string& dir, std::function<void(const std::string&)> log) 
     g_running = true;
     g_quit = false;
     g_ended = false;
-    g_status = "starting";
+    g_status = "the screen reader is not connected: nothing has been said aloud yet";
   }
   g_log = std::move(log);
   g_thread = new std::thread(thread_main, dir);

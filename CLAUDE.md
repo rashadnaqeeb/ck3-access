@@ -300,6 +300,12 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - **A dev run is MUTED: the mod records what it would say and sends nothing to the screen reader** (the user,
   2026-11-18, after a session that talked over them). Check a change with `key` and `spoken`. Turn the voice on only
   when the user asks to listen, and off again before driving the game. `say` is always heard: use it only on request.
+- **A muted core never touches the screen reader** (the user, 2026-11-18: the speech cancel "keeps interrupting
+  my other work"). Until then every start of a muted core, so every `reload`, told the reader to stop speaking.
+  Now Prism is loaded and the reader reached only when a line is really said aloud, and a stop is sent only while
+  a line of the mod's own may still be being said (`src/mac/speech.cpp`). `core status` says "the screen reader
+  is not connected" in a muted run: that is the proof, look for it. Keep it so: nothing at start-up, on stop or on
+  mute may call into Prism.
 - **After a `reload`, check that `core status` still says MUTED** when the game was started with `play`. A reload
   starts the core afresh; on 2026-11-18 one came back speaking and talked over the user. `voice off` now marks the
   process muted so the next core keeps it; `ck3.py probe env CK3ACCESS_MUTE=1` sets the mark by hand.

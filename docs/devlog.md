@@ -604,3 +604,18 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   child is a button" was false. It is "holds a button of its own" now. Seen in `nav`.
 - Other people's game names are on that screen. None are in the repo; pictures stay in the dev folder.
 - Tick cost with 61 games: 0.22 ms.
+
+## 2026-11-18, late night: a muted core no longer touches the screen reader
+
+- The user: "please remove the speech cancel at the top of the mod while you're testing. it keeps interrupting my
+  other work, and shouldn't be being triggered by your dev work which is muted". CAUSE: the core calls
+  `speech::set_muted(true)` before it starts the speech thread, muting queued a "stop speaking" for the reader,
+  and the thread sent it as soon as Prism was up: one cancel of whatever the reader was saying at every start of
+  a muted core, so at every `reload`, about thirty times this evening. The stop of the old core also shut Prism's
+  context down each time.
+- FIXED in `src/mac/speech.cpp`: the thread loads Prism and reaches the reader only when it has a line to say
+  aloud, and sends a stop only after a line of the mod's own went out. A muted run makes no call into Prism at
+  all. PASS in the game: after a reload `core status` reads "the screen reader is not connected: nothing has been
+  said aloud yet, MUTED", keys still record their lines, and the log has no new "speech: backend" line.
+  NOT RUN: `tools/mac/selftest.sh` (it refuses while the game is up), and the unmuted path (`voice on`, `play`),
+  which now connects at the first spoken line instead of at start.
