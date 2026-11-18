@@ -84,3 +84,16 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - Left alone: the first-run "Account login" prompt (use the Steam account to log in automatically, No / Yes).
 - Not measured, on the user's word: time to the main menu (the machine was under heavy load).
 
+## 2026-11-18, later still: the Windows exe, read from the Mac
+
+- The user installed the game in the Windows VM. Copied `binaries\ck3.exe` (114,756,216 bytes, SHA-256 2f2b236a...),
+  the two revision files, the two branch files and `checksum.txt` to `build/windows/`; the VM was resumed for the
+  copy and suspended again. The game was not run on Windows.
+- Same source on both platforms: identical revisions and checksum.
+- `tools/win_rtti_dump.py` ran on it unchanged in method: 49,714 classes with vtables.
+- New `tools/win_vtable.py`: the Windows and Mac vtables of `CPdxGuiWidget` and `CPdxGuiTextWidget` pair slot for slot
+  with a shift of one (the Mac's second destructor), with no disagreement in any checkable slot. Read off the pairing:
+  Windows `GetText` slot 74, text at +0x450; `GetWidgetInfo` slot 20, widget name at +0x1b8. The Mac-to-Windows plan
+  holds for virtual functions and for offsets read out of a matched function. Non-virtual functions and globals not
+  tried.
+

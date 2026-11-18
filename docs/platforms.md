@@ -2,8 +2,9 @@
 
 The players are on Windows. The development machine is a Mac, on purpose: the Mac build of the game carries the name
 of every function, class and global (docs/re_mac_binary.md), and the Windows build carries almost none. This file is
-the plan for getting from one to the other, and for surviving game patches on both. Written 2026-11-18 from static
-reading only; nothing in it has been run against a Windows build of 1.21.0 yet.
+the plan for getting from one to the other, and for surviving game patches on both. Written 2026-11-18; the same day
+the Windows 1.21.0 `ck3.exe` was copied to `build/windows/` (read-only, never run) and the first two methods below
+were tried on it and worked ("Tried on 1.21.0", further down). Nothing has been RUN on Windows 1.21.0.
 
 ## What the two builds share
 
@@ -84,9 +85,27 @@ this mechanically (matching functions by normalized body between two exes); the 
 Windows builds of CK3 once there are two. Its Mac-to-Windows half is new work, and how much of it can be scripted
 is unknown until tried.
 
-Two cautions. The June 2026 Windows facts (vtable RVAs, +0x390, +0x1B8) are from an older game version and are not
+Two cautions. The June 2026 Windows facts (vtable RVAs, +0x390) are from an older game version and are not
 valid for 1.21.0; they stay in docs/re_windows_prototype.md as a record of method. And a Windows offset is never
 inferred from a Mac offset by arithmetic: it is read from Windows code.
+
+## Tried on 1.21.0 (2026-11-18, `tools/win_vtable.py`)
+
+- Same source confirmed: the Windows and Mac installs have identical `titus_rev.txt`, `clausewitz_rev.txt` and
+  `binaries/checksum.txt` (Steam build id 26622941 on both). The exe is not packed, still imports `VERSION.dll`
+  (the proxy way in), is PE timestamp 0x6af5e8d0, and has RTTI for 49,714 classes. No PDB ships.
+- Vtable walk: PASS. `CPdxGuiWidget` has 71 slots on Windows and 72 on the Mac; `CPdxGuiTextWidget` 79 and 80. Past
+  the destructor, Windows slot i is Mac slot i + 1 for every slot, and every check agrees: slots that return a
+  constant or do nothing are the same kind on both, the two pure-virtual slots land on the two pure-virtual slots,
+  `AccessGfxType` loads +0xc8 on both, and function sizes rise and fall together. So on Windows 1.21.0: `GetText` is
+  slot 74 (vtable offset 0x250), `GetWidgetInfo` 20, `Event` 13, `TooltipEvent` 48, `SetText` 71.
+- Offsets from a matched function: PASS. Windows `GetText` is `lea rax, [rcx+0x450]`: the text is at +0x450 (Mac
+  +0x428). Windows `CPdxGuiWidget::GetWidgetInfo` (RVA 0x4049660) holds the same strings in the same order as the
+  Mac's ("Type: %s", "Name: %s", ..., "Enabled: %s") and reads the name from +0x1b8 (Mac +0x1b0), an MSVC string;
+  the size floats are at +0x128 / +0x12c on both, since no string comes before them.
+- Not tried yet: non-virtual functions (`SetFocusWidget`, `EventHelper`, `OnClick`, the SDL functions), globals
+  (`PdxTools::GetGuiContext`), constructors, a class with overloaded virtuals.
+- `tools/win_rtti_dump.py` counts at most 64 methods per vtable (an old cap); `win_vtable.py` gives the real count.
 
 ## Keeping Windows honest while developing on the Mac
 

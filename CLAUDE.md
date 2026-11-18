@@ -81,6 +81,10 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   gate that turns the mod off on an unknown build.
 - Windows has RTTI class names only. Its table is found with the Mac as the guide: vtable walks side by side,
   functions located by the strings they mention, offsets read from a matched function, constructors.
+- The Windows 1.21.0 `ck3.exe` is at `build/windows/` (copied from the VM, read-only; same source revisions and
+  checksum as the Mac install). First results, read from the exe, never run: past the destructor a Windows vtable
+  slot i is Mac slot i + 1 (`CPdxGuiWidget` 71 slots against 72); `GetText` is Windows slot 74 and the text is at
+  +0x450; the widget name is at +0x1b8. `uv run tools/win_vtable.py CLASS` prints the two tables side by side.
 - The Windows prototype of June 2026 (proxy `version.dll`, `Present` hook, RTTI resolver, text read live) is
   `src/win/proxy_prototype.cpp`; what it proved and its now-stale numbers are in `docs/re_windows_prototype.md`.
 - Anything done on the Mac that Windows still needs goes in `docs/windows-todo.md` (create it with the first item).
@@ -131,9 +135,11 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   site uses.
 - `tools/xref.py NAME`: every direct call or jump to a function and every vtable slot holding it.
 - `tools/macho.py`: the Mach-O reader the others share (slices, symbols in file order, stubs, chained fixups).
-- Windows side, from the exploratory phase, not rerun since: `tools/win_rtti_dump.py <ck3.exe>` (class names and
-  vtables from RTTI, into `build/windows/`), `tools/win_disasm.py` (its hardcoded vtable RVAs are the June 2026
-  build's), `tools/win/build-proxy.sh` and `deploy-proxy.sh` (Git Bash on Windows).
+- Windows side: `tools/win_vtable.py CLASS [filter]` walks a class's Windows vtable beside the Mac one (slot, size,
+  trivial shape, Mac name) and flags disagreements; `tools/win_rtti_dump.py build/windows/ck3.exe` lists every class
+  and vtable from RTTI into `build/windows/rtti-map.txt` (rerun 2026-11-18; it caps method counts at 64). From the
+  exploratory phase and not rerun: `tools/win_disasm.py` (its hardcoded vtable RVAs are the June 2026 build's),
+  `tools/win/build-proxy.sh` and `deploy-proxy.sh` (Git Bash on Windows).
 - All tool addresses are the file's preferred addresses (image base 0x100000000); at run time add the image slide.
 
 ## Traps and lessons
@@ -160,7 +166,7 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - From the sibling mods, to carry in from day one: never hold a game pointer or a graph node across frames (hold an
   identity and re-find it); never tear down from a library destructor; a crashed game can look alive (CK3 has its
   own crash reporter process, and the mod must not load into it); load and call Prism from one speech thread.
-- The June 2026 Windows numbers (+0x390 text, +0x1B8 name, the vtable RVAs) are for an older build. Do not use them.
+- The June 2026 Windows numbers (+0x390 text, the vtable RVAs) are for an older build. Do not use them.
 
 ## Rules (carried from the exploratory phase and the sibling mods)
 
