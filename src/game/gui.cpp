@@ -37,6 +37,10 @@ constexpr size_t kScrollMax = 0x3f8;
 constexpr size_t kScrollStep = 0x3fc;
 constexpr size_t kDropdownExpanded = 0x3e8; // bool, CPdxGuiDropdown           [ToggleExpand]
 constexpr size_t kDropdownSelected = 0x404; // int                             [GetSelectedIndex]
+constexpr size_t kEditCaret = 0x418;        // u32, CPdxGuiEditbox: the caret, in characters   [SetCursorIndex]
+constexpr size_t kContextFocus = 0xe0;      // CPdxGuiWidget*: who has the keyboard   [CPdxGuiContext::SetFocusWidget]
+constexpr int kFocusReasonCode = 6;         // PdxGui::EFocusReason as the game passes it for a field it focuses
+                                            //   itself   [CSaveGameWindowBase<CFrontEndView>::Show]
 constexpr size_t kGridColumns = 0x3fc;      // int, CPdxGuiGridBox: `maxhorizontalslots`   [SetMaxHorizontalSlots]
 }  // namespace layout
 
@@ -74,6 +78,8 @@ void (*g_set_visible)(void*, bool, bool) = nullptr;
 void (*g_update_data)(void* manager, void* widget, unsigned short tick) = nullptr;
 void (*g_tooltip_destroy)(void*) = nullptr;
 void (*g_on_click)(void*, const uint32_t*) = nullptr;
+void (*g_set_focus)(void* widget, int reason) = nullptr;
+void (*g_set_focus_widget)(void* context, void* widget, int policy, int reason) = nullptr;
 // CPdxStringView: a pointer, a 32-bit length and a flag byte   [CGameRuleSetting::GetName builds one for a key]
 struct StringView { const char* data; int32_t size; uint8_t flag; uint8_t pad[3]; };
 StringView (*g_localize)(const StringView*) = nullptr;
@@ -196,6 +202,9 @@ bool init(const Services* sv, std::string* error) {
   g_ti_dropdown = need("__ZTI15CPdxGuiDropdown");
   g_ti_editbox = need("__ZTI14CPdxGuiEditbox");
   g_ti_grid = need("__ZTI14CPdxGuiGridBox");
+  g_set_focus = reinterpret_cast<void (*)(void*, int)>(need("__ZN13CPdxGuiWidget8SetFocusEN6PdxGui12EFocusReasonE"));
+  g_set_focus_widget = reinterpret_cast<void (*)(void*, void*, int, int)>(
+      need("__ZN14CPdxGuiContext14SetFocusWidgetEP13CPdxGuiWidgetN6PdxGui12EFocusPolicyENS2_12EFocusReasonE"));
   g_localize = reinterpret_cast<StringView (*)(const StringView*)>(need("__Z18LocalizeStringViewRK14CPdxStringView"));
   g_toggle_gfx_vtable = nullptr;
   need("__ZTV30CPdxGuiGfxTypeTogglePushButton");
@@ -300,6 +309,21 @@ bool dropdown_expanded(Widget w) { return field<uint8_t>(w, layout::kDropdownExp
 int dropdown_selected(Widget w) { return field<int>(w, layout::kDropdownSelected); }
 bool is_editbox(Widget w) { return is_a(w, g_ti_editbox); }
 bool is_grid(Widget w) { return is_a(w, g_ti_grid); }
+int edit_caret(Widget w) { return is_editbox(w) ? static_cast<int>(field<uint32_t>(w, layout::kEditCaret)) : 0; }
+Widget focused() {
+  if (!g_ready) return nullptr;
+  void* context = g_get_context();
+  void* w = nullptr;
+  if (!context || !g_sv->read(static_cast<char*>(context) + layout::kContextFocus, &w, sizeof w)) return nullptr;
+  return w;
+}
+void focus(Widget w) {
+  if (g_ready && is_widget(w)) g_set_focus(w, layout::kFocusReasonCode);
+}
+void unfocus() {
+  if (!g_ready) return;
+  if (void* context = g_get_context()) g_set_focus_widget(context, nullptr, 0, layout::kFocusReasonCode);
+}
 int grid_columns(Widget w) { return is_grid(w) ? field<int>(w, layout::kGridColumns) : 0; }
 
 std::optional<bool> pressed_in(Widget w) {

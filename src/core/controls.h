@@ -20,7 +20,7 @@ using Action = std::function<void()>;
 
 // The control types. Each owns its settings key, the speak order of its parts and its role word.
 namespace types {
-extern const ControlType button, toggle, slider, radio_button, combo_box, tab, group, text;
+extern const ControlType button, toggle, slider, radio_button, combo_box, tab, edit, group, text;
 const std::vector<const ControlType*>& all();
 }  // namespace types
 
@@ -59,6 +59,10 @@ NodeVtablePtr dropdown(Text label, Text value, Action open_list, Flag enabled = 
 // "label, tab[, selected]". Activation selects it and says "selected". Pass announce_on_activate false for a tab
 // whose selected state only follows a frame later: the live watch then says "selected" when it becomes true.
 NodeVtablePtr tab(Text label, Flag selected, Action select, bool announce_on_activate = true);
+
+// "label, edit, value[, disabled]", "blank" for an empty one. Activation starts typing into it (the caller's
+// `edit`); the value is LIVE, so what was typed is read when typing ends. (wotr-access: CharGenNodes.TextField.)
+NodeVtablePtr text_field(Text label, Text value, Action edit, Flag enabled = {}, Action tooltip = {});
 
 // Points the announcer's wording hooks (the automatic "n of m", expanded / collapsed) at the locale. Once, at start.
 void install_announcer_wording();

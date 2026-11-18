@@ -11,6 +11,7 @@
 #include "core/navigator.h"
 #include "core/overlay_screens.h"
 #include "core/screen.h"
+#include "core/text_entry.h"
 
 using namespace ck3::core;
 
@@ -191,6 +192,37 @@ TEST_CASE("an option list can say what each option does, after the option") {
   h.tick();
   CHECK(h.act(ui_actions::Up) == "Easy, radio button, 1 of 2, You get bonuses.");
   CHECK(h.act(ui_actions::Down) == "Normal, radio button, selected, 2 of 2");
+}
+
+TEST_CASE("a text field reads its content, or blank") {
+  std::string name;
+  int edits = 0;
+  auto field = controls::text_field([] { return std::string("Save preset as"); }, [&name] { return name; }, [&edits] { ++edits; });
+  Host h;   // the role words
+  GraphNode node(ControlId::structural(Key("field")), field);
+  CHECK(GraphAnnouncer::compose_full(&node).value_or("") == "Save preset as, edit, blank");
+  name = "Hard mode";
+  CHECK(GraphAnnouncer::compose_full(&node).value_or("") == "Save preset as, edit, Hard mode");
+  field->on_activate();
+  CHECK(edits == 1);
+}
+
+TEST_CASE("typing into a text field echoes what changed") {
+  namespace entry = ck3::core::text_entry;
+  CHECK(entry::change("Har", "Hard") == "d");
+  CHECK(entry::change("Hard", "Har") == "deleted d");
+  CHECK(entry::change("Hard", "Hard ") == "space");
+  CHECK(entry::change("Hard ", "Hard") == "deleted space");
+  CHECK(entry::change("Hrd", "Hard") == "a");            // typed in the middle
+  CHECK(entry::change("Hard", "Hd") == "deleted ar");    // a selection deleted
+  CHECK(entry::change("", "Königin") == "Königin");      // pasted
+  CHECK(entry::change("Köni", "Kön") == "deleted i");
+  CHECK(entry::change("Kö", "K") == "deleted ö");        // a character of two bytes is one character
+  CHECK(entry::change("王", "王国") == "国");
+  CHECK(entry::change("same", "same").empty());
+  CHECK(entry::at_caret("Kö n", 1) == "ö");
+  CHECK(entry::at_caret("Kö n", 2) == "space");
+  CHECK(entry::at_caret("Kö n", 4) == "blank");
 }
 
 namespace {

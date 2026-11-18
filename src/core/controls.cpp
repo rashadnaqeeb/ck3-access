@@ -37,11 +37,12 @@ const ControlType slider = typed("slider", "role.slider");
 const ControlType radio_button = typed("radio_button", "role.radio_button");
 const ControlType combo_box = typed("combo_box", "role.combo_box");
 const ControlType tab = typed("tab", "role.tab");
+const ControlType edit = typed("edit", "role.edit");
 const ControlType group = typed("group", nullptr);
 const ControlType text = typed("text", nullptr);
 const std::vector<const ControlType*>& all() {
   static const std::vector<const ControlType*> list = {&button, &toggle, &slider, &radio_button,
-                                                       &combo_box, &tab, &group, &text};
+                                                       &combo_box, &tab, &edit, &group, &text};
   return list;
 }
 }  // namespace types
@@ -181,6 +182,26 @@ NodeVtablePtr tab(Text label, Flag selected, Action select, bool announce_on_act
   if (announce_on_activate)
     v->state_text = [selected] { return on(selected, false) ? loc::text("state.selected") : std::string(); };
   v->on_activate = [select] { if (select) select(); };
+  return v;
+}
+
+NodeVtablePtr text_field(Text label, Text value, Action edit, Flag enabled, Action tooltip) {
+  auto v = std::make_shared<NodeVtable>();
+  v->control_type = &types::edit;
+  v->announcements = {label_part(label),
+                      NodeAnnouncement(
+                          [value] {
+                            std::string now = value ? value() : std::string();
+                            return now.empty() ? loc::text("value.blank") : now;
+                          },
+                          true, announcement_kinds::kValue),
+                      disabled_part(enabled)};
+  v->search_text = label;
+  v->on_activate = [enabled, edit] {
+    if (!on(enabled, true)) return;
+    if (edit) edit();
+  };
+  v->on_tooltip = std::move(tooltip);
   return v;
 }
 

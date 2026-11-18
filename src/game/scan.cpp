@@ -86,6 +86,12 @@ std::optional<Item> row_of(Widget w, const std::string& path) {
     item.value = dropdown_value(w);
     return item;
   }
+  if (is_editbox(w)) {
+    item.kind = Kind::Edit;
+    item.button = true;
+    item.value = raw_text(w);   // what was typed: plain text, read as it is
+    return item;
+  }
   if (is_button(w)) {
     item.button = true;
     if (is_checkbox(w)) { item.kind = Kind::Toggle; item.checked = checked(w); }

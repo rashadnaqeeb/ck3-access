@@ -21,6 +21,18 @@
   and the expansions).
 - The mod scrolls the game's lists itself as you move: scroll bars and their arrow buttons are no longer listed.
 - Check boxes, sliders and dropdowns are read with their state and can be operated in every window.
-- Windows the mod does not know yet (Game Rules and the rest) are read as a plain list of their controls and
-  texts, in the game's order. `Escape` closes them.
+- Game Rules is a proper screen. It opens on the list of rules, all of them (the game only draws the few in
+  view; the mod reads every one and scrolls the game's list along): each reads as its name, its chosen setting and
+  what that setting does. `Enter` lists the rule's settings, each with what it does and a warning when it turns
+  achievements off; `Enter` picks one, `Escape` leaves it as it was. `Space` opens the description as a page, where
+  its linked words can be followed. Typing letters jumps to a rule by name. `Shift+Tab` reaches the category
+  filter, the saved presets (a list, Save and Delete), and Ironman and Achievements; `Tab` reaches Reset to
+  defaults and Apply. Nothing changes until Apply; `Escape` closes without applying.
+- Text fields can be typed into. `Enter` on one starts typing: letters are read as you type, `Backspace` and
+  `Delete` say what they removed, `Left`, `Right`, `Home` and `End` say the character the caret lands on. `Enter`,
+  `Escape` or `Tab` ends typing and reads what the field holds.
+- The game's small dialogs ("Are you sure...", notices) are read: the title, then the message, which has focus so
+  it can be read again; `Tab` goes to the buttons. `Escape` cancels.
+- Windows the mod does not know yet are read as a plain list of their controls and texts, in the game's order.
+  `Escape` closes them.
 - The mod speaks in the game's language, in all nine the game ships.

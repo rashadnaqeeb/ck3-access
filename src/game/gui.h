@@ -7,7 +7,7 @@
 // Hold an identity (a name, a path) and find the widget again.
 //
 // Reading is the default. The functions that CALL INTO THE ENGINE are marked: click(), tooltip(), set_slider(),
-// toggle_dropdown(), select_dropdown(), scroll_to() and link_tooltip().
+// toggle_dropdown(), select_dropdown(), scroll_to(), link_tooltip(), focus() and unfocus().
 // Game thread only.
 #include <optional>
 #include <string>
@@ -54,6 +54,17 @@ bool is_dropdown(Widget w);         // CPdxGuiDropdown
 bool dropdown_expanded(Widget w);   // its list is open (the list's rows exist only while it is)
 int dropdown_selected(Widget w);    // the index of the chosen option
 bool is_editbox(Widget w);          // CPdxGuiEditbox: a text field
+// A text field's caret: how many characters of its text are before it. (Its text is raw_text().)
+int edit_caret(Widget editbox);
+// The widget that has the game's keyboard focus (a text field being typed into), or null.
+Widget focused();
+// CALLS THE ENGINE: gives `w` the game's keyboard focus, the way the game does for a field it wants typed into
+// (the save window's name field): a text field then takes what is typed, shows its caret and runs its
+// editing-started callbacks. unfocus() takes the focus away from whoever has it; a text field then runs its
+// editing-finished callbacks.
+void focus(Widget w);
+void unfocus();
+
 // CPdxGuiGridBox (the .gui files' `fixedgridbox` and others): a grid filled from a list of the game's data.
 // **It builds widgets only for the entries in view**: a list of 86 has 8 children. What is not in view cannot be
 // read from widgets at all; a screen over such a list reads the game's data instead (game/rules.h is the first).

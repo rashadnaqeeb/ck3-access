@@ -7,6 +7,7 @@
 //
 // Stops: Ironman and Achievements; the saved presets; the category filter; the rules, one row each ("Difficulty,
 // combo box, Normal", then what the chosen setting does); then the window's buttons, each a stop of its own.
+// Save opens the Save Preset window, a second screen here (PresetScreen).
 // A rule's row is a dropdown: the game shows the chosen setting between two arrows, which is a list to pick from
 // one at a time. Enter lists every setting with what it does. Nothing takes effect until Apply.
 #include <memory>
@@ -310,6 +311,62 @@ class GameRulesScreen : public core::Screen {
   int order_ = 0;
 };
 
+// The Save Preset window (`game_rules_preset`, a window of its own inside the Game Rules window): the name to
+// save under, the presets there already (picking one puts its name in the field, to overwrite or delete it), then
+// Delete and Save. Escape is the game's shortcut for closing it.
+class PresetScreen : public core::Screen {
+ public:
+  std::string_view key() const override { return "game_rules_preset"; }
+  bool is_active() override {
+    const game::Surface s = showing(kLayer, kSurface);
+    if (!window(s)) return false;
+    order_ = 1001 + s.order;   // over the Game Rules window it belongs to
+    return true;
+  }
+  int layer() const override { return order_; }
+  bool wrap() const override { return true; }
+  std::string screen_name() const override {
+    const Widget w = window(showing(kLayer, kSurface));
+    const Widget title = w ? game::find(w, "header_text") : nullptr;
+    return title ? game::label_of(title) : std::string();
+  }
+  std::vector<core::ScreenAction> actions() override {
+    return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
+  }
+
+  void build(core::GraphBuilder& b) override {
+    surface_ = showing(kLayer, kSurface);
+    const Widget w = window(surface_);
+    if (!w) return;
+    const std::string base = game::path(surface_.widget, w);
+    std::string heading;
+    int stop = 0;
+    bool in_list = false;
+    for (game::Item& item : game::items(w)) {
+      if (item.key.find("/header/") != std::string::npos) continue;   // the title and the close button
+      item.key = base + item.key;
+      if (item.kind == game::Kind::Text) { heading = item.label; continue; }
+      // A text is the name of the control after it ("Save preset as:").
+      std::string label = heading;
+      heading.clear();
+      if (label.empty()) label = nodes_.label(item, current_frame());
+      // The presets are one list; everything else is a stop of its own.
+      const bool listed = item.key.find("ScrollArea") != std::string::npos;
+      if (!listed || !in_list) b.begin_stop(core::Key("preset:" + std::to_string(stop++)));
+      in_list = listed;
+      b.add_item(ItemNodes::id(item, "preset:"), nodes_.node(surface_, item, label));
+    }
+  }
+
+ private:
+  static Widget window(const game::Surface& s) {
+    return game::is_widget(s.widget) ? game::find(s.widget, "game_rules_preset") : nullptr;
+  }
+  ItemNodes nodes_{*this};
+  game::Surface surface_;
+  int order_ = 0;
+};
+
 GameRulesScreen* g_screen = nullptr;   // owned by the screen manager, which lives as long as the core runs
 
 }  // namespace
@@ -321,6 +378,7 @@ void register_game_rules(core::ScreenManager& screens) {
   auto screen = std::make_unique<GameRulesScreen>();
   g_screen = screen.get();
   screens.register_screen(std::move(screen));
+  screens.register_screen(std::make_unique<PresetScreen>());
 }
 
 void follow_game_rules(const core::ControlId& focus) {

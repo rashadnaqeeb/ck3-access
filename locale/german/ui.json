@@ -10,6 +10,7 @@
   "role.radio_button": "Auswahlschalter",
   "role.combo_box": "Kombinationsfeld",
   "role.tab": "Registerkarte",
+  "role.edit": "Eingabefeld",
   "role.table": "Tabelle",
   "role.list": "Liste",
   "role.heading": "Überschrift",
@@ -27,6 +28,9 @@
   "tooltip.empty": "Keine Tooltip-Informationen.",
   "tooltip.view": "Tooltip anzeigen",
   "tooltip.links_title": "Tooltips",
+  "edit.begin": "{label} wird bearbeitet, {value}. Zum Bearbeiten tippen, Eingabetaste zum Beenden.",
+  "edit.deleted": "{text} gelöscht",
+  "edit.space": "Leerzeichen",
   "search.no_match": "{text}, kein Treffer",
   "search.cleared": "Suche gelöscht",
   "fallback.unlabelled": "unbeschriftet"

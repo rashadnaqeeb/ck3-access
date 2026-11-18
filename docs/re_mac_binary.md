@@ -207,6 +207,35 @@ differ (docs/platforms.md), and both move with patches, so code must not carry t
     removes an event filter on the GUI context. `ItemSelected(widget, cell)` stores the cell, closes the list and
     runs the selection callbacks; it never reads its widget argument.
   - `CPdxGuiScrollArea::ScrollToWidget(widget, margin)`: the margin is four floats [`ScrollToRect`].
+  - `CPdxGuiGridBox` (base of `CPdxGuiFixedGridBox`, the .gui files' `fixedgridbox`), read statically except
+    where marked: +0x3d0 the built items (16 bytes each: the slot as two ints, the widget), count +0x3dc
+    [`AccessItem`, `GetSlot`]; +0x3e8 the largest slot in use; +0x3f1 `flipdirection`; +0x3fc `maxhorizontalslots`
+    (LIVE: 2 for Game Rules) and +0x400 the vertical limit [`SetMaxHorizontalSlots`, `SetMaxVerticalSlots`]; +0x410
+    an `SGridBoxDataHandler` (its first member the data model; +0x50 an array of 0x48-byte entries, one per data
+    row: the widget when built, an active flag at +0x40) [`GetDataModel`, `SGridBoxDataHandler::DeactivateItem`].
+    The handler builds and drops item widgets as the visible slots change (`GetVisibleSlots`): LIVE, 8 children for
+    86 rows.
+  - `CPdxGuiEditbox` (LIVE): the caret at +0x418 in characters [`SetCursorIndex`]; the text at +0x428, or at +0x588
+    while the byte at +0x5c3 is set [`GetText`, not yet seen set: probably a masked field]. `KeyPressEvent` handles
+    Backspace (8) and Delete (0x7f) and the clipboard keys by key code.
+  - `CPdxGuiContext`: the widget with keyboard focus at +0xe0 [`SetFocusWidget`]. `CPdxGuiWidget::SetFocus(reason)`
+    is `SetFocusWidget(widget, policy 0, reason)`; the game passes reason 6 for a field it focuses itself
+    [`CSaveGameWindowBase<CFrontEndView>::Show`].
+- Game rules (confirmed live 2026-11-18, `probes/rules.cpp`):
+  - `CInterfaceApplication::AccessInterfaceInstancePtr()` (static), `AccessGameRules()` (+0x980): the
+    `CJominiGameRulesGui`. In it: +0x60 its window widget [`IsShown`], +0x90 every rule as a `CPdxArray` of
+    `CGuiGameRule` (16 bytes) [`AccessSettings`], +0xa8 ironman, +0xb0 the categories, +0xc8 the listed rules as a
+    `CPdxArray<CGuiGameRule*>` [`AccessVisibleSettings`], +0xe0 the chosen category [`SelectCategory`].
+  - `CGuiGameRule`: the `CGameRule const*`, then the chosen `CGameRuleSetting const*` [`GetRule`, `GetSetting`].
+    `Next()` / `Prev()` move the second along the rule's own list and wrap; `Hide()` only hides the window.
+  - `CGameRule`: its name in the files at +0x10 (`CString`), its settings at +0x30 (`CPdxArray` of pointers)
+    [`CGuiGameRule::Next`]. `CGameRuleSetting`: its name at +0x10, its flags at +0x50 as lexer tokens
+    [`CJominiGameRulesGui::HasRuleWithFlag`, which looks a flag up with `CStaticLexer::FindTok`].
+  - `GetName()` / `GetDescription()` build "setting_<name>" style keys and run them through
+    `PdxDataParseAndLocalize`; they return a `CString` by value (the caller's buffer in x8).
+- Localization (confirmed live): `LocalizeStringView(CPdxStringView const&)` returns a `CPdxStringView` (pointer in
+  x0, length in the low 40 bits of x1) of the stored text for a key; a `CPdxStringView` is a pointer, a 32-bit
+  length and a flag byte [`CGameRuleSetting::GetName` builds one]. `LocalizeString` returns the same as an object.
 - Tooltips (confirmed live 2026-11-18, `probes/tag.cpp`):
   - `CPdxGuiTooltipEvent`: the mouse position at +0x14 (two floats), the `CPdxGuiTooltip*` at +0x20
     [`CPdxGuiTextWidget::TooltipEvent`].

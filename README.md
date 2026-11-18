@@ -3,7 +3,7 @@
 A screen-reader accessibility mod for Crusader Kings III, so the game can be played by a blind player through speech,
 with no OCR.
 
-Status: early. On the Mac, in a developer's set-up, the mod reads the main menu and the Settings window and lets you use them from the keyboard: menus, tabs, check boxes, sliders, dropdowns and tooltips. There is nothing to install yet and nothing else has been made comfortable. The project is at the stage of reading the game: a Windows
+Status: early. On the Mac, in a developer's set-up, the mod reads the main menu, Settings and Game Rules and lets you use them from the keyboard: menus, tabs, check boxes, sliders, dropdowns and tooltips. There is nothing to install yet and nothing else has been made comfortable. The project is at the stage of reading the game: a Windows
 prototype in mid 2026 proved that a library loaded into the game can read on-screen text straight out of the game's
 own interface objects, and development has since moved to the Mac build of the game, whose program file still
 carries the real names of its functions. A research spike on the Mac has read the whole main menu, its tooltips
@@ -27,7 +27,11 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - `Home` and `End`: first and last item of the list.
 - `Ctrl+Up` and `Ctrl+Down`: previous and next group under a heading (a section of Settings or of the main menu), or
   region of a table.
-- `Enter`: activate the item: press a button, flip a check box, open a dropdown's options, switch to a tab.
+- `Enter`: activate the item: press a button, flip a check box, open a dropdown's options, switch to a tab, start
+  typing in a text field.
+- In a text field, after `Enter`: type as usual; every key goes to the game's field, and the mod says what you
+  typed, what `Backspace` or `Delete` removed, and the character under the caret after `Left`, `Right`, `Home` or
+  `End`. `Enter`, `Escape` or `Tab` ends typing.
 - `Backspace`: the item's second action, where it has one.
 - `Space`: open the item's tooltip as a page you can arrow through. `Space` on a line of it follows that line's
   links; `Escape` goes back one page.

@@ -114,7 +114,7 @@ extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* 
     if (!game::ready()) { g_sv->out(sink, "the GUI layer is off\n"); return; }
     for (const game::Surface& surface : game::surfaces()) {
       g_sv->out(sink, "== %s / %s (order %d%s)\n", surface.layer.c_str(), surface.name.c_str(), surface.order, surface.window ? ", window" : "");
-      static const char* const kKinds[] = {"text", "button", "toggle", "slider", "dropdown"};
+      static const char* const kKinds[] = {"text", "button", "toggle", "slider", "dropdown", "edit"};
       for (const game::Item& item : game::items(surface.widget)) {
         std::string state = item.value;
         if (item.kind == game::Kind::Toggle) state = item.checked ? "on" : "off";

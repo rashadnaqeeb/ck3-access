@@ -213,12 +213,6 @@ class SettingsScreen : public core::Screen {
       b.add_item(ItemNodes::id(item, prefix), segmented_node(control.widget, item.key, label, extras));
       return;
     }
-    if (game::is_editbox(target)) {   // typing into the game's text fields is not built yet: say what it holds
-      item.kind = game::Kind::Text;
-      item.button = false;
-      const std::string held = game::speakable(game::raw_text(target));
-      if (!held.empty()) label += loc::current().punctuation().list + held;
-    }
     if (item.kind == game::Kind::Slider)
       for (Widget k : visible_children(game::parent(target)))
         if (game::is_text(k)) extras.value_text = k;

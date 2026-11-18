@@ -20,7 +20,7 @@ struct Surface {
 };
 
 // One row of a surface.
-enum class Kind { Text, Button, Toggle, Slider, Dropdown };
+enum class Kind { Text, Button, Toggle, Slider, Dropdown, Edit };
 struct Item {
   Widget widget = nullptr;   // the control (the OUTERMOST button when buttons nest: the click often belongs to the
                              // enclosing button group, CLAUDE.md "Game facts"), or the text widget
@@ -28,7 +28,7 @@ struct Item {
   bool button = false;       // any control, as against a text
   bool disabled = false;
   std::string label;         // cleaned and joined; empty for a control with no text under it
-  std::string value;         // Slider: the number. Dropdown: the option showing.
+  std::string value;         // Slider: the number. Dropdown: the option showing. Edit: what the field holds.
   bool checked = false;      // Toggle
   std::optional<bool> selected;   // Button: pressed in or not, for a button that has such a state (a tab)
   std::string key;           // a path of names and positions from the surface down: stable while the window's

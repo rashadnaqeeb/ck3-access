@@ -37,5 +37,10 @@ Changes from Grimdark's files are listed here as they are made.
   announcement part can be `urgent`, spoken interrupting when it changes; `controls::slider` takes
   `value_settles_later` (the value is then a live, urgent part and nothing stale is read back at once) and
   `controls::tab` takes `announce_on_activate` (as `controls::toggle` already did).
+- `ChoiceScreen` can carry a description per option, read after the option like a tooltip (a game rule's
+  settings each explain themselves).
+- `controls::text_field` and the `edit` control type (wotr-access: `CharGenNodes.TextField`), and `text_entry.h`:
+  what to say for a change of a field's text (wotr-access's `TextEntry.Echo`) and for a move of its caret (new).
+  The typing itself is the game layer's (`src/app/text_entry.h`).
 - A control's description (the `tooltip` kind) is read last, after the position ("..., 2 of 5, <description>"):
   this game's tooltips run to several sentences. wotr-access reads it before the position.

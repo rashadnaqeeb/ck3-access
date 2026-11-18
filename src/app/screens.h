@@ -10,6 +10,7 @@ void register_screens(core::ScreenManager& screens);   // every modelled screen 
 void register_main_menu(core::ScreenManager& screens);   // main_menu.cpp
 void register_settings(core::ScreenManager& screens);    // settings.cpp
 void register_game_rules(core::ScreenManager& screens);  // game_rules.cpp
+void register_dialogs(core::ScreenManager& screens);     // dialogs.cpp
 
 // Focus moved to a row that has no widget behind it (a row read from the game's data, not from the screen): the
 // screen that made the row scrolls the game's own list to it, so what is on screen is what is being read.

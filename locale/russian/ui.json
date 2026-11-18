@@ -10,6 +10,7 @@
   "role.radio_button": "радиокнопка",
   "role.combo_box": "комбинированный список",
   "role.tab": "вкладка",
+  "role.edit": "поле ввода",
   "role.table": "таблица",
   "role.list": "список",
   "role.heading": "заголовок",
@@ -27,6 +28,9 @@
   "tooltip.empty": "В подсказке нет сведений.",
   "tooltip.view": "Открыть подсказку",
   "tooltip.links_title": "Подсказки",
+  "edit.begin": "Редактирование: {label}, {value}. Печатайте, чтобы изменить, Enter, чтобы закончить.",
+  "edit.deleted": "удалено {text}",
+  "edit.space": "пробел",
   "search.no_match": "{text}, совпадений нет",
   "search.cleared": "Поиск очищен",
   "fallback.unlabelled": "без названия"

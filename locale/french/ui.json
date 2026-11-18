@@ -10,6 +10,7 @@
   "role.radio_button": "bouton radio",
   "role.combo_box": "liste déroulante",
   "role.tab": "onglet",
+  "role.edit": "zone de saisie",
   "role.table": "tableau",
   "role.list": "liste",
   "role.heading": "titre",
@@ -27,6 +28,9 @@
   "tooltip.empty": "Aucune information dans l’infobulle.",
   "tooltip.view": "Voir l’infobulle",
   "tooltip.links_title": "Infobulles",
+  "edit.begin": "Modification de {label}, {value}. Tapez pour modifier, Entrée pour terminer.",
+  "edit.deleted": "{text} supprimé",
+  "edit.space": "espace",
   "search.no_match": "{text}, aucun résultat",
   "search.cleared": "Recherche effacée",
   "fallback.unlabelled": "sans étiquette"

@@ -10,6 +10,7 @@
   "role.radio_button": "ラジオボタン",
   "role.combo_box": "コンボボックス",
   "role.tab": "タブ",
+  "role.edit": "エディット",
   "role.table": "テーブル",
   "role.list": "リスト",
   "role.heading": "見出し",
@@ -27,6 +28,9 @@
   "tooltip.empty": "ツールチップの情報はありません。",
   "tooltip.view": "ツールチップを表示",
   "tooltip.links_title": "ツールチップ",
+  "edit.begin": "{label}を編集中、{value}。入力して編集し、完了したらEnterキーを押してください。",
+  "edit.deleted": "{text}を削除",
+  "edit.space": "スペース",
   "search.no_match": "{text}、一致なし",
   "search.cleared": "検索をクリアしました",
   "fallback.unlabelled": "ラベルなし"

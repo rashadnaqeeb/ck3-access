@@ -10,6 +10,7 @@
   "role.radio_button": "라디오 버튼",
   "role.combo_box": "콤보 상자",
   "role.tab": "탭",
+  "role.edit": "편집창",
   "role.table": "표",
   "role.list": "목록",
   "role.heading": "제목",
@@ -27,6 +28,9 @@
   "tooltip.empty": "툴팁 정보가 없습니다.",
   "tooltip.view": "툴팁 보기",
   "tooltip.links_title": "툴팁",
+  "edit.begin": "{label} 편집 중, {value}. 입력하여 편집하고, 끝나면 Enter 키를 누르세요.",
+  "edit.deleted": "{text} 삭제됨",
+  "edit.space": "공백",
   "search.no_match": "{text}, 일치 항목 없음",
   "search.cleared": "검색 지워짐",
   "fallback.unlabelled": "레이블 없음"

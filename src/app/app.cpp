@@ -8,6 +8,7 @@
 #include "app/screens.h"
 #include "app/speech.h"
 #include "app/surface_screen.h"
+#include "app/text_entry.h"
 #include "core/controls.h"
 #include "core/input.h"
 #include "core/navigator.h"
@@ -102,12 +103,16 @@ void tick() {
   keys::begin_frame();
   if (g->frame % 3 == 1) update_surfaces(g->screens, g->frame);   // the windows showing: about 20 times a second
   dropdown_list::tick();
+  // A screen that reads the keys itself (typing into a text field) may end on this frame's key. That key is then
+  // spent: the screen beneath must not also take it as its own (the Escape that ends typing would close the window).
+  core::Screen* before = g->screens.current();
+  const bool keys_spent = before && before->captures_raw_input();
   g->screens.tick();
   keys::set_owner(g->screens.owns_keyboard());
   follow_focus();
 
   core::Screen* current = g->screens.current();
-  if (current && current->captures_raw_input()) return;
+  if (keys_spent || (current && current->captures_raw_input())) return;
   g->input.set_live_categories(g->screens.live_categories());
   g->input.tick(seconds, keys::source(), [](core::InputAction& a) { return g->nav->on_action(a.key()); });
 
@@ -127,6 +132,7 @@ void stop() {
   if (!g) return;
   if (g->keys_installed) keys::remove();
   dropdown_list::reset();
+  text_entry::reset();
   reset_surfaces();
   core::Screen::set_host({}, {});
   g.reset();

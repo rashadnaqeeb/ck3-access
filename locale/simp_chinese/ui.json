@@ -10,6 +10,7 @@
   "role.radio_button": "单选按钮",
   "role.combo_box": "组合框",
   "role.tab": "选项卡",
+  "role.edit": "编辑框",
   "role.table": "表格",
   "role.list": "列表",
   "role.heading": "标题",
@@ -27,6 +28,9 @@
   "tooltip.empty": "弹框提示中没有信息。",
   "tooltip.view": "查看弹框提示",
   "tooltip.links_title": "弹框提示",
+  "edit.begin": "正在编辑{label}，{value}。输入以编辑，完成后按回车键。",
+  "edit.deleted": "已删除{text}",
+  "edit.space": "空格",
   "search.no_match": "{text}，无匹配",
   "search.cleared": "搜索已清除",
   "fallback.unlabelled": "无标签"

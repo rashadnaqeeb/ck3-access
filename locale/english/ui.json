@@ -10,6 +10,7 @@
   "role.radio_button": "radio button",
   "role.combo_box": "combo box",
   "role.tab": "tab",
+  "role.edit": "edit",
   "role.table": "table",
   "role.list": "list",
   "role.heading": "heading",
@@ -27,6 +28,9 @@
   "tooltip.empty": "No tooltip information.",
   "tooltip.view": "View tooltip",
   "tooltip.links_title": "Tooltips",
+  "edit.begin": "Editing {label}, {value}. Type to edit, Enter when done.",
+  "edit.deleted": "deleted {text}",
+  "edit.space": "space",
   "search.no_match": "{text}, no match",
   "search.cleared": "Search cleared",
   "fallback.unlabelled": "unlabelled"

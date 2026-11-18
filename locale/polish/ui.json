@@ -10,6 +10,7 @@
   "role.radio_button": "przycisk opcji",
   "role.combo_box": "lista rozwijana",
   "role.tab": "karta",
+  "role.edit": "pole edycji",
   "role.table": "tabela",
   "role.list": "lista",
   "role.heading": "nagłówek",
@@ -27,6 +28,9 @@
   "tooltip.empty": "Podpowiedź nie zawiera informacji.",
   "tooltip.view": "Pokaż podpowiedź",
   "tooltip.links_title": "Podpowiedzi",
+  "edit.begin": "Edycja: {label}, {value}. Pisz, aby edytować, Enter, aby zakończyć.",
+  "edit.deleted": "usunięto {text}",
+  "edit.space": "spacja",
   "search.no_match": "{text}, brak wyników",
   "search.cleared": "Wyszukiwanie wyczyszczone",
   "fallback.unlabelled": "bez etykiety"

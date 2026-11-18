@@ -6,6 +6,7 @@
 #include "app/dropdown_list.h"
 #include "app/speech.h"
 #include "app/surface_screen.h"
+#include "app/text_entry.h"
 #include "core/controls.h"
 #include "core/game_text.h"
 #include "core/loc.h"
@@ -161,6 +162,14 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
       };
       auto open_list = [screen, where, key, spoken] { dropdown_list::open(*screen, where, key, spoken); };
       vt = controls::dropdown(name, value, open_list, enabled);
+      break;
+    }
+    case game::Kind::Edit: {
+      const game::Surface where{nullptr, surface.layer, surface.name, 0, false};
+      const std::string key = item.key;
+      auto value = [w] { return game::is_widget(w) && game::is_editbox(w) ? game::raw_text(w) : std::string(); };
+      auto edit = [screen, where, key, spoken] { text_entry::begin(*screen, where, key, spoken); };
+      vt = controls::text_field(name, value, edit, enabled);
       break;
     }
   }

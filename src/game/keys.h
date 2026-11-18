@@ -13,7 +13,7 @@ namespace ck3::game::keys {
 // SDL scancodes of the keys the mod binds by default.
 enum Scancode : int {
   A = 4, Z = 29, Return = 40, Escape = 41, Backspace = 42, Tab = 43, Space = 44,
-  F1 = 58, Home = 74, End = 77, Right = 79, Left = 80, Down = 81, Up = 82, KeypadEnter = 88,
+  F1 = 58, Home = 74, Delete = 76, End = 77, Right = 79, Left = 80, Down = 81, Up = 82, KeypadEnter = 88,
   LeftCtrl = 224, LeftShift = 225, LeftAlt = 226, RightCtrl = 228, RightShift = 229, RightAlt = 230,
 };
 
@@ -23,6 +23,10 @@ void remove();
 
 // Whether the mod takes key events away from the game (true while the focused screen owns the keyboard).
 void set_owner(bool mod_owns);
+// While the mod owns the keyboard: let what is typed through to the game all the same, because one of the game's
+// text fields is being typed into. Escape, Enter and Tab stay the mod's (they end the typing); every other key and
+// all text reach both.
+void set_text_entry(bool on);
 // Once per tick, first: what happened since the last tick becomes this frame's state.
 void begin_frame();
 const core::KeySource& source();

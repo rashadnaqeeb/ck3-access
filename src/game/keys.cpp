@@ -38,6 +38,7 @@ Filter g_previous = nullptr;
 void* g_previous_userdata = nullptr;
 bool g_installed = false;
 bool g_owner = false;
+bool g_text_entry = false;   // a text field of the game's is being typed into: see set_text_entry
 bool g_passing = false;   // inside pass_to_game: our own pushed events go straight to the game
 
 struct State {
@@ -89,7 +90,7 @@ int filter(void* userdata, void* event) {
   if (g_passing) return 1;
   if (type == kTextInput) {
     append_utf16(g_pending.typed, static_cast<TextEvent*>(event)->text);
-    return g_owner ? 0 : 1;
+    return g_owner && !g_text_entry ? 0 : 1;
   }
   const auto* e = static_cast<const KeyEvent*>(event);
   if (type == kKeyDown) {
@@ -103,6 +104,8 @@ int filter(void* userdata, void* event) {
     g_held.erase(e->scancode);
     g_pending.released.insert(e->scancode);
   }
+  if (g_owner && g_text_entry)
+    return e->scancode == Escape || e->scancode == Return || e->scancode == KeypadEnter || e->scancode == Tab ? 0 : 1;
   return g_owner ? 0 : 1;
 }
 
@@ -126,7 +129,8 @@ KeyEvent make_key(uint32_t type, int scancode, uint16_t mod) {
   // The key code SDL pairs with the scancode: the character for the few the game checks by character, else the
   // scancode with SDL's "no character" bit.
   e.sym = scancode == Escape ? 27 : scancode == Return ? 13 : scancode == Tab ? 9 : scancode == Space ? 32
-          : scancode == Backspace ? 8 : (scancode | (1 << 30));
+          : scancode == Backspace ? 8 : scancode == Delete ? 127
+          : scancode >= A && scancode <= Z ? 'a' + (scancode - A) : (scancode | (1 << 30));
   e.mod = mod;
   return e;
 }
@@ -149,6 +153,7 @@ bool install(const Services* sv, std::string* error) {
   g_frame = State{};
   g_held.clear();
   g_owner = false;
+  g_text_entry = false;
   g_set_filter(filter, nullptr);
   g_installed = true;
   return true;
@@ -163,6 +168,11 @@ void remove() {
 void set_owner(bool mod_owns) {
   std::lock_guard<std::mutex> lock(g_mutex);
   g_owner = mod_owns;
+}
+
+void set_text_entry(bool on) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_text_entry = on;
 }
 
 void begin_frame() {
@@ -210,7 +220,7 @@ bool push_text(const std::string& utf8) {
 int by_name(const std::string& name) {
   static const struct { const char* name; int code; } kNames[] = {
       {"up", Up}, {"down", Down}, {"left", Left}, {"right", Right}, {"tab", Tab}, {"home", Home}, {"end", End},
-      {"enter", Return}, {"backspace", Backspace}, {"escape", Escape}, {"space", Space}, {"f1", F1}};
+      {"enter", Return}, {"backspace", Backspace}, {"delete", Delete}, {"escape", Escape}, {"space", Space}, {"f1", F1}};
   for (const auto& n : kNames)
     if (name == n.name) return n.code;
   if (name.size() == 1 && name[0] >= 'a' && name[0] <= 'z') return A + (name[0] - 'a');

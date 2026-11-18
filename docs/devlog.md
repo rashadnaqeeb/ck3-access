@@ -314,3 +314,44 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   the next commit by the layout the .gui file gives an achievement (a textless push button directly inside a
   container) and a tooltip of at least two lines. Read the result back BEFORE committing.
 
+
+## 2026-11-18, late: Game Rules, text fields, the game's dialogs
+
+- FINDING: the Game Rules list is a `fixedgridbox` (`CPdxGuiFixedGridBox` on `CPdxGuiGridBox`), and a grid builds
+  widgets only for the entries in view: 8 children for 86 rules, scroll bar range 0 to 6696. The fallback could
+  never have read it. Read statically: the grid keeps its built items at +0x3d0 (16 bytes each: slot, widget), its
+  columns limit at +0x3fc, a data handler at +0x410 with one 0x48-byte entry per data row.
+- PASS (`probes/rules.cpp`): the window's own object gives everything. `CInterfaceApplication::
+  AccessInterfaceInstancePtr()` then `AccessGameRules()` is the `CJominiGameRulesGui`; `AccessVisibleSettings()` is
+  a `CPdxArray<CGuiGameRule*>` (86, or fewer under a category filter); a `CGuiGameRule` is two pointers, the
+  `CGameRule` and its chosen `CGameRuleSetting`; `CGameRule::GetName()`, `CGameRuleSetting::GetName()` and
+  `GetDescription()` return a `CString` by value (the formatted text a widget would show, links included), and a
+  `std::string` return type in the mod's function pointer receives it. The rule's file name is at +0x10, its
+  settings array at +0x30, a setting's flags (lexer tokens, `CStaticLexer::FindTok("blocks_achievements")`) at +0x50.
+- PASS: `CGuiGameRule::Next()` only moves the pair's chosen setting along the rule's list; the window's widgets, the
+  "Achievements" panel and Apply all follow. Chose Very Easy ("...This game rule disables Achievements",
+  Achievements went to Not Available), then Normal again.
+- PASS: `LocalizeStringView(CPdxStringView const&)` returns the game's stored text for a key
+  (`GAME_RULE_BLOCKS_ACHIEVEMENTS` -> "This game rule disables Achievements"). A `CPdxStringView` is a pointer, a
+  32-bit length and a flag byte.
+- PASS: the game's list is scrolled to follow focus by setting its scroll bar to the row's share of the range
+  (End -> value 6696, the last rules built).
+- Seen: Escape closes the window WITHOUT applying, and the game keeps showing the unapplied choices the next time
+  the window opens (the main menu still said "Difficulty: Medium"). That is the game's own behaviour.
+- Text fields. PASS: `CPdxGuiWidget::SetFocus(6)` on a `CPdxGuiEditbox` (what `CSaveGameWindowBase::Show` does
+  for its name field) makes it take typed text with the game in the background: pushed text events arrived
+  ("Test one"), Backspace, Left, Home and Delete worked, the caret is at +0x418 in characters. The mod echoes the
+  difference each frame ("T", "deleted e", the character under the caret after an arrow key).
+- FAIL, fixed: the Escape that ended the typing also closed the Save Preset window, because the window's own Back
+  ran on the same frame's key. A screen that reads raw keys now spends the frame's keys.
+- PASS, the whole errand: Save, typed "Mod test", Save; the preset appeared in the dropdown; Delete; the game's
+  confirmation ("Delete Rules Preset", "Are you sure you want to delete the preset Mod test ?", Cancel, Delete)
+  read as a dialog; Escape cancelled it; Delete deleted. Nothing of the test is left.
+- MISTAKE: the game had been started with `play` (voice on) and muted with `voice off`. `voice off` only removed
+  the "voice on" mark, and a game started with `play` has no "muted" mark, so the first `reload` came back
+  SPEAKING and said three lines aloud to the user. `voice off` now sets the muted mark itself, and
+  `probes/env.cpp` can set it in a running game. Check `core status` says MUTED after a reload.
+- The dev printer cut `core nav` at 8 KB (the Game Rules dump ended mid-row); it now prints line by line.
+- Not tested: Game Rules opened in a running game (read-only rows); the category filter in other languages; a
+  password field (the mod would read its real text: look before modelling a login); typing with the real keyboard
+  and an input method; anything heard.

@@ -82,6 +82,27 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - A dropdown's rows exist only while its list is open, and not yet in the call that opens it (they were there on
   the next tick). A row's button has `button_trigger = none`: `OnClick` on it does nothing, the dropdown chooses
   through `CPdxGuiDropdown::ItemSelected(widget, {0, index})`, which also closes the list (LIVE).
+- **A grid builds widgets only for what is in view** (LIVE): a `fixedgridbox` (`CPdxGuiFixedGridBox`, on
+  `CPdxGuiGridBox`) fed from a data model had 8 children for the 86 game rules. What is scrolled out of view does
+  not exist as widgets, so a long list is read from the game's data, not from the screen, and the game's list is
+  scrolled to follow focus (`game::scroll_grid_to`). Expect this in every long list of the game (characters,
+  titles). Game Rules is the model: `src/game/rules.h`.
+- Game Rules (LIVE; `probes/rules.cpp`): `CInterfaceApplication::AccessInterfaceInstancePtr()` then
+  `AccessGameRules()` is the window's object, `CJominiGameRulesGui`; its `AccessVisibleSettings()` lists pairs of a
+  `CGameRule` and its chosen `CGameRuleSetting`; `GetName()` / `GetDescription()` return a `CString` by value;
+  `CGuiGameRule::Next()` is the window's arrow. A choice is pending until Apply. Escape closes without applying,
+  and the window still shows the unapplied choices when it opens again.
+- A function of the game that returns a `CString` by value can be called through a function pointer whose return
+  type is `std::string` (same library, same allocator: the game defines no `operator new` of its own).
+- The game's own words (LIVE): `LocalizeStringView(CPdxStringView const&)` returns the stored text for a
+  localization key in the current language (`game::localize`). Use it for a plain sentence the game keeps under a
+  key before adding a string of the mod's own in nine languages.
+- Text fields (LIVE): `CPdxGuiWidget::SetFocus(6)` on a `CPdxGuiEditbox` gives it the keyboard as the game does for
+  its own save-name field; it then takes typed text even with the game in the background. The caret is a member
+  (characters, not bytes); the context's focus widget is a member too. `SetFocusWidget(null)` ends it.
+- The small dialogs (`game/gui/shared/dialogs.gui`): `basic_info_popup`, `basic_confirmation_popup`,
+  `basic_image_info_popup`, `rename_popup`, all a `header_text`, a `description`, then `decline_button` and
+  `accept_button`, plus a full-screen button behind that means Cancel.
 - Settings (`jomini_settings_window`, `game/gui/settings/setting_types.gui`) is used from the main menu and in
   game. The page tabs are data-model buttons; the list is `settings` > `settings_grouping` (a title text and a
   `grouping_gridbox`) > pairs of `setting_title` (it holds the tooltip, and a "*" child when a restart is needed)
@@ -189,21 +210,23 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   read back through `ck3.py key` with speech muted. The user has not yet used it themselves: real key presses (as
   against keys pushed into the game's SDL queue) and the spoken output of anything but the first test line are
   UNTESTED BY A PERSON.
-- Modelled: the main menu (`src/app/main_menu.cpp`) and Settings (`src/app/settings.cpp`: tabs, then every
-  setting of the page in one flat list, one row each with its name, kind, value and tooltip). Everything else gets the honest
+- Modelled: the main menu (`src/app/main_menu.cpp`), Settings (`src/app/settings.cpp`: tabs, then every
+  setting of the page in one flat list, one row each with its name, kind, value and tooltip), Game Rules with its
+  Save Preset window (`src/app/game_rules.cpp`: all 86 rules from the game's data), the game's small dialogs
+  (`src/app/dialogs.cpp`). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
   fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
   text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
   the fallback: Game Rules, the loading screen, the in-game HUD.
 - Check boxes, sliders and dropdowns work in every screen, the fallback included; the game's lists are scrolled to
   follow focus.
-- Known rough edges of the fallback: a control whose label is a separate text is "unlabelled" (Game Rules is full
-  of them: it is the next screen to model), a text field cannot be typed into, a window with no title text has no
-  name.
+- Known rough edges of the fallback: a control whose label is a separate text is "unlabelled", a window with no
+  title text has no name, and a long list shows only the rows the game has built (see "A grid builds widgets only
+  for what is in view").
 - Tooltips: a row's tooltip is read after the row when focus lands on it (last, after the position); Space opens
   it in the reader, where the linked words on a line can be followed, to any depth, Escape stepping back. Seen
   live for game concepts and a government type; the other tag kinds (characters, titles, faiths...) need a running
   game and are untested.
-- Not done: key rebinding and its labels; the mod's own settings; anything modelled past the main menu; Windows.
+- Not done: key rebinding and its labels; the mod's own settings; anything modelled inside a running game; Windows.
 - Open research: the engine's own controller navigation; on Windows, non-virtual functions and globals, and running
   anything at all.
 - No translation has been heard by anyone. The project is MIT licensed (`LICENSE`; the user, 2026-11-18).
@@ -252,6 +275,12 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - **A dev run is MUTED: the mod records what it would say and sends nothing to the screen reader** (the user,
   2026-11-18, after a session that talked over them). Check a change with `key` and `spoken`. Turn the voice on only
   when the user asks to listen, and off again before driving the game. `say` is always heard: use it only on request.
+- **After a `reload`, check that `core status` still says MUTED** when the game was started with `play`. A reload
+  starts the core afresh; on 2026-11-18 one came back speaking and talked over the user. `voice off` now marks the
+  process muted so the next core keeps it; `ck3.py probe env CK3ACCESS_MUTE=1` sets the mark by hand.
+- **Never print `core nav` whole**: Game Rules alone is 100 lines. Pipe it through `head` or `sed -n`.
+- A search typed with `core type` stays active: `Space` is then a search character, not the tooltip key. Press
+  `escape` ("Search cleared") first.
 - **Read what is focused before pressing Enter, Left or Right.** `key` prints the row each press landed on; a blind
   Enter on the main menu's "Start" began a new game on 2026-11-18, and a Left meant for a section header changed a
   slider. Do not chain a key after one whose result decides whether it is safe. Leave the user's settings as they
@@ -272,7 +301,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 - Probes (`probes/`, research tools): one .cpp exporting `probe_run` (`src/host.h`), run once on the game's main
   thread under the fault guard (a bad pointer comes back as "FAULTED", the game lives). So far: `hello`, `tree`
   (`arg=all`, `arg=info`), `text`, `tip`, `sdl` (`arg=esc` pushes Escape), `speak`, `click` (`arg=name`,
-  `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `ctl` (every check box, slider and
+  `name@ancestor`, `text=Label`, prefix `full:` for press and release events), `rules` (the Game Rules window's data; `next:N` / `prev:N` press a rule's arrow), `env` (reads or sets a variable
+  of the game process), `ctl` (every check box, slider and
   dropdown with its state; `diff:LABEL` compares sibling buttons byte by byte; `expand:N`, `inc:N`, `dec:N`,
   `check:N`, `scroll:N` call the engine on the Nth one), `tag` (lists the texts on screen that carry a link;
   `arg=GAME_CONCEPT,culture` resolves one and prints the tooltip). A fact found with a probe moves into the core's game
@@ -296,6 +326,11 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   as separate widgets: walk the widgets by the .gui names, make each row with `game::describe` and
   `ItemNodes::node`, and pass what belongs to the row but lives elsewhere (the title's tooltip, the value text) as
   `RowExtras`. `src/app/dropdown_list.h`: the open, wait, list, pick sequence for a game dropdown.
+- `src/app/game_rules.cpp`: the third, and the pattern for a list the game does not build whole: rows made from
+  the game's data (`src/game/rules.h`, the second file that knows offsets), identified by a key and no widget, with
+  a `follow_...` function `app.cpp` calls to scroll the game's list. `src/app/dialogs.cpp`: one screen class for
+  every small dialog. `src/app/text_entry.h`: typing into a game text field (the field gets the game's focus and
+  the keys; the mod echoes what changed and keeps only Enter, Escape and Tab, which end it).
 - What a node SAYS must be read from the game when it is said, not captured when the node is built: the navigator
   speaks a control's state from the render made BEFORE the key acted.
 - A new modelled screen: one .cpp in `src/app/` with its own register function, called from `register_screens`

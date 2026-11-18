@@ -10,6 +10,7 @@
   "role.radio_button": "botón de opción",
   "role.combo_box": "cuadro combinado",
   "role.tab": "pestaña",
+  "role.edit": "cuadro de edición",
   "role.table": "tabla",
   "role.list": "lista",
   "role.heading": "encabezado",
@@ -27,6 +28,9 @@
   "tooltip.empty": "La ayuda emergente no tiene información.",
   "tooltip.view": "Ver ayuda emergente",
   "tooltip.links_title": "Ayudas emergentes",
+  "edit.begin": "Editando {label}, {value}. Escribe para editar, Intro para terminar.",
+  "edit.deleted": "{text} borrado",
+  "edit.space": "espacio",
   "search.no_match": "{text}, sin coincidencias",
   "search.cleared": "Búsqueda borrada",
   "fallback.unlabelled": "sin etiqueta"
