@@ -91,6 +91,8 @@ extern "C" CK3A_EXPORT int ck3a_start(const Services* sv) {
     speech::speak(g_gave_up ? loc::text("mod.stopped") : loc::text("mod.unsupported_build", {{"version", g_build.version}}), false);
     return 0;
   }
+  if (!game::binding::table().gui_unavailable.empty())
+    sv->log("core: NOT AVAILABLE on this platform yet: %s", game::binding::table().gui_unavailable.c_str());
   std::string gui_error;
   if (!game::init(sv, &gui_error)) sv->log("core: the GUI layer is off: %s", gui_error.c_str());
   else if (!game::rules::init(sv, &gui_error)) sv->log("core: the game rules are off: %s", gui_error.c_str());
@@ -171,6 +173,20 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
                   item.key.c_str());
       }
     }
+  } else if (cmd == "layers") {
+    // The top of the widget tree as it is: every layer of the root and what hangs from each. For when `dump` is
+    // empty and the question is whether the tree is being read at all.
+    if (!game::ready()) { g_sv->out(sink, "the GUI layer is off\n"); return; }
+    const game::Widget root = game::root();
+    if (!root) { g_sv->out(sink, "no root widget (the interface does not exist yet, or the layout check failed)\n"); return; }
+    for (game::Widget layer : game::children(root)) {
+      const std::vector<game::Widget> kids = game::children(layer);
+      g_sv->out(sink, "%s '%s'%s: %zu children\n", game::class_name(layer).c_str(), game::name(layer).c_str(),
+                game::hidden(layer) ? " [hidden]" : "", kids.size());
+      for (game::Widget kid : kids)
+        g_sv->out(sink, "    %s '%s'%s, %zu children\n", game::class_name(kid).c_str(), game::name(kid).c_str(),
+                  game::hidden(kid) ? " [hidden]" : "", game::children(kid).size());
+    }
   } else if (cmd == "loc") {
     // The game's own text for one of its localization keys.
     const std::string text = game::localize(arg ? arg : "");
@@ -185,6 +201,6 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
     g_sv->out(sink, "silenced\n");
   } else if (app::command(cmd, arg ? arg : "", sink)) {
   } else {
-    g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, loc KEY, shot PATH, screens, nav, key NAME, type TEXT\n", cmd.c_str());
+    g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, layers, loc KEY, shot PATH, screens, nav, key NAME, type TEXT\n", cmd.c_str());
   }
 }

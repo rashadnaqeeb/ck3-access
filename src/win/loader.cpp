@@ -82,9 +82,49 @@ void loader::log(const char* fmt, ...) {
 // The game exports next to nothing: this finds a name only among those few. The Windows binding goes by address.
 void* loader::sym(const char* name) { return (void*)GetProcAddress((HMODULE)g_base, name); }
 
+// Memory copied without faulting. ReadProcessMemory on oneself is the obvious way and was the first one here; on
+// the Windows-on-ARM test machine it cost about 2 ms a call (seen 2026-11-18: the mod's own reading of the main
+// menu, some nine thousand guarded reads, took 18 s). So: ask the system once what a region of memory is
+// (VirtualQuery: committed, readable, not a guard page), remember the answer for the rest of the tick, and copy
+// under a structured exception handler in case the region went away in between. A guard page is refused, never
+// touched: touching one takes the guard away from some thread's stack.
+struct Region { uintptr_t begin, end; };
+static thread_local Region t_regions[16];
+static thread_local int t_region_count, t_region_next;
+static thread_local long t_region_tick = -1;
+
+static bool readable(uintptr_t a, size_t n) {
+    if (t_region_tick != loader::ticks()) { t_region_count = t_region_next = 0; t_region_tick = loader::ticks(); }
+    for (uintptr_t at = a; at < a + n;) {
+        bool found = false;
+        for (int i = 0; i < t_region_count && !found; i++)
+            if (at >= t_regions[i].begin && at < t_regions[i].end) { at = t_regions[i].end; found = true; }
+        if (found) continue;
+        MEMORY_BASIC_INFORMATION info;
+        if (!VirtualQuery((const void*)at, &info, sizeof info)) return false;
+        const DWORD kReadable = PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY;
+        if (info.State != MEM_COMMIT || (info.Protect & (PAGE_GUARD | PAGE_NOACCESS)) || !(info.Protect & kReadable)) return false;
+        const Region region{(uintptr_t)info.BaseAddress, (uintptr_t)info.BaseAddress + info.RegionSize};
+        t_regions[t_region_next] = region;
+        t_region_next = (t_region_next + 1) % 16;
+        if (t_region_count < 16) t_region_count++;
+        at = region.end;
+    }
+    return true;
+}
+
+static bool copy_guarded(void* out, const void* addr, size_t n) {
+    __try {
+        memcpy(out, addr, n);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool loader::read(const void* addr, void* out, size_t n) {
-    SIZE_T got = 0;
-    return ReadProcessMemory(GetCurrentProcess(), addr, out, n, &got) && got == n;
+    if (!addr || n == 0 || !readable((uintptr_t)addr, n)) return false;
+    return copy_guarded(out, addr, n);
 }
 
 static bool in_image(uintptr_t p, size_t n = 1) { return p >= g_base && p + n <= g_base + g_image_size; }
@@ -222,7 +262,9 @@ static void CALLBACK on_timer(HWND, UINT, UINT_PTR, DWORD) {
 // Runs on the game's main thread the first time it takes a message after the hook is set: starts the timer THERE
 // (a thread timer belongs to the thread that makes it), and nothing else, ever.
 static std::atomic<bool> g_timer_started{false};
+static std::atomic<long> g_messages{0};
 static LRESULT CALLBACK on_message(int code, WPARAM wparam, LPARAM lparam) {
+    g_messages++;
     if (code >= 0 && !g_timer_started.exchange(true)) {
         const UINT_PTR id = SetTimer(nullptr, 0, 16, on_timer);
         loader::log("tick: timer %s on thread %lu", id ? "started" : "COULD NOT BE STARTED", GetCurrentThreadId());
@@ -250,8 +292,12 @@ void loader::unload(void* library, const std::string& loaded_path) {
 void loader::set_env(const char* name, const char* value) { _putenv_s(name, value ? value : ""); }
 std::string loader::health() {
     char b[256];
-    snprintf(b, sizeof b, "pid %lu\nimage base %#llx\nmain thread %lu\ntimer calls %d\nmain-thread jobs run %ld\n", GetCurrentProcessId(),
-             (unsigned long long)g_base, g_main_thread, g_timer_calls.load(), g_main_jobs.load());
+    HWND front = GetForegroundWindow();
+    DWORD front_pid = 0;
+    GetWindowThreadProcessId(front, &front_pid);
+    snprintf(b, sizeof b, "pid %lu\nimage base %#llx\nmain thread %lu\ntimer calls %d\nmessages taken %ld\nthe game %s the foreground window\nmain-thread jobs run %ld\n",
+             GetCurrentProcessId(), (unsigned long long)g_base, g_main_thread, g_timer_calls.load(), g_messages.load(),
+             front_pid == GetCurrentProcessId() ? "has" : "does not have", g_main_jobs.load());
     return b;
 }
 

@@ -29,6 +29,7 @@ constexpr size_t kTooltipRoom = 0x200;
 
 const Services* g_sv = nullptr;
 bool g_ready = false;
+bool g_layout_checked = false;   // the one check of the layout against the live game has passed
 const binding::Layout& at = binding::table().at;
 const binding::Gui& fn = binding::table().gui;
 
@@ -89,13 +90,16 @@ std::string read_tooltip(void* context, unsigned char* tip) {
     const bool was_hidden = hidden(tip_widget);
     void* manager = nullptr;
     uint16_t tick = 0;
-    g_sv->read(static_cast<char*>(context) + at.context_data_manager, &manager, sizeof manager);
-    g_sv->read(static_cast<char*>(context) + at.context_data_tick, &tick, sizeof tick);
-    if (was_hidden) fn.set_visible(tip_widget, true, false);
+    const bool can_fill = fn.set_visible && fn.update_data && binding::known(at.context_data_manager) && binding::known(at.context_data_tick);
+    if (can_fill) {
+      g_sv->read(static_cast<char*>(context) + at.context_data_manager, &manager, sizeof manager);
+      g_sv->read(static_cast<char*>(context) + at.context_data_tick, &tick, sizeof tick);
+    }
+    if (was_hidden && can_fill) fn.set_visible(tip_widget, true, false);
     if (manager) fn.update_data(manager, tip_widget, tick);
     std::string inner;
     collect_texts(tip_widget, 0, inner);
-    if (was_hidden) fn.set_visible(tip_widget, false, false);
+    if (was_hidden && can_fill) fn.set_visible(tip_widget, false, false);
     if (!inner.empty()) out += (out.empty() ? "" : "\n") + inner;
   }
   fn.tooltip_destroy(tip);
@@ -116,8 +120,11 @@ bool init(const Services* sv, std::string* error) {
     if (error) *error = "names not found in the game: " + t.gui_missing;
     return false;
   }
-  if (at.tooltip_size > kTooltipRoom) {
-    if (error) *error = "the game's tooltip object is larger than the room kept for it";
+  g_layout_checked = false;
+  if (!fn.get_context || !binding::known(at.context_root) || !binding::known(at.widget_children) ||
+      !binding::known(at.widget_child_count) || !binding::known(at.widget_parent) || !binding::known(at.widget_flags) ||
+      !binding::known(at.widget_name) || !binding::known(at.slot_get_text)) {
+    if (error) *error = "the binding lacks what it takes to read a widget (the context, or a widget's children, parent, flags, name or text)";
     return false;
   }
   // THE GAME HANGS ON EXIT once a linked word's tooltip has been made (seen 2026-11-18; docs/devlog.md). The game
@@ -140,7 +147,30 @@ Widget root() {
   void* context = fn.get_context();
   void* r = nullptr;
   if (!context || !g_sv->read(static_cast<char*>(context) + at.context_root, &r, sizeof r)) return nullptr;
-  return known_object(r) ? r : nullptr;
+  if (!known_object(r)) return nullptr;
+  if (!g_layout_checked) {
+    // THE LAYOUT, CHECKED AGAINST THE LIVE GAME, once, before anything is read through it: the root must be a
+    // widget with children, and each of them must name the root as its parent. A table that belongs to another
+    // build fails here, and the layer goes off rather than read (and speak) through wrong offsets.
+    const std::vector<Widget> layers = children(r);
+    if (layers.empty()) return nullptr;      // the interface is not built yet: ask again later
+    // The root hangs from nothing. (On Windows the member before the root is the default layer, which passes the
+    // test below as well as the root does: it was taken for the root for an hour on 2026-11-18.)
+    if (field<Widget>(r, at.widget_parent) != nullptr) {
+      g_sv->log("gui: THE LAYOUT DOES NOT FIT THIS GAME: the root has a parent. The GUI layer is off.");
+      g_ready = false;
+      return nullptr;
+    }
+    for (Widget layer : layers) {
+      if (field<Widget>(layer, at.widget_parent) == r) continue;
+      g_sv->log("gui: THE LAYOUT DOES NOT FIT THIS GAME: a child of the root does not name the root as its parent. The GUI layer is off.");
+      g_ready = false;
+      return nullptr;
+    }
+    g_layout_checked = true;
+    g_sv->log("gui: layout check passed: the root has %zu layers, each naming it as its parent", layers.size());
+  }
+  return r;
 }
 
 // "Has a vtable" was the whole test until 2026-11-18, and it is not enough for a pointer a screen kept: a widget the
@@ -230,71 +260,74 @@ std::string raw_text(Widget w) {
   return binding::live_string(reinterpret_cast<const void* (*)(const void*)>(get_text)(w));
 }
 
-bool is_checkbox(Widget w) { return binding::is_a(w, Class::CheckButton); }
+bool is_checkbox(Widget w) { return binding::known(at.check_checked) && binding::is_a(w, Class::CheckButton); }
 bool checked(Widget w) { return field<uint8_t>(w, at.check_checked) != 0; }
-bool is_slider(Widget w) { return binding::is_a(w, Class::ScrollBar); }
+bool is_slider(Widget w) { return binding::known(at.scroll_value) && binding::is_a(w, Class::ScrollBar); }
 SliderRange slider(Widget w) {
   return {field<float>(w, at.scroll_value), field<float>(w, at.scroll_min), field<float>(w, at.scroll_max),
           field<float>(w, at.scroll_step)};
 }
 bool is_scroll_area(Widget w) { return binding::is_a(w, Class::ScrollArea); }
-bool is_dropdown(Widget w) { return binding::is_a(w, Class::Dropdown); }
+bool is_dropdown(Widget w) { return binding::known(at.dropdown_selected) && binding::is_a(w, Class::Dropdown); }
 bool dropdown_expanded(Widget w) { return field<uint8_t>(w, at.dropdown_expanded) != 0; }
 int dropdown_selected(Widget w) { return field<int>(w, at.dropdown_selected); }
 bool is_editbox(Widget w) { return binding::is_a(w, Class::Editbox); }
 bool is_grid(Widget w) { return binding::is_a(w, Class::GridBox); }
-int edit_caret(Widget w) { return is_editbox(w) ? static_cast<int>(field<uint32_t>(w, at.edit_caret)) : 0; }
+int edit_caret(Widget w) { return binding::known(at.edit_caret) && is_editbox(w) ? static_cast<int>(field<uint32_t>(w, at.edit_caret)) : 0; }
 Widget focused() {
   if (!g_ready) return nullptr;
+  if (!binding::known(at.context_focus)) return nullptr;
   void* context = fn.get_context();
   void* w = nullptr;
   if (!context || !g_sv->read(static_cast<char*>(context) + at.context_focus, &w, sizeof w)) return nullptr;
   return w;
 }
 void focus(Widget w) {
-  if (g_ready && is_widget(w)) fn.set_focus(w, at.focus_reason);
+  if (g_ready && fn.set_focus && is_widget(w)) fn.set_focus(w, at.focus_reason);
 }
 void unfocus() {
-  if (!g_ready) return;
+  if (!g_ready || !fn.set_focus_widget) return;
   if (void* context = fn.get_context()) fn.set_focus_widget(context, nullptr, 0, at.focus_reason);
 }
-int grid_columns(Widget w) { return is_grid(w) ? field<int>(w, at.grid_columns) : 0; }
+int grid_columns(Widget w) { return binding::known(at.grid_columns) && is_grid(w) ? field<int>(w, at.grid_columns) : 0; }
 
 std::optional<bool> pressed_in(Widget w) {
   // Two classes draw a button with a `down = ...` state, and each keeps the flag at its own place.
+  if (!binding::known(at.widget_gfx)) return std::nullopt;
   void* gfx = field<void*>(w, at.widget_gfx);
+  if (!gfx) return std::nullopt;
   const std::optional<size_t> offset = binding::down_flag(gfx);
-  if (!offset) return std::nullopt;
+  if (!offset || !binding::known(*offset)) return std::nullopt;
   uint8_t down = 0;
   std::memcpy(&down, static_cast<char*>(gfx) + *offset, 1);
   return down != 0;
 }
 
 void set_slider(Widget slider_widget, float value) {
-  if (!g_ready || !is_slider(slider_widget)) return;
+  if (!g_ready || !fn.scroll_change_start || !fn.scroll_set_value || !fn.scroll_change_finish || !is_slider(slider_widget)) return;
   fn.scroll_change_start(slider_widget);
   fn.scroll_set_value(slider_widget, value);
   fn.scroll_change_finish(slider_widget);
 }
 
 void toggle_dropdown(Widget dropdown) {
-  if (g_ready && is_dropdown(dropdown)) fn.dropdown_toggle(dropdown);
+  if (g_ready && fn.dropdown_toggle && is_dropdown(dropdown)) fn.dropdown_toggle(dropdown);
 }
 
 void select_dropdown(Widget dropdown, Widget row, int index) {
-  if (!g_ready || !is_dropdown(dropdown) || index < 0) return;
+  if (!g_ready || !fn.dropdown_item_selected || !is_dropdown(dropdown) || index < 0) return;
   const int cell[2] = {0, index};   // CVector<int, 2>: column, row; GetSelectedIndex reads the second   [ItemSelected]
   fn.dropdown_item_selected(dropdown, row, cell);
 }
 
 void scroll_to(Widget area, Widget target) {
-  if (!g_ready || !is_scroll_area(area) || !is_widget(target)) return;
+  if (!g_ready || !fn.scroll_to_widget || !is_scroll_area(area) || !is_widget(target)) return;
   const float no_margin[4] = {0, 0, 0, 0};   // SPdxGuiMargin: four floats   [CPdxGuiScrollArea::ScrollToRect]
   fn.scroll_to_widget(area, target, no_margin);
 }
 
 std::string localize(std::string_view key) {
-  if (!g_ready || key.empty()) return {};
+  if (!g_ready || !fn.localize || key.empty()) return {};
   const binding::StringView in{key.data(), static_cast<int32_t>(key.size()), 0, {0, 0, 0}};
   const binding::StringView out = fn.localize(&in);
   if (!out.data || out.size <= 0 || out.size > (1 << 20) || out.data == key.data()) return {};
@@ -315,13 +348,20 @@ bool screenshot(const std::string& path) {
 }
 
 void click(Widget button) {
-  if (!g_ready || !is_button(button)) return;
+  if (!g_ready || !fn.on_click || !is_button(button)) return;
   const uint32_t no_modifiers = 0;
   fn.on_click(button, &no_modifiers);
 }
 
+namespace {
+bool can_read_tooltips() {
+  return fn.tooltip_destroy && fn.tooltip_event_vptr && binding::known(at.tooltip_text) && binding::known(at.tooltip_widget) &&
+         binding::known(at.tooltip_text_strings[0]) && at.tooltip_size <= kTooltipRoom;
+}
+}  // namespace
+
 std::string tooltip(Widget w) {
-  if (!g_ready || !is_widget(w)) return {};
+  if (!g_ready || !fn.event_helper || !can_read_tooltips() || !is_widget(w)) return {};
   void* context = fn.get_context();
   if (!context) return {};
   alignas(16) unsigned char tip[kTooltipRoom] = {};
@@ -331,7 +371,7 @@ std::string tooltip(Widget w) {
 }
 
 std::string link_tooltip(Widget near, const std::string& tag) {
-  if (!g_ready || tag.empty()) return {};
+  if (!g_ready || !fn.tag_tooltip || !can_read_tooltips() || tag.empty()) return {};
   void* context = fn.get_context();
   if (!context) return {};
   // The handler dereferences the text widget it is given (a null one faulted, 2026-11-18): always a real one.

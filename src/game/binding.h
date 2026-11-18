@@ -43,7 +43,9 @@ struct TaskPtr {
 };
 
 // ---- 1 and 2: the game's functions, by what they are --------------------------------------------------------------
-// The interface. All of these or the GUI layer is off.
+// The interface. `get_context` or the GUI layer is off; each of the others that is null takes one ability away and
+// nothing else (no click, no tooltip, no typing ...): gui.cpp checks before every call. The Mac's binding treats
+// any of them missing as the whole layer missing; the Windows one is filled in as its functions are found.
 struct Gui {
   void* (*get_context)() = nullptr;                                       // PdxTools::GetGuiContext()
   void (*on_click)(void* button, const uint32_t* modifiers) = nullptr;    // CPdxGuiButtonBase::OnClick(SKeyModifiers const&)
@@ -92,34 +94,39 @@ struct Sdl {
 };
 
 // ---- 2: where members sit, and the numbers the game's code uses ---------------------------------------------------
+// A member whose place in this build of the game is not known yet. Nothing is read through one: the reader says
+// "no" or "nothing" instead (a check box whose flag cannot be found is read as a plain button, never as "off").
+inline constexpr size_t kUnknown = ~size_t{0};
+inline bool known(size_t offset) { return offset != kUnknown; }
+
 struct Layout {
   // CPdxGuiContext
-  size_t context_root = 0;           // CPdxGuiWidget*: its children are the layers
-  size_t context_focus = 0;          // CPdxGuiWidget*: who has the keyboard
-  size_t context_data_manager = 0;   // CPdxGuiDataManager*
-  size_t context_data_tick = 0;      // u16, one per frame
+  size_t context_root = kUnknown;           // CPdxGuiWidget*: its children are the layers
+  size_t context_focus = kUnknown;          // CPdxGuiWidget*: who has the keyboard
+  size_t context_data_manager = kUnknown;   // CPdxGuiDataManager*
+  size_t context_data_tick = kUnknown;      // u16, one per frame
   // CPdxGuiWidget
-  size_t widget_gfx = 0;             // CPdxGuiGfxType*: what draws the widget
-  size_t widget_flags = 0;           // u16: the flag bits below
-  size_t widget_parent = 0;          // CPdxGuiWidget*
-  size_t widget_children = 0;        // CPdxGuiWidget**
-  size_t widget_child_count = 0;     // int
-  size_t widget_name = 0;            // the game's string
+  size_t widget_gfx = kUnknown;             // CPdxGuiGfxType*: what draws the widget
+  size_t widget_flags = kUnknown;           // u16: the flag bits below
+  size_t widget_parent = kUnknown;          // CPdxGuiWidget*
+  size_t widget_children = kUnknown;        // CPdxGuiWidget**
+  size_t widget_child_count = kUnknown;     // int
+  size_t widget_name = kUnknown;            // the game's string
   uint16_t flag_destroyed = 0, flag_disabled = 0, flag_hidden = 0, flag_mouse_through = 0;
-  size_t slot_get_text = 0;          // CPdxGuiTextWidget's virtual `const CUTF8String& GetText() const`: its slot
+  size_t slot_get_text = kUnknown;          // CPdxGuiTextWidget's virtual `const CUTF8String& GetText() const`: its slot
   // The classes that draw a button with a pressed-in state: where each keeps the flag
-  size_t toggle_gfx_down = 0;        // bool, CPdxGuiGfxTypeTogglePushButton
-  size_t updown_gfx_down = 0;        // bool, CPdxGuiGfxTypeUpDownFramedPushButton
+  size_t toggle_gfx_down = kUnknown;        // bool, CPdxGuiGfxTypeTogglePushButton
+  size_t updown_gfx_down = kUnknown;        // bool, CPdxGuiGfxTypeUpDownFramedPushButton
   // The controls
-  size_t check_checked = 0;          // bool, CPdxGuiCheckButton
-  size_t scroll_value = 0, scroll_min = 0, scroll_max = 0, scroll_step = 0;   // floats, CPdxGuiScrollBar
-  size_t dropdown_expanded = 0;      // bool, CPdxGuiDropdown
-  size_t dropdown_selected = 0;      // int
-  size_t edit_caret = 0;             // u32, CPdxGuiEditbox: the caret, in characters
-  size_t grid_columns = 0;           // int, CPdxGuiGridBox: `maxhorizontalslots`
+  size_t check_checked = kUnknown;          // bool, CPdxGuiCheckButton
+  size_t scroll_value = kUnknown, scroll_min = kUnknown, scroll_max = kUnknown, scroll_step = kUnknown;   // floats, CPdxGuiScrollBar
+  size_t dropdown_expanded = kUnknown;      // bool, CPdxGuiDropdown
+  size_t dropdown_selected = kUnknown;      // int
+  size_t edit_caret = kUnknown;             // u32, CPdxGuiEditbox: the caret, in characters
+  size_t grid_columns = kUnknown;           // int, CPdxGuiGridBox: `maxhorizontalslots`
   // CPdxGuiTooltip, as a widget answering a tooltip event fills it in
-  size_t tooltip_size = 0;           // room to give one on the stack
-  size_t tooltip_text = 0;           // pointer to the text object
+  size_t tooltip_size = kUnknown;           // room to give one on the stack
+  size_t tooltip_text = kUnknown;           // pointer to the text object
   size_t tooltip_text_strings[3] = {0, 0, 0};   // the game's strings inside that object
   size_t tooltip_widget = 0;         // CPdxGuiWidget* of a tooltip that is a widget of its own, or null
   int tooltip_event_type = 0;        // CPdxGuiTooltipEvent's type number
@@ -142,6 +149,8 @@ struct Table {
   const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
   // What bind() could not find, by group; empty = that group is whole.
   std::string gui_missing, rules_missing, sdl_missing;
+  // What the GUI layer runs WITHOUT on this platform and build: abilities not found yet. For the log.
+  std::string gui_unavailable;
 };
 
 // Fills the table for this platform and this build of the game. Call once per core start. It only looks things up:

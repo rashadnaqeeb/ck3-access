@@ -85,8 +85,43 @@ uint32_t bases_of(uintptr_t vptr) {
   return bits;
 }
 
-// The row set of one build of the game. Nothing yet: see the top of this file.
-void rows_1_21_0(Table&) {}
+// ---- the row set of 1.21.0 (Florin), Steam build 26622941: PE time stamp 6AF5E8D0, image size 06FE5000 ------------
+// The context: the global that `(anonymous namespace)::CreatePropertyList` loads, which is the function holding
+// the string "%s_categories" on both platforms (Mac: it loads `(anonymous namespace)::GuiContext`, the global
+// PdxTools::GetGuiContext returns).
+constexpr uintptr_t kGuiContextGlobal_1_21_0 = 0x6a640e8;
+void* context_1_21_0() { return *reinterpret_cast<void**>(g_base + kGuiContextGlobal_1_21_0); }
+
+void rows_1_21_0(Table& t) {
+  Layout& at = t.at;
+  Gui& gui = t.gui;
+  gui.get_context = context_1_21_0;
+  // CPdxGuiContext
+  at.context_root = 0xd0;          // [CPdxGuiContext::FindLayerByName, which CPdxGuiFactory::CreateWidget calls before its
+                                   //  "%s layer has not been defined.": it walks the children of what is here. NOT 0xc8, the
+                                   //  member before it: that is the default layer, whose children also name it as parent]
+  // CPdxGuiWidget
+  at.widget_gfx = 0xc8;            // [CPdxGuiWidget::AccessGfxType, vtable slot 19: a one-line getter]
+  at.widget_flags = 0xd0;          // [CPdxGuiWidget::GetWidgetInfo, slot 20: "Enabled: %s" tests bit 2 here]
+  at.widget_parent = 0xe8;         // [NOT READ FROM CODE: the Mac's offset, between two that are the same on Windows; gui.cpp checks it live at start]
+  at.widget_children = 0xf0;       // [CPdxGuiWidget::ParentMoveEvent, slot 30: the loop over the children]
+  at.widget_child_count = 0xfc;    // [the same]
+  at.widget_name = 0x1b8;          // [CPdxGuiWidget::GetWidgetInfo, slot 20: "Name: %s"]
+  at.flag_destroyed = 0x1;         // [ParentMoveEvent, slot 30: a child with this bit is skipped (the inlined SendEvent)]
+  at.flag_disabled = 0x2;          // [GetWidgetInfo: "Enabled: %s"]
+  at.flag_hidden = 0x8;            // [ParentMoveEvent and AdvanceFocus (slot 4): the hidden test]
+  at.flag_mouse_through = 0x20;    // [NOT READ FROM WINDOWS CODE: a flag bit of the source, the same number as the Mac's]
+  at.slot_get_text = 74;           // [the vtable of CPdxGuiTextWidget beside the Mac's: tools/win_vtable.py]
+  at.tooltip_event_type = 30;      // [a number of the source: the Mac's]
+  at.focus_reason = 6;             // [a number of the source: the Mac's]
+  at.array_count = 12;             // [CPdxArray<T, int>: ParentMoveEvent reads the count 12 bytes after the data pointer]
+  // CPdxGuiContext::SetFocusWidget(widget, policy, reason): the call at the end of CPdxGuiWidget::AdvanceFocus
+  // (slot 4), with the same arguments as on the Mac.
+  at_rva(gui.set_focus_widget, 0x4073810);
+  t.gui_missing.clear();
+  t.gui_unavailable = "clicking, tooltips, sliders, dropdowns, typing into fields, the game's own words (localize), "
+                      "check box and tab states: their functions and members are not found in the Windows program yet";
+}
 
 // MSVC's std::string, which the game's CString and CUTF8String are on Windows: 32 bytes; 16 of buffer or a pointer,
 // the size at 16, the capacity at 24; a capacity above 15 means the text is behind the pointer.

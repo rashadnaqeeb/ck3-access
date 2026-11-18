@@ -94,7 +94,12 @@ def front():
 
 
 def win_status():
-    tasks = vm("tasklist") or ""
+    tasks = vm("tasklist")
+    if tasks is None:       # prlctl does not always answer the first time
+        time.sleep(1)
+        tasks = vm("tasklist")
+    if tasks is None:
+        return "unknown: the VM did not answer (is it running? `prlctl status \"Windows 11\"`)"
     if "CrashReporter.exe" in tasks:
         return "CRASHED: the game's crash reporter is up in the VM"
     if "ck3.exe" not in tasks:
