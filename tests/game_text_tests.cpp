@@ -5,7 +5,7 @@ using namespace ck3::core;
 
 TEST_CASE("plain text passes through; spaces are tidied and line breaks kept") {
   CHECK(plain_game_text("Exit to Desktop") == "Exit to Desktop");
-  CHECK(plain_game_text("  two   spaces \n\n next  line \n") == "two spaces\n\nnext line");
+  CHECK(plain_game_text("  two   spaces \n\n next  line \n") == "two spaces\nnext line");
   CHECK(plain_game_text("") == "");
 }
 
@@ -37,4 +37,54 @@ TEST_CASE("an icon is never spoken by its sprite name: it is dropped, or replace
   });
   CHECK(w.text == "Cost: gold 50");
   CHECK(plain_game_text("broken \x16icon without an end") == "broken icon without an end");
+}
+
+// Every string below was read from the running game on 2026-11-18 (main menu, 1.21.0), byte for byte.
+TEST_CASE("real main menu texts") {
+  CHECK(plain_game_text("Game Version: Florin (1.21.0)\nMP Checksum: \x15V; 8d18\x15!  ") == "Game Version: Florin (1.21.0)\nMP Checksum: 8d18");
+  CHECK(plain_game_text("\x15high;bold Character of the Week\x15!") == "Character of the Week");
+  CHECK(plain_game_text("\x15high;bold Duke Krutoj\x15!, \x15medium 31\x15!") == "Duke Krutoj, 31");
+  CHECK(plain_game_text("Difficulty: \x15" "difficulty_medium Medium\x15!") == "Difficulty: Medium");
+
+  GameText culture = clean_game_text("\x15" "E; \x15TOOLTIP:GAME_CONCEPT,culture Culture\x15!\x15!: \x15high Polabian\x15!");
+  CHECK(culture.text == "Culture: Polabian");
+  REQUIRE(culture.links.size() == 1);
+  CHECK(culture.links[0].kind == "GAME_CONCEPT");
+  CHECK(culture.links[0].key == "culture");
+  CHECK(culture.links[0].label == "Culture");
+
+  GameText government = clean_game_text("\x15high \x15TOOLTIP:GOVERNMENT_TYPE,feudal_government \x15L; \x16government_type_feudal! Feudal\x15!\x15!\x15!");
+  CHECK(government.text == "Feudal");
+  REQUIRE(government.links.size() == 1);
+  CHECK(government.links[0].kind == "GOVERNMENT_TYPE");
+  CHECK(government.links[0].key == "feudal_government");
+  CHECK(government.links[0].label == "Feudal");
+  CHECK(government.icons == std::vector<std::string>{"government_type_feudal"});
+}
+
+TEST_CASE("real tooltips: lines, a heading whose tag closes on the next line, nested styles") {
+  GameText save = clean_game_text("\x15T Continue From Save Game\n\x15!\"duchess_matilda_of_tuscany_1071_03_25\"\n\x15V; Duchess Matilda\x15!\n\x15V; Duchy of Tuscany\x15!\n\x15V; 25 March, 1071\x15!\nCloud Save");
+  REQUIRE(save.lines.size() == 6);
+  CHECK(save.lines[0].text == "Continue From Save Game");
+  CHECK(save.lines[0].heading_level == 1);
+  CHECK(save.lines[1].text == "\"duchess_matilda_of_tuscany_1071_03_25\"");
+  CHECK(save.lines[1].heading_level == 0);
+  CHECK(save.lines[2].text == "Duchess Matilda");
+  CHECK(save.lines[5].text == "Cloud Save");
+
+  GameText youtube = clean_game_text("\x15T Subscribe to our YouTube channel!\x15!\nLearn more about CKIII, the people behind the game, and the history that inspires us.\n\n\x15P \x15I Click to open webpage\x15!\x15!");
+  REQUIRE(youtube.lines.size() == 3);
+  CHECK(youtube.lines[0].text == "Subscribe to our YouTube channel!");
+  CHECK(youtube.lines[0].heading_level == 1);
+  CHECK(youtube.lines[1].heading_level == 0);
+  CHECK(youtube.lines[2].text == "Click to open webpage");
+  CHECK(youtube.text == "Subscribe to our YouTube channel!\nLearn more about CKIII, the people behind the game, and the history that inspires us.\nClick to open webpage");
+}
+
+TEST_CASE("a line is a heading only when all of it is; subheadings rank below headings") {
+  GameText t = clean_game_text("\x15T Title\x15! and more\n\x15S Sub\x15!\n\x15TS Small\x15!");
+  REQUIRE(t.lines.size() == 3);
+  CHECK(t.lines[0].heading_level == 0);
+  CHECK(t.lines[1].heading_level == 3);
+  CHECK(t.lines[2].heading_level == 2);
 }

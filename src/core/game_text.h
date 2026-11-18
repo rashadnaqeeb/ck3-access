@@ -4,8 +4,11 @@
 // `TOOLTIP:GAME_CONCEPT,culture`), 0x15 followed by `!` closes the innermost open tag, and byte 0x16 opens an icon
 // name closed by `!`. Engine-free: bytes in, text and structure out.
 //
-// STATUS 2026-11-18: written from the format as recorded in the first live session, not yet checked against a
-// wide sample of real strings. Unknown shapes pass through as text rather than being guessed at.
+// Checked 2026-11-18 against every marked-up string on the live main menu and its tooltips (tests/game_text_tests.cpp
+// holds them): tags are `;`-separated style names (`high;bold`, `V;`), they nest, a tag may close on a later line
+// than it opened, and tooltips are several lines separated by line breaks. The style names are defined in the
+// game's gui/preload/textformatting.gui; the only ones with meaning beyond looks are the tooltip headings.
+// Not yet seen: text from inside a running game (character windows, events). Unknown shapes pass through as text.
 #include <functional>
 #include <string>
 #include <string_view>
@@ -23,10 +26,20 @@ struct TextLink {
   std::string label;  // the visible words inside the tag, cleaned
 };
 
+// One line of a text, as a tooltip document wants it.
+struct TextLine {
+  std::string text;
+  int heading_level = 0;        // 1 `T` / tooltip_heading, 2 `TS` / tooltip_heading_small, 3 `S` / tooltip_subheading;
+                                // set when everything on the line is inside such a tag
+  std::vector<TextLink> links;  // the links that START on this line
+};
+
 struct GameText {
-  std::string text;                // tags removed, icons replaced or removed, spaces tidied; line breaks kept
+  std::string text;                // tags removed, icons replaced or removed, spaces tidied; non-empty lines joined
+                                   // by a line break
   std::vector<TextLink> links;     // in order of appearance
   std::vector<std::string> icons;  // every icon name met, in order (for finding the ones that need a word)
+  std::vector<TextLine> lines;     // the same text line by line, empty lines dropped
 };
 
 // `icon_word`, if set, gives the spoken word for an icon name (empty = say nothing). Never the icon's own name:

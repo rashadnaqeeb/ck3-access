@@ -1,48 +1,76 @@
 #include "core/game_text.h"
 
+#include <algorithm>
+
 namespace ck3::core {
 namespace {
 
 struct OpenTag {
+  int heading = 0;  // 0 = not a heading style
   bool link = false;
-  std::size_t link_index = 0;  // into GameText::links
-  std::size_t text_start = 0;  // where its visible text begins in the output
+  std::size_t line = 0, link_index = 0;  // where its TextLink lives
 };
 
-// Collapses runs of spaces and tabs, drops them at the ends of lines, and trims blank lines at both ends.
+// Collapses runs of spaces and tabs and trims both ends.
 std::string tidy(std::string_view s) {
   std::string out;
   out.reserve(s.size());
   bool pending_space = false;
   for (char c : s) {
-    if (c == '\r') continue;
-    if (c == ' ' || c == '\t') { pending_space = true; continue; }
-    if (c == '\n') {
-      pending_space = false;
-      out += '\n';
-      continue;
-    }
-    if (pending_space && !out.empty() && out.back() != '\n') out += ' ';
+    if (c == ' ' || c == '\t' || c == '\r' || c == '\n') { pending_space = true; continue; }
+    if (pending_space && !out.empty()) out += ' ';
     pending_space = false;
     out += c;
   }
-  const auto first = out.find_first_not_of('\n');
-  if (first == std::string::npos) return {};
-  const auto last = out.find_last_not_of('\n');
-  return out.substr(first, last - first + 1);
+  return out;
+}
+
+int heading_of(std::string_view tag) {
+  int level = 0;
+  std::size_t start = 0;
+  while (start <= tag.size()) {
+    std::size_t end = tag.find(';', start);
+    if (end == std::string_view::npos) end = tag.size();
+    const std::string_view name = tag.substr(start, end - start);
+    int l = 0;
+    if (name == "T" || name == "tooltip_heading") l = 1;
+    else if (name == "TS" || name == "tooltip_heading_small") l = 2;
+    else if (name == "S" || name == "tooltip_subheading") l = 3;
+    if (l != 0 && (level == 0 || l < level)) level = l;
+    start = end + 1;
+  }
+  return level;
 }
 
 }  // namespace
 
 GameText clean_game_text(std::string_view raw, const std::function<std::string(std::string_view)>& icon_word) {
   GameText result;
-  std::string out;
+  // Lines are built raw (untidied) and tidied at the end; a link's label is collected the same way.
+  struct Line {
+    std::string text;
+    std::vector<TextLink> links;
+    bool any_plain = false;   // a visible character outside every heading tag
+    int heading = 0;          // the strongest heading style a visible character sat in
+  };
+  std::vector<Line> lines(1);
   std::vector<OpenTag> open;
-  auto close_tag = [&] {
-    if (open.empty()) return;
-    const OpenTag tag = open.back();
-    open.pop_back();
-    if (tag.link) result.links[tag.link_index].label = tidy(std::string_view(out).substr(tag.text_start));
+
+  auto heading_now = [&] {
+    int level = 0;
+    for (const OpenTag& t : open)
+      if (t.heading != 0 && (level == 0 || t.heading < level)) level = t.heading;
+    return level;
+  };
+  auto put = [&](char c) {
+    Line& line = lines.back();
+    line.text += c;
+    for (const OpenTag& t : open)
+      if (t.link) lines[t.line].links[t.link_index].label += c;
+    if (c == ' ' || c == '\t' || c == '\r') return;
+    const int level = heading_now();
+    if (level == 0) line.any_plain = true;
+    else if (line.heading == 0 || level < line.heading) line.heading = level;
   };
 
   std::size_t i = 0;
@@ -50,17 +78,17 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
     const char c = raw[i];
     if (c == kTagByte) {
       if (i + 1 < raw.size() && raw[i + 1] == '!') {
-        close_tag();
+        if (!open.empty()) open.pop_back();
         i += 2;
         continue;
       }
-      // The tag runs to the next space, which belongs to the tag. A tag cut off by the end of the text, or by a
-      // line break, is dropped whole.
+      // The tag runs to the next space, which belongs to the tag. One cut off by a line break or by the end of the
+      // text still counts as opened.
       std::size_t end = i + 1;
       while (end < raw.size() && raw[end] != ' ' && raw[end] != '\n' && raw[end] != kTagByte && raw[end] != kIconByte) end++;
       const std::string_view tag = raw.substr(i + 1, end - i - 1);
       OpenTag entry;
-      entry.text_start = out.size();
+      entry.heading = heading_of(tag);
       static constexpr std::string_view kTooltip = "TOOLTIP:";
       if (tag.substr(0, kTooltip.size()) == kTooltip) {
         const std::string_view args = tag.substr(kTooltip.size());
@@ -69,8 +97,9 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
         link.kind = std::string(args.substr(0, comma));
         if (comma != std::string_view::npos) link.key = std::string(args.substr(comma + 1));
         entry.link = true;
-        entry.link_index = result.links.size();
-        result.links.push_back(std::move(link));
+        entry.line = lines.size() - 1;
+        entry.link_index = lines.back().links.size();
+        lines.back().links.push_back(std::move(link));
       }
       open.push_back(entry);
       i = end < raw.size() && raw[end] == ' ' ? end + 1 : end;
@@ -81,18 +110,37 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
       if (end == std::string_view::npos) { i++; continue; }  // no closing mark: drop the byte, keep the text
       const std::string_view name = raw.substr(i + 1, end - i - 1);
       result.icons.emplace_back(name);
+      put(' ');
       if (icon_word) {
         const std::string word = icon_word(name);
-        if (!word.empty()) { out += ' '; out += word; out += ' '; }
+        for (char w : word) put(w);
+        if (!word.empty()) put(' ');
       }
       i = end + 1;
       continue;
     }
-    out += c;
+    if (c == '\n') {
+      for (const OpenTag& t : open)
+        if (t.link) lines[t.line].links[t.link_index].label += ' ';
+      lines.emplace_back();
+    } else {
+      put(c);
+    }
     i++;
   }
-  while (!open.empty()) close_tag();  // a tag left open runs to the end of the text
-  result.text = tidy(out);
+
+  for (Line& line : lines) {
+    for (TextLink& link : line.links) link.label = tidy(link.label);
+    TextLine out;
+    out.text = tidy(line.text);
+    out.heading_level = line.any_plain ? 0 : line.heading;
+    out.links = std::move(line.links);
+    for (const TextLink& link : out.links) result.links.push_back(link);
+    if (out.text.empty()) continue;   // its links (none have a label on an empty line) were still recorded above
+    if (!result.text.empty()) result.text += '\n';
+    result.text += out.text;
+    result.lines.push_back(std::move(out));
+  }
   return result;
 }
 

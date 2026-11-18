@@ -167,3 +167,20 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - NOT yet done: any of this in the real game. Unknown there: whether a main-queue timer source fires as a plain
   `dispatch_async` did, the exact spelling of the language string, whether the core truly unloads.
 
+## 2026-11-18, evening: the loader and core in the real game; the text cleaner checked
+
+- PASS, live: the new loader and core ran in the game at the first launch. The main-queue timer source ticks there
+  (about 60 a second, from before the game's own audio starts), the core started on the first tick, speech came up on
+  the screen reader's own Prism plugin backend, "CK3 Access loaded" was queued, and `ck3.py reload` replaced the core
+  in place (load 2, ticks restarting from zero) with the game untouched.
+- The game spells its language `l_english` (`LocalizeGetCurrentLanguage`, seen live); the core strips the `l_`.
+- After a reload one region of the FIRST core copy is still mapped (`vmmap`): dyld does not fully unload it. Harmless
+  with a fresh file name per load, hidden symbols and a real `ck3a_stop`, but it means a static destructor of an old
+  core may never run, one more reason never to rely on one.
+- The text cleaner was checked against every marked-up string on the main menu and in its tooltips (9 widget texts,
+  about 40 tooltips; `probes/text.cpp` with `arg=markup` dumps them). The recorded format was right, and three things
+  were missing: tags are `;`-separated lists of style names (`high;bold`, `V;`); a tooltip is several lines separated
+  by real line breaks, and a tag can close on a later line than it opened (`#T Continue From Save Game\n#!`); and
+  the styles `T`, `TS`, `S` (tooltip_heading and friends, `game/gui/preload/textformatting.gui`) mark headings.
+  The cleaner now returns lines, each with its heading level and its links. The real strings are in the tests.
+
