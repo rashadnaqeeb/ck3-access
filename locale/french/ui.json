@@ -4,6 +4,7 @@
   "screen.main_menu": "Menu principal",
   "menu.suggested_achievement": "Succès suggéré : {name}",
   "label.tabs": "Onglets",
+  "label.search": "Recherche",
   "rules.preset": "Préréglage",
   "role.button": "bouton",
   "role.toggle": "bouton bascule",
@@ -35,5 +36,7 @@
   "search.no_match": "{text}, aucun résultat",
   "search.cleared": "Recherche effacée",
   "search.results": "{count} {count|résultat|résultats}",
+  "sort.ascending": "tri croissant",
+  "sort.descending": "tri décroissant",
   "fallback.unlabelled": "sans étiquette"
 }

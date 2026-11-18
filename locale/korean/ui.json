@@ -4,6 +4,7 @@
   "screen.main_menu": "메인 메뉴",
   "menu.suggested_achievement": "추천 업적: {name}",
   "label.tabs": "탭",
+  "label.search": "검색",
   "rules.preset": "사전 설정",
   "role.button": "버튼",
   "role.toggle": "전환 버튼",
@@ -35,5 +36,7 @@
   "search.no_match": "{text}, 일치 항목 없음",
   "search.cleared": "검색 지워짐",
   "search.results": "결과 {count}개",
+  "sort.ascending": "오름차순 정렬",
+  "sort.descending": "내림차순 정렬",
   "fallback.unlabelled": "레이블 없음"
 }

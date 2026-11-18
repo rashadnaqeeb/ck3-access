@@ -234,7 +234,8 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   (`src/app/new_game.cpp`), the DLC List (`src/app/dlc_list.cpp`), Achievements
   (`src/app/achievements.cpp`), the Encyclopedia (`src/app/encyclopedia.cpp`), Credits
   (`src/app/credits.cpp`), the Paradox Account window (`src/app/account.cpp`; only its logged-in pages seen), Host Game
-  (`src/app/host_game.cpp`; never hosted). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
+  (`src/app/host_game.cpp`; never hosted), Join Game (`src/app/join_game.cpp`: the first real table,
+  `core/graph_sheet.h`; never joined). Text fields can be typed into (`src/app/text_entry.h`). Everything else gets the honest
   fallback (`src/app/surface_screen.h`): each of the game's windows is its own screen listing every control and
   text in the game's order; everything else on screen is one screen with a Tab-stop per panel. Seen live through
   the fallback: Game Rules, the loading screen, the in-game HUD.
@@ -324,7 +325,9 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   `escape` ("Search cleared") first.
 - **Read what is focused before pressing Enter, Left or Right.** `key` prints the row each press landed on; a blind
   Enter on the main menu's "Start" began a new game on 2026-11-18, and a Left meant for a section header changed a
-  slider. Do not chain a key after one whose result decides whether it is safe. Leave the user's settings as they
+  slider. Do not chain a key after one whose result decides whether it is safe. On Join Game, Enter on ANY cell
+  of the list joins a stranger's game, and Host Game's last button puts a game online under the player's
+  account: read the list with arrows only and leave those buttons alone unless the user asks. Leave the user's settings as they
   were: Discard Changes, or step back, before closing Settings.
 - **Hot reload is the normal way to work.** The loader (`libck3access_loader.dylib`) is injected once and stays; the
   core (`libck3access_core.dylib`, everything the mod does) is replaced by `ck3.py reload` in about a second while
@@ -367,6 +370,9 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
   as separate widgets: walk the widgets by the .gui names, make each row with `game::describe` and
   `ItemNodes::node`, and pass what belongs to the row but lives elsewhere (the title's tooltip, the value text) as
   `RowExtras`. `src/app/dropdown_list.h`: the open, wait, list, pick sequence for a game dropdown.
+- `src/app/join_game.cpp`: the pattern for a TABLE (rows with the same columns under headings): a `GraphSheet`,
+  the row's button as the primary cell carrying the row's readout as extra parts, the other cells as texts, the
+  headings from the game's own column buttons.
 - `src/app/game_rules.cpp`: the third, and the pattern for a list the game does not build whole: rows made from
   the game's data (`src/game/rules.h`, the second file that knows offsets), identified by a key and no widget, with
   a `follow_...` function `app.cpp` calls to scroll the game's list. `src/app/dialogs.cpp`: one screen class for

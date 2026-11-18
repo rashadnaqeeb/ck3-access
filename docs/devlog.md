@@ -579,3 +579,28 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   become the heading of "Checksum: 8d18". Seen by comparing the Game Info picture with `nav`.
 - The server Password field is not a `password` field in the .gui file: the game shows it in the clear, and so
   does the mod.
+
+## 2026-11-18, late night: Join Game
+
+- Read first: `CFrontEndMainView::OnMultiPlayer` (whole): logged in with a user name, it only switches the front
+  end to view 2. The list then fills from Paradox's matchmaking by itself (61 public games on this evening).
+- Modelled from its picture (`src/app/join_game.cpp`): `JominiServerBrowser` in `windows_layer` over
+  `JominiMultiplayerView` in `_layer_` (Back and the version line). The list is the first screen to use the
+  table (`core/graph_sheet.h`): region "Public Games", the row's button as the primary cell (name, players,
+  status, the password warning, then "Join", the row's own caption, read last), the columns Players, Status,
+  Checksum, Password named from the game's own sort buttons (the key picture's from
+  `JOMINI_MULTIPLAYER_GUI_SERVER_PASSWORD`), the password cell from the game's tooltip text. PASS, driven muted
+  WITHOUT pressing Enter on any row: Right across the four columns with their headings, Down keeping the column,
+  Left back. A row the game disables (another checksum) reads its tooltip, which the game shows only then.
+- The sort buttons say "sorted ascending" / "sorted descending" (new strings `sort.ascending`,
+  `sort.descending`, nine languages) from the two small arrow buttons inside each, one shown while the list is
+  sorted by that column. PASS: Players pressed, "sorted descending" spoken by itself, and the picture showed the
+  arrow on Players and the counts falling from 4.
+- The filters: No Password pressed ("on", 15 games left, none with a password), pressed again ("off", 61). The
+  search field is a magnifying glass with no caption: named with the mod's own word (`label.search`, nine
+  languages). Not typed into here. Refresh, the Server ID field, paste and Join via ID were not pressed.
+- A game with a blank name was in the list: its row is called "unlabelled".
+- First build put the sort buttons into the filters' stop: the row of headings also holds a spacer, so "every
+  child is a button" was false. It is "holds a button of its own" now. Seen in `nav`.
+- Other people's game names are on that screen. None are in the repo; pictures stay in the dev folder.
+- Tick cost with 61 games: 0.22 ms.

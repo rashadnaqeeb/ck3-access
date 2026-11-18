@@ -4,6 +4,7 @@
   "screen.main_menu": "主菜单",
   "menu.suggested_achievement": "推荐成就：{name}",
   "label.tabs": "选项卡",
+  "label.search": "搜索",
   "rules.preset": "预设",
   "role.button": "按钮",
   "role.toggle": "切换按钮",
@@ -35,5 +36,7 @@
   "search.no_match": "{text}，无匹配",
   "search.cleared": "搜索已清除",
   "search.results": "{count} 个结果",
+  "sort.ascending": "升序排列",
+  "sort.descending": "降序排列",
   "fallback.unlabelled": "无标签"
 }

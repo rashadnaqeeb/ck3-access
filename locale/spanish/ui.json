@@ -4,6 +4,7 @@
   "screen.main_menu": "Menú principal",
   "menu.suggested_achievement": "Logro sugerido: {name}",
   "label.tabs": "Pestañas",
+  "label.search": "Buscar",
   "rules.preset": "Preajuste",
   "role.button": "botón",
   "role.toggle": "botón conmutador",
@@ -35,5 +36,7 @@
   "search.no_match": "{text}, sin coincidencias",
   "search.cleared": "Búsqueda borrada",
   "search.results": "{count} {count|resultado|resultados}",
+  "sort.ascending": "orden ascendente",
+  "sort.descending": "orden descendente",
   "fallback.unlabelled": "sin etiqueta"
 }

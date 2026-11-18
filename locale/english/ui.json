@@ -4,6 +4,7 @@
   "screen.main_menu": "Main menu",
   "menu.suggested_achievement": "Suggested achievement: {name}",
   "label.tabs": "Tabs",
+  "label.search": "Search",
   "rules.preset": "Preset",
   "role.button": "button",
   "role.toggle": "toggle",
@@ -35,5 +36,7 @@
   "search.no_match": "{text}, no match",
   "search.cleared": "Search cleared",
   "search.results": "{count} {count|result|results}",
+  "sort.ascending": "sorted ascending",
+  "sort.descending": "sorted descending",
   "fallback.unlabelled": "unlabelled"
 }

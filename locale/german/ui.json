@@ -4,6 +4,7 @@
   "screen.main_menu": "Hauptmenü",
   "menu.suggested_achievement": "Empfohlener Erfolg: {name}",
   "label.tabs": "Reiter",
+  "label.search": "Suche",
   "rules.preset": "Voreinstellung",
   "role.button": "Schalter",
   "role.toggle": "Umschalter",
@@ -35,5 +36,7 @@
   "search.no_match": "{text}, kein Treffer",
   "search.cleared": "Suche gelöscht",
   "search.results": "{count} {count|Treffer|Treffer}",
+  "sort.ascending": "aufsteigend sortiert",
+  "sort.descending": "absteigend sortiert",
   "fallback.unlabelled": "unbeschriftet"
 }

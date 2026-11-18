@@ -4,6 +4,7 @@
   "screen.main_menu": "メインメニュー",
   "menu.suggested_achievement": "おすすめの実績：{name}",
   "label.tabs": "タブ",
+  "label.search": "検索",
   "rules.preset": "プリセット",
   "role.button": "ボタン",
   "role.toggle": "切り替えボタン",
@@ -35,5 +36,7 @@
   "search.no_match": "{text}、一致なし",
   "search.cleared": "検索をクリアしました",
   "search.results": "{count}件",
+  "sort.ascending": "昇順で並べ替え",
+  "sort.descending": "降順で並べ替え",
   "fallback.unlabelled": "ラベルなし"
 }

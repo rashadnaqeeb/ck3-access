@@ -4,6 +4,7 @@
   "screen.main_menu": "Главное меню",
   "menu.suggested_achievement": "Рекомендуемое достижение: {name}",
   "label.tabs": "Вкладки",
+  "label.search": "Поиск",
   "rules.preset": "Набор",
   "role.button": "кнопка",
   "role.toggle": "переключатель",
@@ -35,5 +36,7 @@
   "search.no_match": "{text}, совпадений нет",
   "search.cleared": "Поиск очищен",
   "search.results": "{count} {count|результат|результата|результатов}",
+  "sort.ascending": "сортировка по возрастанию",
+  "sort.descending": "сортировка по убыванию",
   "fallback.unlabelled": "без названия"
 }
