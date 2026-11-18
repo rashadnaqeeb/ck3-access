@@ -36,7 +36,10 @@ bool g_quit = false, g_running = false, g_ended = true, g_muted = false;
 std::condition_variable g_ended_cv;
 std::string g_status = "not started";
 std::function<void(const std::string&)> g_log;
-std::thread g_thread;
+// On the heap and never a static object: a std::thread that is still running when its destructor runs TERMINATES THE
+// PROCESS, and static destructors run when the game exits (and when the library is unloaded). The game aborted on
+// every quit, and on a reload of an unstopped core, until this was a pointer (2026-11-18).
+std::thread* g_thread = nullptr;
 
 constexpr std::size_t kHistoryMax = 500;
 std::deque<std::string> g_history;
@@ -142,7 +145,7 @@ void start(const std::string& dir, std::function<void(const std::string&)> log) 
     g_status = "starting";
   }
   g_log = std::move(log);
-  g_thread = std::thread(thread_main, dir);
+  g_thread = new std::thread(thread_main, dir);
 }
 
 void speak(std::string_view text, bool interrupt) {
@@ -198,11 +201,13 @@ void stop() {
   g_queue.clear();
   lock.unlock();
   // Joined, not just signalled: the thread's last instructions live in this library, which may be unloaded next.
-  if (ended) g_thread.join();
+  if (ended) g_thread->join();
   else {
-    g_thread.detach();
+    g_thread->detach();
     if (g_log) g_log("speech: the thread did not end in time");
   }
+  delete g_thread;
+  g_thread = nullptr;
 }
 
 std::string status() {

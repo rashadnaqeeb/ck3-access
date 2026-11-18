@@ -280,9 +280,14 @@ fact, rule or trap. Evidence for the game facts below is in `docs/re_mac_binary.
 
 ## Traps and lessons
 
-- A core that stops being ticked must be STOPPED, and one that could not be stopped must never be unloaded: a key
-  filter left installed by an unloaded core is a call into freed memory (crashed the game 2026-11-18; the loader now
-  does this itself, and `tools/mac/selftest.sh` fails a core on purpose to check it).
+- A core that stops being ticked must be STOPPED, and one that could not be stopped must never be unloaded: its key
+  filter would be a call into freed memory, and unloading runs its static destructors while its threads still run
+  (the loader now stops a failed core itself; `tools/mac/selftest.sh` fails a core on purpose to check it).
+- **No static object in the core may have a destructor that matters.** Static destructors run when the game exits
+  and when the library is unloaded, with the core possibly still running. A `std::thread` that is still running
+  when destroyed terminates the process: the game aborted on every quit, and once on a reload, until the speech
+  thread became a heap pointer (2026-11-18; the self-test now quits its stand-in with the core loaded). Teardown
+  belongs in `ck3a_stop`, and anything `ck3a_stop` may not get to run for must be safe to abandon.
 - Speech traffic may matter to the screen reader: it logged a crash of its own (a stack overflow in its callback
   code) at 11:56 on 2026-11-18, during unmuted reloads and rapid interrupting lines. Cause not established. One more
   reason dev runs are muted.

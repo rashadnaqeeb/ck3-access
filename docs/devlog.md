@@ -202,7 +202,9 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
   (`T`, `E;`, `X`, `I`, `TOOLTIP:` links, one icon). Rule added: read what is focused before Enter.
 - FAIL then fixed: a window visible only during start-up (`mainmenu_mp_game_setup`) had two siblings named
   `button_checkbox`; the duplicate id threw in the tick and the loader turned the core off. Then a reload UNLOADED
-  that core without stopping it, its key filter still installed, and the game crashed. Fixes: same-named siblings
+  that core without stopping it, and the game crashed inside the unload (the game's crash folder 120924: the
+  library's static destructors ran with the speech thread still going, and destroying a running `std::thread`
+  terminates the process; the key filter would have dangled next). Fixes: same-named siblings
   get their position in the path; the navigator contains a throwing screen; the loader stops a failed core at once
   and never unloads one it could not stop; the self-test fails a core both ways and reloads (19 checks).
 - The user's complaint, and the rule from it: the first key-driving session spoke every line through their screen
@@ -210,4 +212,11 @@ The user allowed launching. All of it at the main menu, game unfocused and muted
 - The screen reader logged a crash of its own at 11:56 (stack overflow in its callback code) during the unmuted
   part of the session. Not established whether the mod's speech traffic or its reloads caused it.
 - Not tested: real key presses by a person; any spoken output heard by a person since the first line.
+- FAIL then fixed: the game aborted at every normal quit with the mod loaded (crash folder 121355:
+  `exit` -> static destructors -> `std::terminate`). Same cause as the unload crash: the speech thread was a static
+  `std::thread`. It is a heap pointer now. The self-test quits its stand-in with the core loaded: without the fix it
+  prints "libc++abi: terminating", with it the exit is clean. PASS live afterwards: launch, reload, two keys, quit
+  through Exit to Desktop, no new crash folder.
+- The two crash folders this session left under the game's user folder (`crashes/ck3_20261118_120924` and
+  `_121355`) are the two crashes above.
 

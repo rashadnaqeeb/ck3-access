@@ -13,13 +13,23 @@ trap 'pkill -9 -f "$WORK/ck3" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 CK3ACCESS_DIR="$WORK/install" "$HERE/build.sh" > "$WORK/build.log" 2>&1 || { cat "$WORK/build.log"; exit 1; }
 cat > "$WORK/stand_in.cpp" <<'CPP'
 #include <CoreFoundation/CoreFoundation.h>
+#include <dispatch/dispatch.h>
+#include <csignal>
+#include <cstdlib>
 // What the core asks the game for, under the game's own symbol name.
 extern "C" __attribute__((used)) const char* LocalizeGetCurrentLanguage() { return "l_german"; }
-int main() { CFRunLoopRun(); }
+int main() {
+  // SIGTERM = "the player quit": leave through exit(), as the game does, with the core still loaded and running.
+  signal(SIGTERM, SIG_IGN);
+  dispatch_source_t quit = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, SIGTERM, 0, dispatch_get_main_queue());
+  dispatch_source_set_event_handler_f(quit, [](void*) { exit(0); });
+  dispatch_resume(quit);
+  CFRunLoopRun();
+}
 CPP
 clang++ -arch arm64 -O0 "$WORK/stand_in.cpp" -o "$WORK/ck3" -framework CoreFoundation
 DYLD_INSERT_LIBRARIES="$WORK/install/libck3access_loader.dylib" "$WORK/ck3" > "$WORK/out.txt" 2>&1 &
-disown
+HOST=$!
 get() { curl -s --max-time 30 "http://127.0.0.1:8772$1"; }
 for _ in $(seq 1 50); do get /health 2>/dev/null | grep -q "indexed 1" && break; sleep 0.2; done
 fail=0
@@ -52,5 +62,9 @@ get '/core?cmd=fail&arg=fault' > /dev/null; sleep 0.3
 check "a faulting tick turns the core off" "$(get /core)"                  "FAULTED"
 check "reload after a fault"              "$(get /reload)"                 "core running, load 4"
 check "the host is still alive"           "$(get /health)"                 "indexed 1"
+# Quitting with the core loaded and its speech thread running must be a clean exit: static destructors run then, and
+# one that terminates (a running std::thread's) makes the game "crash" on every quit.
+kill -TERM "$HOST"; rc=0; wait "$HOST" 2>/dev/null || rc=$?
+if [ "$rc" -eq 0 ]; then echo "ok    a normal quit with the core loaded exits cleanly"; else echo "FAIL  quit: exit status $rc"; fail=1; fi
 if [ "$fail" -ne 0 ]; then echo "--- loader.log"; cat "$WORK/install/loader.log" 2>/dev/null; echo "--- output"; cat "$WORK/out.txt"; fi
 exit $fail
