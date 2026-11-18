@@ -269,4 +269,26 @@ void scroll_into_view(Widget w) {
     if (is_scroll_area(p)) scroll_to(p, w);
 }
 
+void scroll_grid_to(Widget grid, int index, int count) {
+  if (!is_widget(grid) || !is_grid(grid) || count <= 0 || index < 0 || index >= count) return;
+  const int columns = std::max(1, grid_columns(grid));
+  const int rows = (count + columns - 1) / columns, row = index / columns;
+  int guard = 0;
+  for (Widget p = parent(grid); p && guard < 80; p = parent(p), guard++) {
+    if (!is_scroll_area(p)) continue;
+    Widget bar = nullptr;
+    for (Widget k : children(p)) {
+      if (hidden(k) || !is_slider(k)) continue;
+      if (!bar || name(k) == "vertical_scrollbar") bar = k;
+    }
+    if (!bar) return;
+    // With the bar at this share of its range, the row sits at the same share of the way down the view: the first
+    // row at the top, the last at the bottom, every row whole.
+    const SliderRange r = slider(bar);
+    const float share = rows > 1 ? static_cast<float>(row) / static_cast<float>(rows - 1) : 0.0f;
+    set_slider(bar, r.min + (r.max - r.min) * share);
+    return;
+  }
+}
+
 }  // namespace ck3::game

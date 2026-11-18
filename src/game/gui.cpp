@@ -6,6 +6,7 @@
 #include <cxxabi.h>
 #include <unordered_map>
 
+#include "game/internal.h"
 #include "host.h"
 
 extern "C" void* __dynamic_cast(const void* object, const void* src_type, const void* dst_type, std::ptrdiff_t hint);
@@ -36,6 +37,7 @@ constexpr size_t kScrollMax = 0x3f8;
 constexpr size_t kScrollStep = 0x3fc;
 constexpr size_t kDropdownExpanded = 0x3e8; // bool, CPdxGuiDropdown           [ToggleExpand]
 constexpr size_t kDropdownSelected = 0x404; // int                             [GetSelectedIndex]
+constexpr size_t kGridColumns = 0x3fc;      // int, CPdxGuiGridBox: `maxhorizontalslots`   [SetMaxHorizontalSlots]
 }  // namespace layout
 
 struct TooltipEvent {  // CPdxGuiTooltipEvent   [CPdxGuiTooltipHandler::GetNextToolTip]
@@ -59,6 +61,7 @@ const void* g_ti_scrollbar = nullptr;
 const void* g_ti_scroll_area = nullptr;
 const void* g_ti_dropdown = nullptr;
 const void* g_ti_editbox = nullptr;
+const void* g_ti_grid = nullptr;
 const char* g_toggle_gfx_vtable = nullptr;   // the symbol table's own name pointer for that class's vtable
 void (*g_scroll_change_start)(void*) = nullptr;
 void (*g_scroll_set_value)(void*, float) = nullptr;
@@ -71,6 +74,9 @@ void (*g_set_visible)(void*, bool, bool) = nullptr;
 void (*g_update_data)(void* manager, void* widget, unsigned short tick) = nullptr;
 void (*g_tooltip_destroy)(void*) = nullptr;
 void (*g_on_click)(void*, const uint32_t*) = nullptr;
+// CPdxStringView: a pointer, a 32-bit length and a flag byte   [CGameRuleSetting::GetName builds one for a key]
+struct StringView { const char* data; int32_t size; uint8_t flag; uint8_t pad[3]; };
+StringView (*g_localize)(const StringView*) = nullptr;
 void* g_tooltip_event_vptr = nullptr;
 void* (*g_event_helper)(void* context, void* from, void* at, void* event) = nullptr;
 std::unordered_map<const char*, std::string> g_class_names;  // by the symbol table's own name pointer
@@ -80,25 +86,6 @@ T field(Widget w, size_t offset) {
   T value;
   std::memcpy(&value, static_cast<const char*>(w) + offset, sizeof(T));
   return value;
-}
-
-// CString / CUTF8String on the Mac are libc++ std::string: 24 bytes; the top bit of byte 23 set = on the heap
-// (pointer +0, size +8), else the bytes are in place and byte 23 is the length.
-std::string read_string(const void* s) {
-  if (!s) return {};
-  unsigned char b[24];
-  if (!g_sv->read(s, b, sizeof b)) return {};
-  if (b[23] & 0x80) {
-    const char* data;
-    uint64_t size;
-    std::memcpy(&data, b, 8);
-    std::memcpy(&size, b + 8, 8);
-    if (size == 0 || size > (1u << 20)) return {};
-    std::string out(size, '\0');
-    if (!g_sv->read(data, out.data(), size)) return {};
-    return out;
-  }
-  return b[23] <= 22 ? std::string(reinterpret_cast<const char*>(b), b[23]) : std::string();
 }
 
 // The texts of a tooltip widget, one per line. The text the .gui files name `title` is the tooltip's heading: its
@@ -134,7 +121,7 @@ std::string read_tooltip(void* context, unsigned char* tip) {
   std::string out;
   if (text_object) {
     for (size_t offset : {size_t{0x10}, size_t{0x28}, size_t{0x40}}) {
-      std::string s = read_string(static_cast<char*>(text_object) + offset);
+      std::string s = internal::read_string(static_cast<char*>(text_object) + offset);
       if (s.empty() || out.find(s) != std::string::npos) continue;
       if (!out.empty()) out += '\n';
       out += s;
@@ -162,6 +149,31 @@ std::string read_tooltip(void* context, unsigned char* tip) {
 
 }  // namespace
 
+namespace internal {
+
+const Services* services() { return g_sv; }
+
+// CString / CUTF8String on the Mac are libc++ std::string: 24 bytes; the top bit of byte 23 set = on the heap
+// (pointer +0, size +8), else the bytes are in place and byte 23 is the length.
+std::string read_string(const void* s) {
+  if (!s) return {};
+  unsigned char b[24];
+  if (!g_sv->read(s, b, sizeof b)) return {};
+  if (b[23] & 0x80) {
+    const char* data;
+    uint64_t size;
+    std::memcpy(&data, b, 8);
+    std::memcpy(&size, b + 8, 8);
+    if (size == 0 || size > (1u << 20)) return {};
+    std::string out(size, '\0');
+    if (!g_sv->read(data, out.data(), size)) return {};
+    return out;
+  }
+  return b[23] <= 22 ? std::string(reinterpret_cast<const char*>(b), b[23]) : std::string();
+}
+
+}  // namespace internal
+
 bool init(const Services* sv, std::string* error) {
   g_sv = sv;
   g_ready = false;
@@ -183,6 +195,8 @@ bool init(const Services* sv, std::string* error) {
   g_ti_scroll_area = need("__ZTI17CPdxGuiScrollArea");
   g_ti_dropdown = need("__ZTI15CPdxGuiDropdown");
   g_ti_editbox = need("__ZTI14CPdxGuiEditbox");
+  g_ti_grid = need("__ZTI14CPdxGuiGridBox");
+  g_localize = reinterpret_cast<StringView (*)(const StringView*)>(need("__Z18LocalizeStringViewRK14CPdxStringView"));
   g_toggle_gfx_vtable = nullptr;
   need("__ZTV30CPdxGuiGfxTypeTogglePushButton");
   g_scroll_change_start = reinterpret_cast<void (*)(void*)>(need("__ZN16CPdxGuiScrollBar23TriggerValueChangeStartEv"));
@@ -235,7 +249,7 @@ std::string class_name(Widget w) {
   return g_class_names.emplace(mangled, out).first->second;
 }
 
-std::string name(Widget w) { return read_string(static_cast<const char*>(w) + layout::kWidgetName); }
+std::string name(Widget w) { return internal::read_string(static_cast<const char*>(w) + layout::kWidgetName); }
 bool hidden(Widget w) { return (field<uint16_t>(w, layout::kWidgetFlags) & layout::kFlagHidden) != 0; }
 bool disabled(Widget w) { return (field<uint16_t>(w, layout::kWidgetFlags) & layout::kFlagDisabled) != 0; }
 
@@ -266,7 +280,7 @@ std::string raw_text(Widget w) {
   void** vtable = field<void**>(w, 0);
   void* fn = nullptr;
   if (!g_sv->read(vtable + layout::kSlotGetText, &fn, sizeof fn) || !fn) return {};
-  return read_string(reinterpret_cast<const void* (*)(const void*)>(fn)(w));
+  return internal::read_string(reinterpret_cast<const void* (*)(const void*)>(fn)(w));
 }
 
 namespace {
@@ -285,6 +299,8 @@ bool is_dropdown(Widget w) { return is_a(w, g_ti_dropdown); }
 bool dropdown_expanded(Widget w) { return field<uint8_t>(w, layout::kDropdownExpanded) != 0; }
 int dropdown_selected(Widget w) { return field<int>(w, layout::kDropdownSelected); }
 bool is_editbox(Widget w) { return is_a(w, g_ti_editbox); }
+bool is_grid(Widget w) { return is_a(w, g_ti_grid); }
+int grid_columns(Widget w) { return is_grid(w) ? field<int>(w, layout::kGridColumns) : 0; }
 
 std::optional<bool> pressed_in(Widget w) {
   void* gfx = field<void*>(w, layout::kWidgetGfx);
@@ -319,6 +335,16 @@ void scroll_to(Widget area, Widget target) {
   if (!g_ready || !is_scroll_area(area) || !is_widget(target)) return;
   const float no_margin[4] = {0, 0, 0, 0};   // SPdxGuiMargin: four floats   [CPdxGuiScrollArea::ScrollToRect]
   g_scroll_to_widget(area, target, no_margin);
+}
+
+std::string localize(std::string_view key) {
+  if (!g_ready || key.empty()) return {};
+  const StringView in{key.data(), static_cast<int32_t>(key.size()), 0, {0, 0, 0}};
+  const StringView out = g_localize(&in);
+  if (!out.data || out.size <= 0 || out.size > (1 << 20) || out.data == key.data()) return {};
+  std::string text(static_cast<std::size_t>(out.size), '\0');
+  if (!g_sv->read(out.data, text.data(), text.size())) return {};
+  return text == key ? std::string() : text;
 }
 
 void click(Widget button) {

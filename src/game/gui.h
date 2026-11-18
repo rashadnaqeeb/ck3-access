@@ -11,6 +11,7 @@
 // Game thread only.
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct Services;
@@ -53,6 +54,11 @@ bool is_dropdown(Widget w);         // CPdxGuiDropdown
 bool dropdown_expanded(Widget w);   // its list is open (the list's rows exist only while it is)
 int dropdown_selected(Widget w);    // the index of the chosen option
 bool is_editbox(Widget w);          // CPdxGuiEditbox: a text field
+// CPdxGuiGridBox (the .gui files' `fixedgridbox` and others): a grid filled from a list of the game's data.
+// **It builds widgets only for the entries in view**: a list of 86 has 8 children. What is not in view cannot be
+// read from widgets at all; a screen over such a list reads the game's data instead (game/rules.h is the first).
+bool is_grid(Widget w);
+int grid_columns(Widget w);         // how many entries it puts side by side; 0 = no limit set
 // A button drawn as pressed in or not (a tab, a toggle the .gui file gives `down = ...`): true while it is in.
 // Empty for a button that has no such state. Follows the game's data a frame after a click.
 std::optional<bool> pressed_in(Widget w);
@@ -68,6 +74,12 @@ void toggle_dropdown(Widget dropdown);
 void select_dropdown(Widget dropdown, Widget row, int index);
 // CALLS THE ENGINE: scrolls `area` so `target`, a widget inside it, is in view.
 void scroll_to(Widget area, Widget target);
+
+// The game's own text for one of its localization keys ("GAME_RULE_BLOCKS_ACHIEVEMENTS"), in the game's language,
+// as stored: formatted source, with nothing the text refers to filled in. Empty when the game has no such key.
+// For the plain sentences the game keeps under a key and shows in a place the mod cannot read (a tooltip of a
+// widget that does not exist yet); it saves the mod a string of its own in nine languages.
+std::string localize(std::string_view key);
 
 // CALLS THE ENGINE: the game's own click handler for a button, with no modifier keys: its click callbacks and its
 // click sound. It does not check the disabled flag; the caller must.

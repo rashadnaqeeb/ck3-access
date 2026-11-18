@@ -46,14 +46,16 @@ void row_links(game::Widget w, int depth, std::vector<core::TooltipLink>& out) {
   for (game::Widget k : game::children(w)) row_links(k, depth + 1, out);
 }
 
+// Whether two lines say the same thing: their punctuation and spacing aside ("Achievements, Not Available" is the
+// tooltip's own first line "Achievements Not Available").
 bool same_text(const std::string& a, const std::string& b) {
-  auto trimmed = [](const std::string& s) {
-    std::size_t from = 0, to = s.size();
-    while (from < to && (s[from] == ' ' || s[from] == '\t')) from++;
-    while (to > from && (s[to - 1] == ' ' || s[to - 1] == '\t' || s[to - 1] == '.' || s[to - 1] == '!' || s[to - 1] == ':')) to--;
-    return s.substr(from, to - from);
+  auto bare = [](const std::string& s) {
+    std::string out;
+    for (char c : s)
+      if (c != ' ' && c != '\t' && c != '.' && c != '!' && c != ':' && c != ',' && c != ';') out += c;
+    return out;
   };
-  return trimmed(a) == trimmed(b);
+  return bare(a) == bare(b);
 }
 
 // One step of a slider: the game's own step, or a twentieth of the range when it names none.
@@ -71,6 +73,10 @@ void ItemNodes::open_tooltip(core::Screen& screen, game::Widget tip_from, game::
   std::vector<core::TooltipLink> links;
   if (row && game::is_widget(row)) row_links(row, 0, links);
   core::TooltipScreen::follow(screen, std::move(own), std::move(links));
+}
+
+void ItemNodes::open_text(core::Screen& screen, const std::string& raw, game::Widget near) {
+  core::TooltipScreen::follow(screen, doc_of(raw, near), {});
 }
 
 std::string ItemNodes::tooltip_summary(game::Widget tip_from, const std::string& label, const std::string& also) {

@@ -3,6 +3,7 @@
   "screen.main_menu": "Menu principal",
   "menu.suggested_achievement": "Succès suggéré : {name}",
   "label.tabs": "Onglets",
+  "rules.preset": "Préréglage",
   "role.button": "bouton",
   "role.toggle": "bouton bascule",
   "role.slider": "curseur",

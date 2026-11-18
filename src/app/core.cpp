@@ -13,6 +13,7 @@
 #include "core/controls.h"
 #include "core/loc.h"
 #include "game/gui.h"
+#include "game/rules.h"
 #include "game/scan.h"
 #include "host.h"
 
@@ -54,6 +55,7 @@ extern "C" __attribute__((visibility("default"))) int ck3a_start(const Services*
   follow_game_language();
   std::string gui_error;
   if (!game::init(sv, &gui_error)) sv->log("core: the GUI layer is off: %s", gui_error.c_str());
+  else if (!game::rules::init(sv, &gui_error)) sv->log("core: the game rules are off: %s", gui_error.c_str());
   // A dev run (tools/mac/run.sh sets CK3ACCESS_MUTE) is silent unless the voice was turned on: the game is being
   // driven in the background and must not talk over whoever is at the Mac. The choice is kept in the process's
   // environment so that it survives a reload of this library.
@@ -99,7 +101,10 @@ extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* 
     g_sv->out(sink, "queued\n");
   } else if (cmd == "voice") {
     const bool on = arg && !std::strcmp(arg, "on");
-    if (on) setenv("CK3ACCESS_VOICE", "1", 1); else unsetenv("CK3ACCESS_VOICE");
+    // Kept in the process's environment so the choice survives a reload of this library, in a game started for
+    // listening (`ck3.py play`, which sets neither variable) as much as in a dev run.
+    if (on) setenv("CK3ACCESS_VOICE", "1", 1);
+    else { unsetenv("CK3ACCESS_VOICE"); setenv("CK3ACCESS_MUTE", "1", 1); }
     speech::set_muted(!on);
     g_sv->out(sink, "voice %s\n", on ? "on" : "off: lines are recorded, not spoken");
   } else if (cmd == "spoken") {
@@ -119,6 +124,10 @@ extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* 
                   item.key.c_str());
       }
     }
+  } else if (cmd == "loc") {
+    // The game's own text for one of its localization keys.
+    const std::string text = game::localize(arg ? arg : "");
+    g_sv->out(sink, "%s\n", text.empty() ? "(no such key)" : text.c_str());
   } else if (cmd == "fail") {
     g_fail_next_tick = arg && !std::strcmp(arg, "fault") ? 2 : 1;
     g_sv->out(sink, "the next tick will %s\n", g_fail_next_tick == 2 ? "fault" : "throw");
@@ -127,6 +136,6 @@ extern "C" __attribute__((visibility("default"))) void ck3a_command(const char* 
     g_sv->out(sink, "silenced\n");
   } else if (app::command(cmd, arg ? arg : "", sink)) {
   } else {
-    g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, screens, nav, key NAME, type TEXT\n", cmd.c_str());
+    g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, loc KEY, screens, nav, key NAME, type TEXT\n", cmd.c_str());
   }
 }

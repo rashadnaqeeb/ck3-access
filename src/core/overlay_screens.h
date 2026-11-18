@@ -16,12 +16,15 @@ namespace ck3::core {
 class ChoiceScreen : public Screen {
  public:
   // Opens the list over `from` (its deepest child). `current` is the selected option or -1. `on_select` gets the
-  // picked index; the list then closes. `tooltip`, if set, owns Space on option i.
+  // picked index; the list then closes. `tooltip`, if set, owns Space on option i. `descriptions`, if given, holds
+  // what option i does, read after the option like any control's tooltip (a game rule's settings each explain
+  // themselves; not in wotr-access, whose option lists were bare names).
   static void open(Screen& from, std::string title, std::vector<std::string> options, int current,
-                   std::function<void(int)> on_select, std::function<void(int)> tooltip = {});
+                   std::function<void(int)> on_select, std::function<void(int)> tooltip = {},
+                   std::vector<std::string> descriptions = {});
 
   ChoiceScreen(std::string title, std::vector<std::string> options, int current, std::function<void(int)> on_select,
-               std::function<void(int)> tooltip);
+               std::function<void(int)> tooltip, std::vector<std::string> descriptions = {});
   std::string_view key() const override { return "overlay.choice"; }
   bool is_active() override { return false; }
   std::string screen_name() const override { return title_; }
@@ -32,7 +35,7 @@ class ChoiceScreen : public Screen {
  private:
   void close();
   std::string title_;
-  std::vector<std::string> options_;
+  std::vector<std::string> options_, descriptions_;
   int current_;
   std::function<void(int)> on_select_, tooltip_;
 };

@@ -182,6 +182,17 @@ TEST_CASE("a dropdown opens its list on the current option; picking closes it an
   CHECK(menu->language == 2);
 }
 
+TEST_CASE("an option list can say what each option does, after the option") {
+  Host h;
+  auto* menu = new Menu;
+  h.screens.register_screen(std::unique_ptr<Screen>(menu));
+  h.tick();
+  ChoiceScreen::open(*menu, "Difficulty", {"Easy", "Normal"}, 1, [](int) {}, {}, {"You get bonuses.", ""});
+  h.tick();
+  CHECK(h.act(ui_actions::Up) == "Easy, radio button, 1 of 2, You get bonuses.");
+  CHECK(h.act(ui_actions::Down) == "Normal, radio button, selected, 2 of 2");
+}
+
 namespace {
 struct Claims : Screen {
   struct Claim { std::string who, title, strength; };

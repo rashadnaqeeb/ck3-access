@@ -3,6 +3,7 @@
   "screen.main_menu": "Main menu",
   "menu.suggested_achievement": "Suggested achievement: {name}",
   "label.tabs": "Tabs",
+  "rules.preset": "Preset",
   "role.button": "button",
   "role.toggle": "toggle",
   "role.slider": "slider",

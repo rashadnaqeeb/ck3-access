@@ -3,6 +3,7 @@
   "screen.main_menu": "Menu główne",
   "menu.suggested_achievement": "Sugerowane osiągnięcie: {name}",
   "label.tabs": "Karty",
+  "rules.preset": "Szablon",
   "role.button": "przycisk",
   "role.toggle": "przełącznik",
   "role.slider": "suwak",

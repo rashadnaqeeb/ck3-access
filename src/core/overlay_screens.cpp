@@ -12,15 +12,18 @@ namespace ck3::core {
 // ---- ChoiceScreen ----
 
 void ChoiceScreen::open(Screen& from, std::string title, std::vector<std::string> options, int current,
-                        std::function<void(int)> on_select, std::function<void(int)> tooltip) {
+                        std::function<void(int)> on_select, std::function<void(int)> tooltip,
+                        std::vector<std::string> descriptions) {
   from.deepest()->push_child(std::make_unique<ChoiceScreen>(std::move(title), std::move(options), current,
-                                                            std::move(on_select), std::move(tooltip)));
+                                                            std::move(on_select), std::move(tooltip),
+                                                            std::move(descriptions)));
 }
 
 ChoiceScreen::ChoiceScreen(std::string title, std::vector<std::string> options, int current,
-                           std::function<void(int)> on_select, std::function<void(int)> tooltip)
-    : title_(std::move(title)), options_(std::move(options)), current_(current), on_select_(std::move(on_select)),
-      tooltip_(std::move(tooltip)) {}
+                           std::function<void(int)> on_select, std::function<void(int)> tooltip,
+                           std::vector<std::string> descriptions)
+    : title_(std::move(title)), options_(std::move(options)), descriptions_(std::move(descriptions)),
+      current_(current), on_select_(std::move(on_select)), tooltip_(std::move(tooltip)) {}
 
 void ChoiceScreen::close() {
   if (Screen* p = parent()) p->remove_child();  // retired, not destroyed, until the next tick (Screen::remove_child)
@@ -45,6 +48,8 @@ void ChoiceScreen::build(GraphBuilder& b) {
         },
         controls::position(i + 1, count));
     if (tooltip_) vt->on_tooltip = [this, i] { tooltip_(i); };
+    if (static_cast<std::size_t>(i) < descriptions_.size() && !descriptions_[static_cast<std::size_t>(i)].empty())
+      vt->announcements.push_back(controls::tooltip_part([this, i] { return descriptions_[static_cast<std::size_t>(i)]; }));
     b.add_item(ControlId::structural(Key("choice:" + std::to_string(i))), vt);
   }
   if (current_ >= 0 && current_ < count) b.set_start(ControlId::structural(Key("choice:" + std::to_string(current_))));

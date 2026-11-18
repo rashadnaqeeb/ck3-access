@@ -66,6 +66,7 @@ void follow_focus() {
   g->scrolled_to = focus;
   const game::Widget w = const_cast<game::Widget>(focus->reference());
   if (w && game::is_widget(w)) game::scroll_into_view(w);
+  else if (!w) follow_game_rules(*focus);
 }
 
 }  // namespace
@@ -152,7 +153,14 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
     return true;
   }
   if (name == "nav") {
-    sv->out(sink, "%s", g->nav->dump().c_str());
+    // line by line: one call to the loader's printer carries at most 8 KB
+    const std::string dump = g->nav->dump();
+    for (std::size_t from = 0; from < dump.size();) {
+      std::size_t to = dump.find('\n', from);
+      to = to == std::string::npos ? dump.size() : to + 1;
+      sv->out(sink, "%.*s", static_cast<int>(to - from), dump.data() + from);
+      from = to;
+    }
     return true;
   }
   if (name == "screens") {

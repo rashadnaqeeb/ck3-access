@@ -3,6 +3,7 @@
   "screen.main_menu": "メインメニュー",
   "menu.suggested_achievement": "おすすめの実績：{name}",
   "label.tabs": "タブ",
+  "rules.preset": "プリセット",
   "role.button": "ボタン",
   "role.toggle": "切り替えボタン",
   "role.slider": "スライダー",

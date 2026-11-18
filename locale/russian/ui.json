@@ -3,6 +3,7 @@
   "screen.main_menu": "Главное меню",
   "menu.suggested_achievement": "Рекомендуемое достижение: {name}",
   "label.tabs": "Вкладки",
+  "rules.preset": "Набор",
   "role.button": "кнопка",
   "role.toggle": "переключатель",
   "role.slider": "ползунок",

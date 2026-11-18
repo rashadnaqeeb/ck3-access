@@ -47,6 +47,10 @@ class ItemNodes {
   // texts at and under `row` itself (null = none). One thing to open opens at once; several are offered as a list;
   // nothing says so.
   static void open_tooltip(core::Screen& screen, game::Widget tip_from, game::Widget row = nullptr);
+  // Space on a row whose description is a text of the game's and not a widget's tooltip: `raw` (formatted source,
+  // one row per line) in the tooltip reader, its linked words followable. `near` is any widget of the window, for
+  // the game's link handler to act for.
+  static void open_text(core::Screen& screen, const std::string& raw, game::Widget near);
   // A row's tooltip as one spoken run, for reading after the row: its lines joined, without any line that only
   // repeats `label` (or `also`, when given). CALLS THE ENGINE (game::tooltip).
   static std::string tooltip_summary(game::Widget tip_from, const std::string& label, const std::string& also = {});

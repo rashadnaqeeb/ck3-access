@@ -67,6 +67,11 @@ bool dropdown_pick(Widget dropdown, int index);
 // CALLS THE ENGINE: scrolls every scroll area above `w` so `w` is in view.
 void scroll_into_view(Widget w);
 
+// CALLS THE ENGINE: scrolls the list around `grid` so that entry `index` of its `count` is in view, whether or not
+// the grid has built a widget for it (gui.h, is_grid): by the scroll bar, as far down as the entry's row is down
+// the list.
+void scroll_grid_to(Widget grid, int index, int count);
+
 // Whether a text already ends in punctuation of its own (in any of the game's languages).
 bool ends_sentence(const std::string& text);
 // Game text ready to speak: cleaned, and its lines joined the way the language joins sentences.

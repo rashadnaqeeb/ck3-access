@@ -3,6 +3,7 @@
   "screen.main_menu": "Menú principal",
   "menu.suggested_achievement": "Logro sugerido: {name}",
   "label.tabs": "Pestañas",
+  "rules.preset": "Preajuste",
   "role.button": "botón",
   "role.toggle": "botón conmutador",
   "role.slider": "deslizador",

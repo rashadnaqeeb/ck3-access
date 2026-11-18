@@ -3,6 +3,7 @@
   "screen.main_menu": "Hauptmenü",
   "menu.suggested_achievement": "Empfohlener Erfolg: {name}",
   "label.tabs": "Reiter",
+  "rules.preset": "Voreinstellung",
   "role.button": "Schalter",
   "role.toggle": "Umschalter",
   "role.slider": "Schieberegler",

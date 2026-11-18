@@ -3,6 +3,7 @@
   "screen.main_menu": "主菜单",
   "menu.suggested_achievement": "推荐成就：{name}",
   "label.tabs": "选项卡",
+  "rules.preset": "预设",
   "role.button": "按钮",
   "role.toggle": "切换按钮",
   "role.slider": "滑块",
