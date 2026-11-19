@@ -304,6 +304,47 @@ file it was read from and whether it was seen live.
   modes (`gfx/map/map_modes/map_modes.txt`; selection and colour enums), the colours computed in code from the
   same getters a mod can call, and the holding view's contents. The text engine reaches most of it by name.
 
+## The map for the two navigation designs (read statically 2026-11-19 by two research agents; NOT yet seen live)
+
+- County neighbours are stored (`CCountyManager::SetupCountyNeighbours`, at setup): `CCountyData` +0x40 neighbouring
+  counties (`CCountyData*`, count +0x4c), +0x60 bordering provinces outside the county (+0x6c), +0x78 bordering water
+  (+0x84); +0x18 the county title ref, +0x20 the capital `CProvince*`; tag 'CoDa' at +0x3f8. Straits count; a sea
+  zone, wasteland or river province between two counties does not. Higher tiers are computed on demand
+  (`CTitleNeighboringRankTitleListBuilder`: the title's de jure counties, their neighbours, up `GetDeJureLiegeOfTier`;
+  includes the title itself); the `_and_across_water_` lists allow up to 2 water provinces
+  (`ACROSS_WATER_PROVINCE_MAX_DISTANCE`). No text-engine function lists neighbouring titles.
+- Trees: `CLandedTitle` +0x150 de jure vassal refs (count +0x15c; [0] the capital vassal), +0x130 de facto vassal
+  refs (+0x13c), +0x128 de facto liege. Ruler: `CCharacter`+0x1a8 landed data: +0x1f8 held title refs (+0x204; [0]
+  the primary), +0x230 vassal contract refs (+0x23c; `TPdxRef<CSubjectContract>`, a contract's +0x20 the subject),
+  +0x260 tributaries. `GetLandedTitleManager` = [gs+0x88]+0x7000; `AccessLandedTitlesOfTier(t)` = mgr+0x40+t*0x18
+  (a ref array, count +0xc). The text engine can count data models (`GetDataModelSize`) but not step through them:
+  walk with direct reads, name with `PdxDataLocalizeEx<char const(&)[6], CLandedTitle const*&>` (scope TITLE; not
+  yet read whole).
+- Geographical regions (`CGeographicalRegion`): +0x10 key (also the localization key, e.g. `sea_irish_sea` "the
+  Irish Sea"), +0xd8 province ids (+0xe4). A province template's +0xb8 lists its regions (+0xc4). 28 nested `sea_*`
+  regions cover 264 of the 477 sea zones.
+- Locations: `CLandedTitle::GetDejureCenter()` returns a CPixel through x8 (a county's capital centre; above, the
+  mean of its de jure vassals' centres). `ReAlignPixels` writes a province's pixel mean to template +8 and +0x10.
+- Fog of war (always on, no game rule): `CFogOfWarGraphics` (`CApplication::AccessInstancePtr()`+0x870 the
+  `CMapGraphics`, its +0x290) +0x98 a byte per county index (`CProvince`+0xaf4): 1 the player's top liege's realm
+  and war allies', 2 their neighbours, 4 counties with the player's (and liege chain's, visible vassals') armies,
+  8 their neighbours; `IsCountyVisible(idx, 0xff)`. Swapped in on the main thread; no lock. It hides army, raid and
+  combat icons, unit models and movement arrows; the province tooltip and the text engine do NOT check it, and
+  `CProvince`+0x9b0 lists every unit, so the mod must filter armies by it itself.
+- Rivers stay in memory: `_pJominiMap`+0x1d8 `SRiverImageData` (+0 height 4608, +4 width 9216, +8 the bytes):
+  0 source, 1 tributary joins, 2 split, 3-11 river (narrow to wide), 254 water, 255 land; row orientation unchecked.
+- Keys: map modes, speed, pause and go-to-capital are `.gui` `shortcut =` lines (map-mode buttons call
+  `SetMapMode('key')`); zoom is an application shortcut (`OnZoomIn/OutFromShortcut`, `ZoomToStep`); camera panning
+  polls `SDL_GetKeyboardState` (arrows and W A S D), so pushed keys can never pan. Shortcuts without Ctrl/Alt are
+  blocked while SDL text input is active (`NGuiContext::AllowShortcuts`).
+- Map modes: database `CAbstractGameDatabase<CMapModeDatabase>::_pInstance` +0x88 (`CMapMode*`, count +0x94; 85);
+  `(anonymous)::GetMapMode(CString const&)` by key; the name is the key localized. `CIngameInterfaceHandler::
+  SetMapMode` queues a recolour that asserts `CMapGraphics`+0x2a10 (`_CanQueueMapChange`, true only inside the
+  interface's frame update): from the mod's tick use the game's shortcut (`pass_to_game`) or the button, not a
+  direct call, until checked live.
+- Camera: `SetCameraPosition(CVector3)` jumps (zoom unchanged), `SetCameraPosition(CVector2, step)` jumps with a
+  zoom step; map icons are rebuilt for the frustum each frame (`CMapIconLayer::CacheCamera`).
+
 ## Mods and DLC at start (read statically 2026-11-19; the order and the files LIVE 2026-11-19)
 
 What Paradox's launcher sets up and the game reads; `src/launcher/model.h` writes the same.

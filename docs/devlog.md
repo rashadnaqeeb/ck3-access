@@ -1180,3 +1180,6 @@ Five things that were rules without a tool behind them.
 - LIVE: probe `bench` (whole-map costs, above); `PanCameraToProvince` to Dublin and back; the text engine
   evaluates script content (custom localization, script values, a global variable), so a companion script mod
   is not needed for anything found so far.
+- Two more research agents (static): neighbouring titles, the de jure and de facto trees, regions, title centres;
+  fog of war, the river image, the map's keys, map modes from the mod, camera jumps. Recorded in
+  `docs/game-facts.md`, "The map for the two navigation designs", as not yet seen live.
