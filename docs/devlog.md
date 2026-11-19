@@ -1027,3 +1027,28 @@ Five things that were rules without a tool behind them.
   whether something can work on Windows are checked early, mostly against the kept exe on the Mac; Windows is
   brought level only when the user calls for it. Written into CLAUDE.md, `.claude/rules/windows.md`,
   `.claude/rules/binding.md` and the `game-patch` skill. No catch-up was done (the user: that is the point).
+
+## 2026-11-19, later: the open ends closed (the user asked), with a new game as Murchad of Munster
+
+- The user's word: the documents and replies no longer say that nobody has listened to something (CLAUDE.md,
+  Conventions); the "Checked by nobody" section of `docs/status.md` is gone.
+- A screen that gives up no longer has its own half reading heard first: `GraphBuilder::discard()` (unit test)
+  throws away what the model built in the render that found the part missing. PASS live (`fail_screen
+  achievements`): only the fallback's reading was spoken.
+- PASS live, typing and the search count (Encyclopedia): Enter on the search field, "piety" typed (echoed),
+  Backspace "deleted y", Enter ended the typing (a game frame later), "1 result" once; Clear Search, "1249 results".
+- PASS live, a new game: 1066, Rags to Riches ("Recommended Start"), Petty King Murchad of Munster, Start:
+  "Loading", the tip (Cultural Head), the progress one up. Compared with a picture taken during the load: the
+  painting, the emblem and "Generating world from history: 26%" at the top left, the tip's box at the bottom left
+  with its heading and linked words; nothing else on screen. Then Save Game (a local save,
+  `Petty_King_Murchad_of_Munster_1066_09_15`) and Load Game from the pause menu: "Loading", the tip (Prosperity),
+  "Loading: 100%" one up. Both fallback windows (save, in-game load) were read and used.
+- FOUND AND FIXED: Exit to Main Menu shows no loading screen; the game builds the front end again, every view and
+  four windows at once for about a second, and the mod read "unlabelled, edit, blank, 1 of 6" before "Main menu".
+  A normal change of view shows two views while one fades into the other (polled: main menu to New Game and back,
+  to Load Game and back), so three or more now means "building", at any time, not only at start-up; the screen that
+  says "Loading" is now the building screen. PASS live: Exit to Main Menu said "Loading", "Main menu, Continue";
+  two relaunches said "CK3 Access loaded", "Loading", "Main menu". One start-up had a moment with nothing showing
+  between the stray views and the menu; that moment now counts as building too.
+- The walk then differed in five readings by the two new saves (and `autosave_exit`, which Exit Game writes):
+  recorded again. `tools/check.sh` passed.

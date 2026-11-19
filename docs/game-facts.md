@@ -44,14 +44,16 @@ file it was read from and whether it was seen live.
   `windows_layer`; in a game the HUD is panels in `bottom` and `hud_layer` (`bottom_bar`, `ingame_topbar`...).
 - A window can be visible for a moment while the game starts (`mainmenu_mp_game_setup` was), and siblings can share
   a name (a list's rows; two `button_checkbox`): a path of names alone is not a unique key.
-- **The game's start, LIVE 2026-11-19 (Mac).** For the first ten seconds or so of a launch there is no GUI context
-  at all (the `tree` probe: "no GUI context"), though the game draws its first loading screen ("Initializing
-  Game...", `gui/preload/frontend_loadingscreen.gui`): that screen cannot be read. When the context appears, every
-  front-end view and several windows show at once (`mainmenu_panel_bottom`, `JominiMultiplayerView`,
-  `mainmenu_load`, `frontend_bookmarks`, `JominiFrontEndCreditsView`, `JominiServerBrowser`,
-  `mainmenu_mp_game_setup`), passing through three sets of surfaces in about 35 ms before only the main menu is
-  left (one run that day took 3.8 seconds instead). `src/app/surface_screen.cpp` waits until the base layer shows
-  one of the front end's views, and logs how long it took.
+- **The game's start, and leaving a game, LIVE 2026-11-19 (Mac).** For the first ten seconds or so of a launch there
+  is no GUI context at all (the `tree` probe: "no GUI context"), though the game draws its first loading screen
+  ("Initializing Game...", `gui/preload/frontend_loadingscreen.gui`): that screen cannot be read. When the context
+  appears, and again on Exit to Main Menu from a game (no loading screen there), the game builds its front end:
+  four or five of its views show at once (`mainmenu_panel_bottom`, `JominiMultiplayerView`, `mainmenu_load`,
+  `frontend_bookmarks`, `JominiFrontEndCreditsView`) with several windows (`JominiServerBrowser`,
+  `mainmenu_mp_game_setup`, `save_game_window`, `login_window`), for 0.1 to 3.8 seconds, sometimes with a moment of
+  nothing at all, before only the main menu is left. A normal change of view shows two at once while one fades into
+  the other, never more. `src/app/surface_screen.cpp` reads nothing while three or more show, and logs how long it
+  took.
 - **The front end's own objects** (read whole 2026-11-19, Mac; the rows are `src/mac/game_binding.cpp`): the
   application's current idler, at the main menu a `CFrontendInterfaceIdler`; its gfx object; in that the
   `CFrontEndInterfaceHandler`, which makes and holds every view (main, multiplayer, load, game setup, MP game

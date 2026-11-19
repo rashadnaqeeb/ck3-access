@@ -120,6 +120,11 @@ class GraphBuilder {
   /// built nothing).
   bool empty() const { return declared_.empty(); }
 
+  /// Throw away everything declared so far: build() then returns null, as for a screen that declared nothing (C++
+  /// addition: a screen's base class drops the half-built reading of a model that turned out not to fit, so the
+  /// fallback that takes over is the only one heard). The expansion set is kept.
+  void discard();
+
  private:
   struct Row {
     std::vector<GraphNode*> items;

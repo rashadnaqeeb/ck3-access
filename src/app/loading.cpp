@@ -7,11 +7,13 @@
 // are read at once, in that order; the progress is the row above it, read as it stands when focus comes to it. The
 // progress is never read by itself as it changes: it moves several times a second.
 //
-// The game starting: its first loading screen ("Initializing Game...", game/gui/preload/frontend_loadingscreen.gui)
-// is drawn before the game has the interface the mod reads (no GUI context for the first ten seconds or so, seen
-// live 2026-11-19), so it cannot be read. While the game is starting (app/surface_screen.h, interface_starting) the
-// start-up screen says "Loading" in the game's stead and holds nothing else; Up or Down says it again (the user,
-// 2026-11-19: in the VM the start takes four minutes, and silence says nothing about whether it is still going).
+// The game building its front end: at start-up its first loading screen ("Initializing Game...",
+// game/gui/preload/frontend_loadingscreen.gui) is drawn before the game has the interface the mod reads (no GUI
+// context for the first ten seconds or so, seen live 2026-11-19), so it cannot be read; then, and again on leaving a
+// game, the front end shows all its views at once for a while. Meanwhile (app/surface_screen.h,
+// front_end_building) the building screen says "Loading" in the game's stead and holds nothing else; Up or Down
+// says it again (the user, 2026-11-19: in the VM the start takes four minutes, and silence says nothing about
+// whether it is still going).
 #include <memory>
 
 #include "app/screens.h"
@@ -71,12 +73,12 @@ class LoadingScreen : public ModelledScreen {
   ItemNodes nodes_{*this};
 };
 
-// While the game starts: "Loading", and nothing to move to. The game has no interface to give a key to yet, so the
-// keys are the mod's: Up and Down say "Loading" again, and nothing else does anything.
-class StartupScreen : public core::Screen {
+// While the game builds its front end: "Loading", and nothing to move to. There is nothing yet to give a key to, so
+// the keys are the mod's: Up and Down say "Loading" again, and nothing else does anything.
+class BuildingScreen : public core::Screen {
  public:
-  std::string_view key() const override { return "startup"; }
-  bool is_active() override { return interface_starting(); }
+  std::string_view key() const override { return "building"; }
+  bool is_active() override { return front_end_building(); }
   int layer() const override { return 1; }
   std::string screen_name() const override { return loc::text("screen.loading"); }
   bool captures_raw_input() const override { return true; }
@@ -91,7 +93,7 @@ class StartupScreen : public core::Screen {
 
 void register_loading(core::ScreenManager& screens) {
   screens.register_screen(std::make_unique<LoadingScreen>());
-  screens.register_screen(std::make_unique<StartupScreen>());
+  screens.register_screen(std::make_unique<BuildingScreen>());
 }
 
 }  // namespace ck3::app

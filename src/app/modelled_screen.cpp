@@ -69,6 +69,7 @@ void ModelledScreen::build(core::GraphBuilder& b) {
   model(b, s);
   if (!g_fail_key.empty() && g_fail_key == key_) missing("a part, on request");
   if (missing_.empty()) return;   // whole, or waiting for a part to be shown
+  b.discard();   // half a reading of a window the model does not fit: the fallback's, from the next render, is the one heard
   given_up_ = true;
   for (const auto& [layer, surface] : claims_) release(layer, surface);
   log_line("screen " + key_ + ": THE MODEL DOES NOT FIT what the game shows in " + layer_name_ + "/" + surface_name_ + ": " +

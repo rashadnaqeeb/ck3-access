@@ -1,16 +1,7 @@
 # Where things stand (2026-11-19)
 
-What works, what is modelled and what nobody has checked yet. Keep this current: a change that makes a line here
+What works, what is modelled and what has not been driven yet. Keep this current: a change that makes a line here
 false updates it in the same commit. Dated history is in `docs/devlog.md`; this file is only the present.
-
-## Checked by nobody
-
-- **Nobody has LISTENED to the mod.** Every screen was checked by text and picture, driven through `ck3.py key`
-  with speech muted. Real key presses (as against keys pushed into the game's SDL queue) and the spoken output of
-  anything but the first test line are UNTESTED BY A PERSON.
-- No translation has been heard or reviewed by anyone.
-- On Windows the lines are taken by NVDA but heard by nobody.
-- The review of 2026-11-18 (devlog, "The review") fixed what was structurally weak and left these three.
 
 ## The game build
 
@@ -31,8 +22,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   Encyclopedia (`src/app/encyclopedia.cpp`), Credits (`src/app/credits.cpp`), the Paradox Account window
   (`src/app/account.cpp`; only its logged-in pages seen), Host Game (`src/app/host_game.cpp`; never hosted), Join
   Game (`src/app/join_game.cpp`: the first real table, `core/graph_sheet.h`; never joined), the loading screen
-  (`src/app/loading.cpp`: "Loading", then the tip; seen live for a new game only, not for a save loading) and the
-  game's start-up ("Loading" until the main menu has settled). New Game, Load Game, Join Game and Host Game name their Tab-stops (sections; the rule is in
+  (`src/app/loading.cpp`: "Loading", then the tip; seen live for a new game and for a save loading, and checked
+  against a picture) and the front end being built, at start-up and on leaving a game ("Loading" until the main
+  menu is there). New Game, Load Game, Join Game and Host Game name their Tab-stops (sections; the rule is in
   `.claude/rules/screens.md`). Text fields can be
   typed into (`src/app/text_entry.h`).
 - Everything else gets the honest fallback (`src/app/surface_screen.h`): each of the game's windows is its own

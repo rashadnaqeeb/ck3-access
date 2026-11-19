@@ -8,10 +8,9 @@ is still open. Add an item when a Mac change creates one; remove it when Windows
 Since 2026-11-19 work is Mac-only (`.claude/rules/windows.md`, "Mac first"): this list grows with the Mac and is
 worked through only when the user calls for Windows to be brought level.
 
-- **Nobody has HEARD it.** With `prism.dll` in the install folder (tools/win/build.ps1 says where it comes from)
+- **Speech through NVDA.** With `prism.dll` in the install folder (tools/win/build.ps1 says where it comes from)
   the core reports "backend NVDA" and NVDA took every line handed to it (`core status`: lines handed, lines
-  refused). The VM's sound was muted for that run: what NVDA made of the lines, and how the mod sounds beside
-  NVDA's own speech in the game window, is for a person to hear (`tools/win/run.ps1 -Play`).
+  refused); `tools/win/run.ps1 -Play` starts it for a person.
 - **A player's install on an ordinary x64 PC.** `tools/win/build.ps1 -Proxy` puts the loader beside `ck3.exe` as
   a stand-in `winmm.dll` with System32's own as `winmm_orig.dll`, and on the Windows-on-ARM test machine the game
   started directly then has the mod in it (LIVE 2026-11-19). NOT TRIED: an x64 PC; the game started through

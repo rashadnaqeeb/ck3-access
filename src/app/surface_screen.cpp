@@ -16,16 +16,19 @@ bool g_base_registered = false;
 int g_frame = 0;
 bool g_stale = false;   // a surface was released: the fallback needs its screen before the next resolve
 
-// The game starting up (see interface_starting in the header).
-enum class Start { Unknown, Starting, Up };
-Start g_start = Start::Unknown;
-std::vector<std::string> g_start_seen;   // the surfaces of the last read while starting, by key (for the log)
-std::chrono::steady_clock::time_point g_start_first;   // the interface's first read (for the log)
-int g_start_changes = 0;
-// The front end's views: children of the base layer, of which the game shows one at a time once it has set the
-// front end up (LIVE 2026-11-19). A view a mod renames is not counted: at worst its first frames are read.
+// The game building its front end (see front_end_building in the header).
+bool g_started = false;     // the first update has run
+bool g_awaiting_gui = false;   // the core came up before the game had an interface, which has not shown yet
+bool g_building = false;
+std::vector<std::string> g_build_seen;   // the surfaces of the last read while building, by key (for the log)
+std::chrono::steady_clock::time_point g_build_first;   // the first read of this building (for the log)
+int g_build_changes = 0;
+// The front end's views: children of the base layer. The game shows one at a time, two while one fades into the
+// other, and all of them at once only while it builds the front end, at start-up and on leaving a game (LIVE
+// 2026-11-19). A view a mod renames is not counted: at worst the building is read.
 constexpr const char* kFrontEndViews[] = {"mainmenu_panel_bottom", "JominiMultiplayerView", "mainmenu_load",
                                           "frontend_bookmarks", "JominiFrontEndCreditsView"};
+constexpr int kBuildingViews = 3;
 int front_end_views(const std::vector<game::Surface>& surfaces) {
   int n = 0;
   for (const game::Surface& s : surfaces)
@@ -93,38 +96,41 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
     screens.register_screen(std::make_unique<BaseScreen>());
     g_base_registered = true;
   }
-  // A core that starts before the game has an interface (the game being launched) waits for the front end to be
-  // set up. The game builds every view of the front end at once and shows them all for some frames (the
-  // multiplayer windows, Load Game, New Game, the credits, all over the main menu) before it hides all but one;
-  // read then, they made the mod speak a search field and a row of tabs before "Main menu". So nothing is read
-  // until the front end shows one view: the thing itself, however long the game takes. A core loaded into a
-  // running game reads at once.
-  if (g_start == Start::Unknown) g_start = game::root() ? Start::Up : Start::Starting;
-  if (g_start == Start::Starting) {
-    std::vector<game::Surface> now = game::surfaces();
+  // While the game builds its front end it shows every view of it at once, and several windows (the multiplayer
+  // ones, Save Game, the account), for some frames to some seconds, before it hides all but one; read then, they
+  // made the mod speak a search field and a row of tabs before "Main menu", at start-up and on leaving a game. So
+  // nothing is read while three or more views show: the thing itself, however long the game takes. A core that
+  // starts before the game has any interface (the game being launched) counts that time as building too; a core
+  // loaded into a running game reads at once.
+  if (!g_started) { g_started = true; g_awaiting_gui = !game::root(); }
+  std::vector<game::Surface> now = game::surfaces();
+  if (g_awaiting_gui && !now.empty()) g_awaiting_gui = false;
+  // (A moment with nothing showing at all, in the middle of it, is still the building: seen between the stray views
+  // and the main menu at start-up.)
+  const bool building = g_awaiting_gui || front_end_views(now) >= kBuildingViews || (g_building && now.empty());
+  const auto t = std::chrono::steady_clock::now();
+  if (building) {
     std::vector<std::string> seen;
     for (const game::Surface& s : now) seen.push_back(surface_key(s.layer, s.name));
-    const auto t = std::chrono::steady_clock::now();
-    if (!seen.empty() && seen != g_start_seen) {
-      if (g_start_seen.empty()) g_start_first = t;
-      g_start_changes++;
-      g_start_seen = seen;
+    if (!seen.empty() && seen != g_build_seen) {
+      if (g_build_changes == 0) g_build_first = t;
+      g_build_changes++;
+      g_build_seen = std::move(seen);
     }
-    if (seen.empty() || front_end_views(now) > 1) {
-      g_surfaces.clear();
-      return;
-    }
-    g_start = Start::Up;
-    log_line("start-up: the front end showed one view " +
-             std::to_string(static_cast<int>(std::chrono::duration<double>(t - g_start_first).count() * 1000)) +
-             " ms after the interface first showed, through " + std::to_string(g_start_changes) +
-             " different sets of surfaces; " + std::to_string(g_start_seen.size()) + " showing now");
-    g_start_seen.clear();
-    g_start_changes = 0;
-    g_surfaces = std::move(now);
-  } else {
-    g_surfaces = game::surfaces();
+    g_building = true;
+    g_surfaces.clear();
+    return;
   }
+  if (g_building) {
+    log_line("the front end was built: it showed one view " +
+             std::to_string(static_cast<int>(std::chrono::duration<double>(t - g_build_first).count() * 1000)) +
+             " ms after its first read, through " + std::to_string(g_build_changes) + " different sets of surfaces; " +
+             std::to_string(now.size()) + " showing now");
+    g_building = false;
+    g_build_seen.clear();
+    g_build_changes = 0;
+  }
+  g_surfaces = std::move(now);
   for (const game::Surface& s : g_surfaces) {
     if (!s.window || claimed(s) || !g_known.insert(surface_key(s.layer, s.name)).second) continue;
     screens.register_screen(std::make_unique<WindowScreen>(s.layer, s.name));
@@ -146,7 +152,7 @@ game::Surface showing(const std::string& layer, const std::string& name) {
 
 int current_frame() { return g_frame; }
 
-bool interface_starting() { return g_start == Start::Starting; }
+bool front_end_building() { return g_building; }
 
 void reset_surfaces() {
   g_surfaces.clear();
@@ -154,8 +160,9 @@ void reset_surfaces() {
   g_claimed.clear();
   g_base_registered = false;
   g_stale = false;
-  g_start = Start::Unknown;
-  g_start_seen.clear();
+  g_started = g_awaiting_gui = g_building = false;
+  g_build_seen.clear();
+  g_build_changes = 0;
 }
 
 }  // namespace ck3::app

@@ -2,8 +2,9 @@
 
 - The loading screen is read: "Loading", then the tip or quote shown on it. `Up` reads how far the loading has got;
   `Space` on the tip opens it as a page, where its linked words can be followed.
-- While the game starts up, the mod says "Loading" until the main menu is ready, and no longer reads stray parts of
-  other screens just before the main menu. `Up` or `Down` says "Loading" again while you wait.
+- While the game starts up, and when you leave a game for the main menu, the mod says "Loading" until the main menu
+  is ready, and no longer reads stray parts of other screens just before it. `Up` or `Down` says "Loading" again
+  while you wait.
 - Fix: on a slow computer the main menu could start on the version line instead of Continue. Wherever a screen's
   usual first item appears a moment after the screen itself, focus now goes to it when it appears, unless you have
   already pressed a key.

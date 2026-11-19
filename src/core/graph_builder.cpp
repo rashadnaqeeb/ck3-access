@@ -185,6 +185,23 @@ GraphNode* GraphBuilder::make_node(ControlId id, NodeVtablePtr vtable) {
 
 // ---- build ----
 
+void GraphBuilder::discard() {
+  owned_.clear();
+  owned_rows_.clear();
+  rows_.clear();
+  current_row_ = nullptr;
+  raw_nodes_.clear();
+  raw_edges_.clear();
+  declared_.clear();
+  row_of_.clear();
+  ids_.clear();
+  start_.reset();
+  stop_key_ = auto_stop_key(0);
+  stop_auto_ = 1;
+  region_key_ = {};
+  parents_.clear();
+}
+
 GraphRenderPtr GraphBuilder::build() {
   if (current_row_ != nullptr) throw std::logic_error("Unclosed row - call EndRow()");
   if (raw_nodes_.empty() && rows_.empty()) return nullptr;

@@ -16,8 +16,7 @@ their licence notices with anything copied):
 
 ## Where things are written down
 
-- `docs/status.md`: what works, what is modelled, and what nobody has checked yet (nobody has listened to the mod
-  or heard a translation). Keep it current.
+- `docs/status.md`: what works, what is modelled, and what has not been driven yet. Keep it current.
 - `docs/game-facts.md`: the game's insides (widgets, .gui files, text, tooltips, focus, input, grids, threads).
   Read it before touching `src/game` or modelling a screen, and add to it. Evidence: `docs/re_mac_binary.md`.
 - `docs/platforms.md`: Mac and Windows; `docs/windows-todo.md`: what Windows still needs (read it before Windows
@@ -102,6 +101,9 @@ their licence notices with anything copied):
   being asked.
 - A change is finished when `tools/check.sh` passes and, for anything touching the game, it was driven through the
   dev loop and the spoken result read back. What could not be verified is stated, not implied.
+- **The user tests by ear on their own and reports what is wrong** (the user, 2026-11-19). Never report, in a reply,
+  a commit or a document, that nobody has listened to something or heard a translation: it is obvious and
+  exhausting. "Not verified" means what the mod could not be driven through, nothing else.
 - README.md is the player's document: keys and what they do, not internals. Every player-facing KEY goes in it in
   the same change that adds or rebinds it.
 - CHANGES.md is the player-facing changelog: each player-visible change gets a `- ` bullet under `# Unreleased` at

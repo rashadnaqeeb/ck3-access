@@ -295,3 +295,23 @@ TEST_CASE("empty() is true until something is declared") {
   b.add_item(id("a"), vt("a"));
   CHECK(!b.empty());
 }
+
+TEST_CASE("discard throws away what was declared: build gives nothing, and the builder can be used again") {
+  GraphBuilder b;
+  b.begin_stop("one").push_context("Heading");
+  b.start_row();
+  b.add_item(ControlId::structural("a"), vt("x"));
+  b.add_item(ControlId::structural("b"), vt("x"));
+  b.set_start(ControlId::structural("b"));
+  b.discard();
+  CHECK(b.empty());
+  CHECK(b.build() == nullptr);
+  GraphBuilder again;
+  again.begin_stop("two");
+  again.add_item(ControlId::structural("a"), vt("x"));   // the same id is free again
+  again.discard();
+  again.add_item(ControlId::structural("a"), vt("x"));
+  auto render = again.build();
+  REQUIRE(render != nullptr);
+  CHECK(render->contains(ControlId::structural("a")));
+}

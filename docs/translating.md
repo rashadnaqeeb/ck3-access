@@ -93,5 +93,4 @@ the game's word for it, not your own translation.
 - `uv run tools/locale_status.py` must report no PROBLEM line: none of a file that does not parse, a key English
   lacks, a placeholder set that differs from English, a plural with the wrong number of forms, or a folder that is
   not a game language. The unit tests (`cmake --build build/mac --target check`) fail on the same problems.
-- Ask the player to set the game to the language and listen to a menu. The player is the final check, as with
-  everything the mod speaks. As of 2026-11-18 no translation has been heard by anyone.
+- The player is the final check, as with everything the mod speaks.
