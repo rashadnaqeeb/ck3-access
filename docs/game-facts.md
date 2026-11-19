@@ -207,3 +207,32 @@ file it was read from and whether it was seen live.
   simulation (the map, and every list the game does not build as widgets) must assume it needs a
   `CScopedGameStateLock` of the mod's own around the read, held as briefly as possible since it is exclusive. Read
   the callers named above before the first use, and try it in a running game before relying on it.
+
+## Mods and DLC at start (read statically 2026-11-19; the order and the files LIVE 2026-11-19)
+
+What Paradox's launcher sets up and the game reads; `src/launcher/model.h` writes the same.
+
+- `CDLCManager::Initialize` (clausewitzlib `dlc.cpp`) enumerates `game/dlc/*/*.dlc`, then reads `dlc_load.json` in
+  the user folder ("launcher-generated format v0"; size-capped; logged when absent) with the game's JSON parser and
+  takes two arrays only, `disabled_dlcs` and `enabled_mods`; then `InitializeMods`. No other file is read for this
+  (no `content_load.json`, no playset database: those are the launcher's).
+- `disabled_dlcs`: a DLC's descriptor path relative to `game/`, `"dlc/dlc001_preorder/dlc001.dlc"`. LIVE: the one
+  listed is not mounted (22 of 23 mounted, `debug.log` "Mounted Data").
+- `InitializeMods` (skipped entirely when the Paradox account's UGC permission is off) parses EVERY `mod/*.mod` in
+  the user folder (`AddModFromFile`), then gives each enabled one a priority from its index in `enabled_mods`
+  (count - index - 1000). `CDLCDescriptor::IsValid`: a name, and a path or an archive.
+- **The order: the LAST entry of `enabled_mods` is mounted last and wins a conflict.** LIVE: two local mods
+  replacing the same localization file (`CREDITS`); `[A, B]` showed B's text, `[B, A]` A's, and `debug.log`'s
+  "Mounted Data" lines follow the list's order. This is Paradox's launcher's "lower in the list wins".
+- A Workshop mod is reached through `mod/ugc_<id>.mod` in the user folder: the mod's own descriptor with
+  `path="<its folder in steamapps/workshop/content/1158310>"` (absolute, forward slashes) and `remote_file_id`.
+  LIVE (2026-11-19, through the launcher, on the Mac and in the Windows VM): Quando Sumus mounted from its
+  Workshop folder. On Windows Steam's registry `SteamPath` is lowercase with forward slashes
+  (`c:/program files (x86)/steam`); the game mounted that path as written.
+- Traps in real Workshop descriptors (the 60 installed here): four carry their author's own `path="C:/Users/...`,
+  which must be replaced; one mod (AGOT+) has no `descriptor.mod`, only `AGOT+.mod`; some have no final newline;
+  `replace_path` repeats; `supported_version` is written "1.21.*", "1.21.0", "1.*", "1.*.*" or "1.19.0.6".
+- `pdx_settings.txt` keeps the language as `"language"={ version=0 value="l_english" }` INSIDE the `"System"={...}`
+  block (line 420 of this machine's file), not at the top level.
+- With mods on, the main menu's version line says "(Modified)", and a save made with another set of DLC or mods
+  turns Continue off.

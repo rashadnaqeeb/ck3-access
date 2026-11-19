@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build everything the game loads and put it in the install folder (outside ~/Documents: the game may not load code
-# from there). Usage: tools/mac/build.sh [probe name ...]
+# Build everything the game loads, and the launcher app, and put them in the install folder (outside ~/Documents: the
+# game may not load code from there). Usage: tools/mac/build.sh [probe name ...]
 #   no names: the core library (always), the locale files, the loader (only while the game is NOT running: a loaded
 #             library cannot be replaced) and every probe.
 #   names:    only those probes.
@@ -22,6 +22,14 @@ if [ $# -eq 0 ]; then
   mv -f "$DEST/libck3access_core.dylib.new" "$DEST/libck3access_core.dylib"
   rm -rf "$DEST/locale.new" && cp -R "$ROOT/locale" "$DEST/locale.new" && rm -rf "$DEST/locale" && mv "$DEST/locale.new" "$DEST/locale"
   echo "built $DEST/libck3access_core.dylib and locale/"
+  # The launcher app, beside the loader it starts the game with (it looks for the loader in the folder it is in).
+  cmake --build "$ROOT/build/mac" --target ck3access_launcher | tail -1
+  APP="$DEST/CK3 Access.app"
+  rm -rf "$APP.new" && cp -R "$ROOT/build/mac/CK3 Access.app" "$APP.new"
+  mkdir -p "$APP.new/Contents/Resources" && cp -R "$ROOT/locale" "$APP.new/Contents/Resources/locale"
+  codesign --force --sign - "$APP.new" > /dev/null 2>&1
+  rm -rf "$APP" && mv "$APP.new" "$APP"
+  echo "built $APP"
   if pgrep -qx ck3; then
     echo "loader: game is running, not rebuilt (a loaded library cannot be replaced)"
   else

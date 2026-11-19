@@ -29,10 +29,15 @@ add_library(ck3core STATIC ${CORE_SOURCES})
 target_include_directories(ck3core PUBLIC src)
 set_target_properties(ck3core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+# --- the launcher's engine-free half: installs, playsets, the files the game reads at start (src/launcher/model.h) ---
+add_library(ck3launcher_model STATIC src/launcher/model.cpp src/launcher/session.cpp)
+target_include_directories(ck3launcher_model PUBLIC src)
+target_link_libraries(ck3launcher_model PUBLIC ck3core)
+
 file(GLOB CORE_TESTS CONFIGURE_DEPENDS tests/*.cpp)
 add_executable(ck3core_tests ${CORE_TESTS})
 target_include_directories(ck3core_tests PRIVATE third_party)
-target_link_libraries(ck3core_tests PRIVATE ck3core)
+target_link_libraries(ck3core_tests PRIVATE ck3launcher_model)
 target_compile_definitions(ck3core_tests PRIVATE CK3ACCESS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_custom_target(check COMMAND ck3core_tests DEPENDS ck3core_tests USES_TERMINAL)
 
@@ -44,6 +49,14 @@ if(APPLE)
   target_link_libraries(ck3access_core PRIVATE ck3core)
   # Only the four ck3a_ entry points are visible; they are marked in the source.
   set_target_properties(ck3access_core PROPERTIES OSX_ARCHITECTURES arm64)
+
+  # The launcher app (src/launcher/mac): "CK3 Access.app". tools/mac/build.sh copies locale/ into it.
+  enable_language(OBJCXX)
+  add_executable(ck3access_launcher MACOSX_BUNDLE src/launcher/mac/main.mm)
+  target_link_libraries(ck3access_launcher PRIVATE ck3launcher_model "-framework AppKit")
+  target_compile_options(ck3access_launcher PRIVATE -fobjc-arc)
+  set_target_properties(ck3access_launcher PROPERTIES OUTPUT_NAME "CK3 Access" OSX_ARCHITECTURES arm64
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/src/launcher/mac/Info.plist)
 endif()
 
 # --- Windows: the core library and the loader (tools/win/build.ps1 configures for x64 clang-cl) ---
@@ -55,4 +68,8 @@ if(WIN32)
   add_library(ck3access_loader SHARED src/win/loader.cpp src/loader/shared.cpp)
   target_include_directories(ck3access_loader PRIVATE src)
   add_executable(ck3access_launch src/win/launch.cpp)
+  # The launcher app (src/launcher/win): CK3Access.exe. tools/win/build.ps1 puts locale\ beside it.
+  add_executable(ck3access_launcher WIN32 src/launcher/win/main.cpp)
+  target_link_libraries(ck3access_launcher PRIVATE ck3launcher_model)
+  set_target_properties(ck3access_launcher PROPERTIES OUTPUT_NAME "CK3Access")
 endif()

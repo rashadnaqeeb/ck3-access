@@ -46,6 +46,11 @@ Driving the Windows game is the `dev-loop` skill's "The game in the VM"; a game 
   resolved (found by listing the process's library loads in order, with the debug API; `tools/win/loads.ps1`). A
   dev run uses `ck3access_launch.exe` and leaves the game's folder alone.
 
+- The launcher (`src/launcher/win/main.cpp`, `CK3Access.exe`) builds with the rest and is tested by
+  `uv run tools/launcher_selftest.py --win` (`.claude/rules/launcher.md`). The unit tests build in the VM too:
+  `vmrun cmd /c 'cmake --build %LOCALAPPDATA%\CK3Access\build --target ck3core_tests'`, then run
+  `ck3core_tests.exe` from that folder (all passed 2026-11-19).
+
 ## Build and check
 
 - `vmps tools/win/build.ps1` (clang-cl for x64, CMake and Ninja inside the VM). The unit tests are not built there

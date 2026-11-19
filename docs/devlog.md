@@ -1052,3 +1052,94 @@ Five things that were rules without a tool behind them.
   between the stray views and the menu; that moment now counts as building too.
 - The walk then differed in five readings by the two new saves (and `autosave_exit`, which Exit Game writes):
   recorded again. `tools/check.sh` passed.
+
+## 2026-11-19, evening: the launcher (the user asked: an app by the end of the session, Mac and Windows)
+
+- The user's spec: a launcher in place of Paradox's, native controls the screen reader reads (not self-voicing);
+  the main window a column (the game and version, Playset, DLC "n of m active", Mods, Play) on arrows, Tab, Home
+  and End; DLC and Mods windows with two lists (active first), Enter or Space moving a row to the other list with
+  the cursor staying at that row; Shift with Up, Down, Home or End moving a mod; a mod switched on goes to the
+  bottom. Paradox's playset database is left alone (the user: it only syncs PDX Mods mods, not Workshop ones, so
+  importing it is a headache for no reason); the launcher keeps its own `ck3access/playsets.json`.
+- READ STATICALLY, `CDLCManager::Initialize` / `InitializeMods` / `AddModFromFile` / `CDLCDescriptor::IsValid`:
+  what the game reads (`docs/game-facts.md`, "Mods and DLC at start").
+- PASS live, THE LOAD ORDER: two local test mods (`mod/ck3a_order_test_a`, `_b`) replacing the same localization
+  file for `CREDITS`. `enabled_mods` `[A, B]`: the main menu read "Credits from B"; `[B, A]`: "Credits from A". The
+  last entry wins; `debug.log` lists "Mounted Data" in the list's order.
+- Built: `src/launcher/model.{h,cpp}` (JSON, Paradox script, descriptors, Steam's library files, scanning, playsets,
+  the two lists, the files Play writes), `session.{h,cpp}` (what the windows show and do), the Mac app
+  (`src/launcher/mac/main.mm`, AppKit), 13 test cases in `tests/launcher_tests.cpp`, `locale/*/launcher.json` in the
+  nine languages, `tools/launcher_selftest.py` (in `tools/check.sh`).
+- The self-test drives the app by its own key events in a made-up world, windows off-screen and never activated:
+  60 readings and every file as expected. What it taught: AppKit only does Tab, an alert's default button and a
+  button's Space in the key window, so the app handles Tab and Space itself (more robust for a player too, whose
+  system keyboard-navigation setting may be off); a repeating timer does not fire while its own callback is inside
+  a modal loop, so each step is posted separately; a modal loop stopped from outside an event needs one more event.
+- PASS live, A REAL PLAY through the installed app (`CK3ACCESS_LAUNCHER_START=1` with the dev variables, so muted
+  and unfocused; the launcher's own spawn with `DYLD_INSERT_LIBRARIES`): a playset of test mod B, test mod A and
+  the Workshop mod Quando Sumus (2818339011, for 1.21.*), DLC 001 off. The game mounted B, A, then Quando Sumus
+  from its Workshop folder; 22 of 23 DLC, not 001; "Credits from A"; "(Modified)"; the mod in it, muted. The
+  written `ugc_2818339011.mod` had the real path and its id. Afterwards the user folder was put back (no
+  `dlc_load.json`, no `ck3access/`); the two test mods stay for the Windows run.
+- The Windows app (`src/launcher/win/main.cpp`): every window a real Win32 dialog from an in-memory template (NVDA
+  reads a message's text in a dialog, not in a window of our own class), the system's edit, button and list box,
+  accessible names set through `IAccPropServices`. Play starts the game suspended and loads the loader with a
+  remote thread. The self-test (`launcher_selftest.py --win`, the transcript written to the shared build folder:
+  the console between the VM and the Mac lost the first "É") passes the same 62 readings as the Mac's, but for the
+  announcements (on Windows the list box's own selection event says a moved mod's place). The unit tests built and
+  ran in the VM for the first time: 134 of 134.
+- PASS live in the VM, A REAL PLAY through `CK3Access.exe` (`-Live`: muted, `-dx11`, the same playset as the
+  Mac's): mounted test mod B, test mod A, then Quando Sumus from `c:/program files (x86)/steam/.../2818339011`;
+  22 of 23 DLC, not 001; "Credits from A"; "(Modified)", the same checksum as the Mac's (3b1f); the mod in the
+  game, muted. Exit to Desktop: exit code 0. The user folder was put back as it was before the session (no
+  `mod/`, no `dlc_load.json`, no `ck3access/`).
+- THE USER, after trying the Mac app with VoiceOver: adding and removing mods felt buggy, with lag, the cursor not
+  moving to the next row, and Enter not always removing a mod; and up-to-date mods should say so, so a player need
+  not remember the game's version. Measured with the 60 real mods (a copy of the user folder): a toggle costs
+  under a millisecond and the selection lands right every time, so it was what VoiceOver was given. Every Enter
+  rebuilt BOTH lists (`reloadData`) and cleared the selection before setting it again: sixty rows read again and an
+  empty selection in between. Now the cursor goes to the next row first (an ordinary move), then that one row
+  leaves this list and joins the other (`removeRowsAtIndexes` / `insertRowsAtIndexes`, no rebuild); a move uses
+  `moveRowAtIndex`. The lists are view-based tables now (what VoiceOver is built around; type-select through
+  `typeSelectStringForTableColumn`). Windows the same way (`LB_DELETESTRING` / `LB_INSERTSTRING`), and a list
+  entered with nothing selected lands on its first row on both. NOT YET HEARD by the user after the change.
+- "made for the current version" after an up-to-date mod (`mods.current`, nine languages).
+- AN INDEPENDENT REVIEW (a sub-agent given the code, not my conclusions) of the file writing: nothing that loads
+  wrong mods or DLC, in the wrong order, or loses files. It found: the launcher always ran in English, because
+  `pdx_settings.txt` nests the language inside "System" (fixed, the search goes into blocks; seen working with the
+  real file switched to French); a mod another tool enabled through its own descriptor pointing into the Workshop
+  was dropped from the first playset (now an alias of the Workshop mod); a playsets file that could not be read or
+  moved aside could be overwritten (now never written that session); naming a playset looped forever with no
+  locale; `&` in a Windows button became a shortcut mark; the Windows injection took a timed-out wait for success
+  and reported a stale error; `.MOD` in capitals was skipped. All fixed, with tests where the model changed. Left:
+  an author's path ending in a backslash swallows the next line (as the game's own parser most likely does).
+- THE USER again: Space a little better but the new row not announced; Enter not reliable, often doing the wrong
+  thing (the two run the same code, so something outside it differs). Reasoning, not yet confirmed: taking out
+  the row VoiceOver's cursor is on sends that cursor elsewhere, and with "keyboard focus follows VoiceOver
+  cursor" the selection with it, so the next Enter takes another mod; and VoiceOver does not read a selection the
+  app sets. Now the row under the cursor never goes: the rows below take their new text in place and the list
+  loses its LAST row, the selection stays, and the mod now on that row is said at once (an announcement, high
+  priority); only at the last row does the cursor move up. A held key moves one mod, not a run. Every key in the
+  lists, and what it did, goes to `launcher.log` beside the app (with what the accessibility API calls focused),
+  for the user's next try. The self-test now also checks that every drawn row shows what the list holds, and what
+  is said after each toggle.
+- THE USER: much better, but Enter does nothing when removing a mod, while Space works ("like the wrong thing is
+  focused"). `launcher.log` showed it: Return reached the inactive list's keyDown (three mods added), but not one
+  Return reached the active list's, where arrows and Space did. Not reproduced off-screen: neither the window's
+  nor the menu's key equivalents claim Return there; what takes it is in the path only a real key window has, or
+  VoiceOver. Return and Enter are now given to a focused list in `LauncherWindow sendEvent:`, before the window's
+  own handling, and `launcher.log` also records each key the application receives (`LauncherApp`, now the
+  principal class) and each the window receives, so the next try says where a lost Return went. Not yet heard.
+- The lost Return in the active list is the screen reader's to fix (the user, 2026-11-19: "no need for the
+  launcher to work around it"): the workaround (navigator sections left out of the window's AXSections) was
+  reverted. The finding stands: AppKit declares the left of two side-by-side lists the window's content navigator.
+- The diagnostics came out (the user, settling the final design): `launcher.log`, the application subclass that
+  logged every key, and the window-level Return hand-off added on the wrong diagnosis. The lists' keys are the
+  list's own `keyDown` again; a held key still moves one row.
+- THE USER, with NVDA in the VM: after Enter the row read was the one below the cursor. A race: the list box's
+  cursor was moved to the next row first and the row above deleted after; NVDA is told "item N selected" and asks
+  for item N later, after the deletion had shifted the rows. Now the row goes first, then the cursor is set
+  (cleared in between, so the landing is always a change). The Mac is not affected: it says the row itself.
+  Self-test in the VM passes; not yet heard by the user.
+- THE USER: the Windows launcher with NVDA "looks perfect" (after the fix above). The Mac's lists were confirmed
+  with the user's screen reader earlier, Return in the active list waiting on that screen reader's own fix.

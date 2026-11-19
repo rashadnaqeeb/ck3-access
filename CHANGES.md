@@ -1,5 +1,9 @@
 # Unreleased
 
+- A launcher of the mod's own, in place of Paradox's (`CK3 Access.app` on the Mac, `CK3Access.exe` on Windows):
+  playsets, DLC and mods picked with the keyboard in plain lists, and `Play` starts the game with the mod in it.
+  Mods are put in load order with `Shift+Up` and `Shift+Down`. The README's "The launcher" section has the keys.
+  - The first playset is what Paradox's launcher last used.
 - The loading screen is read: "Loading", then the tip or quote shown on it. `Up` reads how far the loading has got;
   `Space` on the tip opens it as a page, where its linked words can be followed.
 - While the game starts up, and when you leave a game for the main menu, the mod says "Loading" until the main menu

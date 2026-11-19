@@ -16,6 +16,12 @@ worked through only when the user calls for Windows to be brought level.
   started directly then has the mod in it (LIVE 2026-11-19). NOT TRIED: an x64 PC; the game started through
   Steam and Paradox's launcher instead of directly; a Windows update replacing winmm.dll under the copy. Not
   built: an installer, or a release archive, that does those two copies and brings `prism.dll` and `locale\`.
+- **The launcher, `CK3Access.exe`** (2026-11-19): built by `tools/win/build.ps1` into the install folder, self-test
+  `uv run tools/launcher_selftest.py --win` passing, a real Play checked in the VM. It loads the loader into the
+  game itself (a suspended start and a remote thread, as `ck3access_launch.exe`), so a player's install needs no
+  stand-in winmm.dll when the game is started from it. NOT TRIED: an x64 PC; whether antivirus objects to that way
+  of loading; Steam's launch options pointing at it. The VM's renderer needs `CK3ACCESS_LAUNCHER_GAME_ARGS=-dx11`
+  (next item).
 - **A game started for a person takes the settings file's renderer.** With a user folder shared between a Mac
   and a Windows install the Mac's "Vulkan" crashes the Windows game at start; `tools/win/run.ps1` passes `-dx11`.
   A machine-specific matter, noted because it looks like the mod's doing and is not.

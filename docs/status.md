@@ -45,6 +45,15 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   their own models. One Workshop mod tried on the menus (VIET Events: six more game rules, two more concepts, every
   screen still on its own model). NOT CHECKED: a mod that changes the interface's own files, and anything in-game.
   The rule this follows is in `.claude/rules/screens.md`.
+- **The launcher** (`src/launcher/`; `CK3 Access.app` on the Mac, `CK3Access.exe` on Windows): playsets, DLC and
+  mods in native lists, Play writes `dlc_load.json` and the Workshop mods' descriptors and starts the game with the
+  loader (Mac: `DYLD_INSERT_LIBRARIES`; Windows: loaded into the suspended game, the game's folder untouched). Its
+  model is unit-tested on both platforms, each app is driven through every window by
+  `tools/launcher_selftest.py [--win]` (the Mac one in `tools/check.sh`), and a real Play was checked in the
+  running game on both (mods mounted in playset order, the last winning; a Workshop mod from its folder; a DLC
+  left out; the mod in the game). Used by the user with NVDA on Windows and with their screen reader on the Mac.
+  NOT TRIED: starting it from Steam's launch options; a mod packed as an archive;
+  a release's install folder (both apps look for the loader beside themselves).
 - Windows: runs in the VM, main menu read and operated, gets in as a stand-in winmm.dll, no installer yet
   (`docs/windows-todo.md`).
 

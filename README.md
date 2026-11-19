@@ -18,6 +18,48 @@ The goal is a mod for both macOS and Windows.
 
 See [CHANGES.md](CHANGES.md) for what is new in each release, once there are releases.
 
+## The launcher
+
+CK3 Access has its own launcher, used in place of Paradox's: it picks the playset, the DLC and the mods, and starts
+the game with the mod in it. For now both are a developer's build. On the Mac it is `CK3 Access.app` in
+`~/Library/Application Support/CK3Access/dev`; the first time it opens, macOS may ask whether it may use your
+Documents folder, where the game keeps its settings and mods: allow it. On Windows it is `CK3Access.exe` in
+`%LOCALAPPDATA%\CK3Access\dev`. Steam must be running.
+
+The main window is a column: the game and its version, then `Playset`, `DLC`, `Mods` and `Play`.
+
+- `Up` and `Down`, or `Tab` and `Shift+Tab`: move through the column. `Home` and `End` (on a Mac, also
+  `Cmd+Up` and `Cmd+Down`): its first and last item.
+- `Enter` or `Space`: press the button. `Playset` opens the list of playsets, `DLC` and `Mods` the two lists
+  below, and `Play` starts the game with the playset shown.
+
+In the DLC and Mods windows there are two lists, the active one first.
+
+- `Tab` and `Shift+Tab`: from one list to the other.
+- `Enter` or `Space`: move the item to the other list. You stay in the same list, on the item that took its place.
+  A mod you switch on goes to the bottom of the active list.
+- The active mods are in load order: a mod lower in the list loads later, and wins where two mods change the
+  same thing. `Shift+Up` and `Shift+Down` move the mod one place, `Shift+Home` and `Shift+End` (on a Mac, also
+  `Shift+Cmd+Up` and `Shift+Cmd+Down`) to the top or the bottom; its new place is read out.
+- After a mod's name: "made for the current version", or the version it was made for when that is another one
+  ("made for version 1.19.*"); nothing when the mod does not say. A mod in the playset that is no longer installed
+  says "not installed", and is left out when the game starts.
+- `Escape`: back to the main window. Every change is kept at once.
+- Letters: jump to the item whose name starts with them, as in any list.
+
+In the Playsets window:
+
+- `Enter` or `Space` on a playset: use it, and go back to the main window.
+- `Tab` to `New playset`, `Rename playset` and `Delete playset`. A new playset starts with every DLC on and no
+  mods.
+- `Escape`: back to the main window. (In the main window `Escape` does nothing; close it as any window, or quit with
+  `Cmd+Q` on a Mac.)
+
+The first time, the launcher's playset is what Paradox's launcher last started the game with. Paradox's launcher
+keeps working beside it: each launcher sets up the game's mod files when you press Play in it. The file
+Paradox's launcher had written is kept, the first time, in the game's folder in Documents, as
+`ck3access/dlc_load.before.json`; the launcher's own playsets are `ck3access/playsets.json` there.
+
 ## Keys
 
 These work wherever the mod has the keyboard (the main menu and the game's windows, so far).

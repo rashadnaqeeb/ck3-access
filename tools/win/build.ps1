@@ -1,6 +1,7 @@
 # Builds the Windows core and loader with clang-cl for x64 (the game is x64, whatever this machine is) and puts them
 # where the game loads them from. Run inside Windows, from the repo's folder; from the Mac: `vmps tools/win/build.ps1`.
-#   build.ps1            the core, the locale files, and the loader when the game is not running
+#   build.ps1            the core, the locale files, the launcher (CK3Access.exe), and the loader when the game is
+#                        not running
 # The build folder and the install folder are on Windows' own disk (%LOCALAPPDATA%\CK3Access): the repo is on a
 # shared folder, which is slow to build in and which the game should not load code from.
 # The loader goes into the install folder as ck3access_loader.dll, with ck3access_launch.exe, which starts the game
@@ -43,7 +44,7 @@ if (-not (Test-Path (Join-Path $build "build.ninja"))) {
 # CMake writes notes to stderr (a new source file gives "-- GLOB mismatch!" as it configures again); under "Stop"
 # PowerShell takes the first such line for an error and ends the script, mid-build. The exit code decides.
 $ErrorActionPreference = "Continue"
-$out = cmake --build $build --target ck3access_core ck3access_loader ck3access_launch 2>&1
+$out = cmake --build $build --target ck3access_core ck3access_loader ck3access_launch ck3access_launcher 2>&1
 $ErrorActionPreference = "Stop"
 if ($LASTEXITCODE -ne 0) { $out | Select-String -Pattern "error|warning" -Context 0,4 | Select-Object -First 40; throw "BUILD FAILED" }
 $out | Select-String -Pattern "warning" -Context 0,3 | Select-Object -First 20
@@ -58,6 +59,11 @@ else {
   Copy-Item -Force (Join-Path $build "ck3access_loader.dll") (Join-Path $dest "ck3access_loader.dll")
   Copy-Item -Force (Join-Path $build "ck3access_launch.exe") (Join-Path $dest "ck3access_launch.exe")
   "built $dest\ck3access_loader.dll and ck3access_launch.exe"
+  # The launcher, beside the loader it starts the game with (it looks for the loader in the folder it is in).
+  if (-not (Get-Process CK3Access -ErrorAction SilentlyContinue)) {
+    Copy-Item -Force (Join-Path $build "CK3Access.exe") (Join-Path $dest "CK3Access.exe")
+    "built $dest\CK3Access.exe"
+  } else { "launcher: CK3Access.exe is running, not replaced" }
   if ($Proxy) {
     if ((Test-Path (Join-Path $bin "winmm.dll")) -and -not (Test-Path (Join-Path $bin "winmm_orig.dll"))) { throw "the game's folder has a winmm.dll that is not ours" }
     Copy-Item -Force (Join-Path $env:SystemRoot "System32\winmm.dll") (Join-Path $bin "winmm_orig.dll")
