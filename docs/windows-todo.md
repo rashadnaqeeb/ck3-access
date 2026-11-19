@@ -32,9 +32,9 @@ is still open. Add an item when a Mac change creates one; remove it when Windows
   `load_view_listed`; the Mac's say what each was read from): not found on Windows. Until they are,
   `frontend::saves_listed()` cannot answer there and the main menu reads Continue as it shows: "disabled, No Save
   Game found" for about a second each time the menu comes back.
-- **The start-up and the main menu's waits, changed 2026-11-19** (wait for the menu's buttons and for the front end
-  to show one view, no timers; the navigator's wanted landing): not yet run in the VM. The focus-on-version-line
-  seen there that morning should be gone.
+- **The start-up and the main menu's waits, changed 2026-11-19**: PASS in the VM the same day ("Loading", Down
+  said it again, "Main menu", Continue; the first set of surfaces read there already showed one view). Not seen
+  there: the typing and the Encyclopedia's frame waits.
 - **Probes** are not built for Windows (`tools/win/build.ps1` builds none, and `probes/game.h` is the Mac's).
   `core layers` and `core dump` do what the `tree` probe is used for, and `core click NAME` what the `click`
   probe is (it is how `ck3.py --win quit` presses Exit to Desktop).

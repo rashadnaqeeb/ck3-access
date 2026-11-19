@@ -1008,3 +1008,7 @@ Five things that were rules without a tool behind them.
   first landing does) and the game asked to load the 1.10.2 save; Escape answered No, nothing was loaded.
 - `tools/check.sh` passed with the game up: the walk read all 16 screens as recorded. Not on Windows yet (rows for
   the front end not found there: `docs/windows-todo.md`).
+- Then on Windows (VM, muted): PASS: "CK3 Access loaded", "Loading", Down said "Loading" again, "Main menu",
+  "Single player, Continue, ...": focus on Continue, not the version line as that morning. The log: the front end
+  showed one view at the first read of the interface (the VM draws so few frames that the mod's reads fell between
+  the stray ones). Quit through Exit to Desktop.
