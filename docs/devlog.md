@@ -1171,3 +1171,9 @@ Five things that were rules without a tool behind them.
   most likely reads held keys only with focus, or from a key state that pushed events do not set. Not pursued:
   the camera's own functions are the way (research under way). Also: on a screen the mod does not model, the mod
   owns the keyboard, so the player cannot zoom either.
+- LIVE (probes `cam`, `prov`, `units`; game paused except for the lock test): the camera's `ZoomToStep` to the
+  farthest step (the paper map, no map icons) and the nearest (the details map, holdings with tax and levies), then
+  back to step 4; the province image under the camera's focus is Thomond; the lock from the main thread with the
+  game running (11 of 12 immediate, one 1.4 ms); the game's text engine and hover tooltip for chosen provinces;
+  `SelectProvince(45)` opened the holding view (closed with its own button); all 19 armies with where they are,
+  where they go and who owns them. Facts: `docs/game-facts.md`, "The map, driven live".

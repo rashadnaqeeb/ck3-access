@@ -256,6 +256,48 @@ file it was read from and whether it was seen live.
   `CSelection::GetSelectedProvinceId`. The probe read the simulation outside the lock with the game paused; the
   mod must not (the section above).
 
+## The map, driven live (2026-11-19, Mac; probes `cam`, `prov`, `units`; three research agents' static readings)
+
+- The game-state lock from the main thread: `CScopedGameStateLock` C1 `(EGameStateAccess 1, label)` on a 0x48-byte
+  buffer, D1 to release (both read whole). LIVE: taken in 0-1 us paused; with the game running, 11 of 12 takes were
+  immediate and one waited 1.4 ms for a day's tick. Every read below ran under it.
+- The game's text engine works from the mod (LIVE): `PdxDataLocalizeEx<char const(&)[9], CProvince const*&>`
+  (static: x0 a `CPdxStringView` {char*, int length, byte 0}, x1 null, x2 the scope's name, x3 a pointer to the
+  object pointer; a CString through x8; read whole) and its `CCharacter` twin (scope `CHARACTER`) evaluate the
+  .gui language: `[PROVINCE.GetCounty.GetTitle.GetHolder.GetUINameNoTooltip]` gave "King Harold II Godwineson of
+  England", `...GetHolder.GetPrimaryTitle.GetNameNoTooltip` "Kingdom of England", `GetCounty.GetCulture` and
+  `GetFaith` "Anglo-Saxon", "Catholicism". A wrong function name gives an empty string. The text carries the
+  game's markup (`high`, `TOOLTIP:NICKNAME,...`).
+- The hover tooltip for any province (LIVE): `NProvinceInterface::GetProvinceTooltip(CProvince const&, bool, bool,
+  bool)` (static, two CStrings through x8: text and click hint; the hover passes false, mode==1, mode!=1) gave
+  "Barony of Luimneach / Wetlands / County Holder: You / Prosperity: 6" and "Click to select"; a wasteland gives
+  "Impassable terrain". It includes the current map mode's own `barony_description`. The current `CMapMode*` is
+  handler+0x6d8 (its key at +0x10: "realms").
+- The handler: `AccessCurrentIngameInterfaceHandler()` (static, read whole; null outside a game).
+  `SelectProvince(int)` (member; calls `CSelection::Clear`, `AddProvince`, then `HandleProvinceSelection`, which
+  reads the keyboard's modifiers for Shift-explore) LIVE opened `holding_view` for Thomond, the same as a click.
+- The camera: handler+0x6c8 `CJominiCamera*`: +0x710 focus (x, y, z; x and z are map pixels), +0x71c zoom,
+  +0x744 zoom step, +0x7b0/+0x7bc the 35 step distances (70 to 6500). `ZoomToStep(int)` (member, read whole)
+  LIVE: step 34 is the paper map (the panel "Paper Map, Selecting: Realms", NO map icons at all), step 0 the
+  details map ("Selecting: Holdings"; name banners add tax and levies). `PanCameraToProvince(CProvince const&,
+  bool)` is the agent's reading, not yet called. Pushed Page Up/Down keys do nothing with the game in the
+  background.
+- The province at a map point (LIVE): `CJominiMap::_pJominiMap` +0x1f8 (CMapGenerator) +0x20 is a `uint16_t` id per
+  pixel, +0x50 width 9216, +0x54 height 4608; memory row = 4607 - the png's row (the camera's focus (473, 3412) is
+  Thomond, 45). Loaded once; no lock needed.
+- Map icons are `CPdxGuiWidget`s under `layer_window/{bottom,middle,top}_layer`, built only for provinces in the
+  camera's frustum (`CJominiMap::FindProvincesInFrustum`); each icon's data context is its icon object
+  (`CProvinceMapIcon`, its province at +0x120).
+- Units (LIVE, `units`): `TPdxRef<CUnit>::_pDatabase` (slots of 16 bytes, object at +8; 'Unit' at +0x14); CUnit +0x18
+  kind (0 army, 1 fleet), +0x20 its CProvince*, +0x38/+0x44 its path (the last entry's first int the destination),
+  +0x174 owner ref. 19 armies on 22 September 1066, 11 moving: William of Normandy's from Lisieux to the English
+  Channel and Bayeux to Wight, Haraldr IV's from Trondheim to Bernicia; no fleets until an army embarks.
+  Characters: `TPdxRef<CCharacter>::_pDatabase`, id at +0x18, 'Char' at +0x1c.
+- Static only (agents): de facto offsets (CProvince+0x99c occupant, +0x9b0 its units, +0x9c8 combats, +0x9f8
+  siege; CLandedTitle+0x168 holder, +0x128 de facto liege), sieges, combats, raids and travel plans, the 85 map
+  modes (`gfx/map/map_modes/map_modes.txt`; selection and colour enums), the colours computed in code from the
+  same getters a mod can call, and the holding view's contents. The text engine reaches most of it by name.
+
 ## Mods and DLC at start (read statically 2026-11-19; the order and the files LIVE 2026-11-19)
 
 What Paradox's launcher sets up and the game reads; `src/launcher/model.h` writes the same.
