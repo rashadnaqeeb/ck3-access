@@ -1159,3 +1159,15 @@ Five things that were rules without a tool behind them.
   riverside with River Thames as its port and a large-river border to Suthweorc through the Thames; Thomond is
   coastal on Galway Bay; a lake, a river province, a wasteland and an impassable sea each carry the bytes the
   triggers name. The 834 `#` rows of `definition.csv` explain 14,308 against 13,475.
+- LIVE: the game's "Go to Capital" button (`go_to_capital_button`, inside the hidden `extra_buttons_menu`; `core
+  click button_hud_extra_buttons` first) moved the camera to Luimneach and zoomed in; the map mode panel changed
+  by itself from "Political Map, Selecting: Realms" to "Details Map, Selecting: Holdings". The map's icons are
+  ordinary widgets: `_layer_/.../middle_layer` then held 15 `province_map_icon`s (14 realm capitals with their
+  realm's name and government in the tooltip, the player's capital with `player_icon` and the name banner
+  "Luimneach", a `rally_point_button` "Rally Point in Thomond"), none while the camera was over empty cloud.
+- LIVE, failed: zooming with the game's own keys (Page Up `zoom_out`, Page Down `zoom_in`) pushed through SDL by
+  the new probe `pass` (the mod's filter set aside for the push): a tap, a three-second hold, and a hold with the
+  window id did not move the camera. The game was not the front app (SDL's keyboard focus was null): the camera
+  most likely reads held keys only with focus, or from a key state that pushed events do not set. Not pursued:
+  the camera's own functions are the way (research under way). Also: on a screen the mod does not model, the mod
+  owns the keyboard, so the player cannot zoom either.
