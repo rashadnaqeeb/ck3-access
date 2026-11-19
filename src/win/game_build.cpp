@@ -18,7 +18,7 @@ namespace {
 // The builds src/win/game_binding.cpp has a row set for, each checked live. Add one only with its rows.
 struct Known { const char* id; const char* name; };
 constexpr Known kVerified[] = {
-    {"PE-6AF5E8D0-06FE5000", "1.21.0 (Florin), Steam build 26622941, Windows x64"},
+    {"PE-6AFD91F8-06FE6000", "1.21.0 (Florin), Steam build 26757580, Windows x64"},
 };
 
 std::string file_text(const std::string& path) {

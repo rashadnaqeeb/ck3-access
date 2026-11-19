@@ -6,6 +6,7 @@
 # 3. every spoken string exists in every language                        (always)
 # 4. every name the mod asks the game for is in the game's program file  (needs `sym.py dump`)
 # 5. every offset still appears in the game function it was read from    (the same)
+#    and every row of the Windows binding fits the Windows exe           (needs build/windows/ck3.exe)
 # 6. with the game NOT running: the loader and core self-test, in a stand-in program
 #    with the game running, muted, at the main menu: the regression walk over every modelled screen
 # The sixth is one or the other because the self-test cannot run beside the game (same process name, same port).
@@ -33,6 +34,8 @@ step "the core builds" no_warnings
 step "languages" bash -c 'uv run tools/locale_status.py | tr "\n" ";" | cut -c1-60'
 step "names asked of the game" bash -c 'uv run tools/bindings.py src > /dev/null && echo "all found"'
 step "layout offsets" uv run tools/layout_check.py
+if [ -f build/windows/ck3.exe ]; then step "the Windows rows" bash -c 'uv run tools/win_rows.py | tail -1'
+else echo "      (the Windows rows were not checked: no build/windows/ck3.exe on this machine)"; fi
 if pgrep -qx ck3; then
   step "regression walk" uv run tools/walk.py
   echo "      (the self-test was skipped: the game is running)"

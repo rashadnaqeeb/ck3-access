@@ -3,9 +3,8 @@
 // It creates the game's process suspended, has it load the loader with a thread of its own before the game's first
 // instruction runs, and lets it go. The game's files are not touched.
 //
-// Why not the proxy version.dll alone (which needs no launcher, and is what a player's install is meant to be): on
-// this project's Windows-on-ARM test machine the game came up with System32's VERSION.dll already loaded and never
-// looked at the proxy beside ck3.exe (seen 2026-11-18). Whether an x64 PC behaves the same is not known.
+// A player's install needs no launcher: the loader beside ck3.exe as a stand-in winmm.dll (src/win/proxy_exports.h,
+// tools/win/build.ps1 -Proxy). This is for a developer, who wants the game's folder left alone.
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif

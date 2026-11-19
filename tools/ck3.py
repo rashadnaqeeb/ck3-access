@@ -344,7 +344,7 @@ def press(names):
 
 def quit_game():
     if WIN:
-        return kill()     # no Exit to Desktop from here yet: the Windows binding cannot click
+        return kill()     # no click probe on Windows. To quit properly: at the main menu, `key end`, read it, `key enter`
     if not pids("ck3"):
         return print("not running")
     get("/probe?" + urllib.parse.urlencode({"name": "click", "arg": "exit_game_button"}), 30)

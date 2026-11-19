@@ -46,7 +46,7 @@ if(APPLE)
   set_target_properties(ck3access_core PROPERTIES OSX_ARCHITECTURES arm64)
 endif()
 
-# --- Windows: the core library and the loader, a proxy version.dll (tools/win/build.ps1 configures for x64 clang-cl) ---
+# --- Windows: the core library and the loader (tools/win/build.ps1 configures for x64 clang-cl) ---
 if(WIN32)
   file(GLOB APP_SOURCES CONFIGURE_DEPENDS src/app/*.cpp src/game/*.cpp)
   add_library(ck3access_core SHARED ${APP_SOURCES} src/win/platform.cpp src/win/game_build.cpp src/win/game_binding.cpp)
@@ -54,6 +54,5 @@ if(WIN32)
   target_link_libraries(ck3access_core PRIVATE ck3core)
   add_library(ck3access_loader SHARED src/win/loader.cpp src/loader/shared.cpp)
   target_include_directories(ck3access_loader PRIVATE src)
-  set_target_properties(ck3access_loader PROPERTIES OUTPUT_NAME version)
   add_executable(ck3access_launch src/win/launch.cpp)
 endif()

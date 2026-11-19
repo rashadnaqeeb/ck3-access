@@ -31,8 +31,10 @@ were tried on it and worked ("Tried on 1.21.0", further down). Nothing has been 
     Mac 1.21.0; the June Windows build had 63.
   - Calling conventions (which register holds `this`, how a class is returned by value) differ, and so does the
     architecture: arm64 on this Mac, x64 on Windows.
-- Getting in. Mac: `DYLD_INSERT_LIBRARIES` on the game binary. Windows: a proxy `version.dll` beside `ck3.exe` (proven
-  in June 2026, `src/win/proxy_prototype.cpp`).
+- Getting in. Mac: `DYLD_INSERT_LIBRARIES` on the game binary. Windows: the loader beside `ck3.exe` as a stand-in
+  `winmm.dll` (LIVE 2026-11-19; `src/win/proxy_exports.h`). NOT `version.dll`, the usual choice and what the June
+  2026 prototype used: Windows' compatibility database now names `ck3.exe`, and the layer it applies loads the
+  system's `version.dll` before the game's imports are resolved. A developer's run uses `ck3access_launch.exe`.
 - Rendering. Mac: Vulkan through MoltenVK. Windows: Direct3D 11 (the prototype hooked `IDXGISwapChain::Present`).
   Irrelevant if the tick is an engine function rather than a graphics call.
 
@@ -93,7 +95,7 @@ inferred from a Mac offset by arithmetic: it is read from Windows code.
 
 - Same source confirmed: the Windows and Mac installs have identical `titus_rev.txt`, `clausewitz_rev.txt` and
   `binaries/checksum.txt` (Steam build id 26622941 on both). The exe is not packed, still imports `VERSION.dll`
-  (the proxy way in), is PE timestamp 0x6af5e8d0, and has RTTI for 49,714 classes. No PDB ships.
+  (once the way in; see "What differs" for why it is `winmm.dll` now), is PE timestamp 0x6af5e8d0, and has RTTI for 49,714 classes. No PDB ships.
 - Vtable walk: PASS. `CPdxGuiWidget` has 71 slots on Windows and 72 on the Mac; `CPdxGuiTextWidget` 79 and 80. Past
   the destructor, Windows slot i is Mac slot i + 1 for every slot, and every check agrees: slots that return a
   constant or do nothing are the same kind on both, the two pure-virtual slots land on the two pure-virtual slots,
@@ -129,9 +131,17 @@ inferred from a Mac offset by arithmetic: it is read from Windows code.
 - Mac, a function was renamed, removed or its signature changed: the start-up lookup fails for that name. A failed
   lookup turns off the feature that needs it, says so in the log and on the dev server, and never guesses.
 - Windows, any patch: the exe is relinked and every address moves. The build is unknown to the version gate, so the
-  mod stays off until a new row set exists. Produce it build-to-build first (most functions are unchanged and match
-  by body), fall back to the Mac-guided methods above for what changed.
-- Both: after `sym.py dump` on a new build, the old dump is gone. Keep the previous game build's binary (Grimdark
-  archives every build the mod works on, outside the repo) so the two can be compared.
+  mod stays off until the rows are carried over. DONE FOR REAL on 2026-11-19 (Steam build 26622941 to 26757580,
+  a hotfix): `tools/win_rows.py port NEW_EXE --exe OLD_EXE --write` found all 25 functions the rows call, the 4
+  globals and the vtable by itself (a function is matched by its own bytes with every address in them left out;
+  a global is read from the same instruction of a function that refers to it), rewrote the source, and the
+  regression walk in the game then matched the readings recorded on the old build. What it cannot do is a
+  function whose code changed: that one is found again by hand, with the Mac as the guide, as the first time.
+- Both: **keep the previous build's program file**, or there is nothing to compare the new one with. Steam
+  replaces it the moment the game stops; on 2026-11-19 the Mac's old binary was gone before anyone looked, and
+  eight functions that "changed shape" could only be read afresh, not compared. Windows exes are kept as
+  `build/windows-<steam build>/` and the Mac binary as `build/mac-builds/<steam build>/ck3` (a clone, `cp -c`:
+  it costs no disk until Steam replaces the original). `tools/layout_check.py` also keeps each function's
+  instructions per build since that day, and prints what changed.
 - Never speak data read through a location that failed its check. A wrong offset reads garbage and says it
   confidently, which is the worst failure for a blind player.

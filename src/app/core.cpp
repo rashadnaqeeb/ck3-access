@@ -32,6 +32,10 @@ bool g_off = false;   // this build of the game is not one the mod was verified 
 bool g_gave_up = false;   // or the loader gave up on the core after repeated failures: one spoken line, then nothing
 // How long the mod's part of a frame takes: the last 120 ticks, for `core status`. The game waits for it.
 double g_tick_ms[120] = {};
+// When each of the last 120 ticks came and what the game's own frame counter said then: how often the mod is
+// called, against how often the game draws (on Windows the mod is called from the game's message pump).
+std::chrono::steady_clock::time_point g_tick_at[120];
+int g_tick_frame[120];
 int g_fail_next_tick = 0;   // dev: 1 = throw, 2 = fault, in the next tick (the self-test's way to fail a core)
 // The game's own C function: its current language as a C string, or null before its localization exists. A pure
 // read of CLocalizationManager::_pInstance (read from its code 2026-11-18, docs/re_mac_binary.md).
@@ -122,6 +126,8 @@ extern "C" CK3A_EXPORT void ck3a_tick(void) {
     throw;
   }
   g_tick_ms[g_ticks % 120] = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count();
+  g_tick_at[g_ticks % 120] = begun;
+  g_tick_frame[g_ticks % 120] = game::frame_counter();
 }
 
 extern "C" CK3A_EXPORT void ck3a_stop(void) {
@@ -142,6 +148,15 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
               g_gave_up ? "THE LOADER GAVE UP AFTER REPEATED FAILURES: THE MOD IS OFF (`reload` starts it again)" : g_off ? "NOT A VERIFIED BUILD: THE MOD IS OFF" : game::build::verified(g_build) ? "a verified build" : "NOT VERIFIED, running because CK3ACCESS_ANY_BUILD is set");
     g_sv->out(sink, "tick cost over the last 120: %.2f ms average, %.2f ms worst (a frame at 60 a second is 16.7 ms)\n",
               total / 120, worst);
+    if (g_ticks > 120) {
+      const unsigned long newest = g_ticks % 120, oldest = (g_ticks + 1) % 120;
+      const double seconds = std::chrono::duration<double>(g_tick_at[newest] - g_tick_at[oldest]).count();
+      const int frames = (g_tick_frame[newest] - g_tick_frame[oldest]) & 0xffff;
+      if (seconds > 0 && g_tick_frame[newest] >= 0 && g_tick_frame[oldest] >= 0)
+        g_sv->out(sink, "called %.1f times a second over the last 119 ticks; the game drew %.1f interface frames a second in that time\n", 119 / seconds, frames / seconds);
+      else if (seconds > 0)
+        g_sv->out(sink, "called %.1f times a second over the last 119 ticks\n", 119 / seconds);
+    }
     g_sv->out(sink, "ticks %lu\nspeech %s%s\ngame language %s\nspeaking %s\n", g_ticks, speech::status().c_str(),
               speech::muted() ? ", MUTED (recorded, not spoken; `voice on` to hear it)" : "",
               g_game_language.empty() ? "(not known yet)" : g_game_language.c_str(), loc::current().language().c_str());

@@ -1,7 +1,9 @@
 // The Windows loader's platform part (src/loader/loader.h; the core's life, the restart of a failed core and the dev
-// server are src/loader/shared.cpp). It is a proxy `version.dll`: ck3.exe imports version.dll, Windows looks beside
-// the exe first, and this file's exports forward the 17 real ones to `version_orig.dll` (a copy of System32's, put
-// beside it by tools/win/build.ps1). Remove both files and the game is as it was.
+// server are src/loader/shared.cpp). It gets into the game in one of two ways, and is the same file for both:
+//   - as a stand-in for a system library the game imports, beside ck3.exe (src/win/proxy_exports.h says which
+//     and why): Windows looks beside the exe first, and this file's exports forward to the real library. Remove
+//     the two files and the game is as it was. This is a player's install.
+//   - loaded by ck3access_launch.exe (src/win/launch.cpp): a developer's run, the game's folder untouched.
 //
 // The game's main thread is reached with no hook in the game's code: a WH_GETMESSAGE hook on the thread that owns
 // the game's window runs once on that thread and starts a thread timer there; the game's own message pump (SDL's)
@@ -37,24 +39,8 @@ using loader::Sink;
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "ws2_32.lib")
 
-// ---- the real version.dll's exports, forwarded ------------------------------------------------------------------------
-#pragma comment(linker, "/export:GetFileVersionInfoA=version_orig.GetFileVersionInfoA")
-#pragma comment(linker, "/export:GetFileVersionInfoByHandle=version_orig.GetFileVersionInfoByHandle")
-#pragma comment(linker, "/export:GetFileVersionInfoExA=version_orig.GetFileVersionInfoExA")
-#pragma comment(linker, "/export:GetFileVersionInfoExW=version_orig.GetFileVersionInfoExW")
-#pragma comment(linker, "/export:GetFileVersionInfoSizeA=version_orig.GetFileVersionInfoSizeA")
-#pragma comment(linker, "/export:GetFileVersionInfoSizeExA=version_orig.GetFileVersionInfoSizeExA")
-#pragma comment(linker, "/export:GetFileVersionInfoSizeExW=version_orig.GetFileVersionInfoSizeExW")
-#pragma comment(linker, "/export:GetFileVersionInfoSizeW=version_orig.GetFileVersionInfoSizeW")
-#pragma comment(linker, "/export:GetFileVersionInfoW=version_orig.GetFileVersionInfoW")
-#pragma comment(linker, "/export:VerFindFileA=version_orig.VerFindFileA")
-#pragma comment(linker, "/export:VerFindFileW=version_orig.VerFindFileW")
-#pragma comment(linker, "/export:VerInstallFileA=version_orig.VerInstallFileA")
-#pragma comment(linker, "/export:VerInstallFileW=version_orig.VerInstallFileW")
-#pragma comment(linker, "/export:VerLanguageNameA=version_orig.VerLanguageNameA")
-#pragma comment(linker, "/export:VerLanguageNameW=version_orig.VerLanguageNameW")
-#pragma comment(linker, "/export:VerQueryValueA=version_orig.VerQueryValueA")
-#pragma comment(linker, "/export:VerQueryValueW=version_orig.VerQueryValueW")
+// ---- the exports of the system library this file stands in for, forwarded ----------------------------------------------
+#include "win/proxy_exports.h"
 
 static std::string& g_dir = loader::dir();
 static uintptr_t g_base;          // the game's image: where ck3.exe is loaded
@@ -147,13 +133,35 @@ const char* loader::vtable_name(const void* object) {
     return (const char*)name;
 }
 
-// The Mac's exit hang (src/game/gui.cpp) is cured by clearing a global of the game's between its shutdown and its
-// static destructors. Whether the Windows game hangs the same way is not known, and a DLL's atexit runs AFTER the
-// exe's destructors here, so the Mac's way would not work: docs/windows-todo.md.
-void loader::zero_at_exit(void*, size_t) {
-    static bool said = false;
-    if (!said) loader::log("exit: zero_at_exit is not available on Windows yet");
-    said = true;
+// The game's exit bug (src/game/gui.cpp: a global whose destructor destroys widgets a second time) is cured as on the
+// Mac: the global's first word is zeroed between the game's shutdown and its static destructors, and the
+// destructor then does nothing. On the Mac that moment is an atexit function registered in mid-run. Here the
+// game has its OWN C library, linked into ck3.exe, with its own exit list; this DLL's list runs after the game's
+// destructors, too late. So the zeroing is registered on the game's list, through the game's own `atexit`, which
+// the binding finds: functions registered later run first, and the global was registered when the game started.
+// Seen 2026-11-19: with a tag tooltip made and no cure, Exit to Desktop ended in a heap-corruption crash
+// (0xc0000374) where the Mac hangs; with none made, exit code 0.
+struct ExitZero { void* addr; size_t n; };
+static std::vector<ExitZero> g_exit_zero;
+static std::mutex g_exit_zero_mutex;
+
+static void on_game_exit() {
+    for (const ExitZero& z : g_exit_zero) memset(z.addr, 0, z.n);
+    loader::log("exit: cleared %zu global(s) of the game's before its destructors", g_exit_zero.size());
+}
+
+void loader::zero_at_exit(void* addr, size_t n, void* game_atexit) {
+    if (!addr || n == 0 || n > 64) return;
+    std::lock_guard<std::mutex> lock(g_exit_zero_mutex);
+    for (const ExitZero& z : g_exit_zero)
+        if (z.addr == addr) return;
+    if (g_exit_zero.empty()) {
+        if (!game_atexit) { loader::log("exit: no atexit of the game's was given; nothing will be cleared at exit"); return; }
+        const int failed = reinterpret_cast<int (*)(void (*)())>(game_atexit)(on_game_exit);
+        loader::log("exit: registered on the game's own exit list%s", failed ? ": IT REFUSED" : "");
+        if (failed) return;
+    }
+    g_exit_zero.push_back({addr, n});
 }
 
 // ---- running our code under a fault guard --------------------------------------------------------------------------
@@ -382,7 +390,12 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID) {
     char exe[MAX_PATH] = {};
     GetModuleFileNameA(nullptr, exe, sizeof exe);
     const char* base = strrchr(exe, '\\');
-    if (!base || _stricmp(base + 1, "ck3.exe") != 0) return TRUE;      // some other program found this version.dll
+    if (!base || _stricmp(base + 1, "ck3.exe") != 0) return TRUE;      // some other program found this library
+    // Once per process: the stand-in beside the game and the launcher may both bring this file in (as two modules,
+    // under two names), and two loaders would be two mods.
+    char already[8] = {};
+    if (GetEnvironmentVariableA("CK3ACCESS_LOADER", already, sizeof already) && already[0]) return TRUE;
+    SetEnvironmentVariableA("CK3ACCESS_LOADER", "1");
     g_base = (uintptr_t)GetModuleHandleA(nullptr);
     const auto* dos = (const IMAGE_DOS_HEADER*)g_base;
     g_image_size = ((const IMAGE_NT_HEADERS64*)(g_base + dos->e_lfanew))->OptionalHeader.SizeOfImage;

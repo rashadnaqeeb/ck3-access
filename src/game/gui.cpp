@@ -127,12 +127,20 @@ bool init(const Services* sv, std::string* error) {
   // of them a second time, faults, and the game's crash handler never returns: the window is gone and the process
   // stays. The destructor does nothing when the data pointer is null, so the pointer is cleared at that moment,
   // between the shutdown and the destructors. What it pointed to is left to the dying process.
-  if (fn.tooltip_helper && sv->zero_at_exit) sv->zero_at_exit(fn.tooltip_helper, sizeof(void*));
+  if (fn.tooltip_helper && sv->zero_at_exit) sv->zero_at_exit(fn.tooltip_helper, sizeof(void*), fn.game_atexit);
   g_ready = true;
   return true;
 }
 
 bool ready() { return g_ready; }
+
+int frame_counter() {
+  if (!g_ready || !binding::known(at.context_data_tick)) return -1;
+  void* context = fn.get_context();
+  uint16_t tick = 0;
+  if (!context || !g_sv->read(static_cast<char*>(context) + at.context_data_tick, &tick, sizeof tick)) return -1;
+  return tick;
+}
 
 Widget root() {
   if (!g_ready) return nullptr;

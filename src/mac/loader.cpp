@@ -273,7 +273,7 @@ static void on_process_exit() {
         memset(z.addr, 0, z.n);
     }
 }
-void loader::zero_at_exit(void* addr, size_t n) {
+void loader::zero_at_exit(void* addr, size_t n, void*) {
     if (!addr || n == 0 || n > 64) return;
     for (const ExitZero& z : g_exit_zero)
         if (z.addr == addr) return;

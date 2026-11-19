@@ -778,3 +778,79 @@ The mod runs in the Windows game in the VM and reads and operates its main menu.
   still failing to log on ("Try another CM / Failure", attempt after attempt), and the Mac game still finds no
   saves. The saves are Steam Cloud saves and nothing of them is on this disk to lose; the user's Steam session is
   what I broke. Now a rule in CLAUDE.md and windows-todo.md.
+
+## 2026-11-19, morning: Windows, the second day ("fix the issues you can"), and a game patch in the middle of it
+
+The open Windows items of the day before, taken one by one in the VM; then Steam patched the game on both machines.
+
+- SPEECH: `prism.dll` 0.18.2 (x64, from a sibling mod's folder; `tools/win/build.ps1` takes it from `PRISM_DLL` or
+  `build\prism\`) in the install folder. `core status`: "backend NVDA, 0 of 0 plugin file(s) added; 4 line(s)
+  handed to it, 0 refused" (the count of lines the reader took is new, on both platforms). The VM's sound was
+  muted: NOT HEARD by anyone.
+- WHY THE STAND-IN version.dll NEVER LOADED: found by starting the game under the debug API and printing every
+  library it maps, in order. Fifth and sixth: apphelp.dll and AcGenral.dll, the compatibility layer; it brings in
+  System32's version.dll (22nd) before the game's own imports are resolved, and the game then uses that one. A
+  plain x64 program of ours gets apphelp but not AcGenral, and Windows' compatibility database (sysmain.sdb, and
+  DirectXApps.sdb) names "ck3.exe / Crusader Kings 3 / Paradox". Whether x64 Windows applies the entry: not known.
+- PASS: the loader as a stand-in `winmm.dll` (which the layer does not load; `src/win/proxy_exports.h` carries
+  both libraries' forwards in one file). `run.ps1 -Direct`, no launcher: the loader is in, FMOD muted, the core
+  running. With the stand-in AND the launcher both bringing the loader in, one loader runs (an environment mark).
+- THE TICK: `core status` now prints how often the mod is called and how many interface frames the game drew in
+  that time. In the VM: called about 10 times a second, the game drawing 6 to 13 frames. In the self-test's
+  stand-in program the same loader is called 40 times a second. So it is the game's pace under emulation.
+- PASS: an unknown build turns the mod off on Windows (`run.ps1 -UnknownBuild`: one line recorded, nothing else),
+  and an hour later for real, when the patched game came up: "NOT A VERIFIED BUILD", no row set, nothing read.
+- `tools/win/selftest.ps1`: the self-test's twin, 25 checks, all pass (start, tick, reload, a throwing and a
+  faulting tick restarted, the loader giving up, a reload after it, the header refused, a player's run with no
+  server, exit code 0 with the core loaded). Two things it taught: Windows hands a console program its starter's
+  output pipe even with handle inheritance off, so the script hung on the launcher's output until the stand-in
+  became a windowed program; and a process's exit code can only be asked for through a handle taken while it lived.
+- EXIT, three runs and one wrong reading. (1) With a tag tooltip made (Feudal, then "Cadet Branches" followed),
+  Enter on Exit to Desktop: the process was gone at once and I took that for a clean exit; Windows' event log
+  said ck3.exe had died in ntdll with 0xc0000374, heap corruption. (2) The game with NO mod, closed by its
+  window after four minutes: an access violation and Paradox's crash reporter; the game's own, in this VM.
+  (3) With the mod, no tooltip made, Exit to Desktop: exit code 0. (4) With the mod and the tag tooltip again,
+  the process held: exit code 0xc0000374. So the Mac's exit bug exists on Windows as a silent crash.
+- THE CURE ON WINDOWS: `(anonymous namespace)::TooltipHelper` is at 0x5d2a4e0 in the old build (the function
+  with "gui/shared/cooltip.gui" loads its array from there and its count from +0xc, as on the Mac); its
+  destructor stub returns at once when the pointer is null (read whole). ck3.exe has its own C library, so the
+  loader cannot use its own atexit: the stub that registers that destructor jumps to the game's `atexit`
+  (0x4810448, 23,335 references, calls `_onexit` and answers 0 or -1), and the loader registers the zeroing
+  there (`Services::zero_at_exit` has a third argument for it; the ABI is 4). The game also has
+  `NTagTooltips::ClearTooltipHelper()`, called by the front end's and the in-game handler's Clear and Reload:
+  not used, noted.
+- THE PATCH. The Mac game was already Steam build 26757580 when the day began (noticed from the tools' warning
+  that the program file was newer than the symbol dump); the Windows game was patched by Steam at 09:15, seconds
+  after one of the exit tests ended it. Same version name, new source revisions.
+- `tools/win_rows.py`: `check` (every row against the exe: 25 functions start a function or are a leaf, the
+  vtable is the class's, 4 globals are referred to by the function named for them, 29 offsets appear in theirs,
+  13 not checkable) and `port` (a function is found in another build's exe by its own bytes with every address
+  in them left out; identical functions are told apart by the text they mention, or by their place; a function
+  that is one jump is found through its target; a global is read from the same instruction of a function that
+  refers to it, and when that function changed, from the others that did not: ten agreed on the application
+  global). Each row now says the address of the function its number was read from (`@0x...`).
+- PASS: `port --write` from the old exe to the patched one found everything the rows need and rewrote the
+  source. What it stumbled on while being written: leaf functions have no unwind entry; a switch's jump table
+  sits inside the function and is reached through its own address; only CApplication's constructor had really
+  changed, and it is only where one global was first read. The mod read the main menu on the patched build.
+- PASS: `walk.py --win` on the patched build: 12 of 16 readings as recorded on the old one; the four that differ
+  are the patch's own (the multiplayer checksum, 8d18 to 068a, on three screens, and the text of one
+  Encyclopedia entry). The first try stopped at Load Game: for a minute after its first start a patched game
+  verifies its files and says "No Save Game found".
+- THE MAC AND THE PATCH: `sym.py dump`, `disasm_all.py`, `bindings.py` (every name there), `layout_check.py`
+  (29 offsets still in their functions; 8 functions changed shape). The old program file was gone and the old
+  disassembly overwritten before anything was compared, against this project's own notes: the eight were read
+  again whole instead (FindLayerByName, SetFocusWidget, SetHiddenInternal, GetWidgetInfo, the up-down button's
+  SetProperty, SetCursorIndex, GetNextToolTip, CGameRule::GetName) and every offset means what it did.
+  `layout_check.py` now keeps each function's instructions per build and prints the difference; the current
+  binary is cloned to `build/mac-builds/26757580/`. NOT DONE: the Mac regression walk, so the new UUID
+  (31E32348-C919-3128-9105-433D1676F52F) is not in `kVerified` and the mod is off on the Mac.
+- MY MISTAKES: I deleted `build/windows/` to put the new exe there; it held the four notes of how each Windows
+  address was found and the brief they were found from. All five came back out of the session's transcripts
+  (they are in `build/windows-26622941/` with the old exe now). And I started the game once after a build that
+  had failed, because the two commands were one line.
+- PASS, the cure, on the patched build: a tag tooltip made (Feudal, "Cadet Branches" followed), Exit to Desktop,
+  the process held: exit code 0, no crash in the event log, and the loader's log says "exit: cleared 1 global(s)
+  of the game's before its destructors". The four readings the patch changed were recorded again.
+- Left as found: the Windows game stopped, nothing of the mod in its folder, the VM's sound unmuted, the VM
+  suspended.

@@ -22,7 +22,7 @@ void log(const char* fmt, ...) CK3A_PRINTF(1, 2);   // a line in <install folder
 void* sym(const char* name);
 const char* vtable_name(const void* object);
 bool read(const void* addr, void* out, size_t n);
-void zero_at_exit(void* addr, size_t n);
+void zero_at_exit(void* addr, size_t n, void* game_atexit);
 intptr_t slide();
 // Runs work(). False when it faulted or threw; `why` then says how. Reentrant, and safe from two threads at once.
 bool run_guarded(const std::function<void()>& work, std::string* why);

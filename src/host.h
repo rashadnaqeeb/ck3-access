@@ -32,8 +32,11 @@ struct Services {
     // Zero `n` bytes of the game's memory at `addr` when the process exits, after the game's own shutdown and
     // before the destructors of the game's global objects run: for a global of the game whose destructor is not
     // safe (the one known case is in src/game/gui.cpp). Asking again for the same address changes nothing.
-    void (*zero_at_exit)(void* addr, size_t n);
+    // `game_atexit`: where the game's exit list is not the loader's (Windows: the game carries its own C library,
+    // and a DLL's exit functions run after the game's destructors), the game's own `atexit`, through which the
+    // zeroing is put on the game's list; null where the process has one list (the Mac).
+    void (*zero_at_exit)(void* addr, size_t n, void* game_atexit);
 };
-inline constexpr int kServicesAbi = 3;
+inline constexpr int kServicesAbi = 4;
 
 typedef void (*ProbeFn)(const Services*, void*);

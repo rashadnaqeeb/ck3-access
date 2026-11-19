@@ -24,6 +24,9 @@ using Widget = void*;
 // self-check failed) and every function below returns empty.
 bool init(const Services* sv, std::string* error);
 bool ready();
+// The game's own count of interface frames (16 bits, it wraps), or -1 when it cannot be read. For measuring how
+// often the mod is called against how often the game draws.
+int frame_counter();
 
 // The GUI context's root widget, whose children are the layers; null before the game has a GUI.
 Widget root();

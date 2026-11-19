@@ -67,6 +67,7 @@ struct Gui {
   // The global whose destructor hangs the game on exit (gui.cpp, init): `(anonymous namespace)::TooltipHelper`.
   // Null where it was not found; the exit then is the game's own.
   void* tooltip_helper = nullptr;
+  void* game_atexit = nullptr;       // Windows: the game's own `atexit` (host.h, zero_at_exit); null on the Mac
   // Dev only, may be null: the game's own screenshot.
   TaskPtr (*queue_render_task)(const std::function<void()>* task) = nullptr;   // CGfxMasterContext::QueueRenderTask
   void (*take_screenshot)(const GameString* path) = nullptr;              // NScreenshotHelper::TakeScreenshotTask

@@ -16,7 +16,7 @@ under build/layout/ (derived from the game, so not in the repo). With a record o
 says which functions changed since: an offset can still appear in a function that was rewritten around it, and
 such a function wants reading again. A check that passes is necessary, not sufficient: the offset appearing
 somewhere in the function does not prove it is still the same member."""
-import hashlib, json, os, re, sys
+import difflib, hashlib, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import disasm, sym
@@ -36,9 +36,14 @@ def listing(dis, name):
     return lines, full
 
 
+def shape_text(lines):
+    """The function's instructions with every address in them left out: what stays the same from build to build
+    unless the function's own code changed."""
+    return "\n".join(ADDRESS.sub("ADDR", " ".join(l.split()[1:]).split(";")[0]) for l in lines)
+
+
 def shape(lines):
-    text = "\n".join(ADDRESS.sub("ADDR", " ".join(l.split()[1:]).split(";")[0]) for l in lines)
-    return hashlib.sha1(text.encode()).hexdigest()
+    return hashlib.sha1(shape_text(lines).encode()).hexdigest()
 
 
 def main():
@@ -52,7 +57,7 @@ def main():
             rows.append((m.group(1), int(m.group(2), 0), m.group(3).strip()))
     if not rows:
         sys.exit(f"no layout lines found in {TABLE}: has its format changed?")
-    bad, unchecked, shapes, cache = 0, 0, {}, {}
+    bad, unchecked, shapes, cache, texts = 0, 0, {}, {}, {}
     for member, value, source in rows:
         if source.startswith("-:"):
             unchecked += 1
@@ -68,6 +73,7 @@ def main():
                 print(f"FAIL         {member} = {value:#x}: {name}: {full}")
                 continue
             shapes[full] = shape(lines)
+            texts[full] = shape_text(lines)
             hit = next((l for l in lines if wanted.search(l)), None)
             if hit is None:
                 bad += 1
@@ -81,7 +87,7 @@ def main():
     os.makedirs(folder, exist_ok=True)
     mine = os.path.join(folder, hashlib.sha1(stamp.encode()).hexdigest()[:12] + ".json")
     with open(mine, "w") as f:
-        json.dump({"stamp": stamp, "shapes": shapes}, f, indent=1)
+        json.dump({"stamp": stamp, "shapes": shapes, "texts": texts}, f, indent=1)
     others = [os.path.join(folder, n) for n in os.listdir(folder) if n.endswith(".json") and os.path.join(folder, n) != mine]
     if others:
         before = json.load(open(max(others, key=os.path.getmtime)))
@@ -90,6 +96,17 @@ def main():
         print(f"compared with the record of another build ({before['stamp']}): {len(changed)} function(s) changed shape")
         for n in changed:
             print(f"CHANGED      {n}: read it again (tools/disasm.py), its offsets may mean something else now")
+            # what changed, when the earlier build's record kept the instructions (records made before 2026-11-19
+            # kept only a hash, and the game's old program file is gone once Steam has patched it)
+            old_text = before.get("texts", {}).get(n)
+            if old_text is None:
+                print("               (the earlier record has no listing to compare with)")
+                continue
+            diff = [l for l in difflib.unified_diff(old_text.split("\n"), texts[n].split("\n"), "before", "now", lineterm="", n=1)][2:]
+            for l in diff[:30]:
+                print("               " + l)
+            if len(diff) > 30:
+                print(f"               ... {len(diff) - 30} more lines")
         for n in gone:
             print(f"GONE         {n}: was read for the earlier build, is not among this build's sources")
         bad += len(changed)

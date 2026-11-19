@@ -44,8 +44,18 @@ was seen live). The three facts that bite most often:
   needs from the game: a field in `binding.h`, a line in the Mac file (an offset with the function it was read
   from, in the format `tools/layout_check.py` reads), and an item in `docs/windows-todo.md`.
 - **Windows runs (since 2026-11-18).** The loader (`src/win/loader.cpp`), the core and the whole binding
-  (`src/win/game_binding.cpp`, a row set for 1.21.0) build with clang-cl in the VM and run in the game there: the
-  mod reads and operates the main menu. What is still open is `docs/windows-todo.md`: read it before Windows work.
+  (`src/win/game_binding.cpp`, the rows of ONE build, the current one) build with clang-cl in the VM and run in
+  the game there: the mod reads and operates the main menu and hands its lines to NVDA. What is still open is
+  `docs/windows-todo.md`: read it before Windows work.
+- **Getting in on Windows: the loader beside `ck3.exe` as a stand-in `winmm.dll`** (`tools/win/build.ps1 -Proxy`;
+  `src/win/proxy_exports.h`), LIVE 2026-11-19. Not `version.dll`: Windows' own compatibility database names
+  `ck3.exe`, and the layer it applies (AcGenral.dll) loads System32's version.dll before the game's imports are
+  resolved (found by listing the process's library loads in order, with the debug API). A dev run uses
+  `ck3access_launch.exe` and leaves the game's folder alone.
+- **A Windows game patch: `uv run tools/win_rows.py port NEW_EXE --exe OLD_EXE --write`**, then the row check,
+  a build, and the regression walk (`docs/platforms.md`, "Game patches"; done for real on 2026-11-19). Every row
+  of the Windows file says where its number was read from as `@0xADDRESS` of a function: keep that up, it is
+  what `win_rows.py` checks an offset against and carries a global over by.
 - Windows has RTTI class names only, and CLASSES need no table there: an object's class is read from its vtable's
   type information by name (`loader::vtable_name`, `binding::is_a`). Functions and members are rows, each found
   with the Mac as the guide and each saying how: the strings a function mentions, vtable walks side by side,
@@ -61,8 +71,9 @@ was seen live). The three facts that bite most often:
 - Finding forty things in the Windows exe took four sub-agents twelve minutes in parallel from one written brief
   (static analysis only; the brief is the method in docs/platforms.md plus what was already known). Do that
   again for the next batch; check every result live, a wrong address is called inside the game.
-- The Windows 1.21.0 `ck3.exe` is at `build/windows/` (copied from the VM, read-only; same source revisions and
-  checksum as the Mac install). First results, read from the exe, never run: past the destructor a Windows vtable
+- The Windows `ck3.exe` of the CURRENT build is at `build/windows/` (copied from the VM, read-only), with the names
+  found in it (`names.tsv`); earlier builds, each with its exe, its names and the notes of how things were found
+  in it, are `build/windows-<steam build>/`. First results, read from the exe, never run: past the destructor a Windows vtable
   slot i is Mac slot i + 1 (`CPdxGuiWidget` 71 slots against 72); `GetText` is Windows slot 74 and the text is at
   +0x450; the widget name is at +0x1b8. `uv run tools/win_vtable.py CLASS` prints the two tables side by side.
 - The Windows prototype of June 2026 (proxy `version.dll`, `Present` hook, RTTI resolver, text read live) is
@@ -101,7 +112,16 @@ was seen live). The three facts that bite most often:
   whoever translates in `docs/translating.md`. **A change that adds or changes an English key translates it into
   the other eight languages in the same change** (`tools/locale_status.py` must show every language complete).
 
-## Where things stand (2026-11-18)
+## Where things stand (2026-11-19)
+
+- **THE GAME WAS PATCHED on 2026-11-19** (Steam build 26622941 to 26757580, both still "1.21.0"; new source
+  revisions). Windows: carried over and walked, the mod runs on the new build. **Mac: the mod is OFF on the new
+  build until its regression walk has been run and the new program id (arm64 UUID
+  31E32348-C919-3128-9105-433D1676F52F) is added to `kVerified` in `src/mac/game_build.cpp`.** What is done for
+  the Mac: `sym.py dump`, `disasm_all.py`, `bindings.py` (every name still there), `layout_check.py` (every
+  offset still in its function; the eight functions whose shape changed were read again and mean what they
+  did), the unit tests and the self-test. What is not: the walk, which needs the Mac game started
+  (`CK3ACCESS_ANY_BUILD=1` runs the mod on the unverified build for it), and so the user's word.
 
 - **Before going in-game: the review of 2026-11-18** (devlog, "The review") fixed what was structurally weak, and
   left three things that only the user or a Windows session can do: nobody has LISTENED to the mod (every screen
@@ -133,8 +153,8 @@ was seen live). The three facts that bite most often:
   live for game concepts and a government type; the other tag kinds (characters, titles, faiths...) need a running
   game and are untested.
 - Not done: key rebinding and its labels; the mod's own settings; anything modelled inside a running game.
-- Windows: runs in the VM, main menu read and operated, nothing heard, no install for a player yet
-  (`docs/windows-todo.md`).
+- Windows: runs in the VM, main menu read and operated, lines taken by NVDA but heard by nobody, gets in as a
+  stand-in winmm.dll, no installer yet (`docs/windows-todo.md`).
 - Open research: the engine's own controller navigation.
 - No translation has been heard by anyone. The project is MIT licensed (`LICENSE`; the user, 2026-11-18).
 - The user's Paradox account is logged in (the first-run prompt was answered Yes on 2026-11-18, at their word).
@@ -166,7 +186,10 @@ was seen live). The three facts that bite most often:
   achievement once the multiplayer screens have been open).
 - `uv run tools/locale_status.py [-v]` checks the locale files and counts what each language has.
 - Windows: `vmps tools/win/build.ps1` (clang-cl for x64, CMake and Ninja inside the VM). The unit tests are not
-  built there yet.
+  built there yet. `vmps tools/win/selftest.ps1` is the self-test's twin there (25 checks, a minute, no game, no
+  speech): run it after a change to `src/win/loader.cpp` or `src/loader/shared.cpp`.
+- `uv run tools/win_rows.py` checks every row of the Windows binding against `build/windows/ck3.exe` on the Mac,
+  with no VM (`tools/check.sh` runs it when that exe is there).
 
 ## The core (`src/core/`, engine-free; `src/core/README.md` lists every change from Grimdark's files)
 
@@ -191,11 +214,13 @@ was seen live). The three facts that bite most often:
   `status`, `reload`, `core`, `spoken`, `nav`, `key`, `type`, `kill`, `log`, `health`), and
   `uv run tools/walk.py --win` the regression walk there. ONLY when the user has asked for the VM. Before the
   first launch: `vmps tools/win/volume.ps1 mute` (the VM's sound comes out of the Mac, and a screen reader runs
-  in it; unmute when done, it was unmuted). The Windows game takes about five minutes to reach its menu in the
-  VM and ticks about 8 times a second there, so everything is slower; `prlctl` loses an answer now and then and
+  in it; unmute when done, it was unmuted). The Windows game takes three to five minutes to reach its menu in the
+  VM and draws about 10 frames a second there (the mod is called once a frame), so everything is slower; `prlctl` loses an answer now and then and
   the client asks again (requests carry an id; the server never runs one twice). `tools/win/build.ps1` builds
   (in the VM, on its own disk) and `tools/win/run.ps1` starts the game through `ck3access_launch.exe` with
-  `-dx11`. **ONE GAME AT A TIME, and never start the Mac game while the Windows one runs**: they share a Steam account, and on
+  `-dx11` (`-Voice`: the mod speaking to the reader there, the game silent; `-Direct`: no launcher, for the
+  stand-in; `-UnknownBuild`). **After a build that FAILED nothing may be launched**: read the build's last line
+  first (a game was once started on the old loader because the two commands were chained). **ONE GAME AT A TIME, and never start the Mac game while the Windows one runs**: they share a Steam account, and on
   2026-11-18 doing so got the Mac's Steam client logged off ("Logged In Elsewhere"); it did not log back on by
   itself, and the Mac game then finds no cloud saves.
 - **`uv run tools/ck3.py <command>` is the one client.** `launch` (build, start unfocused and muted, wait until
@@ -233,10 +258,14 @@ was seen live). The three facts that bite most often:
 - Use `ck3.py nav`, not `core nav`: Game Rules alone is 100 rows.
 - **The build check.** The core's first log line (and `core status`) is the game's build: version, the program
   file's UUID, the two source revisions. A UUID that is not in `kVerified` (`src/mac/game_build.cpp`) turns the mod
-  OFF with one spoken line: no keys taken, no memory read. After a game patch: `sym.py dump`, `disasm_all.py`,
+  OFF with one spoken line: no keys taken, no memory read. After a game patch, FIRST clone the new program file
+  (`cp -c .../MacOS/ck3 build/mac-builds/<steam build>/ck3`, so the patch after this one has something to be
+  compared with), then: `sym.py dump`, `disasm_all.py`,
   `bindings.py`, `layout_check.py` (every offset of `src/mac/game_binding.cpp` against its function; it also says
-  which of those functions changed shape since the build it last recorded, and those want reading again), the
-  regression walk, and only then add the new UUID. `CK3ACCESS_ANY_BUILD=1` in the game's environment runs the mod
+  which of those functions changed shape since the build it last recorded and prints what changed in them: those
+  want reading again, and when they have been, the older record in `build/layout/` is deleted), the
+  regression walk, and only then add the new UUID. Steam patches the game the moment it stops running, on
+  either machine, without a word: the first sign is this line. `CK3ACCESS_ANY_BUILD=1` in the game's environment runs the mod
   on an unverified build, for that research only; `CK3ACCESS_TEST_UNKNOWN_BUILD=1` pretends the build is unknown.
 - `core status` shows what the mod costs per frame ("tick cost"). Look at it with a new screen open, and with its
   longest list: under half a millisecond is normal; the Encyclopedia's All Pages (5,801 rows) is 1.5 ms.
@@ -357,6 +386,8 @@ was seen live). The three facts that bite most often:
   CHECKED. It records each function's shape per game build under `build/layout/` and reports the ones that
   changed since another build's record. Passing is necessary, not sufficient.
 - `tools/walk.py [record | only NAME...]` and `tools/check.sh`: see "Build and test".
+- `tools/win_rows.py [check | port NEW_EXE --exe OLD_EXE [--write]]`: the Windows rows against the Windows exe,
+  and their carrying over to another build (see "Mac and Windows").
 - `tools/gui.py`: the game's interface files and words: `find NAME`, `outline FILE [FROM TO]` (the lines that say
   what a window is made of), `block FILE LINE` (one widget, complete), `type NAME` (a .gui type's definition),
   `loc KEY [--all]`, `text WORDS` (keys by what they say).
@@ -385,6 +416,13 @@ was seen live). The three facts that bite most often:
   code) at 11:56 on 2026-11-18, during unmuted reloads and rapid interrupting lines. Cause not established. One more
   reason dev runs are muted.
 
+- **On Windows the same exit bug is a crash, and the same cure works through the GAME'S OWN `atexit`** (LIVE
+  2026-11-19). With a tag tooltip made, Exit to Desktop ended in a heap-corruption crash (0xc0000374, no window,
+  no crash reporter: only Windows' event log knows); with none, exit code 0. ck3.exe carries its own C library,
+  so its exit list is not the loader's: the binding finds the game's `atexit` and the loader registers the
+  zeroing there (`Services::zero_at_exit`'s third argument). **"The process is gone" is not "it exited
+  cleanly"**: on Windows hold the process (`$p.Handle`) before it ends and read its exit code, and ask the
+  Application event log; a first test that only watched the process list called this crash a clean exit.
 - **The game hangs on exit once a linked word's tooltip exists, and the mod prevents it** (LIVE 2026-11-18). The
   game keeps tag tooltip widgets in a global (`(anonymous namespace)::TooltipHelper`,
   source/interface/tag_tooltip_callbacks.cpp); its shutdown destroys them with the interface, and at process exit
@@ -421,6 +459,14 @@ was seen live). The three facts that bite most often:
   it as parent) passed on Windows with the WRONG root: the member before it is the default layer, whose children
   name it too. It now also requires the root to have no parent. When a check is cheap to satisfy, ask what else
   satisfies it.
+- The first run after a game patch verifies the game's files for a minute at the main menu: Continue and Load
+  say "No Save Game found" and the multiplayer buttons are disabled until it is done. The walk fails then; wait.
+- Windows hands a CONSOLE program its starter's output pipe even when told to inherit nothing: a script that
+  captures the launcher's output then waits for as long as the program it started lives. The self-test's
+  stand-in is a windowed program for that reason (the game is one).
+- `build/` is not all reproducible: the notes of how each Windows address was found, and the names file, are
+  there and nowhere else. Never `rm -rf` a folder in it to make room for a new build's files; move it aside
+  (on 2026-11-19 the notes were deleted that way and had to be taken back out of the session's transcripts).
 - A user folder shared between two installs of the game shares `pdx_settings.txt`: the Mac writes renderer
   "Vulkan" and the Windows game then crashes at start in a VM with no Vulkan. Not the mod; `-dx11` overrides.
 - From the sibling mods, to carry in from day one: never hold a game pointer or a graph node across frames (hold an

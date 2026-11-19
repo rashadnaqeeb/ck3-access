@@ -36,6 +36,10 @@ std::deque<Line> g_queue;
 bool g_quit = false, g_running = false, g_ended = true, g_muted = false;
 std::condition_variable g_ended_cv;
 std::string g_status = "not started";
+// What became of the lines handed to the screen reader: Prism's answer says whether the reader TOOK a line (it does
+// not say anyone heard it).
+unsigned long g_sent = 0, g_refused = 0;
+int g_last_error = 0;
 std::function<void(const std::string&)> g_log;
 // On the heap and never a static object: a std::thread that is still running when its destructor runs TERMINATES THE
 // PROCESS, and static destructors run when the game exits (and when the library is unloaded). The game aborted on
@@ -133,7 +137,13 @@ void thread_main(std::string dir) {
     if (!connected) { connect(); connected = true; }
     if (!backend) continue;
     if (line.silence) { stop_backend(backend); spoke = false; }
-    else { output(backend, line.text.c_str(), line.interrupt); spoke = true; }
+    else {
+      const int err = output(backend, line.text.c_str(), line.interrupt);
+      spoke = true;
+      std::lock_guard<std::mutex> lock(g_mutex);
+      g_sent++;
+      if (err != 0) { g_refused++; g_last_error = err; }
+    }
   }
   // The context is shut down here, on the thread that made it. The library itself stays loaded: unloading Prism
   // under a screen reader's plugin is not worth the risk, and the next core finds it already there.
@@ -222,7 +232,10 @@ void stop() {
 
 std::string status() {
   std::lock_guard<std::mutex> lock(g_mutex);
-  return g_status;
+  if (g_sent == 0) return g_status;
+  std::string s = g_status + "; " + std::to_string(g_sent) + " line(s) handed to it, " + std::to_string(g_refused) + " refused";
+  if (g_refused) s += " (the last error: " + std::to_string(g_last_error) + ")";
+  return s;
 }
 
 std::string history(unsigned long since) {
