@@ -118,7 +118,10 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
   - `prov` (under the game-state lock: `arg=45` the hover tooltip and text-engine lines, `45|[PROVINCE...]` one
     expression, `45|select` the game's own click);
   - `units` (every army and fleet: where, where to, owner);
-  - `pass` (a game key past the mod's filter, `pageup:5`; camera keys do nothing with the game in the background).
+  - `geo` (PAUSED: `tree:ID` neighbours and both title trees, `regions:ID,ID`, `fog`, `river:X,Y`, `modes`);
+  - `pass` (a game key past the mod's filter, `pageup:5`; with the game in the background pushed keys reached
+    neither the camera nor the map-mode shortcuts: click the game's button instead, e.g. `probe click
+    @map_mode_cultures_button`).
 - `uv run tools/gamepath.py` finds the install through Steam's library files (`CK3ACCESS_GAME_DIR` overrides) and
   prints the build's identity.
 
