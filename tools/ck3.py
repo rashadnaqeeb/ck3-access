@@ -346,8 +346,11 @@ def win_quit():
     """Exit to Desktop in the Windows game, and HOW it ended. A process that is gone has not thereby exited cleanly:
     on 2026-11-19 the game died of heap corruption at exit and only Windows' event log knew. So a script in the VM
     takes hold of the process first (tools/win/ended.ps1), and its exit code and the event log are the answer."""
-    if "ck3.exe" not in (vm("tasklist") or ""):
-        return print("not running (in the VM)")
+    # Through win_status, which asks again and says "unknown" when the VM does not answer: a lost answer read as
+    # "not running" (2026-11-19) sent a second Exit, and the game was found hung in that run.
+    state = win_status()
+    if not state.startswith("running"):
+        return print(state)
     watcher = subprocess.Popen(["vmps", os.path.join("tools", "win", "ended.ps1")], cwd=ROOT, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True)
     time.sleep(6)       # the script has to be holding the process before it ends

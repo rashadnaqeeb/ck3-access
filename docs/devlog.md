@@ -1012,3 +1012,9 @@ Five things that were rules without a tool behind them.
   "Single player, Continue, ...": focus on Continue, not the version line as that morning. The log: the front end
   showed one view at the first read of the interface (the VM draws so few frames that the mod's reads fell between
   the stray ones). Quit through Exit to Desktop.
+- FAIL once, not reproduced: on the first Windows run the game hung at Exit to Desktop (`quit`: "HUNG: the job
+  started on the main thread and has not returned after 80 s"; the tick count stopped; the exit list had not run).
+  The quit before it had printed "not running (in the VM)" because prlctl lost the answer to `tasklist`, which
+  `win_quit` took for "not running". Killed. Two more runs, one the same sequence (Down during start-up, then the
+  menu, then one quit): exit code 0 both times. Fixed in the tool: `win_quit` asks through `win_status`, which
+  asks again and says "unknown". Cause of the hang not established (no dump: no debugger in the VM).

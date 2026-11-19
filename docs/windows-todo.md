@@ -17,6 +17,8 @@ is still open. Add an item when a Mac change creates one; remove it when Windows
 - **A game started for a person takes the settings file's renderer.** With a user folder shared between a Mac
   and a Windows install the Mac's "Vulkan" crashes the Windows game at start; `tools/win/run.ps1` passes `-dx11`.
   A machine-specific matter, noted because it looks like the mod's doing and is not.
+- **A hang at Exit to Desktop, seen once** (2026-11-19, devlog): not reproduced in two runs. If it comes back, a
+  dump of the process is the next step (`rundll32 comsvcs.dll,MiniDump`, or a debugger in the VM).
 - **Closing the game by its window crashes it in the VM, with no mod in it** (2026-11-19: an access violation,
   Paradox's crash reporter comes up). Exit to Desktop does not. Not the mod's; noted so nobody chases it.
 - **Speed in the VM.** The game draws 6 to 13 interface frames a second there and the mod is called about 10
