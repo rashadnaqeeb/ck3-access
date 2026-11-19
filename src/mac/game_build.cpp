@@ -19,6 +19,7 @@ namespace {
 struct Known { const char* id; const char* name; };
 constexpr Known kVerified[] = {
     {"AAE77BB2-99BF-3496-B8B9-F3FE260CC8C0", "1.21.0 (Florin), Steam build 26622941, Mac arm64"},
+    {"31E32348-C919-3128-9105-433D1676F52F", "1.21.0 (Florin), Steam build 26757580, Mac arm64"},
 };
 
 std::string file_text(const std::string& path) {

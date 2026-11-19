@@ -854,3 +854,8 @@ The open Windows items of the day before, taken one by one in the VM; then Steam
   of the game's before its destructors". The four readings the patch changed were recorded again.
 - Left as found: the Windows game stopped, nothing of the mod in its folder, the VM's sound unmuted, the VM
   suspended.
+- PASS, the Mac on the patched build (the user: "start the mac game, sure"), with the VM suspended: started with
+  `CK3ACCESS_ANY_BUILD=1`, muted; the walk gave 12 of 16 as recorded and the same four differences as Windows,
+  all the patch's own. The new UUID went into `kVerified`, the four readings were recorded again, and after a
+  reload ("a verified build") `tools/check.sh` passed whole, the walk 16 of 16. Quit through Exit to Desktop.
+  On the Mac `core status` says the mod is called 62 times a second while the game draws 120 frames.

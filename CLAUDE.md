@@ -114,15 +114,10 @@ was seen live). The three facts that bite most often:
 
 ## Where things stand (2026-11-19)
 
-- **THE GAME WAS PATCHED on 2026-11-19** (Steam build 26622941 to 26757580, both still "1.21.0"; new source
-  revisions). Windows: carried over and walked, the mod runs on the new build. **Mac: the mod is OFF on the new
-  build until its regression walk has been run and the new program id (arm64 UUID
-  31E32348-C919-3128-9105-433D1676F52F) is added to `kVerified` in `src/mac/game_build.cpp`.** What is done for
-  the Mac: `sym.py dump`, `disasm_all.py`, `bindings.py` (every name still there), `layout_check.py` (every
-  offset still in its function; the eight functions whose shape changed were read again and mean what they
-  did), the unit tests and the self-test. What is not: the walk, which needs the Mac game started
-  (`CK3ACCESS_ANY_BUILD=1` runs the mod on the unverified build for it), and so the user's word.
-
+- **The game was patched on 2026-11-19** (Steam build 26622941 to 26757580, both still "1.21.0"; new source
+  revisions), and the mod was carried to the new build on both machines the same day: the regression walk
+  matches the old build's readings on each, but for what the patch itself changed (the multiplayer checksum,
+  one Encyclopedia entry). The Mac verifies both builds; the Windows rows are the new build's only.
 - **Before going in-game: the review of 2026-11-18** (devlog, "The review") fixed what was structurally weak, and
   left three things that only the user or a Windows session can do: nobody has LISTENED to the mod (every screen
   was checked by text and picture), nothing has run on Windows, and the translations are unreviewed.
