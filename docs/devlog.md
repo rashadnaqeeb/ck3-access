@@ -1199,3 +1199,5 @@ Five things that were rules without a tool behind them.
   (game-facts, the fog bullet): siege, raid and unit icons, arrows, battle predictions and a commander's location
   all respect fog; the province tooltip lists no units but shows occupation unfogged. No hint found in the map's
   code; the war window and the messages not yet checked.
+- The user recalled the hint being in the outliner: it is. Pinned holdings use the same rows as the player's own,
+  and their siege and raid icons have no fog condition (game-facts, the fog bullet). Static reading only.

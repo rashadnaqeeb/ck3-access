@@ -344,7 +344,12 @@ file it was read from and whether it was seen live.
   through `NWar::IsCountyInFogOfWar` (`SAICountyInfo::CalcOrGetFogOfWarStatus`). The province tooltip lists no units
   at all (`GetProvinceTooltip` read: occupation, holder, prosperity, terrain, winter, raid information only), but its
   occupation line (`PROVINCE_TOOLTIP_OCCUPIED`) is not fogged: an occupied county shows who holds it wherever it is.
-  No fog-independent sign of a hidden army was found in the map's code; not yet looked for in the war window.
+  No fog-independent sign of a hidden army was found in the map's code. The outliner has one (`hud_outliner.gui`,
+  read statically): pinned holdings reuse `outliner_holdings_info`, whose row shows a raid icon
+  (`Holding.GetProvince.HasActiveRaid`, tooltip `MAP_RAID_TOOLTIP`) and a siege icon (`HasSiege`, tooltip
+  `GetSiege.GetSiegeDescription`) with no fog condition, so a holding pinned anywhere reports a siege or raid in
+  fog, and so a hostile army there. The outliner's army list is the player's own; a pinned character shows
+  only at-war and military strength, not where their armies are. Not seen live.
 - Rivers stay in memory: `_pJominiMap`+0x1d8 `SRiverImageData` (+0 height 4608, +4 width 9216, +8 the bytes):
   0 source, 1 tributary joins, 2 split, 3-11 river (narrow to wide), 254 water, 255 land; row orientation unchecked.
 - Keys: map modes, speed, pause and go-to-capital are `.gui` `shortcut =` lines (map-mode buttons call
