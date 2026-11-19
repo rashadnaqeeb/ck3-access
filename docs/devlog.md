@@ -899,3 +899,17 @@ Five things that were rules without a tool behind them.
   switch (it marks its file with a note outside the game's folder and refuses to touch one it did not write).
 - NOTED: the user's saves say "Missing Mods": they play with Workshop mods (60 are installed), and the dev launch
   loads none. No mod has been tried with the mod.
+- A WORKSHOP MOD, once, at the user's word (VIET Events, 2227658180, for 1.21; "a 1 time test"). The dev launch
+  goes past Paradox's launcher, where a player picks mods and their order, so `tools/dlc.py mods ID...` writes
+  what the launcher writes: a descriptor in the user folder's `mod/` and the name under `enabled_mods`. PASS:
+  the game loaded it (the version line says "(Modified)", Host Game lists the mod where it said "No Mods
+  Enabled"), and the walk read all 16 screens through their own models. Six screens' readings were unchanged
+  but for that; Game Rules and the Encyclopedia changed, VIET's files adding six rules and two concepts. NOT
+  CAPTURED: the new rows themselves (the walk prints 60 lines of a difference and the lists were renumbered
+  from the top). The user then had the game with sound and speech and the mod loaded.
+- FAIL, and not ours: RICE (2273832430), whose installed copy is for 1.19, loaded beside VIET: the game crashed
+  while reading RICE's decision files (`SDecisionCustomWidget::Read`, after "Unknown trigger: development_level").
+  The user had not asked for it and said so: do not load a mod that is out of date for the game.
+- MY MISTAKE: "feel free to leave audio on just this once" was a request and I ran the test muted; the game was
+  started again with sound and speech when the user said so.
+- Left: no `dlc_load.json`, no `mod/` folder: the plain game.

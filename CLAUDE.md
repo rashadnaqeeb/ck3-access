@@ -155,7 +155,8 @@ was seen live). The three facts that bite most often:
   read live. So: a screen is modelled on the WINDOW (which every DLC and most mods reuse with other data), a part
   only some DLC or mod has is never a `need`, and a window a mod rebuilt costs its model and gets the fallback.
   Checked with every DLC on (23) and every DLC off on the main menu's screens: all read by their own models.
-  NOT CHECKED: any Workshop mod (60 are installed on this Mac; the dev launch loads none), and anything in-game.
+  One Workshop mod tried on the menus (VIET Events: six more game rules, two more concepts, every screen still
+  on its own model). NOT CHECKED: a mod that changes the interface's own files, and anything in-game.
 - Not done: key rebinding and its labels; the mod's own settings; anything modelled inside a running game.
 - Windows: runs in the VM, main menu read and operated, lines taken by NVDA but heard by nobody, gets in as a
   stand-in winmm.dll, no installer yet (`docs/windows-todo.md`).
@@ -394,8 +395,9 @@ was seen live). The three facts that bite most often:
   CHECKED. It records each function's shape per game build under `build/layout/` and reports the ones that
   changed since another build's record. Passing is necessary, not sufficient.
 - `tools/walk.py [record | only NAME...]` and `tools/check.sh`: see "Build and test".
-- `tools/dlc.py [off | on]`: every DLC off (the game's own `dlc_load.json`), for walking the game a player
-  without DLC has; `on` puts it back. **Before a release: `dlc.py off`, launch, walk, quit, `dlc.py on`.** What
+- `tools/dlc.py [off | mods ID... | on]`: every DLC off (the game's own `dlc_load.json`), for walking the game a
+  player without DLC has; `mods` loads Steam Workshop mods as Paradox's launcher would (never one whose
+  `supported_version` is older than the game: an outdated RICE crashed the game at load); `on` puts it back. **Before a release: `dlc.py off`, launch, walk, quit, `dlc.py on`.** What
   must hold: every screen is still read by its own model (content may go, a model may not fall back).
 - `tools/win_rows.py [check | port NEW_EXE --exe OLD_EXE [--write]]`: the Windows rows against the Windows exe,
   and their carrying over to another build (see "Mac and Windows").
