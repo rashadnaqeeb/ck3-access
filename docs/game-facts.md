@@ -335,6 +335,16 @@ file it was read from and whether it was seen live.
   8 their neighbours; `IsCountyVisible(idx, 0xff)`. Swapped in on the main thread; no lock. It hides army, raid and
   combat icons, unit models and movement arrows; the province tooltip and the text engine do NOT check it, and
   `CProvince`+0x9b0 lists every unit, so the mod must filter armies by it itself.
+  What else checks it (callers of `IsCountyVisible`, read statically on 1.21.0.3): `CProvinceMapIcon::ShouldHave`
+  (the siege and raid icons: none in fog), `NMapIcon::ShouldHaveMapIcon` (unit icons), `CalcArrowLengthType` (no
+  arrow for a unit in fog), `CCombatPredictionMapIcon::CollectArmiesInProvinceBetweentArrivalAndDeparture` (the
+  battle prediction leaves hidden armies out), `GetCharacterLocationDescription` and `OnGoToCharacter` (a commander
+  whose army is in fog is not described as "Commanding army in ..."; the text falls through to their court), and
+  `CGameAudio::UpdateMapParameters` (the map's ambient sound, through `GetCountyAlpha`). The AI keeps its own fog
+  through `NWar::IsCountyInFogOfWar` (`SAICountyInfo::CalcOrGetFogOfWarStatus`). The province tooltip lists no units
+  at all (`GetProvinceTooltip` read: occupation, holder, prosperity, terrain, winter, raid information only), but its
+  occupation line (`PROVINCE_TOOLTIP_OCCUPIED`) is not fogged: an occupied county shows who holds it wherever it is.
+  No fog-independent sign of a hidden army was found in the map's code; not yet looked for in the war window.
 - Rivers stay in memory: `_pJominiMap`+0x1d8 `SRiverImageData` (+0 height 4608, +4 width 9216, +8 the bytes):
   0 source, 1 tributary joins, 2 split, 3-11 river (narrow to wide), 254 water, 255 land; row orientation unchecked.
 - Keys: map modes, speed, pause and go-to-capital are `.gui` `shortcut =` lines (map-mode buttons call

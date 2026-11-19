@@ -1187,3 +1187,15 @@ Five things that were rules without a tool behind them.
   county neighbours, both trees, title centres and names, region lists, the fog levels (all 19 armies hidden from
   the player), the river image's orientation, the map-mode list; switching the map mode works by clicking its
   button, not by a pushed key. The titles-per-tier layout is not confirmed.
+
+## 2026-11-19: Steam patched the game to 1.21.0.3; what fog hides from the player
+
+- Steam replaced the Mac binary (build 26757580 to 26785313, version 1.21.0.3, arm64 UUID 2D8B91EA...). The old
+  build is kept in `build/mac-builds/26757580`. Static steps of the game-patch skill done: `sym.py dump`,
+  `disasm_all.py`, `bindings.py` (every name present), `layout_check.py` (every offset holds; the seven functions
+  flagged as changed differ only in the page offsets of constant strings). Not done: the launch with
+  `CK3ACCESS_ANY_BUILD=1`, the walk, and adding the UUID to `kVerified`, so the mod is off on this build.
+- The user remembered some hint of hidden armies. Read statically every caller of `CFogOfWarGraphics::IsCountyVisible`
+  (game-facts, the fog bullet): siege, raid and unit icons, arrows, battle predictions and a commander's location
+  all respect fog; the province tooltip lists no units but shows occupation unfogged. No hint found in the map's
+  code; the war window and the messages not yet checked.
