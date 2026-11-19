@@ -11,7 +11,7 @@ namespace ck3::core {
 // and no space in Chinese and Japanese). A chain of collaborating functions can each append its piece without
 // coordinating spacing. Single use: build() may be called once.
 //
-// Rules (see CLAUDE.md): anything spoken with more than one part goes through this; never hand-build ", " in a
+// Rules (see .claude/rules/locale.md): anything spoken with more than one part goes through this; never hand-build ", " in a
 // speech path. A fragment is game text or a resolved locale string, never an English literal.
 class MessageBuilder {
  public:

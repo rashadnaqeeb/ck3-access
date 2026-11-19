@@ -3,8 +3,8 @@
 Everything here was read from the files on disk with `tools/` and the system's `otool`, `codesign` and `nm`, before
 the game had ever run on this Mac. The first live session followed the same day and confirmed the injection, the
 main-thread frame, the GUI context, every `CPdxGuiWidget` and `CPdxGuiTextWidget` offset below and the SDL filter;
-its results are in docs/devlog.md and CLAUDE.md, and a "live: unverified" below that they cover is now verified.
-Still unverified live: the `CPdxGuiContext` focus pointer at +0xe0, anything past the main menu, the x86_64 slice. The short version lives in CLAUDE.md "Game facts"; this
+its results are in docs/devlog.md and docs/game-facts.md, and a "live: unverified" below that they cover is now verified.
+Still unverified live: the `CPdxGuiContext` focus pointer at +0xe0, anything past the main menu, the x86_64 slice. The short version lives in docs/game-facts.md; this
 file is the evidence and the way to reproduce it.
 
 ## Identity of the build

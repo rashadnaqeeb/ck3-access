@@ -1,6 +1,6 @@
 #pragma once
 // The game's formatted text, made speakable. A text widget holds the game's formatted source, not plain text
-// (CLAUDE.md "Game facts"): byte 0x15 opens a tag that runs to the next space (`high`, `bold`, `V;`,
+// (docs/game-facts.md): byte 0x15 opens a tag that runs to the next space (`high`, `bold`, `V;`,
 // `TOOLTIP:GAME_CONCEPT,culture`), 0x15 followed by `!` closes the innermost open tag, and byte 0x16 opens an icon
 // name closed by `!`. Engine-free: bytes in, text and structure out.
 //

@@ -9,7 +9,7 @@
 //
 // The filter is the first stop. The list is ONE flat list (218 entries at the main menu): a group's bar is read
 // when focus crosses into the group and Ctrl+Up / Ctrl+Down jump from group to group, so typing a name reaches any
-// achievement (CLAUDE.md, "Small groups are flat": these are not small, but the game shows them all open and
+// achievement (.claude/rules/screens.md, "Small groups are flat": these are not small, but the game shows them all open and
 // folding is a mouse convenience). A group someone has folded shows as its bar alone, a button that opens it.
 // An entry reads its name, then whether it is unlocked (the picture's own tooltip, or the game's words for it),
 // then what it asks; Space opens that as a page, where its linked words can be followed.

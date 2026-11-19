@@ -1,0 +1,74 @@
+---
+paths:
+  - "src/app/**"
+---
+
+# Screens and the mod's code outside the core
+
+The UI standard is `.claude/rules/ui-standard.md`. **A screen is modelled from a picture of it and finished
+against a picture of it** (the user, 2026-11-18): the `model-screen` skill; the game's
+interface itself is `docs/game-facts.md` (read it before modelling a screen).
+
+## The three game facts that bite most often
+
+- A `fixedgridbox` builds widgets only for the entries in view (8 of Game Rules' 86): such a list is read from the
+  game's data, not from widgets. A `dynamicgridbox` builds them all (the Encyclopedia has 5,801).
+- The widget tree's order is not the layout's, and a control's label is often a separate text beside it.
+- The game shows a click's effect a frame later: what a node SAYS is read from the game when it is said, never
+  captured when the node is built (the navigator speaks a control's state from the render made BEFORE the key
+  acted).
+
+## Where things are
+
+- `src/app/core.cpp`: the four entry points and the dev commands. `src/app/app.cpp`: the per-frame order (keys,
+  surfaces, screens, input, type-ahead) and the default key bindings. `src/app/speech.h` with `src/mac/speech.cpp`.
+- `src/game/gui.h`: the game's widgets behind names. `src/game/scan.h`: surfaces and their rows, generically.
+  `src/game/keys.h`: the SDL event filter, key ownership, keys handed back to the game, dev key pushes.
+- `src/app/item_nodes.h`: scan rows to graph nodes (click, tooltip on Space, names from tooltips).
+- `src/app/surface_screen.h`: the fallback.
+- Every screen is registered from `register_screens` (`src/app/screens.cpp`).
+
+## The patterns to copy
+
+- **`src/app/modelled_screen.h`: the base class of every screen modelled on a surface.** It claims the surface, is
+  active while it shows, is named by the window's `header_text`, sends Escape to the game, and calls the screen's
+  `model(builder, surface)`. A model says when a part it cannot do without is missing (`need(under, name)`,
+  `missing(what)`); a model that reports one, or builds nothing, for four seconds running GIVES THE SURFACE BACK TO
+  THE FALLBACK until it closes, with a line in the log saying what was missing. So a game patch that renames a
+  widget costs a screen its comfort, not its speech. Every `game::find` a model depends on should be a `need`.
+  `core fail_screen KEY` makes a screen report a missing part, to watch it give up.
+- **`captions` (`src/app/item_nodes.h`): the one rule for a text that names the control beside it** (the text before
+  an unnamed field, dropdown or slider; the text after an unnamed check box; its closing colon dropped).
+  `nodes_.label(items, i, frame)` gives a row's own text, else its caption, else its tooltip's first line, and
+  `captions::is_caption(items, i)` says a text is not a row of its own. Use these, do not write the rule again.
+- `src/app/main_menu.cpp`: find rows by the .gui names in their paths, never by position.
+- `src/app/settings.cpp`: a window whose rows the game lays out as separate widgets: walk the widgets by the .gui
+  names, make each row with `game::describe` and `ItemNodes::node`, and pass what belongs to the row but lives
+  elsewhere (the title's tooltip, the value text) as `RowExtras`. `src/app/dropdown_list.h`: the open, wait, list,
+  pick sequence for a game dropdown.
+- `src/app/join_game.cpp`: a TABLE (rows with the same columns under headings): a `GraphSheet`, the row's button as
+  the primary cell carrying the row's readout as extra parts, the other cells as texts, the headings from the
+  game's own column buttons.
+- `src/app/game_rules.cpp`: a list the game does not build whole: rows made from the game's data
+  (`src/game/rules.h`), identified by a key and no widget, with a `follow_...` function `app.cpp` calls to scroll
+  the game's list.
+- `src/app/dialogs.cpp`: one screen class for every small dialog. `src/app/text_entry.h`: typing into a game text
+  field (the field gets the game's focus and the keys; the mod echoes what changed and keeps only Enter, Escape and
+  Tab, which end it).
+
+## Rules for screens
+
+- **Small groups are flat, not trees** (the user, 2026-11-18, on Settings): a heading over a few rows is a context
+  (read on crossing into the group) and a region (`Ctrl+Up` / `Ctrl+Down` jump between headings), not a node to
+  expand. wotr-access's collapsible sections are for its long ones; here they made the player open a tree to find
+  one setting. Copy a wotr screen's behaviour only after weighing whether this game's content fits it.
+- **The mod scrolls for the player** (the user, 2026-11-18): a list is scrolled by moving through it, never by a
+  scroll button the player has to find and press. Scroll bars and their arrows are not rows
+  (`game::scroll_into_view` follows focus from `app.cpp`); a new screen must keep to this.
+- **DLC and other mods** (the user, 2026-11-19: the mod "cannot ruin" playing with Workshop mods, and must work with
+  any combination of DLC). The mod ships no game file (no .gui, no script, no localization), so it cannot conflict
+  with a mod's files or change the checksum; what a DLC or a mod changes is what is on screen, which is read live.
+  So: a screen is modelled on the WINDOW (which every DLC and most mods reuse with other data), a part only some DLC
+  or mod has is never a `need`, and a window a mod rebuilt costs its model and gets the fallback.
+- A new modelled screen gets a line in `tools/walk.py`'s `SCREENS`.
+- Every player-facing KEY goes in README.md in the same change that adds or rebinds it.

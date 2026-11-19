@@ -1,8 +1,8 @@
 # CK3 Access devlog
 
 Dated notes, oldest first; newer work goes at the END. One bullet per piece of work: what was done, what was verified
-and how, what was left open. Durable facts, rules and traps are distilled into CLAUDE.md; this file is the history
-behind them.
+and how, what was left open. Durable facts, rules and traps are distilled into CLAUDE.md, `.claude/rules/`, `.claude/skills/` and
+`docs/game-facts.md`; this file is the history behind them.
 
 ## 2026-06 to 2026-08: exploratory phase (Windows)
 
@@ -913,3 +913,21 @@ Five things that were rules without a tool behind them.
 - MY MISTAKE: "feel free to leave audio on just this once" was a request and I ran the test muted; the game was
   started again with sound and speech when the user said so.
 - Left: no `dlc_load.json`, no `mod/` folder: the plain game.
+
+## 2026-11-19, later: the documentation reorganised (the user asked for it)
+
+- CLAUDE.md was 554 lines, all of it loaded into every session. Anthropic's guidance (code.claude.com/docs,
+  "memory" and "best-practices"): under 200 lines, only what every task needs; rules that matter for one part of
+  the code go in `.claude/rules/` with a `paths:` filter (loaded when a matching file is read); procedures go in
+  skills (only their description is loaded until used); `@` imports organise but save nothing.
+- Now: CLAUDE.md 106 lines (the references, where things are written down, build and check, the game and the
+  user's machine, rules for all code, conventions). "Where things stand" became `docs/status.md`. Nine path-scoped
+  rules (binding, loader, screens, ui-standard, core, input, locale, windows, tools) and four skills (dev-loop,
+  model-screen, game-patch, binary-research) hold the rest, moved rather than rewritten.
+- Compared with Grimdark's CLAUDE.md (the user asked) and carried over what was missing: modifier state from the
+  event's flags rather than our own held keys (`.claude/rules/input.md`; `keys.cpp` keeps its own held set with
+  no focus-loss handling, untested), no second joining helper, CHANGES.md's `Fix:` prefix and caveat sub-bullets,
+  the README as the player's document, reading a crash's cause before relaunching, and the clearer wording of who
+  owns the game.
+- `tools/check.sh` passed (the walk skipped: the game was not running). Comments in the source that named CLAUDE.md
+  sections now name the file that holds them.

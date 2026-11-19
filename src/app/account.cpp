@@ -9,7 +9,7 @@
 // with most of it starred out; "User name:" and the name, with a small picture button after it; a check box, "Use
 // Steam to login automatically"; and at the bottom Close and Log out.
 //
-// Every page is small, so each is one list from top to bottom (CLAUDE.md, "Small groups are flat"). The game lays
+// Every page is small, so each is one list from top to bottom (.claude/rules/screens.md, "Small groups are flat"). The game lays
 // a line out in pieces and the mod joins them the way they read: "E-mail", ":" and the address are one row; a
 // field is named by the caption over it and a check box by the text after it; the picture button after the user
 // name gets the game's own words for what it does. The title is the list's name and Escape the close button.

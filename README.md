@@ -42,8 +42,16 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 
 ## For developers
 
-- [CLAUDE.md](CLAUDE.md): game facts, tools, rules and traps. Start here.
-- Build and test: `cmake -S . -B build/mac -G Ninja && cmake --build build/mac --target check`.
+- [CLAUDE.md](CLAUDE.md): how to build and check, the rules every change keeps, and where everything else is.
+  Start here.
+- [docs/status.md](docs/status.md): what works today and what nobody has checked yet.
+- `.claude/rules/`: the rules for each part of the code (the game binding, the loader, screens, the UI standard,
+  the core, keys, the mod's words, Windows, the tools).
+- `.claude/skills/`: the procedures: driving the running game (`dev-loop`), modelling a screen, carrying the mod
+  across a game patch, reading the game's binaries.
+- [docs/game-facts.md](docs/game-facts.md): what is known about the game's insides.
+- Build and test: `cmake -S . -B build/mac -G Ninja && cmake --build build/mac --target check`; everything:
+  `tools/check.sh`.
 - [docs/re_mac_binary.md](docs/re_mac_binary.md): what the Mac build of the game contains, with evidence.
 - [docs/platforms.md](docs/platforms.md): how work done on the Mac is carried to Windows, and game patches.
 - [src/core/README.md](src/core/README.md): the engine-free interface layer, where it came from and what changed.

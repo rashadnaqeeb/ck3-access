@@ -1,0 +1,141 @@
+---
+name: dev-loop
+description: Driving the running Crusader Kings III with the mod in it, on the Mac or in the Windows VM - tools/ck3.py (launch, reload, key, type, nav, spoken, shot, core, probe, quit), tools/walk.py, tools/dlc.py, the dev server, probes and logs. Load before launching, reloading or sending any input to the game.
+---
+
+# The dev loop
+
+First: **Claude does not launch, quit or send input to the game unless the user has said so for the current
+stretch of work** (an explicit go-ahead, or an ongoing task the user handed over). If the user may be at the
+keyboard in the game, do not launch, kill, reload or press keys. A launch costs minutes.
+
+## Muted, always
+
+- **A dev run is MUTED: the mod records what it would say and sends nothing to the screen reader** (the user,
+  2026-11-18, after a session that talked over them). Check a change with `key` and `spoken`. Turn the voice on
+  only when the user asks to listen, and off again before driving the game. `say` is always heard: use it only on
+  request.
+- `core status` says "the screen reader is not connected" in a muted run: that is the proof, look for it.
+- **After a `reload`, check that `core status` still says MUTED** when the game was started with `play`. A reload
+  starts the core afresh; on 2026-11-18 one came back speaking and talked over the user. `voice off` marks the
+  process muted so the next core keeps it; `ck3.py probe env CK3ACCESS_MUTE=1` sets the mark by hand.
+
+## `uv run tools/ck3.py <command>`, the one client
+
+Hot reload is the normal way to work: `reload` replaces the core in about a second while the game stays where it
+is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
+
+
+- `launch`: build, start unfocused and muted, wait until widgets exist, report the front app before and after.
+- `status`: not running / starting / loading or stalled / running / CRASHED. **Run it after any call that times
+  out, before relaunching anything.**
+- `reload`: build, put the new core into the running game, print its status and what it said. A failed build
+  prints the compiler's errors and "BUILD FAILED: nothing was reloaded": read the output whole before believing
+  anything measured after it.
+- `key NAME...`: press keys INSIDE the game one by one and print what the mod said after each (`up`, `enter`,
+  `shift+tab`, `ctrl+down`, `a`). `type TEXT`.
+- `nav [all]`: the screen as the mod has it, every stop with its size and the rows around focus; `all` for
+  everything. Use it, not `core nav` (Game Rules alone is 100 rows).
+- `spoken [SINCE]`: what the mod has said, by index.
+- `shot [NAME]`: the game saves its own frame (its screenshot function, queued on its render thread: no focus, no
+  macOS permission, works in the background) and prints the picture's path; Read it, and describe it to the user
+  in words, never show it. Pictures stay in the dev folder's `shots/`, never the repo.
+- `core [CMD] [ARG]`: `status`, `dump` (what the scan sees), `screens` (the stack), `loc KEY`, `fail [fault]`,
+  `fail_screen KEY`, `nav contexts`, `click NAME` (the game's own click on the visible button of that .gui name).
+- `voice on|off`, `say TEXT`, `play` (start the game for the user: in front, with sound, speaking).
+- `tree [all|info] [--under NAME] [--brief]` (one widget's part of the tree; only widgets with a name, a text or a
+  tooltip), `tip`, `click TARGET [--full]`, `probe NAME [ARG] [--here]`, `build`, `log`, `front`.
+- `quit`: the game's own Exit button (main menu only). A game still running 15 s after Exit to Desktop is a bug to
+  look at, never just "slow": `quit` says so and saves a sample before it kills. `kill`: force-quit.
+
+## Pressing keys safely
+
+- **Read what is focused before pressing Enter, Left or Right.** `key` prints the row each press landed on; a
+  blind Enter on the main menu's "Start" began a new game on 2026-11-18, and a Left meant for a section header
+  changed a slider. Do not chain a key after one whose result decides whether it is safe.
+- On Join Game, Enter on ANY cell of the list joins a stranger's game, and Host Game's last button puts a game
+  online under the player's account: read the list with arrows only and leave those buttons alone unless the user
+  asks.
+- Leave the user's settings as they were: Discard Changes, or step back, before closing Settings. A slider at its
+  maximum does not move right, so "right, then left" is not there-and-back (on 2026-11-18 that left Master volume
+  at 90%). Read the value first and step away from the end it is at.
+- A search typed with `core type` stays active: `Space` is then a search character, not the tooltip key. Press
+  `escape` ("Search cleared") first.
+
+## Checking
+
+- `uv run tools/walk.py [record | only NAME...]`: the regression walk (30 s; the game running, muted, at the main
+  menu). It opens every modelled screen, takes the mod's reading of each (`core nav contexts`: stops, what each row
+  is under, regions, every row as spoken) and compares it with the reading recorded before (kept in the dev
+  folder's `walk/`, never in the repo: it is the game's text and this machine's saves). A deliberate change to a
+  screen is followed by `walk.py record`, after reading the diff. The multiplayer checksum (four screens, new with
+  every game patch) is left out. It presses Enter only on a row it has just read back, and reads the main menu last
+  (the game stops suggesting an achievement once the multiplayer screens have been open).
+- The first run after a game patch verifies the game's files for a minute at the main menu: Continue and Load say
+  "No Save Game found" and the multiplayer buttons are disabled until it is done. The walk fails then; wait.
+- `core status` shows the cost per frame ("tick cost"). Look at it with a new screen open, and with its longest
+  list: under half a millisecond is normal; the Encyclopedia's All Pages (5,801 rows) is 1.5 ms.
+- `uv run tools/dlc.py [off | mods ID... | on]`: every DLC off (the game's own `dlc_load.json`), for walking the
+  game a player without DLC has; `mods` loads Steam Workshop mods as Paradox's launcher would (never one whose
+  `supported_version` is older than the game: an outdated RICE crashed the game at load); `on` puts it back.
+  **Before a release: `dlc.py off`, launch, walk, quit, `dlc.py on`.** Every screen must still be read by its own
+  model (content may go, a model may not fall back).
+
+## When something goes wrong
+
+- A crashed game can look alive (CK3 has its own crash reporter process). `status` decides.
+- Read the cause before relaunching: `sample ck3 2 -file out.txt` gives every thread's stack with real function
+  names; the loader's `loader.log` (the core logs there too) and the game's output `game.out` are in the install
+  folder; the game's own logs are under the user folder's `logs/`.
+- Steam patches the game the moment it stops running, on either machine, without a word: the first sign is the
+  core's first log line naming an unknown build. Then the `game-patch` skill.
+
+## Underneath
+
+- `tools/mac/build.sh [probe ...]` builds into `~/Library/Application Support/CK3Access/dev` (the loader is skipped
+  while the game runs); `tools/mac/run.sh [game options]` starts the game directly with the loader injected, muted
+  (FMOD's "no sound" output) and with the app's self-activation refused.
+- The dev server (loopback port 8772, only with `CK3ACCESS_DEV=1`, which `run.sh` sets; only for requests with the
+  header `X-CK3Access: dev`). `ck3.py` sends the header; by hand:
+  `curl -H 'X-CK3Access: dev' 'http://127.0.0.1:8772/health'` (never touches the main thread),
+  `/sym?name=<mangled>`, `/core?cmd=<command>[&arg=...]`, `/reload`, `/probe?name=<probe>[&arg=...][&thread=here]`.
+- Probes (`probes/`, research tools): one .cpp exporting `probe_run` (`src/host.h`), run once on the game's main
+  thread under the fault guard (a bad pointer comes back as "FAULTED", the game lives). So far:
+  - `hello`, `text`, `tip`, `speak`;
+  - `tree` (`arg=all`, `arg=info`);
+  - `sdl` (`arg=esc` pushes Escape);
+  - `click` (`arg=name`, `name@ancestor`, `text=Label`, prefix `full:` for press and release events);
+  - `gfx` (what draws the widget whose text is ARG, and the bytes where button states live);
+  - `rules` (the Game Rules window's data; `next:N` / `prev:N` press a rule's arrow);
+  - `tok` (the lexer's number for a .gui word, the number a `SetProperty` compares against);
+  - `helper` (the tag tooltip widgets the game keeps until exit; reads only, works with `--here` in a hung process);
+  - `env` (reads or sets a variable of the game process);
+  - `ctl` (every check box, slider and dropdown with its state; `diff:LABEL` compares sibling buttons byte by
+    byte; `expand:N`, `inc:N`, `dec:N`, `check:N`, `scroll:N` call the engine on the Nth one);
+  - `tag` (the texts on screen that carry a link; `arg=GAME_CONCEPT,culture` resolves one and prints the tooltip).
+- `uv run tools/gamepath.py` finds the install through Steam's library files (`CK3ACCESS_GAME_DIR` overrides) and
+  prints the build's identity.
+
+## The game in the VM
+
+Only when the user has asked for the VM in this conversation, through the `parallels` skill.
+
+- **ONE GAME AT A TIME, and never start the Mac game while the Windows one runs**: they share a Steam account, and
+  on 2026-11-18 doing so got the Mac's Steam client logged off ("Logged In Elsewhere"); it did not log back on by
+  itself, and the Mac game then finds no cloud saves.
+- Before the first launch: `vmps tools/win/volume.ps1 mute` (the VM's sound comes out of the Mac, and a screen
+  reader runs in it); unmute when done, it was unmuted.
+- `uv run tools/ck3.py --win <command>` is the same client (`launch`, `status`, `reload`, `core`, `spoken`, `nav`,
+  `key`, `type`, `kill`, `log`, `health`, `quit`), and `uv run tools/walk.py --win` the walk. `quit` there also
+  reports the exit code and what the event log says: anything but "exit code 0" is a bug to look at.
+- `vmps tools/win/build.ps1` builds (in the VM, on its own disk). **After a build that FAILED nothing may be
+  launched**: read the build's last line first. `vmps tools/win/run.ps1` starts the game through
+  `ck3access_launch.exe` with `-dx11` (`-Voice`: the mod speaking to the reader there, the game silent; `-Direct`:
+  no launcher, for the stand-in; `-UnknownBuild`; `-Play`).
+- The Windows game takes three to five minutes to reach its menu in the VM and draws about 10 frames a second there
+  (the mod is called once a frame), so everything is slower. `prlctl` loses an answer now and then and the client
+  asks again (requests carry an id; the server never runs one twice).
+- Other VM scripts: `copy_exe.ps1` (the installed exe and its build's identity, out to `build/windows-new/`),
+  `ended.ps1` (holds the running game and says how it ended: exit code, crash reporter, event log), `loads.ps1`
+  (every library the game maps as it starts, in order, with paths: "why was the stand-in beside ck3.exe not picked
+  up").

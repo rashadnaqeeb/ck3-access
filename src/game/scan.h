@@ -23,7 +23,7 @@ struct Surface {
 enum class Kind { Text, Button, Toggle, Slider, Dropdown, Edit };
 struct Item {
   Widget widget = nullptr;   // the control (the OUTERMOST button when buttons nest: the click often belongs to the
-                             // enclosing button group, CLAUDE.md "Game facts"), or the text widget
+                             // enclosing button group, docs/game-facts.md), or the text widget
   Kind kind = Kind::Text;
   bool button = false;       // any control, as against a text
   bool disabled = false;

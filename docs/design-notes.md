@@ -57,7 +57,7 @@ Reading stays the default. Every call into the engine is a deliberate, named, gu
 
 ## UI, language and localization
 
-Decided 2026-11-18 and recorded in CLAUDE.md "Decisions": C++; the wotr-access UI standard through Grimdark's C++
+Decided 2026-11-18 and recorded in `.claude/rules/ui-standard.md` and `.claude/rules/locale.md`: C++; the wotr-access UI standard through Grimdark's C++
 core; every mod string localized in CK3's nine languages. What follows are the notes on fitting that standard to
 this game; they are proposals until a screen is built.
 

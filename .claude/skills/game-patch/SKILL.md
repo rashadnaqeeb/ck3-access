@@ -1,0 +1,45 @@
+---
+name: game-patch
+description: Carrying the mod to a new build of Crusader Kings III after Steam patched it, on the Mac and on Windows - symbol dump, disassembly, binding and offset checks, the Windows rows ported, the walk, the build added as verified. Use when the core reports an unknown game build or the user says the game updated.
+---
+
+# A game patch
+
+Background and what each kind of change breaks: `docs/platforms.md`, "Game patches". Done for real on 2026-11-19
+(Steam build 26622941 to 26757580; devlog). Steam patches the game the moment it stops running, on either machine,
+without a word: the first sign is the core's first log line (and `core status`) naming a build whose UUID is not in
+`kVerified`, and the mod is off.
+
+**Keep the previous build's program file**, or there is nothing to compare the new one with. `tools/check.sh`
+clones the installed Mac binary to `build/mac-builds/<steam build>/ck3` whenever that build has no copy
+(`gamepath.py keep`, a `cp -c` clone that costs no disk until Steam replaces the original). Windows exes are kept as
+`build/windows-<steam build>/`. Never delete or `rm -rf` a folder in `build/`: the notes of how each Windows address
+was found exist only there.
+
+## The Mac
+
+1. `uv run tools/sym.py dump` (8 s), then `uv run tools/disasm_all.py` (22 s).
+2. `uv run tools/bindings.py`: every name the source asks for must still exist.
+3. `uv run tools/layout_check.py`: every offset of `src/mac/game_binding.cpp` against its function. It also says
+   which of those functions changed shape since the build it last recorded and prints what changed: read each of
+   those again whole, and when they have been, delete the older record in `build/layout/`.
+4. Launch with `CK3ACCESS_ANY_BUILD=1` in the game's environment (research only), wait out the first run's file
+   check at the main menu, then the regression walk (`dev-loop` skill). Differences the patch itself made (the
+   multiplayer checksum is masked already; an Encyclopedia entry) are read and then recorded.
+5. Only then add the new UUID to `kVerified` (`src/mac/game_build.cpp`).
+
+## Windows
+
+1. `vmps tools/win/copy_exe.ps1` (the new exe and its identity, to `build/windows-new/`).
+2. `uv run tools/win_rows.py port build/windows-new/ck3.exe --write`: it matches every function the rows call by
+   its own bytes with every address in them left out, carries globals over by the same instruction of a function
+   that refers to them, rewrites `src/win/game_binding.cpp`, and files the folders itself (the old build's moves to
+   `build/windows-<its Steam build>/`, never deleted).
+3. A function whose code changed is not matched: find it again by hand, with the Mac as the guide
+   (`binary-research` skill, "Windows").
+4. `uv run tools/win_rows.py` (the row check), `vmps tools/win/build.ps1`, then the walk in the VM
+   (`walk.py --win`; the VM only when the user has asked for it).
+
+## After
+
+- `uv run tools/check.sh`, a devlog entry, `docs/status.md` ("The game build"), and a commit.

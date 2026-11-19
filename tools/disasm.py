@@ -7,7 +7,7 @@ branch and data reference annotated with the symbol it lands on (or the string l
   uv run tools/disasm.py NAME --past 40                             40 more instructions after the function's end
 
 ALWAYS THE WHOLE FUNCTION, and nothing after it: read all of it before calling it or taking an offset from it
-(CLAUDE.md, "Read the whole function"). The header's `entry:` line says what the function reads before it writes
+(.claude/rules/binding.md, "Read the whole function"). The header's `entry:` line says what the function reads before it writes
 anything, on any path up to its first calls and followed through tail calls: which argument registers it takes
 (x0 is `this` for a member function; a static one starts at its first parameter) and whether it reads x8, which
 means it RETURNS AN OBJECT THROUGH THE CALLER'S BUFFER and must be called through a function type that returns a
