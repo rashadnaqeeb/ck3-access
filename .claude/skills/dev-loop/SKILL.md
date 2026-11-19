@@ -114,6 +114,11 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
     byte; `expand:N`, `inc:N`, `dec:N`, `check:N`, `scroll:N` call the engine on the Nth one);
   - `tag` (the texts on screen that carry a link; `arg=GAME_CONCEPT,culture` resolves one and prints the tooltip).
   - `map` (in a game, PAUSED: provinces by id, `arg=45,50`: name, terrain, neighbours, the barony's de jure chain).
+  - `cam` (the map camera: `zoom:N|min|max`, `at:X,Y` the province in the in-memory image, `pan:ID`);
+  - `prov` (under the game-state lock: `arg=45` the hover tooltip and text-engine lines, `45|[PROVINCE...]` one
+    expression, `45|select` the game's own click);
+  - `units` (every army and fleet: where, where to, owner);
+  - `pass` (a game key past the mod's filter, `pageup:5`; camera keys do nothing with the game in the background).
 - `uv run tools/gamepath.py` finds the install through Steam's library files (`CK3ACCESS_GAME_DIR` overrides) and
   prints the build's identity.
 
