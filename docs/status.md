@@ -40,6 +40,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   Tab-stop per panel. Seen live through the fallback: Game Rules, the in-game HUD.
 - Check boxes, sliders and dropdowns work in every screen, the fallback included; the game's lists are scrolled to
   follow focus.
+- The mod waits for things in the game, never for a time (CLAUDE.md): a screen's part shown, the front end's list
+  of saves read (Mac only: `game/frontend.h`), a frame of the game's run.
 - Known rough edges of the fallback: a control whose label is a separate text is "unlabelled", a window with no
   title text has no name, and a long list shows only the rows the game has built (`docs/game-facts.md`, "A grid
   builds widgets only for what is in view").

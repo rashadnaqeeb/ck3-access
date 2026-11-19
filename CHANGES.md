@@ -3,7 +3,12 @@
 - The loading screen is read: "Loading", then the tip or quote shown on it. `Up` reads how far the loading has got;
   `Space` on the tip opens it as a page, where its linked words can be followed.
 - While the game starts up, the mod says "Loading" until the main menu is ready, and no longer reads stray parts of
-  other screens just before the main menu.
+  other screens just before the main menu. `Up` or `Down` says "Loading" again while you wait.
+- Fix: on a slow computer the main menu could start on the version line instead of Continue. Wherever a screen's
+  usual first item appears a moment after the screen itself, focus now goes to it when it appears, unless you have
+  already pressed a key.
+- Fix: a screen the mod knows no longer falls back to the plain reading of every control and text just because the
+  game took a few seconds to show part of it.
 - `Tab` now names the section it moves to wherever the first item alone would not say where you are:
   - New Game: Start date, Bookmarks, Characters, Selected character, Game options and DLC.
   - Load Game: Save games, and Selected save once you have picked one.

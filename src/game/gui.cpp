@@ -142,6 +142,12 @@ int frame_counter() {
   return tick;
 }
 
+bool frame_passed_since(int then) {
+  const int now = frame_counter();
+  if (now < 0 || then < 0) return true;
+  return ((now - then) & 0xffff) >= 2;   // the frame `then` was read in may have been half done: one more whole one
+}
+
 Widget root() {
   if (!g_ready) return nullptr;
   void* context = fn.get_context();

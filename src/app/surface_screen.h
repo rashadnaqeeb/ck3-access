@@ -54,8 +54,8 @@ bool surfaces_stale();
 // The surface with this layer and name as last read; its widget is null when it is not showing.
 game::Surface showing(const std::string& layer, const std::string& name);
 int current_frame();
-// The game is still starting: the core came up before the game had an interface, and the interface has not
-// settled yet (update_surfaces). No surface is read meanwhile; the start-up screen (loading.cpp) says so.
+// The game is still starting: the core came up before the game had an interface, and the front end does not show
+// just one of its views yet (update_surfaces). No surface is read meanwhile; the start-up screen (loading.cpp) says so.
 bool interface_starting();
 // Forget everything (the core is stopping).
 void reset_surfaces();

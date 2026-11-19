@@ -41,7 +41,7 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
   macOS permission, works in the background) and prints the picture's path; Read it, and describe it to the user
   in words, never show it. Pictures stay in the dev folder's `shots/`, never the repo.
 - `core [CMD] [ARG]`: `status`, `dump` (what the scan sees), `screens` (the stack), `loc KEY`, `fail [fault]`,
-  `fail_screen KEY`, `nav contexts`, `click NAME` (the game's own click on the visible button of that .gui name).
+  `fail_screen KEY`, `nav contexts`, `frontend` (the front end's own state: the list of saves read), `click NAME` (the game's own click on the visible button of that .gui name).
 - `voice on|off`, `say TEXT`, `play` (start the game for the user: in front, with sound, speaking).
 - `tree [all|info] [--under NAME] [--brief]` (one widget's part of the tree; only widgets with a name, a text or a
   tooltip), `tip`, `click TARGET [--full]`, `probe NAME [ARG] [--here]`, `build`, `log`, `front`.

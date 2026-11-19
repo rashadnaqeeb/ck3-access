@@ -79,7 +79,7 @@ class GameRulesScreen : public ModelledScreen {
     surface_ = surface;
     const Widget window = surface.widget;
     const Layout l = read_layout(window);
-    if (!l.main) return missing("the window's main column");
+    if (!l.main) return lacking("the window's main column", game::first_where_any(window, [](Widget w) { return game::is_scroll_area(w); }) != nullptr);
 
     bool below = false;
     int stop = 0;

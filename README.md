@@ -39,6 +39,8 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - `Escape`: back, or close the window.
 - Letters: jump to the item whose name starts with what you type. `Up` and `Down` then move among the matches;
   `Escape` clears the search.
+- While the game is starting up (the mod says "Loading" until the main menu is ready): `Up` or `Down` says
+  "Loading" again.
 
 ## For developers
 

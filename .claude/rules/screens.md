@@ -32,11 +32,12 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
 
 - **`src/app/modelled_screen.h`: the base class of every screen modelled on a surface.** It claims the surface, is
   active while it shows, is named by the window's `header_text`, sends Escape to the game, and calls the screen's
-  `model(builder, surface)`. A model says when a part it cannot do without is missing (`need(under, name)`,
-  `missing(what)`); a model that reports one, or builds nothing, for four seconds running GIVES THE SURFACE BACK TO
-  THE FALLBACK until it closes, with a line in the log saying what was missing. So a game patch that renames a
-  widget costs a screen its comfort, not its speech. Every `game::find` a model depends on should be a `need`.
-  `core fail_screen KEY` makes a screen report a missing part, to watch it give up.
+  `model(builder, surface)`. A model says when a part it cannot do without is not there (`need(under, name)`,
+  `lacking(what, in_window)`): a part NOT IN THE WINDOW AT ALL, hidden or shown, is missing and GIVES THE SURFACE
+  BACK TO THE FALLBACK AT ONCE until it closes, with a line in the log saying what was missing; a part the window
+  has but does not show yet is waited for (`waiting`), however long. So a game patch that renames a widget costs a
+  screen its comfort, not its speech. Every `game::find` a model depends on should be a `need`. `core fail_screen
+  KEY` makes a screen report a missing part, to watch it give up.
 - **`captions` (`src/app/item_nodes.h`): the one rule for a text that names the control beside it** (the text before
   an unnamed field, dropdown or slider; the text after an unnamed check box; its closing colon dropped).
   `nodes_.label(items, i, frame)` gives a row's own text, else its caption, else its tooltip's first line, and
@@ -76,5 +77,14 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
   heading (Character of the Week, Settings' "General"). Audited on every front-end screen 2026-11-19; the
   unnamed stops left are of those kinds (the main menu's small buttons, Game Rules' status and rules, the
   Encyclopedia's search, the dialogs).
+- **Wait for a thing, not for a time** (the user, 2026-11-19, after a two-second wait failed in the slow VM): a
+  screen that waits for the game names what it waits for and reads it: a part being shown (`waiting`), a flag
+  of the game's (`game/frontend.h`: the list of saves read), the game having run a frame of its own
+  (`game::frame_passed_since`: a key handed over has been through it). No count of seconds or of the mod's ticks
+  stands in for one; the mod is called 30 to 60 times a second and the game draws 10 to 120 frames, so any
+  such number is wrong somewhere. A wait with no end of its own ends at the player's first key (the navigator's
+  wanted landing: a screen's first stop, or the place the player left, is landed on when it comes, until a key
+  is pressed). Not waits, and allowed: a cache's lifetime (a tooltip line asked of the game at most every two
+  seconds), the key repeat, and speech's two seconds to shut down.
 - A new modelled screen gets a line in `tools/walk.py`'s `SCREENS`.
 - Every player-facing KEY goes in README.md in the same change that adds or rebinds it.

@@ -46,6 +46,11 @@ void GraphNavigator::attach(Screen* screen) {
     pending_focus_.reset();
     pending_stop_.reset();
     live_key_.reset();
+    // Where the screen should land: back where the player was, else its declared first stop. Kept until it is
+    // reached or the player acts (see wanted_).
+    wanted_ = {};
+    if (state_->cur_key) wanted_.id = state_->cur_key;
+    else if (screen) wanted_.stop = screen->initial_focus_stop();
   }
   if (!state_) { scratch_state_ = GraphState{}; state_ = &scratch_state_; }
   graph_ = screen ? std::make_unique<KeyGraph>([this, screen] { return build_render(screen); }, state_) : nullptr;
@@ -60,9 +65,29 @@ void GraphNavigator::screen_closed(Screen* screen) {
 void GraphNavigator::focus_node(const ControlId& id, bool announce) {
   pending_focus_ = id;
   pending_announce_ = announce;
+  wanted_ = {};   // the screen has said where focus goes
 }
 
-void GraphNavigator::focus_stop(Key stop_key) { pending_stop_ = std::move(stop_key); }
+void GraphNavigator::focus_stop(Key stop_key) {
+  pending_stop_ = std::move(stop_key);
+  wanted_ = {};
+}
+
+// The landing a screen could not have yet: its first stop, or the place the player had left, is not in the render
+// (a menu that fades in after the rest of its screen; a list the game fills a moment later). Focus went to what
+// there was; once the wanted place is there, focus goes to it and the move is announced like any other. Waiting
+// for the thing, not for a time: there is no limit but the player's first key, after which focus is theirs.
+void GraphNavigator::reach_wanted() {
+  if (wanted_.empty() || !graph_ || !graph_->current()) return;
+  const GraphNode* node = graph_->current_node();
+  if (wanted_.id) {
+    if (node && node->id == *wanted_.id) { wanted_ = {}; return; }
+    if (graph_->current()->contains(*wanted_.id)) { graph_->focus(*wanted_.id); wanted_ = {}; }
+    return;
+  }
+  if (node && node->stop_key == wanted_.stop) { wanted_ = {}; return; }
+  if (GraphNode* land = graph_->stop_landing(wanted_.stop)) { graph_->focus(land->id); wanted_ = {}; }
+}
 
 std::optional<Key> GraphNavigator::focused_stop_key() const {
   const GraphNode* n = graph_ ? graph_->current_node() : nullptr;
@@ -103,8 +128,7 @@ void GraphNavigator::ensure_focus() {
     if (screen_->start_unfocused()) return;
     if (!graph_->rerender()) return;  // no content yet; reconcile seats the start node once there is
     // Declared initial landing (a wizard's page content): seat the stop's landing node BEFORE the differ announces.
-    if (Key stop = screen_->initial_focus_stop(); !stop.empty())
-      if (GraphNode* land = graph_->stop_landing(stop)) graph_->focus(land->id);
+    reach_wanted();
   } else {
     if (!graph_->rerender()) return;  // nothing focusable this frame; retry
     if (pending_focus_) {
@@ -120,6 +144,7 @@ void GraphNavigator::ensure_focus() {
       if (GraphNode* land = graph_->stop_landing(*pending_stop_)) graph_->focus(land->id);
       pending_stop_.reset();  // the announce rides the normal differ below
     }
+    reach_wanted();
   }
 
   const GraphNode* node = graph_->current_node();
@@ -175,6 +200,7 @@ std::optional<ControlId> GraphNavigator::focused_id() const {
 
 bool GraphNavigator::on_action(std::string_view key) {
   using namespace ui_actions;
+  wanted_ = {};   // the player has acted: focus is theirs from here
   if (search_.is_search_active()) {
     const GraphNode* cur = graph_ ? graph_->current_node() : nullptr;
     if (search_focus_id_ && (!cur || *search_focus_id_ != cur->id)) clear_search(false);  // focus moved under us
@@ -412,6 +438,7 @@ bool GraphNavigator::fired_from_search_key(std::string_view key) const {
 }
 
 void GraphNavigator::type_char(std::uint32_t cp) {
+  wanted_ = {};   // typing is acting
   // A fresh search remembers the column you are on: every result lands there.
   if (!search_.has_buffer()) { const GraphNode* n = graph_->current_node(); search_column_ = n && n->vtable ? n->vtable->column : -1; }
   rebuild_search_scope();

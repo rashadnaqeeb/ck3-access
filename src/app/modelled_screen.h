@@ -5,10 +5,15 @@
 //
 // A model finds its parts by the names the game's .gui files give them. A game patch (or a mod of the game's
 // interface) renames a part, and the model then builds half a screen, or nothing: the player hears silence where a
-// window is. So a model SAYS when a part it cannot do without is missing (missing(), need()), and a model that
-// reports one, or builds nothing at all, for kGiveUpAfter frames running is dropped until its surface closes: the
-// generic fallback (surface_screen.h) reads the surface instead, flat and complete, and the log says what was
-// missing. The frames of grace are for a window that is still fading in.
+// window is. So a model SAYS when a part it cannot do without is missing, and the model is dropped AT ONCE until
+// its surface closes: the generic fallback (surface_screen.h) reads the surface instead, flat and complete, and the
+// log says what was missing.
+//
+// Missing means NOT IN THE WINDOW AT ALL, hidden or shown. The game builds a window's widgets from its .gui file
+// when it makes the window; what comes later is only a part being shown (a menu fading in, a page switching). A
+// part the window has but does not show yet is waited for, for as long as it takes (waiting()): nothing is
+// wrong, and no time limit guesses how long the game will be (.claude/rules/screens.md, "Wait for a thing"). A
+// model that builds nothing has nothing to say yet; only a missing part means it does not fit.
 #include <string>
 #include <string_view>
 #include <utility>
@@ -35,7 +40,6 @@ class ModelledScreen : public core::Screen {
   std::vector<core::ScreenAction> actions() override;
   void build(core::GraphBuilder& b) final;
 
-  static constexpr int kGiveUpAfter = 240;   // frames: four seconds
   // Dev (`core fail_screen KEY`): the screen with this key reports a missing part in every build, to see it give up.
   static void fail_on_request(std::string key);
 
@@ -46,9 +50,15 @@ class ModelledScreen : public core::Screen {
   virtual bool ready(const game::Surface&) { return true; }
   // A second surface this screen reads, to be taken from the fallback and given back with the first.
   void also_claim(std::string layer, std::string surface);
-  // A part the model cannot do without is not there. `what` is for the log: the name looked for.
+  // A part the model cannot do without is not in the window at all. `what` is for the log: the name looked for.
   void missing(std::string_view what);
-  // game::find, saying so when there is none.
+  // A part the model cannot do without is in the window but not shown yet: the model builds what it can (often
+  // nothing) and is asked again next render.
+  void waiting(std::string_view what);
+  // One of the two: `in_window` says whether the window has the part at all (a game::find_any or
+  // game::first_where_any of it).
+  void lacking(std::string_view what, bool in_window) { in_window ? waiting(what) : missing(what); }
+  // game::find, saying which of the two it is when the part is not showing.
   game::Widget need(game::Widget under, std::string_view name);
   // The screen's surface as last read; its widget is null when it is not showing.
   game::Surface surface_now() const { return showing(layer_name_, surface_name_); }
@@ -57,9 +67,8 @@ class ModelledScreen : public core::Screen {
   std::string key_, layer_name_, surface_name_;
   std::vector<std::pair<std::string, std::string>> claims_;
   int fixed_layer_ = 0, order_ = 0;
-  std::string missing_;       // what the build in progress reported
-  int failing_since_ = -1;    // the frame of the first of the failed builds in a row; -1 = the last one was whole
-  bool given_up_ = false;     // until the surface closes
+  std::string missing_, waiting_;   // what the build in progress reported
+  bool given_up_ = false;           // until the surface closes
 };
 
 }  // namespace ck3::app

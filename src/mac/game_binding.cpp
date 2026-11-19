@@ -75,6 +75,17 @@ void layout(Layout& at) {
   at.dropdown_selected = 0x404;      // [CPdxGuiDropdown::GetSelectedIndex]
   at.edit_caret = 0x418;             // [CPdxGuiEditbox::SetCursorIndex]
   at.grid_columns = 0x3fc;           // [CPdxGuiGridBox::SetMaxHorizontalSlots]
+  // The front end, read whole 2026-11-19. Nothing here is called: five members read through the fault guard, the
+  // idler's class checked by its type information before anything is read through it. The current idler: the one
+  // UpdateOneFrame updates each frame, and the queued one (+0x68, SetIdler) moves here; CInterfaceApplication hands
+  // `this` to SetIdler unadjusted (CreateAndSetFrontendIdler), so the CApplication base is at 0. The idler's gfx
+  // object and the handler in it are what its constructor makes (at 0x1003acdc8 in this build); the handler's load
+  // view is what the handler's constructor makes; the flag is CanDoContinue's first test (the count at 0xdc next).
+  at.app_idler = 0x28;               // [CApplication::UpdateOneFrame(bool); CApplication::ShutdownIdlers()]
+  at.frontend_idler_gfx = 0x10;      // [CFrontendInterfaceIdler::HandleMessage(int, unsigned int, void const*)]
+  at.idler_gfx_handler = 0x8;        // [CFrontendInterfaceIdler::HandleMessage(int, unsigned int, void const*); CFrontendInterfaceIdlerGfx::UpdateOneFrame()]
+  at.handler_load_view = 0x28;       // [CFrontEndMainView::AccessLoadView()]
+  at.load_view_listed = 0xb0;        // [CFrontEndLoadView::CanDoContinue() const]
   // CPdxGuiTooltip
   at.tooltip_size = 0x100;           // [-: room given on the stack, more than CPdxGuiTooltipHandler::GetNextToolTip uses]
   at.tooltip_text = 0x0;             // [-: the first member; CPdxGuiTooltipHandler::GetNextToolTip]

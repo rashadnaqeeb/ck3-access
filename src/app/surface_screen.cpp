@@ -19,10 +19,21 @@ bool g_stale = false;   // a surface was released: the fallback needs its screen
 // The game starting up (see interface_starting in the header).
 enum class Start { Unknown, Starting, Up };
 Start g_start = Start::Unknown;
-std::vector<std::string> g_start_seen;   // the surfaces of the last read while starting, by key
-std::chrono::steady_clock::time_point g_start_since, g_start_first;   // the set's last change; the interface's first read
+std::vector<std::string> g_start_seen;   // the surfaces of the last read while starting, by key (for the log)
+std::chrono::steady_clock::time_point g_start_first;   // the interface's first read (for the log)
 int g_start_changes = 0;
-constexpr double kSettleSeconds = 0.5;
+// The front end's views: children of the base layer, of which the game shows one at a time once it has set the
+// front end up (LIVE 2026-11-19). A view a mod renames is not counted: at worst its first frames are read.
+constexpr const char* kFrontEndViews[] = {"mainmenu_panel_bottom", "JominiMultiplayerView", "mainmenu_load",
+                                          "frontend_bookmarks", "JominiFrontEndCreditsView"};
+int front_end_views(const std::vector<game::Surface>& surfaces) {
+  int n = 0;
+  for (const game::Surface& s : surfaces)
+    if (s.layer == "_layer_")
+      for (const char* view : kFrontEndViews)
+        if (s.name == view) n++;
+  return n;
+}
 
 std::string surface_key(const std::string& layer, const std::string& name) { return "surface:" + layer + "/" + name; }
 bool claimed(const game::Surface& s) { return g_claimed.count(surface_key(s.layer, s.name)) != 0; }
@@ -82,34 +93,32 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
     screens.register_screen(std::make_unique<BaseScreen>());
     g_base_registered = true;
   }
-  // A core that starts before the game has an interface (the game being launched) waits for it to settle. The
-  // game builds every view of the front end at once and shows them all for some frames (the multiplayer windows,
-  // Load Game, New Game, the credits, all over the main menu) before it hides all but one; read then, they made
-  // the mod speak a search field and a row of tabs before "Main menu". So nothing is read until the set of surfaces
-  // has stayed the same for half a second. A core loaded into a running game reads at once.
+  // A core that starts before the game has an interface (the game being launched) waits for the front end to be
+  // set up. The game builds every view of the front end at once and shows them all for some frames (the
+  // multiplayer windows, Load Game, New Game, the credits, all over the main menu) before it hides all but one;
+  // read then, they made the mod speak a search field and a row of tabs before "Main menu". So nothing is read
+  // until the front end shows one view: the thing itself, however long the game takes. A core loaded into a
+  // running game reads at once.
   if (g_start == Start::Unknown) g_start = game::root() ? Start::Up : Start::Starting;
   if (g_start == Start::Starting) {
     std::vector<game::Surface> now = game::surfaces();
     std::vector<std::string> seen;
     for (const game::Surface& s : now) seen.push_back(surface_key(s.layer, s.name));
     const auto t = std::chrono::steady_clock::now();
-    if (seen.empty() || seen != g_start_seen) {
-      if (!seen.empty() && g_start_seen.empty()) g_start_first = t;
-      if (!seen.empty()) g_start_changes++;
-      g_start_seen = std::move(seen);
-      g_start_since = t;
-      g_surfaces.clear();
-      return;
+    if (!seen.empty() && seen != g_start_seen) {
+      if (g_start_seen.empty()) g_start_first = t;
+      g_start_changes++;
+      g_start_seen = seen;
     }
-    if (std::chrono::duration<double>(t - g_start_since).count() < kSettleSeconds) {
+    if (seen.empty() || front_end_views(now) > 1) {
       g_surfaces.clear();
       return;
     }
     g_start = Start::Up;
-    log_line("start-up: the interface settled " +
+    log_line("start-up: the front end showed one view " +
              std::to_string(static_cast<int>(std::chrono::duration<double>(t - g_start_first).count() * 1000)) +
-             " ms after it first showed, through " + std::to_string(g_start_changes) + " different sets of surfaces; " +
-             std::to_string(g_start_seen.size()) + " showing now");
+             " ms after the interface first showed, through " + std::to_string(g_start_changes) +
+             " different sets of surfaces; " + std::to_string(g_start_seen.size()) + " showing now");
     g_start_seen.clear();
     g_start_changes = 0;
     g_surfaces = std::move(now);

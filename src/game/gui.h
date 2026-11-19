@@ -25,8 +25,12 @@ using Widget = void*;
 bool init(const Services* sv, std::string* error);
 bool ready();
 // The game's own count of interface frames (16 bits, it wraps), or -1 when it cannot be read. For measuring how
-// often the mod is called against how often the game draws.
+// often the mod is called against how often the game draws, and for waiting for the game to have run a frame.
 int frame_counter();
+// Whether the game has run a whole interface frame since frame_counter() said `then`: what the mod did before
+// (a key handed over, a field focused) has been through the game's own frame. When the count cannot be read,
+// true: the mod is called once a frame, and the next call comes after one.
+bool frame_passed_since(int then);
 
 // The GUI context's root widget, whose children are the layers; null before the game has a GUI.
 Widget root();

@@ -28,8 +28,13 @@ is still open. Add an item when a Mac change creates one; remove it when Windows
 - **The sections (2026-11-19)**: the Windows walk's readings of New Game, Load Game, Join Game and the three Host
   Game pages need recording again (`walk.py --win record ...`, after reading the diff). The loading screen of a
   game starting has not been seen there.
-- **At start-up focus lands on the version line, not Continue** (seen 2026-11-19): the main menu waits 120 ticks
-  for its buttons, and in the VM they come later than that. See the devlog of that day.
+- **The front end's rows** (`at.app_idler`, `frontend_idler_gfx`, `idler_gfx_handler`, `handler_load_view`,
+  `load_view_listed`; the Mac's say what each was read from): not found on Windows. Until they are,
+  `frontend::saves_listed()` cannot answer there and the main menu reads Continue as it shows: "disabled, No Save
+  Game found" for about a second each time the menu comes back.
+- **The start-up and the main menu's waits, changed 2026-11-19** (wait for the menu's buttons and for the front end
+  to show one view, no timers; the navigator's wanted landing): not yet run in the VM. The focus-on-version-line
+  seen there that morning should be gone.
 - **Probes** are not built for Windows (`tools/win/build.ps1` builds none, and `probes/game.h` is the Mac's).
   `core layers` and `core dump` do what the `tree` probe is used for, and `core click NAME` what the `click`
   probe is (it is how `ck3.py --win quit` presses Exit to Desktop).

@@ -9,6 +9,7 @@
 #include "app/modelled_screen.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
+#include "game/frontend.h"
 
 namespace ck3::app {
 namespace {
@@ -25,12 +26,6 @@ std::string parent_path(const std::string& key) { return key.substr(0, key.rfind
 class MainMenuScreen : public ModelledScreen {
  public:
   MainMenuScreen() : ModelledScreen("main_menu", kLayer, kSurface, 1) {}
-  bool is_active() override {
-    const bool now = ModelledScreen::is_active();
-    if (now && !was_active_) shown_frame_ = current_frame();
-    was_active_ = now;
-    return now;
-  }
   std::string screen_name() const override { return loc::text("screen.main_menu"); }
   // Nothing is behind the main menu: Escape does nothing here.
   std::vector<core::ScreenAction> actions() override { return {}; }
@@ -44,8 +39,10 @@ class MainMenuScreen : public ModelledScreen {
     // Each time the menu comes up the game shows "Continue, disabled, No Save Game found" for a moment while it
     // looks through the saves again (about a second with 75 cloud saves; CFrontEndLoadView::CanDoContinue is "the
     // list is loaded and has a save"), then swaps the button for the real one. Saying that would be saying
-    // something false: wait for the real button, two seconds at most. With no save at all the menu is read then.
-    if (current_frame() - shown_frame_ < 120 && game::find(surface.widget, "continue_button_disabled")) return;
+    // something false: wait for the list to be read (the game's own flag, game/frontend.h). With no save at all the
+    // menu is read then. Where the flag cannot be read the menu is read as it shows.
+    if (game::find(surface.widget, "continue_button_disabled") && game::frontend::saves_listed() == false)
+      return waiting("the list of saves");
     std::vector<game::Item> menu, more, character, links, version;
     bool past_exit = false;
     for (game::Item& item : game::items(surface.widget)) {
@@ -57,11 +54,11 @@ class MainMenuScreen : public ModelledScreen {
       else if (ends_with(item.key, "/copy_build_version")) version.push_back(std::move(item));
       else links.push_back(std::move(item));
     }
-    // Coming back from Credits the menu fades in some frames after the links and the version line: a screen built
-    // from those alone would move the remembered focus (the Credits button) to the version line and leave it
-    // there. Wait for the menu the same way.
-    if (current_frame() - shown_frame_ < 120 && (menu.empty() || more.empty())) return;
-    if (menu.empty()) missing("the menu's buttons, under `left_panel`");
+    // The menu fades in after the links and the version line (coming back from Credits; at start-up in the VM, many
+    // seconds later): a screen built from those alone would put focus on the version line. Wait for the menu, for as
+    // long as it takes: it is in the window, only not shown yet. (The navigator would also move focus to the menu
+    // once it came, but after saying the version line first.)
+    if (menu.empty()) return lacking("the menu's buttons, under `left_panel`", game::find_any(surface.widget, "left_panel") != nullptr);
 
     b.begin_stop("menu");
     add_sections(b, menu);
@@ -188,8 +185,6 @@ class MainMenuScreen : public ModelledScreen {
 
   ItemNodes nodes_{*this};
   game::Surface surface_;   // as read by the build in progress: never used outside one
-  bool was_active_ = false;
-  int shown_frame_ = 0;     // the frame the menu came up
 };
 
 }  // namespace

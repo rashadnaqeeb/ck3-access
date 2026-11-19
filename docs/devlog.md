@@ -981,3 +981,30 @@ Five things that were rules without a tool behind them.
   60 a second, four in the VM's 31), the menu fades in later than that in the VM, and a render made without the
   menu stop puts focus on what there is; the landing stop (`initial_focus_stop`) is honoured only on the first
   content. Probably older than the start-up wait (the junk screens came first before it), not established.
+
+## 2026-11-19, later: wait for a thing, not for a time (the user's rule, after the VM)
+
+- The rule (CLAUDE.md, `.claude/rules/screens.md`): no wait counts seconds or the mod's ticks. What changed:
+  - The navigator keeps a WANTED landing (a screen's first stop, or the place the player left it) until it is in a
+    render, then lands there and says so, unless the player has pressed a key first (three unit tests).
+  - A modelled screen gives up at once when a part it needs is NOT IN THE WINDOW AT ALL (hidden widgets included,
+    `game::find_any` / `first_where_any`), and waits, however long, for a part the window has but does not show.
+    The four-second grace is gone. A model that builds nothing is no longer a failure by itself. Checked live with
+    `core fail_screen achievements`: the fallback took the window on the next render, the log said why.
+  - The main menu waits for its buttons to be shown (no 120 ticks), and while "Continue, disabled" shows, for the
+    game's own flag that the list of saves has been read: `CFrontEndLoadView` +0xb0, reached from the application's
+    current idler (+0x28), the front-end idler's gfx object (+0x10), its handler (+0x8), the handler's load view
+    (+0x28), each read whole (`docs/game-facts.md`). PASS live: `core frontend` read "not read yet" for about a
+    second after Escape from Load Game, then "read", and the menu landed on Load with no false Continue.
+  - The start-up waits until the base layer shows one of the five front-end views (no half second). PASS live:
+    "CK3 Access loaded", "Loading", Down said "Loading" again, then "Main menu, Continue". That run took 3.8
+    seconds from the first set of surfaces to the last, through 3 sets: the half-second wait would have settled on
+    the second set and read its stray screens.
+  - Typing: the game took the field's focus away once it had had it (or a game frame after the mod gave it), and
+    after Enter the typing ends once the game has run a frame with the key (`game::frame_passed_since`, the game's
+    own frame counter, two counts on). The Encyclopedia's search count is said once two renders a game frame apart
+    agree. Neither was driven live this time.
+- MY MISTAKE: after a reload I pressed Enter without reading focus (it had gone back to Continue, as a reload's
+  first landing does) and the game asked to load the 1.10.2 save; Escape answered No, nothing was loaded.
+- `tools/check.sh` passed with the game up: the walk read all 16 screens as recorded. Not on Windows yet (rows for
+  the front end not found there: `docs/windows-todo.md`).

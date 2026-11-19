@@ -96,7 +96,7 @@ class JoinGameScreen : public ModelledScreen {
     frame_ = current_frame();
     const Widget list = game::first_where(window, [](Widget w) { return game::is_scroll_area(w); });
     const Widget body = list ? game::parent(list) : nullptr;
-    if (!body) return missing("a scrolling list");
+    if (!body) return lacking("a scrolling list", game::first_where_any(window, [](Widget w) { return game::is_scroll_area(w); }) != nullptr);
 
     std::string heading;                 // "Public Games": the list's name
     std::vector<std::string> columns;    // the sort buttons' captions: the table's headings

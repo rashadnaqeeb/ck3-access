@@ -270,6 +270,14 @@ Widget find(Widget w, std::string_view wanted) {
   return nullptr;
 }
 
+Widget find_any(Widget w, std::string_view wanted) {
+  for (Widget k : children(w)) {
+    if (name(k) == wanted) return k;
+    if (Widget below = find_any(k, wanted)) return below;
+  }
+  return nullptr;
+}
+
 std::string label_of(Widget w) {
   std::vector<std::string> texts;
   if (is_widget(w)) button_texts(w, 0, texts);

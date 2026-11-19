@@ -118,6 +118,66 @@ TEST_CASE("a screen's declared initial stop takes the first focus") {
   CHECK(spoken.back().find("p1") != std::string::npos);
 }
 
+namespace {
+// A screen whose first stop comes after the rest of it, as the main menu's buttons fade in after its links.
+struct LateMenu : Screen {
+  bool menu = false, other = true;
+  std::string_view key() const override { return "late"; }
+  bool is_active() override { return true; }
+  Key initial_focus_stop() const override { return Key("menu"); }
+  void build(GraphBuilder& b) override {
+    if (menu) { b.begin_stop("menu"); b.add_item(id("continue"), vt("Continue")); b.add_item(id("load"), vt("Load")); }
+    if (other) { b.begin_stop("version"); b.add_item(id("version"), vt("Version")); }
+  }
+};
+}  // namespace
+
+TEST_CASE("a first stop that comes late is landed on when it comes, unless the player has acted") {
+  std::vector<std::string> spoken; int frame = 0;
+  LateMenu screen;
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
+  auto tick = [&] { frame += 100; nav.ensure_focus(); };   // past the idle-render throttle
+  nav.attach(&screen); tick();
+  REQUIRE(!spoken.empty());
+  CHECK(spoken.back() == "Version");         // all there was
+  screen.menu = true; tick();
+  CHECK(spoken.back().find("Continue") != std::string::npos);   // the wanted stop came: focus went to it, said
+  CHECK(nav.focused_id() == id("continue"));
+  spoken.clear(); tick();
+  CHECK(spoken.empty());                     // and only once
+}
+
+TEST_CASE("a late first stop does not take focus from a player who has moved") {
+  std::vector<std::string> spoken; int frame = 0;
+  LateMenu screen;
+  screen.other = true;
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
+  auto tick = [&] { frame += 100; nav.ensure_focus(); };
+  nav.attach(&screen); tick();
+  nav.on_action(ui_actions::Down);           // the player acts (nothing below: focus stays, but it is theirs)
+  screen.menu = true; tick();
+  CHECK(nav.focused_id() == id("version"));
+}
+
+TEST_CASE("coming back to a screen, the place the player left is landed on when it comes") {
+  std::vector<std::string> spoken; int frame = 0;
+  LateMenu menu_screen;
+  menu_screen.menu = true;
+  ListScreen other;
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
+  auto tick = [&] { frame += 100; nav.ensure_focus(); };
+  nav.attach(&menu_screen); tick();
+  nav.on_action(ui_actions::Down);           // to Load
+  REQUIRE(nav.focused_id() == id("load"));
+  nav.attach(&other); tick();                // another screen in front
+  menu_screen.menu = false;                  // back, and the menu has not faded in yet
+  nav.attach(&menu_screen); tick();
+  CHECK(nav.focused_id() == id("version"));
+  menu_screen.menu = true; tick();
+  CHECK(nav.focused_id() == id("load"));     // where the player was, not the first stop's landing
+  CHECK(spoken.back().find("Load") != std::string::npos);
+}
+
 TEST_CASE("type-ahead: only letters start a search, a miss is spoken from the locale, markup is matched through") {
   struct Titles : Screen {
     std::string_view key() const override { return "titles"; }

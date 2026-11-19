@@ -26,6 +26,7 @@ class TextEntryScreen : public core::Screen {
     const game::Widget w = field();
     if (!w) return;
     game::focus(w);
+    pushed_at_ = game::frame_counter();
     keys::set_text_entry(true);
     last_ = game::raw_text(w);
     caret_ = game::edit_caret(w);
@@ -41,7 +42,6 @@ class TextEntryScreen : public core::Screen {
   }
 
   void on_update() override {
-    frames_++;
     const game::Widget w = field();
     if (!w) { close(); return; }
     // Say what the last keys did: the text that came or went, or where the caret now stands.
@@ -52,18 +52,22 @@ class TextEntryScreen : public core::Screen {
     last_ = now;
     caret_ = caret;
 
-    if (ending_ > 0) {   // Enter was given to the field: let it act on it, then step out
-      if (--ending_ == 0) close();
+    if (ending_) {   // Enter was given to the field: once the game has run a frame with it, step out
+      if (game::frame_passed_since(ending_at_)) close();
       return;
     }
     const core::KeySource& k = keys::source();
     if (k.just_pressed(keys::Escape) || k.just_pressed(keys::Tab)) { close(); return; }
     if (k.just_pressed(keys::Return) || k.just_pressed(keys::KeypadEnter)) {
       keys::pass_to_game(keys::Return);
-      ending_ = 3;
+      ending_ = true;
+      ending_at_ = game::frame_counter();
       return;
     }
-    if (frames_ > 3 && game::focused() != w) close();   // the game took the focus away: the typing is over
+    // The game took the focus away: the typing is over. (Once it has had it, or the game has run a frame since the
+    // mod gave it: a field the game never let have the keyboard is not being typed into either.)
+    if (game::focused() == w) had_focus_ = true;
+    else if (had_focus_ || game::frame_passed_since(pushed_at_)) close();
   }
 
  private:
@@ -79,7 +83,9 @@ class TextEntryScreen : public core::Screen {
   }
 
   std::string layer_, surface_, key_, label_, last_;
-  int caret_ = 0, frames_ = 0, ending_ = 0;
+  int caret_ = 0;
+  int pushed_at_ = -1, ending_at_ = -1;   // the game's frame counter when the field was focused, when Enter was given
+  bool ending_ = false, had_focus_ = false;
 };
 
 }  // namespace

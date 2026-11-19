@@ -70,6 +70,9 @@ their licence notices with anything copied):
 
 - Read the game live; never cache its state. Reading is the default; a call into the engine is a deliberate, named
   choice, made on the game's thread.
+- **Wait for a thing, not for a time** (the user, 2026-11-19): when the mod waits for the game, it waits for the
+  event itself (a part shown, a flag of the game's set, a frame of the game's run), never for a number of seconds
+  or ticks that guesses how long the game takes. Details: `.claude/rules/screens.md`.
 - Never hold a game pointer or a graph node across frames: hold an identity and re-find it. What a node SAYS is
   read from the game when it is said, never captured when the node is built.
 - **Only `src/mac/game_binding.cpp` and `src/win/game_binding.cpp` hold a symbol spelling, an offset, the game's

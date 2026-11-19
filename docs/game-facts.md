@@ -50,7 +50,14 @@ file it was read from and whether it was seen live.
   front-end view and several windows show at once (`mainmenu_panel_bottom`, `JominiMultiplayerView`,
   `mainmenu_load`, `frontend_bookmarks`, `JominiFrontEndCreditsView`, `JominiServerBrowser`,
   `mainmenu_mp_game_setup`), passing through three sets of surfaces in about 35 ms before only the main menu is
-  left. `src/app/surface_screen.cpp` waits for the set to hold still for half a second, and logs how long it took.
+  left (one run that day took 3.8 seconds instead). `src/app/surface_screen.cpp` waits until the base layer shows
+  one of the front end's views, and logs how long it took.
+- **The front end's own objects** (read whole 2026-11-19, Mac; the rows are `src/mac/game_binding.cpp`): the
+  application's current idler, at the main menu a `CFrontendInterfaceIdler`; its gfx object; in that the
+  `CFrontEndInterfaceHandler`, which makes and holds every view (main, multiplayer, load, game setup, MP game
+  setup, credits; `HideAll` hides them, `SetActiveView(EFrontEndView)` shows one); the `CFrontEndLoadView`'s byte
+  "the list of saves has been read" (`CanDoContinue` = that byte and a non-zero count). LIVE: the byte is clear for
+  about a second each time the main menu comes back, then set (`core frontend`).
 - **The loading screen** (`_layer_/load_screen`, `gui/frontend_loadingscreen_savegame.gui`, LIVE for a new game):
   `load_status_text` is the progress ("Generating world from history: 37%", then "Loading: 33%", changing several
   times a second) and `load_tip_text` the tip (`[GetLoadTip]`: a game concept with its text, or a quote; it

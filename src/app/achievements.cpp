@@ -56,7 +56,7 @@ class AchievementsScreen : public ModelledScreen {
     frame_ = current_frame();
     const Widget list = game::first_where(window, [](Widget w) { return game::is_scroll_area(w); });
     const Widget column = list ? game::parent(list) : nullptr;
-    if (!column) return missing("a scrolling list");
+    if (!column) return lacking("a scrolling list", game::first_where_any(window, [](Widget w) { return game::is_scroll_area(w); }) != nullptr);
     bool below = false;
     int stop = 0;
     for (Widget part : game::shown_children(column)) {

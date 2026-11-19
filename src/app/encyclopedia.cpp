@@ -49,20 +49,21 @@ class EncyclopediaScreen : public ModelledScreen {
   // A search (the field's Enter, the Search button, Clear Search, the two history arrows) changes the list while
   // focus is somewhere else, and the screen shows the difference at a glance: say how many entries there are now.
   // The game's search is loose ("zzz" keeps 20 of the 21 governments and only reorders them), so a new first
-  // entry counts as a change too. Only once the list has stood for a few frames, and never for a change of page,
-  // whose tab says it.
+  // entry counts as a change too. Only once the game has drawn the new list through a whole frame unchanged (it
+  // fills the list as it goes), and never for a change of page, whose tab says it.
   void on_update() override {
     const std::string now = std::to_string(count_) + ":" + first_;
-    if (page_ != said_page_ || said_.empty()) { said_page_ = page_; said_ = now; steady_ = 0; return; }
-    if (now == said_) { steady_ = 0; return; }
-    if (++steady_ < 4) return;
+    if (page_ != said_page_ || said_.empty()) { said_page_ = page_; said_ = seen_ = now; return; }
+    if (now == said_) { seen_ = now; return; }
+    if (now != seen_) { seen_ = now; seen_at_ = game::frame_counter(); seen_render_ = renders_; return; }
+    if (renders_ == seen_render_ || !game::frame_passed_since(seen_at_)) return;   // read again, a game frame later
     said_ = now;
-    steady_ = 0;
     speech::speak(loc::text("search.results", {{"count", std::to_string(count_)}}), false);
   }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     surface_ = surface;
+    renders_++;
     const Widget window = surface.widget;
     const Widget main = need(window, "main");
     const Widget current = main ? need(main, "current") : nullptr;
@@ -110,7 +111,7 @@ class EncyclopediaScreen : public ModelledScreen {
     page_ = page;
     count_ = 0;
     first_.clear();
-    if (!grid) return missing("the list `entries`");
+    if (!grid) return lacking("the list `entries`", game::find_any(current, "entries") != nullptr);
     b.begin_stop("entries").push_context(page, loc::text("role.list"));
     core::Screen* screen = this;
     std::unordered_map<std::string, int> seen;
@@ -142,8 +143,8 @@ class EncyclopediaScreen : public ModelledScreen {
   ItemNodes nodes_{*this};
   game::Surface surface_;
   // The page, its number of entries and the first of them as the last build saw them, and as last spoken for.
-  std::string page_, first_, said_page_, said_;
-  int count_ = 0, steady_ = 0;
+  std::string page_, first_, said_page_, said_, seen_;
+  int count_ = 0, seen_at_ = -1, renders_ = 0, seen_render_ = 0;
 };
 
 }  // namespace

@@ -28,7 +28,6 @@ bool ModelledScreen::is_active() {
     if (given_up_)
       for (const auto& [layer, surface] : claims_) claim(layer, surface);
     given_up_ = false;
-    failing_since_ = -1;
     return false;
   }
   if (given_up_ || !ready(s)) return false;
@@ -51,9 +50,14 @@ void ModelledScreen::missing(std::string_view what) {
   missing_ += what;
 }
 
+void ModelledScreen::waiting(std::string_view what) {
+  if (!waiting_.empty()) waiting_ += ", ";
+  waiting_ += what;
+}
+
 game::Widget ModelledScreen::need(game::Widget under, std::string_view name) {
   const game::Widget found = under ? game::find(under, name) : nullptr;
-  if (!found) missing(name);
+  if (!found) lacking(name, under && game::find_any(under, name));
   return found;
 }
 
@@ -61,16 +65,14 @@ void ModelledScreen::build(core::GraphBuilder& b) {
   const game::Surface s = surface_now();
   if (!game::is_widget(s.widget)) return;
   missing_.clear();
+  waiting_.clear();
   model(b, s);
   if (!g_fail_key.empty() && g_fail_key == key_) missing("a part, on request");
-  if (missing_.empty() && !b.empty()) { failing_since_ = -1; return; }
-  const int frame = current_frame();
-  if (failing_since_ < 0) { failing_since_ = frame; return; }
-  if (frame - failing_since_ < kGiveUpAfter) return;
+  if (missing_.empty()) return;   // whole, or waiting for a part to be shown
   given_up_ = true;
   for (const auto& [layer, surface] : claims_) release(layer, surface);
   log_line("screen " + key_ + ": THE MODEL DOES NOT FIT what the game shows in " + layer_name_ + "/" + surface_name_ + ": " +
-           (missing_.empty() ? std::string("it built nothing") : "not found: " + missing_) +
+           "not found: " + missing_ +
            ". The fallback reads the surface until it closes. (A game patch, or a mod of the game's interface?)");
 }
 

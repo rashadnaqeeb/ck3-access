@@ -139,6 +139,12 @@ struct Layout {
   size_t rule_settings = 0;          // CPdxArray<CGameRuleSetting const*>
   size_t setting_flags = 0;          // CPdxArray<int>: lexer tokens
   int unknown_token = 0;             // what CStaticLexer::FindTok answers for a word it does not know
+  // The front end, from the application (Rules::interface): its views are objects of the game's, not widgets
+  size_t app_idler = kUnknown;             // CIdler*, CApplication: the current idler
+  size_t frontend_idler_gfx = kUnknown;    // CFrontendInterfaceIdlerGfx*, CFrontendInterfaceIdler
+  size_t idler_gfx_handler = kUnknown;     // CFrontEndInterfaceHandler*, CFrontendInterfaceIdlerGfx
+  size_t handler_load_view = kUnknown;     // CFrontEndLoadView*, CFrontEndInterfaceHandler
+  size_t load_view_listed = kUnknown;      // bool, CFrontEndLoadView: the list of saves has been read
 };
 
 struct Table {

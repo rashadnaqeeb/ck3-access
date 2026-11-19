@@ -103,6 +103,7 @@ class GraphNavigator {
   std::optional<std::string> compose_move(const GraphNode* from, const GraphNode* to, bool entry, std::string_view transition = {});
   void watch_live(const GraphNode* node);
   void mark_spoken(const GraphNode* node);
+  void reach_wanted();
 
   // typeahead glue
   void type_char(std::uint32_t cp);   // one Unicode code point
@@ -129,6 +130,13 @@ class GraphNavigator {
   std::optional<ControlId> pending_focus_;
   bool pending_announce_ = true;
   std::optional<Key> pending_stop_;
+  // Where the current screen should land and could not yet (reach_wanted): a node, else a stop. Set when a screen
+  // is attached; dropped when it is reached, when the screen moves focus itself, and at the player's first action.
+  struct Wanted {
+    std::optional<ControlId> id;
+    Key stop;
+    bool empty() const { return !id && stop.empty(); }
+  } wanted_;
   int last_idle_render_ = -1000000;
   static constexpr int kIdleRenderEvery = 6;  // ~100 ms at 60 fps
   // live watch

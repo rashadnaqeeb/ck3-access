@@ -9,6 +9,8 @@
 #include <stdexcept>
 #include <string>
 
+#include <optional>
+
 #include "app/app.h"
 #include "app/speech.h"
 #include "core/controls.h"
@@ -16,6 +18,7 @@
 #include "game/binding.h"
 #include "game/build.h"
 #include "game/gui.h"
+#include "game/frontend.h"
 #include "game/rules.h"
 #include "game/scan.h"
 #include "host.h"
@@ -100,6 +103,7 @@ extern "C" CK3A_EXPORT int ck3a_start(const Services* sv) {
   std::string gui_error;
   if (!game::init(sv, &gui_error)) sv->log("core: the GUI layer is off: %s", gui_error.c_str());
   else if (!game::rules::init(sv, &gui_error)) sv->log("core: the game rules are off: %s", gui_error.c_str());
+  game::frontend::init(sv);
   // A dev run (tools/mac/run.sh sets CK3ACCESS_MUTE) is silent unless the voice was turned on: the game is being
   // driven in the background and must not talk over whoever is at the Mac. The choice is kept in the process's
   // environment so that it survives a reload of this library.
@@ -202,6 +206,10 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
         g_sv->out(sink, "    %s '%s'%s, %zu children\n", game::class_name(kid).c_str(), game::name(kid).c_str(),
                   game::hidden(kid) ? " [hidden]" : "", game::children(kid).size());
     }
+  } else if (cmd == "frontend") {
+    // What the mod reads of the front end's own state (game/frontend.h).
+    const std::optional<bool> listed = game::frontend::saves_listed();
+    g_sv->out(sink, "the list of saves: %s\n", !listed ? "cannot be read here" : *listed ? "read" : "not read yet");
   } else if (cmd == "loc") {
     // The game's own text for one of its localization keys.
     const std::string text = game::localize(arg ? arg : "");

@@ -46,5 +46,9 @@ Changes from Grimdark's files are listed here as they are made.
   this game's tooltips run to several sentences. wotr-access reads it before the position.
 - `GraphBuilder::empty()` (nothing declared yet), for a screen's base class to notice a model that built nothing
   (`src/app/modelled_screen.h`).
+- The navigator's WANTED landing (new, 2026-11-19): a screen's `initial_focus_stop`, or the place the player left
+  it, that is not in the first render is landed on (and announced) when it appears, until the player's first key
+  or the screen's own `focus_node` / `focus_stop`. wotr-access honours `InitialFocusStop` on the first content
+  only; a game whose menu fades in after the rest of its screen needed more.
 - `GraphNavigator::dump(contexts)`: the debug dump can say what each row is under and its region; the regression
   walk (`tools/walk.py`) compares screens by it.
