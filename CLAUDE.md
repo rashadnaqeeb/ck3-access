@@ -47,6 +47,10 @@ their licence notices with anything copied):
   screen is followed by `walk.py record`, after reading the diff.
 - `tools/mac/selftest.sh` (no game, 20 s): after any change to the loader, `src/host.h` or the core's entry points.
 - Windows builds and tests in the VM: `.claude/rules/windows.md`.
+- **Work is Mac-only** (the user, 2026-11-19): Windows is not kept level change by change. A Mac addition leaves
+  Windows without that ability, never wrong, with a line in `docs/windows-todo.md`; the VM is used only for a big
+  question about whether something can work on Windows at all, and Windows is brought level only when the user
+  calls for it. Details: `.claude/rules/windows.md`.
 
 ## The game, the VM and the user's machine
 

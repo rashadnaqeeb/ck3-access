@@ -1018,3 +1018,12 @@ Five things that were rules without a tool behind them.
   `win_quit` took for "not running". Killed. Two more runs, one the same sequence (Down during start-up, then the
   menu, then one quit): exit code 0 both times. Fixed in the tool: `win_quit` asks through `win_status`, which
   asks again and says "unknown". Cause of the hang not established (no dump: no debugger in the VM).
+
+## 2026-11-19, later: Mac first (the user decided)
+
+- Keeping Windows level with every change was getting expensive (today's "saves read" flag: twenty minutes on the
+  Mac, a separate search on Windows; a VM launch is five minutes or more). From now on work is Mac-only: a Mac
+  addition leaves Windows without it, never wrong, with a line in `docs/windows-todo.md`; big questions about
+  whether something can work on Windows are checked early, mostly against the kept exe on the Mac; Windows is
+  brought level only when the user calls for it. Written into CLAUDE.md, `.claude/rules/windows.md`,
+  `.claude/rules/binding.md` and the `game-patch` skill. No catch-up was done (the user: that is the point).

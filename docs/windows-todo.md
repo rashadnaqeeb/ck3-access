@@ -5,6 +5,9 @@ core and the whole binding build and run in the game in the "Windows 11" VM, the
 menu there, hands its lines to NVDA, gets in without a launcher, and was carried across a game patch. This is what
 is still open. Add an item when a Mac change creates one; remove it when Windows has it.
 
+Since 2026-11-19 work is Mac-only (`.claude/rules/windows.md`, "Mac first"): this list grows with the Mac and is
+worked through only when the user calls for Windows to be brought level.
+
 - **Nobody has HEARD it.** With `prism.dll` in the install folder (tools/win/build.ps1 says where it comes from)
   the core reports "backend NVDA" and NVDA took every line handed to it (`core status`: lines handed, lines
   refused). The VM's sound was muted for that run: what NVDA made of the lines, and how the mod sounds beside

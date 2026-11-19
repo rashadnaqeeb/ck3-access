@@ -10,6 +10,27 @@ paths:
 
 # Windows
 
+## Mac first (the user, 2026-11-19)
+
+Keeping Windows level with every Mac change costs a Windows search for every new place in the program file and a
+VM run of five minutes or more per launch, so work is Mac-only:
+
+- **A Mac addition never breaks Windows; it only leaves Windows without it.** A binding row Windows lacks stays
+  `kUnknown`, and the code reading it answers "cannot tell" and does without (`game::frontend::saves_listed`: the
+  main menu reads Continue as it shows). Never a guessed number, never a wrong reading. Each gap is a line in
+  `docs/windows-todo.md`, written when the gap is made.
+- **Big questions are answered early, mostly without the VM.** Before building on a new kind of access to the game
+  (calling a function, a new subsystem, a new calling shape), check that Windows has it at all: MSVC inlines
+  small functions, lays some classes out differently and passes member results the other way round (below). The
+  Windows exe is on the Mac (`build/windows/ck3.exe`) and the `binary-research` skill's Windows tools read it
+  there. The VM only when the question needs the game running, and only when the user has asked for it.
+- **Windows is brought level only when the user calls for it** (a release will need it: that is where the
+  players are). Not as a side task, and not "while we are at it".
+- A game patch: the Mac is carried across; the Windows rows stay on their build until a catch-up (`game-patch`
+  skill). An unknown build turns the mod off on Windows with its one line, which is the honest state.
+- What stays on the Mac and costs nothing: `tools/check.sh` runs `tools/win_rows.py` against the kept exe; keep it
+  passing.
+
 The full story is `docs/platforms.md`; what is still open is `docs/windows-todo.md` (read it before Windows work).
 The VM is touched only through the `parallels` skill and only when the user has asked for it in this conversation.
 Driving the Windows game is the `dev-loop` skill's "The game in the VM"; a game patch is the `game-patch` skill.

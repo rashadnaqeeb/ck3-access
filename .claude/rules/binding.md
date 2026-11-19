@@ -22,6 +22,8 @@ find things in the binaries is the `binary-research` skill; the Windows side is 
   game build, behind a version gate that turns the mod off on an unknown build.
 - Something new the mod needs from the game: a field in `binding.h`, a line in the Mac file (an offset with the
   function it was read from, in the format `tools/layout_check.py` reads), and an item in `docs/windows-todo.md`.
+  Work is Mac-only (`.claude/rules/windows.md`, "Mac first"): the Windows row stays unknown, and the code reading
+  the field must do without it there (an empty answer, the ability off), never read a guessed number.
   Then `uv run tools/bindings.py` and `uv run tools/layout_check.py`.
 - Member offsets and vtable indices differ between the platforms (strings are 24 bytes on the Mac and 32 on
   Windows; vtables are ordered by different rules): a Windows number is never derived from a Mac number by

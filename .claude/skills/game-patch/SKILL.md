@@ -30,6 +30,9 @@ was found exist only there.
 
 ## Windows
 
+Only when the user calls for Windows to be brought level (`.claude/rules/windows.md`, "Mac first"); otherwise the
+Windows rows stay on their build and this section waits.
+
 1. `vmps tools/win/copy_exe.ps1` (the new exe and its identity, to `build/windows-new/`).
 2. `uv run tools/win_rows.py port build/windows-new/ck3.exe --write`: it matches every function the rows call by
    its own bytes with every address in them left out, carries globals over by the same instruction of a function
