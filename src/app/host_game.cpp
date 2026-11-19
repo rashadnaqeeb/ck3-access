@@ -113,6 +113,7 @@ class HostGameScreen : public ModelledScreen {
     // ---- the tabs ----
     b.begin_stop("tabs").push_context(loc::text("label.tabs"), loc::text("role.list"));
     int index = 0, page_index = -1;
+    std::string page_name;
     for (Widget tab : game::shown_children(tabs)) {
       if (!game::is_button(tab)) continue;
       const std::string label = game::label_of(tab);
@@ -122,7 +123,7 @@ class HostGameScreen : public ModelledScreen {
                          [tab] { return game::is_widget(tab) && game::is_button(tab) && game::pressed_in(tab).value_or(false); },
                          [tab] { if (game::is_widget(tab) && game::is_button(tab) && !game::disabled(tab)) game::click(tab); },
                          false));   // the game marks the tab a frame after the click
-      if (game::pressed_in(tab).value_or(false)) { b.set_start(id); page_index = index; }
+      if (game::pressed_in(tab).value_or(false)) { b.set_start(id); page_index = index; page_name = label; }
       index++;
     }
     b.pop_context();
@@ -139,10 +140,13 @@ class HostGameScreen : public ModelledScreen {
       }
       if (page_done) continue;
       page_done = true;
-      b.begin_stop("page");
+      // The page is named by its tab ("Game Info"): Game Info opens on a bare "Version: ..." line, and Tab from
+      // the tabs to the page should say which page it is on either way.
+      b.begin_stop("page").push_context(page_name);
       // Keys carry the tab: each page remembers its own place.
       const std::string prefix = "host:page" + std::to_string(page_index) + ":";
       for (Widget section : game::shown_children(part)) add_section(b, window, section, prefix);
+      b.pop_context();
     }
 
     for (const std::vector<game::Item>* group : {&host, &below})

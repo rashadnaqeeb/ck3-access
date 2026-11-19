@@ -70,5 +70,11 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
   with a mod's files or change the checksum; what a DLC or a mod changes is what is on screen, which is read live.
   So: a screen is modelled on the WINDOW (which every DLC and most mods reuse with other data), a part only some DLC
   or mod has is never a `need`, and a window a mod rebuilt costs its model and gets the fallback.
+- **A Tab-stop is named when its first row does not say where Tab came to** (the user, 2026-11-19, "section names"):
+  `begin_stop(...).push_context(name)`, the window's own heading when it has one, else a `section.*` key in the
+  game's words. Not for a stop of one self-explaining button, nor one whose first row or context is already its
+  heading (Character of the Week, Settings' "General"). Audited on every front-end screen 2026-11-19; the
+  unnamed stops left are of those kinds (the main menu's small buttons, Game Rules' status and rules, the
+  Encyclopedia's search, the dialogs).
 - A new modelled screen gets a line in `tools/walk.py`'s `SCREENS`.
 - Every player-facing KEY goes in README.md in the same change that adds or rebinds it.

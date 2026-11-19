@@ -3,7 +3,8 @@
 //
 // After wotr-access's SaveLoadScreen: the saves are one list, each a row that Enter selects; what the game then
 // shows about the selected save is read at once after the row and is a stop of its own to read line by line; then
-// Delete Game and Load, which act on the selected save, then the screen's own controls, each a stop.
+// Delete Game and Load, which act on the selected save, then the screen's own controls, each a stop. The list and
+// the selected save are named ("Save games", "Selected save"), read when Tab comes to them.
 // Widgets are found by the names the .gui file gives them, never by position.
 #include <memory>
 
@@ -63,7 +64,7 @@ class LoadGameScreen : public ModelledScreen {
 
     // ---- the saves ----
     if (list) {
-      b.begin_stop("saves");
+      b.begin_stop("saves").push_context(loc::text("section.saves"));
       const std::string base = game::path(root, list);
       for (game::Item& item : game::items(list)) {
         if (item.kind != game::Kind::Button) continue;
@@ -86,17 +87,20 @@ class LoadGameScreen : public ModelledScreen {
             true, core::announcement_kinds::kTooltip));
         b.add_item(ItemNodes::id(item, "load:"), vt);
       }
+      b.pop_context();
     }
 
     // ---- the selected save, line by line; then what can be done with it ----
     if (info) {
-      b.begin_stop("details");
+      // Its first line is the file's name: named, so Tab from the list says where it came to.
+      b.begin_stop("details").push_context(loc::text("section.selected_save"));
       const std::string base = game::path(root, info);
       for (game::Item& item : game::items(info)) {
         if (item.kind != game::Kind::Text) continue;   // the coat of arms and the portrait are pictures
         item.key = base + item.key;
         b.add_item(ItemNodes::id(item, "load:"), nodes_.node(surface_, item, item.label));
       }
+      b.pop_context();
     }
     for (const char* name : {"delete_button", "load_button"})
       if (const Widget button = game::find(root, name)) {

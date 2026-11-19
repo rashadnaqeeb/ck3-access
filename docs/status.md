@@ -32,7 +32,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   (`src/app/account.cpp`; only its logged-in pages seen), Host Game (`src/app/host_game.cpp`; never hosted), Join
   Game (`src/app/join_game.cpp`: the first real table, `core/graph_sheet.h`; never joined), the loading screen
   (`src/app/loading.cpp`: "Loading", then the tip; seen live for a new game only, not for a save loading) and the
-  game's start-up ("Loading" until the main menu has settled). New Game names its Tab-stops (sections). Text fields can be
+  game's start-up ("Loading" until the main menu has settled). New Game, Load Game, Join Game and Host Game name their Tab-stops (sections; the rule is in
+  `.claude/rules/screens.md`). Text fields can be
   typed into (`src/app/text_entry.h`).
 - Everything else gets the honest fallback (`src/app/surface_screen.h`): each of the game's windows is its own
   screen listing every control and text in the game's order; everything else on screen is one screen with a

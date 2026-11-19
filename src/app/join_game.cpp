@@ -130,7 +130,8 @@ class JoinGameScreen : public ModelledScreen {
  private:
   // The check boxes (each named by the text after it), the search field, Refresh.
   void add_filters(core::GraphBuilder& b, std::vector<game::Item>& items, std::string& heading) {
-    b.begin_stop("filters");
+    // The check boxes say only what they are ("No Password, toggle, off"), not that they filter the list: named.
+    b.begin_stop("filters").push_context(loc::text("section.filters"));
     for (std::size_t i = 0; i < items.size(); i++) {
       game::Item& item = items[i];
       if (item.kind == game::Kind::Text) {
@@ -143,10 +144,12 @@ class JoinGameScreen : public ModelledScreen {
       if (label.empty()) label = nodes_.label(item, frame_);
       b.add_item(ItemNodes::id(item, "join:"), nodes_.node(surface_, item, label));
     }
+    b.pop_context();
   }
 
   void add_sort(core::GraphBuilder& b, std::vector<game::Item>& items, std::vector<std::string>& columns) {
-    b.begin_stop("sort");
+    // The list's column headings, which sort it: "Game Name, button" alone does not say so before its tooltip.
+    b.begin_stop("sort").push_context(loc::text("section.sort_by"));
     for (game::Item& item : items) {
       if (item.kind != game::Kind::Button) continue;
       // The last heading is a picture of a key: the game's word for what it stands for.
@@ -163,6 +166,7 @@ class JoinGameScreen : public ModelledScreen {
       }, true));
       b.add_item(ItemNodes::id(item, "join:"), vt);
     }
+    b.pop_context();
   }
 
   void add_games(core::GraphBuilder& b, Widget list, const std::string& heading, const std::vector<std::string>& columns) {

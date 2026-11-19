@@ -953,3 +953,17 @@ Five things that were rules without a tool behind them.
   a running game (a reload) reads at once, as before.
 - The loading screen was modelled from its .gui file and the live widgets, not from a picture of it.
 - `tools/check.sh`: everything passed; the walk differed only in New Game, as intended. Not on Windows yet.
+
+## 2026-11-19, later: every front-end screen audited for section names (the user asked)
+
+- Read every stop of the walk's 16 readings, asking whether Tab's landing row says where it is. Named now: Load
+  Game's list ("Save games") and the selected save ("Selected save": its first line is the character), Join Game's
+  check boxes ("Filters") and column buttons ("Sort by"), Host Game's page (the selected tab's name: Game Info
+  opened on a bare "Version: ..." line). Words from the game where it has them (`CHARACTER_LIST_FILTERS`,
+  `sort_by`, `SETTINGS_CATEGORY_SAVE_GAMES`), nine languages.
+- Left unnamed, on purpose: the main menu's small buttons (each says what it is), Game Rules' status (Ironman,
+  Achievements) and its rules list, the Encyclopedia's search stop (its first row is "Search, edit"), single-button
+  stops, and stops whose first row or context is already a heading. The rule went into `.claude/rules/screens.md`.
+- PASS live: the walk differed only in the new "under:" lines on those five readings, which were then recorded;
+  Load Game read "Load Game | Save games, duchess_..., 1 of 75", Enter selected the save, Tab read "Selected save,
+  Duchess Matilda, 1 of 11", Shift+Tab "Save games, ..., selected". `tools/check.sh` passed. Not on Windows.
