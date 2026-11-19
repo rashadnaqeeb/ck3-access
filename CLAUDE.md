@@ -149,6 +149,13 @@ was seen live). The three facts that bite most often:
   it in the reader, where the linked words on a line can be followed, to any depth, Escape stepping back. Seen
   live for game concepts and a government type; the other tag kinds (characters, titles, faiths...) need a running
   game and are untested.
+- **DLC and other mods** (the user, 2026-11-19: the mod "cannot ruin" playing with Workshop mods, and must work
+  with any combination of DLC). The mod ships no game file (no .gui, no script, no localization), so it cannot
+  conflict with a mod's files or change the checksum; what a DLC or a mod changes is what is on screen, which is
+  read live. So: a screen is modelled on the WINDOW (which every DLC and most mods reuse with other data), a part
+  only some DLC or mod has is never a `need`, and a window a mod rebuilt costs its model and gets the fallback.
+  Checked with every DLC on (23) and every DLC off on the main menu's screens: all read by their own models.
+  NOT CHECKED: any Workshop mod (60 are installed on this Mac; the dev launch loads none), and anything in-game.
 - Not done: key rebinding and its labels; the mod's own settings; anything modelled inside a running game.
 - Windows: runs in the VM, main menu read and operated, lines taken by NVDA but heard by nobody, gets in as a
   stand-in winmm.dll, no installer yet (`docs/windows-todo.md`).
@@ -387,6 +394,9 @@ was seen live). The three facts that bite most often:
   CHECKED. It records each function's shape per game build under `build/layout/` and reports the ones that
   changed since another build's record. Passing is necessary, not sufficient.
 - `tools/walk.py [record | only NAME...]` and `tools/check.sh`: see "Build and test".
+- `tools/dlc.py [off | on]`: every DLC off (the game's own `dlc_load.json`), for walking the game a player
+  without DLC has; `on` puts it back. **Before a release: `dlc.py off`, launch, walk, quit, `dlc.py on`.** What
+  must hold: every screen is still read by its own model (content may go, a model may not fall back).
 - `tools/win_rows.py [check | port NEW_EXE --exe OLD_EXE [--write]]`: the Windows rows against the Windows exe,
   and their carrying over to another build (see "Mac and Windows").
 - In the VM (`vmps tools/win/<script>`): `copy_exe.ps1` (the installed exe and its build's identity, out to

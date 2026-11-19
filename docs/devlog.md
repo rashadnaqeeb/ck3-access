@@ -873,3 +873,29 @@ Five things that were rules without a tool behind them.
   `tools/win/copy_exe.ps1` brings the new exe and its Steam build number out of the VM.
 - `walk.py` leaves the multiplayer checksum out of its comparison.
 - `tools/win/loads.ps1` (with `loads.cpp`): the library-load tracer that explained the stand-in's failure, kept.
+
+## 2026-11-19, midday: the Windows tools tried, two new DLCs, and the game with every DLC off
+
+- The user played through the Mac menus by hand with speech on (`ck3.py play`) and found nothing wrong. First time
+  a person has used it.
+- PASS in the VM: `ck3.py --win quit` ("clicked CPdxGuiPushButton 'exit_game_button'", "exit code 0", no crash
+  reporter); `core click` on a name that is not there ("no visible button named"); `copy_exe.ps1` (the exe it
+  brought out is byte for byte the current one, Steam build 26757580); `loads.ps1` (apphelp 5th, AcGenral 6th,
+  System32's version.dll 22nd, winmm.dll 41st, as on the day it was found).
+- SEEN on Windows at the main menu, once: a window "Account Linking" with an unlabelled button on top of the menu
+  (read by the fallback). Not looked into.
+- The user bought By God Alone and Silk & Silver (Steam fetched 77 MB; four more DLC folders, 23 in all; the same
+  program file). PASS: the walk read all 16 screens through their own models. What differed is content: an
+  eighth bookmark, "Channels of Commerce", with four merchants and "Create a Merchant"; the two DLC rows now
+  "enabled"; 23 DLCs in Host Game's list; one Encyclopedia line; and the game rules the user had changed by hand.
+  Recorded as the new readings.
+- PASS: EVERY DLC OFF (`dlc_load.json` with all 23 under `disabled_dlcs`; the game honours it when started
+  directly: 31 rows "DLC is not enabled", none enabled). All 16 screens still read by their own models, nothing
+  given back to the fallback. What differed: 3 bookmarks for 8; the Encyclopedia has 13 tabs for 14 (no Accolade
+  Attributes) and fewer entries; every save says "Missing DLC" and Continue is disabled; Host Game lists no DLC.
+  Game Rules read the same 86 rules. Host and Join were disabled for the first seconds ("Multiplayer service
+  currently unavailable"), then came up.
+- The file removed, the game started again: 23 rows enabled, the walk 16 of 16. `tools/dlc.py off|on` keeps the
+  switch (it marks its file with a note outside the game's folder and refuses to touch one it did not write).
+- NOTED: the user's saves say "Missing Mods": they play with Workshop mods (60 are installed), and the dev launch
+  loads none. No mod has been tried with the mod.
