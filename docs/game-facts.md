@@ -304,7 +304,7 @@ file it was read from and whether it was seen live.
   modes (`gfx/map/map_modes/map_modes.txt`; selection and colour enums), the colours computed in code from the
   same getters a mod can call, and the holding view's contents. The text engine reaches most of it by name.
 
-## The map for the two navigation designs (read statically 2026-11-19 by two research agents; NOT yet seen live)
+## The map for the two navigation designs (read statically 2026-11-19 by two research agents; mostly LIVE the same day, probe `geo`)
 
 - County neighbours are stored (`CCountyManager::SetupCountyNeighbours`, at setup): `CCountyData` +0x40 neighbouring
   counties (`CCountyData*`, count +0x4c), +0x60 bordering provinces outside the county (+0x6c), +0x78 bordering water
@@ -344,6 +344,26 @@ file it was read from and whether it was seen live.
   direct call, until checked live.
 - Camera: `SetCameraPosition(CVector3)` jumps (zoom unchanged), `SetCameraPosition(CVector2, step)` jumps with a
   zoom step; map icons are rebuilt for the frustum each frame (`CMapIconLayer::CacheCamera`).
+
+- LIVE (probe `geo`, game paused, 2026-11-19): Thomond's county neighbours are Ennis, Desmond, Athlone, Ormond and
+  Ossory, bordering water Galway Bay; the de jure chain with `GetDejureCenter` (the barony and county at the
+  province's centre (473, 3412), the duchy at (484, 3404), Ireland (556, 3466), Britannia (741, 3459)); the duchy's
+  four de jure children; the de facto chain (+0x128) stopping at the independent Petty Kingdom of Munster, whose
+  +0x130 lists its counties; the holder's six held titles (+0x1f8) with 1 vassal contract and 3 tributaries. A
+  county's de facto vassal list holds its baronies too. The TITLE text-engine twin names titles ("Earldom of
+  Thomond"). NOT confirmed: `AccessLandedTitlesOfTier` at mgr+0x40+t*0x18 gave implausible counts (683 counties).
+- LIVE: region lists per province (template +0xb8, pointers to `CGeographicalRegion`, key at +0x10): Thomond is in
+  26 (world_europe_west_britannia, world_europe, custom_ireland, hunt and material regions...); Irish Sea and
+  Galway Bay are in sea_irish_sea < sea_north_atlantic < sea_atlantic_ocean.
+- LIVE fog: 5,533 county levels; with the player's three counties only 10 are visible (3 at level 3, 7 at level 2);
+  ALL 19 armies on the map were in fog. Index `CProvince`+0xaf4.
+- LIVE rivers: the image is flipped like the province image: png row 1151 columns 529-530 (values 4, 5) are at
+  memory row 3456; no river line at London's centre (the Thames there is a water province).
+- LIVE map modes: the database lists 85 (keys only; many are interaction or debug modes). A pushed T (cultures) did
+  NOT switch the mode with the game in the background; clicking the button (`probe click
+  @map_mode_cultures_button`, the unnamed push button inside) did, and the province tooltip then led with the
+  mode's line ("County Culture: Irish, Top Liege's Culture: Irish"). Pushed keys seem not to reach the game's
+  shortcuts while it is in the background (Page Up the same).
 
 ## Mods and DLC at start (read statically 2026-11-19; the order and the files LIVE 2026-11-19)
 

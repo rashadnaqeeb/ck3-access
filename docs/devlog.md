@@ -1183,3 +1183,7 @@ Five things that were rules without a tool behind them.
 - Two more research agents (static): neighbouring titles, the de jure and de facto trees, regions, title centres;
   fog of war, the river image, the map's keys, map modes from the mod, camera jumps. Recorded in
   `docs/game-facts.md`, "The map for the two navigation designs", as not yet seen live.
+- LIVE, launched for it (muted dev launch, Continue on the autosave, paused, killed after): probe `geo` checked
+  county neighbours, both trees, title centres and names, region lists, the fog levels (all 19 armies hidden from
+  the player), the river image's orientation, the map-mode list; switching the map mode works by clicking its
+  button, not by a pushed key. The titles-per-tier layout is not confirmed.
