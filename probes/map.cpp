@@ -10,7 +10,8 @@
 //   CProvince+0x18 its province template; template+0xb0 CTerrainType*  [CProvince::GetTerrainType]
 //   CProvince+0x998 barony title ref (24-bit index, -1 none)           [CProvince::GetNameNoTooltip]
 //   CJominiMap::_pJominiMap +0x258 template* by id; template+0x24 id, +0x48 adjacency array (0x30 each, +4 the
-//     neighbour's id), +0x54 its count, +0x1b and +0x1c flags         [GetBestNeighbourSelection]
+//     neighbour's id, +0 its EAdjacencyType: 0 normal 1 strait 2 river 3 river_large 4 impassable, +8 the
+//     province crossed), +0x54 its count   [GetBestNeighbourSelection, SetAdjacency, AdjacencyToString]
 //   TPdxRef<CLandedTitle>::_pDatabase: +0x20 entries (16 bytes, title* at +8), +0x2c count; a title's id at
 //     +0x10 must equal the ref, +0x14 is 'Land'                        [CLandedTitle::GetDeJureLiegeOfTier]
 //   CLandedTitle+0x148 de jure liege ref; +0x50 template: +0x10 key CString, +0x5c tier   [GetDeJureLiegeOfTier,
@@ -94,12 +95,20 @@ extern "C" void probe_run(const Services* sv, void* sink) {
                 name_of(id).c_str(), p, at<void*>(sv, p, 8), tpl, jt, at<int>(sv, jt, 0x24), at<uint8_t>(sv, jt, 0x1b),
                 at<uint8_t>(sv, jt, 0x1c));
         sv->out(sink, "  terrain: %s\n", terrain ? game::one_line(take(sv, terrain_name(terrain))).c_str() : "?");
+        // +0x18 coastal, 19 lake, 1a island, 1b land, 1c impassable, 1d sea, 1e river province, 1f riverside,
+        // 20 lakeside (static reading of the is_* triggers, 2026-11-19); +0x40 the port's sea zone
+        sv->out(sink, "  bytes 18..20:");
+        for (int b = 0x18; b <= 0x20; ++b) sv->out(sink, " %d", at<uint8_t>(sv, jt, b));
+        sv->out(sink, "; port sea zone %d\n", at<int>(sv, jt, 0x40));
         char* adj = at<char*>(sv, jt, 0x48);
         int nadj = at<int>(sv, jt, 0x54);
         sv->out(sink, "  %d neighbours:", nadj);
         for (int k = 0; k < nadj && k < 40; ++k) {
             int nid = at<int>(sv, adj + k * 0x30, 4);
-            sv->out(sink, " %d %s (type %d);", nid, name_of(nid).c_str(), at<int>(sv, adj + k * 0x30, 0));
+            int through = at<int>(sv, adj + k * 0x30, 8);   // +8 the province crossed   [SetAdjacency]
+            sv->out(sink, " %d %s (type %d", nid, name_of(nid).c_str(), at<int>(sv, adj + k * 0x30, 0));
+            if (through > 0) sv->out(sink, " through %d %s", through, name_of(through).c_str());
+            sv->out(sink, ");");
         }
         sv->out(sink, "\n");
         const void* t = title_by_ref(sv, at<uint32_t>(sv, p, 0x998));

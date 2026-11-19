@@ -75,3 +75,9 @@ x8; the full dump makes reading the callees free. Guessing is not cheaper.
   satisfies it. `layout_check.py` passing is necessary, not sufficient.
 - A wrong offset reads garbage and says it confidently, which is the worst failure for a blind player: never speak
   data read through a location that failed its check.
+- **The simulation's data is another thread's** (sampled live 2026-11-19, `docs/game-facts.md`, threads): provinces,
+  titles, characters and everything else the game does not build as widgets are written by the "Network/Session
+  thread" under the game-state lock while the game runs, and the mod's tick is on the main thread OUTSIDE that
+  lock. Widgets are safe to read in the tick; the simulation is not, unless the mod holds the lock (or runs inside
+  the game's own locked update). A probe may read it only with the game paused. Settle this before the first
+  feature that reads the map or a title.

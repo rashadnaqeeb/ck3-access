@@ -211,7 +211,7 @@ file it was read from and whether it was seen live.
   `CScopedGameStateLock` of the mod's own around the read, held as briefly as possible since it is exclusive. Read
   the callers named above before the first use, and try it in a running game before relying on it.
 
-## The map's provinces and titles (read statically 2026-11-19; the probe `map` LIVE 2026-11-19, Mac, paused)
+## The map: provinces, titles, geography (read statically 2026-11-19; the probe `map` LIVE 2026-11-19, Mac, paused)
 
 - The map exists as data twice. On disk, `game/map_data`: `definition.csv` (14,308 rows: id, colour, a name key),
   `adjacencies.csv` (about 400 straits and other crossings), `default.map` (sea zones, impassable, lakes),
@@ -220,7 +220,30 @@ file it was read from and whether it was seen live.
   (CGameState*) -> `GetProvinceManager` -> `GetProvince(id)`; `CJominiMap::_pJominiMap` +0x258 holds each
   province's map template by id, the same object as `CProvince`+0x18 (and +0x8). A template's adjacency array
   gives every neighbour's id, land and sea alike (Thomond 45: Ennis, Aonach Urmhumhan, Desmond, Galway Bay,
-  Kincora, Kilmallock); a type of 0 or 2 is seen on land borders, its meaning not yet known.
+  Kincora, Kilmallock). An entry's +0 is its `EAdjacencyType` (`AdjacencyToString`'s table: 0 normal, 1 strait,
+  2 river, 3 river_large, 4 impassable), +8 the province crossed (`SetAdjacency`, read whole). LIVE: Thomond to
+  Ennis is 2 (a river border); Middle Seaxe (1527, London) to Suthweorc is 3 through River Thames 629.
+- Kinds of province: sea zones, major rivers (`river_provinces`, navigable water), lakes, impassable seas and
+  wastelands (`impassable_mountains`, e.g. Eastern Sahara 730) are all provinces with neighbour lists; the 834
+  rows of `definition.csv` that start with `#` are unused, which is the whole difference from 14,308. A template's
+  bytes (static: the `is_*` triggers' `GetEvaluated`; ALL LIVE-CONSISTENT on six provinces): +0x18 coastal (on a
+  sea zone: touches land), +0x19 lake, +0x1a island, +0x1b land (wastelands too), +0x1c impassable, +0x1d sea,
+  +0x1e river province, +0x1f riverside, +0x20 lakeside; +0x40 the port's sea zone (0 none). Some wastelands have
+  no localized name (LIVE: "LIBYAN DESERT", "WESTERN_DESERT" come back as keys) and no terrain.
+- Mechanics (static, from game files and named functions; not seen live): a province's shape matters only through
+  its adjacency (computed from `provinces.png`; a land border becomes a river border where the line between the
+  two centres crosses `rivers.png`) and its centre pixel (template +8: `CProvince::CalculateDistanceTo` is the
+  distance between centres, read whole). The heightmap is graphics only. Terrain is assigned per id in
+  `common/province_terrain` (movement, defender advantage, combat width, supply). River, large-river and strait
+  borders give the defender +10, +20, +30 (`CProvince::AddTerrainCombatEffects` with the adjacency type). Winter
+  severity is per province. Geographical regions (630, 253 with names) are used by script.
+- Roads (static, not seen live): a road (`CRoad`, from `common/roads`: 2,060 land and 2,141 sea) is a route of
+  provinces between two trade markets, tier 0 to 5 (0 not drawn), growing with the trade routes on it.
+  `CProvince`+0xa90 is the province's road ids (+0xa9c count), +0xaa8 its highest land road; a road's +0x18 is its
+  provinces in order, +0x68 its tier; `CRoad::GetName` is "From to To" (`ROAD_NAME`). The highest tier gives the
+  province and armies its bonuses. Bridges are not gameplay: `gfx/map/map_object_data/bridges.txt` places
+  meshes, and a river crossing's effect is the adjacency type alone.
+
 - LIVE: `CProvince::GetNameNoTooltip` (CString through x8) gives the county's name for a county's capital
   province and the barony's otherwise, in the culture's own spelling (Corcaigh, Luimneach); a sea zone's name
   ("Galway Bay"). `CTerrainType::GetNameNoTooltip` gives the terrain ("Wetlands", "Plains", "Coastal Sea").

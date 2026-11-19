@@ -1154,3 +1154,8 @@ Five things that were rules without a tool behind them.
 - LIVE: the new probe `map` (`probes/map.cpp`, reads plus three name functions, run paused) printed provinces 45,
   50, 53, 715, 968 and 1: names, terrain, neighbours with their names, and each barony's de jure chain to the
   empire. Nothing faulted.
+- Two research agents read roads and the map's geography statically (`docs/game-facts.md`, the map). LIVE with
+  `map` (now printing the template's flag bytes, the port and each border's crossed province): Middle Seaxe is
+  riverside with River Thames as its port and a large-river border to Suthweorc through the Thames; Thomond is
+  coastal on Galway Bay; a lake, a river province, a wasteland and an impassable sea each carry the bytes the
+  triggers name. The 834 `#` rows of `definition.csv` explain 14,308 against 13,475.
