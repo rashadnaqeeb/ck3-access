@@ -267,7 +267,13 @@ file it was read from and whether it was seen live.
   .gui language: `[PROVINCE.GetCounty.GetTitle.GetHolder.GetUINameNoTooltip]` gave "King Harold II Godwineson of
   England", `...GetHolder.GetPrimaryTitle.GetNameNoTooltip` "Kingdom of England", `GetCounty.GetCulture` and
   `GetFaith` "Anglo-Saxon", "Catholicism". A wrong function name gives an empty string. The text carries the
-  game's markup (`high`, `TOOLTIP:NICKNAME,...`).
+  game's markup (`high`, `TOOLTIP:NICKNAME,...`). Script content answers too (LIVE): custom localization
+  (`[PROVINCE.Custom('TerrainTypeProvince')]` "wetlands", `[GetPlayer.Custom('GetMyMovement')]` "Other Rulers"),
+  script values (`[GetPlayer.MakeScope.ScriptValue('adulthood_start_age')]` 16) and variables
+  (`[GetGlobalVariable('start_epidemic_grace').IsSet]` 1, set by the game-start script); global promotes such as
+  `GetPlayer` need no scope object. Cost (probe `bench`): 0.5 us per expression, 12-14 us per hover tooltip; a
+  direct read of every province's culture 0.14 ms and the contiguous culture clusters (346, of 213 cultures)
+  0.8 ms. `PanCameraToProvince(prov, false)` LIVE moved the camera smoothly to Dublin (623, 3462), zoom unchanged.
 - The hover tooltip for any province (LIVE): `NProvinceInterface::GetProvinceTooltip(CProvince const&, bool, bool,
   bool)` (static, two CStrings through x8: text and click hint; the hover passes false, mode==1, mode!=1) gave
   "Barony of Luimneach / Wetlands / County Holder: You / Prosperity: 6" and "Click to select"; a wasteland gives

@@ -1177,3 +1177,6 @@ Five things that were rules without a tool behind them.
   game running (11 of 12 immediate, one 1.4 ms); the game's text engine and hover tooltip for chosen provinces;
   `SelectProvince(45)` opened the holding view (closed with its own button); all 19 armies with where they are,
   where they go and who owns them. Facts: `docs/game-facts.md`, "The map, driven live".
+- LIVE: probe `bench` (whole-map costs, above); `PanCameraToProvince` to Dublin and back; the text engine
+  evaluates script content (custom localization, script values, a global variable), so a companion script mod
+  is not needed for anything found so far.
