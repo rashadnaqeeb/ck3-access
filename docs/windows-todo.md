@@ -25,10 +25,11 @@ is still open. Add an item when a Mac change creates one; remove it when Windows
   real PC: look at `core status` once.
 - **An unknown build's one line is in English.** On Windows the game's language is read through a row, and an
   unknown build has no rows. (The Mac asks a function by name and says the line in the game's language.)
-- **The loading screen, the start-up and New Game's sections** (2026-11-19) are Mac-checked only: the Windows
-  walk's readings of New Game, Load Game, Join Game and the three Host Game pages need recording again
-  (`walk.py --win record ...`, after reading the diff), and the
-  start-up there (does the GUI context also come late, does the interface settle) has not been watched.
+- **The sections (2026-11-19)**: the Windows walk's readings of New Game, Load Game, Join Game and the three Host
+  Game pages need recording again (`walk.py --win record ...`, after reading the diff). The loading screen of a
+  game starting has not been seen there.
+- **At start-up focus lands on the version line, not Continue** (seen 2026-11-19): the main menu waits 120 ticks
+  for its buttons, and in the VM they come later than that. See the devlog of that day.
 - **Probes** are not built for Windows (`tools/win/build.ps1` builds none, and `probes/game.h` is the Mac's).
   `core layers` and `core dump` do what the `tree` probe is used for, and `core click NAME` what the `click`
   probe is (it is how `ck3.py --win quit` presses Exit to Desktop).

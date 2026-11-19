@@ -967,3 +967,17 @@ Five things that were rules without a tool behind them.
 - PASS live: the walk differed only in the new "under:" lines on those five readings, which were then recorded;
   Load Game read "Load Game | Save games, duchess_..., 1 of 75", Enter selected the save, Tab read "Selected save,
   Duchess Matilda, 1 of 11", Shift+Tab "Save games, ..., selected". `tools/check.sh` passed. Not on Windows.
+
+## 2026-11-19, later: the start-up checked on Windows (the user asked)
+
+- `tools/win/build.ps1` FAILED on "-- GLOB mismatch!" (CMake configuring again for the new `loading.cpp`): with
+  `$ErrorActionPreference = "Stop"` PowerShell takes CMake's stderr note for an error and ends the script mid-build,
+  every time. Fixed: the build runs under "Continue" and its exit code decides.
+- PASS live in the VM (muted): "CK3 Access loaded", "Loading", then "Main menu"; the start-up screen held for
+  about four minutes while the game had no interface (0 interface frames a second), and the log said the interface
+  settled 539 ms after it first showed, through 3 sets of surfaces, as on the Mac. No stray rows were read.
+- FOUND, not fixed: after "Main menu" focus landed on the version line ("Game Version: Florin (1.21.0) ...,
+  button"), not on Continue. The main menu waits for its buttons by a count of ticks (120: two seconds at the Mac's
+  60 a second, four in the VM's 31), the menu fades in later than that in the VM, and a render made without the
+  menu stop puts focus on what there is; the landing stop (`initial_focus_stop`) is honoured only on the first
+  content. Probably older than the start-up wait (the junk screens came first before it), not established.

@@ -40,7 +40,11 @@ if (-not (Test-Path (Join-Path $build "build.ninja"))) {
     -DCMAKE_C_COMPILER_TARGET=x86_64-pc-windows-msvc -DCMAKE_CXX_COMPILER_TARGET=x86_64-pc-windows-msvc | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "cmake could not configure" }
 }
+# CMake writes notes to stderr (a new source file gives "-- GLOB mismatch!" as it configures again); under "Stop"
+# PowerShell takes the first such line for an error and ends the script, mid-build. The exit code decides.
+$ErrorActionPreference = "Continue"
 $out = cmake --build $build --target ck3access_core ck3access_loader ck3access_launch 2>&1
+$ErrorActionPreference = "Stop"
 if ($LASTEXITCODE -ne 0) { $out | Select-String -Pattern "error|warning" -Context 0,4 | Select-Object -First 40; throw "BUILD FAILED" }
 $out | Select-String -Pattern "warning" -Context 0,3 | Select-Object -First 20
 # Copied to a temporary name and renamed, so the game never sees half a file.
