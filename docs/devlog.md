@@ -859,3 +859,17 @@ The open Windows items of the day before, taken one by one in the VM; then Steam
   all the patch's own. The new UUID went into `kVerified`, the four readings were recorded again, and after a
   reload ("a verified build") `tools/check.sh` passed whole, the walk 16 of 16. Quit through Exit to Desktop.
   On the Mac `core status` says the mod is called 62 times a second while the game draws 120 frames.
+
+## 2026-11-19, later: the day's lessons given tools (the user: "do all of this, then commit")
+
+Five things that were rules without a tool behind them.
+
+- `ck3.py --win quit` quits: `tools/win/ended.ps1` takes hold of the game's process in the VM, the core's new dev
+  command `click exit_game_button` presses the game's own button, and the script reports the exit code, the
+  crash reporter and the event log. Until now it killed.
+- `tools/check.sh` clones the installed Mac program file to `build/mac-builds/<steam build>/` when that build
+  has no copy (`gamepath.py keep`).
+- `win_rows.py port --write` files the folders itself, moving and never deleting (tested on throwaway folders);
+  `tools/win/copy_exe.ps1` brings the new exe and its Steam build number out of the VM.
+- `walk.py` leaves the multiplayer checksum out of its comparison.
+- `tools/win/loads.ps1` (with `loads.cpp`): the library-load tracer that explained the stand-in's failure, kept.

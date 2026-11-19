@@ -26,8 +26,8 @@ is still open. Add an item when a Mac change creates one; remove it when Windows
 - **An unknown build's one line is in English.** On Windows the game's language is read through a row, and an
   unknown build has no rows. (The Mac asks a function by name and says the line in the game's language.)
 - **Probes** are not built for Windows (`tools/win/build.ps1` builds none, and `probes/game.h` is the Mac's).
-  `core layers` and `core dump` do what the `tree` probe is used for. So `ck3.py --win quit` kills; to quit
-  properly, `key end` and `key enter` at the main menu.
+  `core layers` and `core dump` do what the `tree` probe is used for, and `core click NAME` what the `click`
+  probe is (it is how `ck3.py --win quit` presses Exit to Desktop).
 - **The screenshot** (`game::screenshot`, dev only): its three functions are not bound on Windows.
 - **ONE GAME AT A TIME, AND NEVER START THE MAC GAME WHILE THE WINDOWS ONE RUNS.** They share one Steam account.
   On 2026-11-18 the Mac game was started with the Windows game up in the VM: Steam logged the Mac's client off

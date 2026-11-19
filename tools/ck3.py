@@ -342,9 +342,29 @@ def press(names):
         print(f"{name}: " + (" | ".join(said) if said else "(silence)"))
 
 
+def win_quit():
+    """Exit to Desktop in the Windows game, and HOW it ended. A process that is gone has not thereby exited cleanly:
+    on 2026-11-19 the game died of heap corruption at exit and only Windows' event log knew. So a script in the VM
+    takes hold of the process first (tools/win/ended.ps1), and its exit code and the event log are the answer."""
+    if "ck3.exe" not in (vm("tasklist") or ""):
+        return print("not running (in the VM)")
+    watcher = subprocess.Popen(["vmps", os.path.join("tools", "win", "ended.ps1")], cwd=ROOT, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True)
+    time.sleep(6)       # the script has to be holding the process before it ends
+    said = core("click", "exit_game_button")
+    print(said, end="")
+    if not said.startswith("clicked"):
+        watcher.kill()
+        return print("NOT QUIT: the Exit to Desktop button is on the main menu only. Go there, or `ck3.py --win kill`.")
+    out, _ = watcher.communicate(timeout=150)
+    print("\n".join(l for l in out.splitlines() if not l.startswith("vmrun:")))
+    if "exit code 0 " not in out:
+        print("THE GAME DID NOT EXIT CLEANLY. That is a bug to look at, not a slow quit (docs/devlog.md, 2026-11-19).")
+
+
 def quit_game():
     if WIN:
-        return kill()     # no click probe on Windows. To quit properly: at the main menu, `key end`, read it, `key enter`
+        return win_quit()
     if not pids("ck3"):
         return print("not running")
     get("/probe?" + urllib.parse.urlencode({"name": "click", "arg": "exit_game_button"}), 30)

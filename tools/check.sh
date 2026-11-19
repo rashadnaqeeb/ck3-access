@@ -32,6 +32,7 @@ no_warnings() {
 step "unit tests" bash -c 'cmake --build build/mac --target ck3core_tests > /dev/null && ./build/mac/ck3core_tests | tail -3 | tr "\n" " "'
 step "the core builds" no_warnings
 step "languages" bash -c 'uv run tools/locale_status.py | tr "\n" ";" | cut -c1-60'
+step "the program file is kept" uv run tools/gamepath.py keep
 step "names asked of the game" bash -c 'uv run tools/bindings.py src > /dev/null && echo "all found"'
 step "layout offsets" uv run tools/layout_check.py
 if [ -f build/windows/ck3.exe ]; then step "the Windows rows" bash -c 'uv run tools/win_rows.py | tail -1'

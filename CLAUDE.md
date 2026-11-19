@@ -52,8 +52,10 @@ was seen live). The three facts that bite most often:
   `ck3.exe`, and the layer it applies (AcGenral.dll) loads System32's version.dll before the game's imports are
   resolved (found by listing the process's library loads in order, with the debug API). A dev run uses
   `ck3access_launch.exe` and leaves the game's folder alone.
-- **A Windows game patch: `uv run tools/win_rows.py port NEW_EXE --exe OLD_EXE --write`**, then the row check,
-  a build, and the regression walk (`docs/platforms.md`, "Game patches"; done for real on 2026-11-19). Every row
+- **A Windows game patch: `vmps tools/win/copy_exe.ps1`** (the new exe, to `build/windows-new/`), **then
+  `uv run tools/win_rows.py port build/windows-new/ck3.exe --write`** (it rewrites the rows and files the
+  folders itself: the old build's is moved to `build/windows-<its Steam build>/`, never deleted), then the row
+  check, a build, and the regression walk (`docs/platforms.md`, "Game patches"; done for real on 2026-11-19). Every row
   of the Windows file says where its number was read from as `@0xADDRESS` of a function: keep that up, it is
   what `win_rows.py` checks an offset against and carries a global over by.
 - Windows has RTTI class names only, and CLASSES need no table there: an object's class is read from its vtable's
@@ -176,7 +178,8 @@ was seen live). The three facts that bite most often:
   (`walk.py record`; kept in the dev folder's `walk/`, never in the repo: it is the game's text and this machine's
   saves). Run it after any change to shared code (`src/game`, `item_nodes`, `modelled_screen`, the core); on its
   first day it caught a caption rule that renamed Join Game's search field. A deliberate change to a screen is
-  followed by `walk.py record`, after reading the diff. A new modelled screen gets a line in its `SCREENS`. It
+  followed by `walk.py record`, after reading the diff. The multiplayer checksum (on four screens, new with every
+  game patch) is left out of the comparison. A new modelled screen gets a line in its `SCREENS`. It
   presses Enter only on a row it has just read back, and reads the main menu last (the game stops suggesting an
   achievement once the multiplayer screens have been open).
 - `uv run tools/locale_status.py [-v]` checks the locale files and counts what each language has.
@@ -229,7 +232,10 @@ was seen live). The three facts that bite most often:
   `spoken [SINCE]` (what the mod has said, by index), `voice on|off`, `say TEXT`, `play` (start the game for the
   user: in front, with sound, speaking), `tree [all|info] [--under NAME] [--brief]` (one widget's part of the tree;
   only the widgets with a name, a text or a tooltip), `tip`, `click TARGET [--full]`,
-  `probe NAME [ARG] [--here]`, `build`, `log`, `front`, `quit` (the game's own Exit button), `kill`. Run `status`
+  `probe NAME [ARG] [--here]`, `build`, `log`, `front`, `quit` (the game's own Exit button; on Windows it also
+  reports the exit code and what the event log says, and anything but "exit code 0" is a bug to look at), `kill`.
+  `core click NAME` is the game's own click on the visible button of that .gui name (dev only; what the Windows
+  quit presses). Run `status`
   after any call that times out, before relaunching anything.
 - **A dev run is MUTED: the mod records what it would say and sends nothing to the screen reader** (the user,
   2026-11-18, after a session that talked over them). Check a change with `key` and `spoken`. Turn the voice on only
@@ -253,9 +259,9 @@ was seen live). The three facts that bite most often:
 - Use `ck3.py nav`, not `core nav`: Game Rules alone is 100 rows.
 - **The build check.** The core's first log line (and `core status`) is the game's build: version, the program
   file's UUID, the two source revisions. A UUID that is not in `kVerified` (`src/mac/game_build.cpp`) turns the mod
-  OFF with one spoken line: no keys taken, no memory read. After a game patch, FIRST clone the new program file
-  (`cp -c .../MacOS/ck3 build/mac-builds/<steam build>/ck3`, so the patch after this one has something to be
-  compared with), then: `sym.py dump`, `disasm_all.py`,
+  OFF with one spoken line: no keys taken, no memory read. `tools/check.sh` clones the installed program file to
+  `build/mac-builds/<steam build>/ck3` whenever that build has no copy (`gamepath.py keep`), so the patch after
+  this one has something to be compared with. After a game patch: `sym.py dump`, `disasm_all.py`,
   `bindings.py`, `layout_check.py` (every offset of `src/mac/game_binding.cpp` against its function; it also says
   which of those functions changed shape since the build it last recorded and prints what changed in them: those
   want reading again, and when they have been, the older record in `build/layout/` is deleted), the
@@ -383,6 +389,10 @@ was seen live). The three facts that bite most often:
 - `tools/walk.py [record | only NAME...]` and `tools/check.sh`: see "Build and test".
 - `tools/win_rows.py [check | port NEW_EXE --exe OLD_EXE [--write]]`: the Windows rows against the Windows exe,
   and their carrying over to another build (see "Mac and Windows").
+- In the VM (`vmps tools/win/<script>`): `copy_exe.ps1` (the installed exe and its build's identity, out to
+  `build/windows-new/`); `ended.ps1` (holds the running game and says how it ended: exit code, crash reporter,
+  event log; `ck3.py --win quit` uses it); `loads.ps1` (every library the game maps as it starts, in order, with
+  paths: the tool for "why was the stand-in beside ck3.exe not picked up", on this machine or an x64 PC).
 - `tools/gui.py`: the game's interface files and words: `find NAME`, `outline FILE [FROM TO]` (the lines that say
   what a window is made of), `block FILE LINE` (one widget, complete), `type NAME` (a .gui type's definition),
   `loc KEY [--all]`, `text WORDS` (keys by what they say).

@@ -206,6 +206,15 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
     // The game's own text for one of its localization keys.
     const std::string text = game::localize(arg ? arg : "");
     g_sv->out(sink, "%s\n", text.empty() ? "(no such key)" : text.c_str());
+  } else if (cmd == "click") {
+    // Dev: the game's own click on the first visible button of that .gui name, as the mod's Enter does it. What
+    // `ck3.py quit` presses on Windows (`exit_game_button`); the caller answers for what the button does.
+    if (!game::ready()) { g_sv->out(sink, "the GUI layer is off\n"); return; }
+    const game::Widget root = game::root();
+    const game::Widget w = root && arg && *arg ? game::find(root, arg) : nullptr;
+    if (!w || !game::is_button(w)) g_sv->out(sink, "no visible button named '%s'\n", arg ? arg : "");
+    else if (game::disabled(w)) g_sv->out(sink, "'%s' is disabled: not clicked\n", arg);
+    else { game::click(w); g_sv->out(sink, "clicked %s '%s'\n", game::class_name(w).c_str(), arg); }
   } else if (cmd == "shot") {
     g_sv->out(sink, "%s\n", game::screenshot(arg ? arg : "") ? "queued" : "the game's screenshot functions were not found");
   } else if (cmd == "fail") {
@@ -216,6 +225,6 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
     g_sv->out(sink, "silenced\n");
   } else if (app::command(cmd, arg ? arg : "", sink)) {
   } else {
-    g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, layers, loc KEY, shot PATH, screens, nav, key NAME, type TEXT\n", cmd.c_str());
+    g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, layers, loc KEY, click NAME, shot PATH, screens, nav, key NAME, type TEXT\n", cmd.c_str());
   }
 }

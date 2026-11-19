@@ -13,7 +13,7 @@ Needs the game at the main menu and MUTED (it refuses otherwise): it presses key
 only on a row whose label it has just read back and that is in its own list below, and it never presses Start,
 Continue, a save or a server. The readings hold the game's text and this machine's saves and account, so they live
 beside the screenshots in the install folder (CK3ACCESS_DIR/walk), never in the repo."""
-import difflib, os, sys, time
+import difflib, os, re, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ck3
@@ -180,6 +180,15 @@ def walk(names):
     return found
 
 
+# The multiplayer checksum is on four screens and changes with every game patch: left out of the comparison (it is
+# still in what is recorded), so a patch shows only what it changed in the screens themselves.
+CHECKSUM = re.compile(r"(Checksum:? \(?)[0-9a-f]{4}\b")
+
+
+def steady(text):
+    return CHECKSUM.sub(r"\1####", text)
+
+
 def main():
     global FOLDER, PAUSE
     args = sys.argv[1:]
@@ -213,7 +222,8 @@ def main():
             print(f"NEW   {name}: no recorded reading (`walk.py record` makes one)")
             differ += 1
             continue
-        old = open(path).read()
+        old = steady(open(path).read())
+        text = steady(text)
         if old == text:
             print(f"same  {name}")
             continue

@@ -75,7 +75,28 @@ def build_info():
     }
 
 
+def keep():
+    """Clones the game's program file to build/mac-builds/<steam build>/ck3 unless it is there already. Steam
+    replaces the file the moment a patch arrives, and the patch can then only be understood by comparing: on
+    2026-11-19 the old file was gone before anyone looked. A clone (`cp -c`) costs no disk until that day."""
+    import subprocess
+    build = build_info()["steam_buildid"]
+    if not build or not os.path.isfile(BINARY):
+        return "not kept: the game's program file or Steam's build number was not found"
+    folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build", "mac-builds", build)
+    copy = os.path.join(folder, "ck3")
+    if os.path.isfile(copy):
+        same = os.path.getsize(copy) == os.path.getsize(BINARY)
+        return f"kept already: Steam build {build}" + ("" if same else " (BUT ITS SIZE DIFFERS from the installed file: Steam's build number and the file disagree, look)")
+    os.makedirs(folder, exist_ok=True)
+    subprocess.check_call(["cp", "-c", BINARY, copy])
+    return f"kept: Steam build {build} cloned to {copy}"
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["keep"]:
+        print(keep())
+        sys.exit(0)
     print("game dir:", GAME_DIR)
     print("binary:  ", BINARY, "" if os.path.isfile(BINARY) else "(MISSING)")
     print("user dir:", USER_DIR, "" if os.path.isdir(USER_DIR) else "(not created yet: the game has never run here)")

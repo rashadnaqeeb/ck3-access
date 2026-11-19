@@ -20,7 +20,9 @@ tools/layout_check.py, and the way to carry the rows to the next build of the ga
       side by side. With --write, when everything was found and no offset wants reading again, the source file is
       rewritten for the new build (every address, and the two numbers bind() knows the build by), and the names
       recorded for the old exe (names.tsv beside it) are carried to a names.tsv beside the new one. The rows are
-      then for the new build ONLY; the old numbers are in git. Nothing here is proof: the regression walk is.
+      then for the new build ONLY; the old numbers are in git. It also files the folders: the old exe's goes to
+      build/windows-<its Steam build>/ and the new one's becomes build/windows/ (moved, never deleted). The new
+      exe comes out of the VM with `vmps tools/win/copy_exe.ps1`. Nothing here is proof: the regression walk is.
 
 The format it reads, in src/win/game_binding.cpp:
   at_rva(gui.on_click, 0x406e1b0);              // CPdxGuiButtonBase::OnClick   [how it was found]
@@ -251,6 +253,31 @@ def check(exe):
     return 1 if failed else 0
 
 
+def file_folders(old, new):
+    """After --write: the folder of the exe the rows WERE for is moved aside under its Steam build's name, and the new
+    exe's folder becomes build/windows/, where every tool looks. Nothing is deleted, ever: the old folder holds the
+    notes of how each address was found, which exist nowhere else (they were deleted here by hand on 2026-11-19
+    and had to be taken back out of a session's transcripts)."""
+    current = os.path.dirname(os.path.abspath(EXE))
+    old_dir, new_dir = os.path.dirname(os.path.abspath(old.path)), os.path.dirname(os.path.abspath(new.path))
+    if new_dir == current:
+        return
+    if old_dir == current:
+        stamp = os.path.join(old_dir, "steam_build.txt")
+        name = open(stamp).read().strip() if os.path.isfile(stamp) else f"pe{old.identity[0]:08x}"
+        aside = os.path.join(os.path.dirname(current), "windows-" + name)
+        if os.path.exists(aside):
+            print(f"NOT FILED: {aside} exists already. Move {old_dir} aside by hand (never delete it), then {new_dir} to {current}.")
+            return
+        os.rename(old_dir, aside)
+        print(f"the old build's folder is now {aside}")
+    if os.path.exists(current):
+        print(f"NOT FILED: {current} is in the way. Move it aside by hand (never delete it), then {new_dir} to {current}.")
+        return
+    os.rename(new_dir, current)
+    print(f"the new build's folder is now {current}")
+
+
 def port(old, new, write=False):
     functions, data, vtables, offsets, build = read_rows()
     if build != old.identity:
@@ -404,6 +431,7 @@ def port(old, new, write=False):
                     else:
                         lost += 1
             print(f"names.tsv: {kept} names carried over, {lost} not found again")
+        file_folders(old, new)
     return 0
 
 
