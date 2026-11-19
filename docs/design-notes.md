@@ -81,3 +81,30 @@ this game; they are proposals until a screen is built.
   everything through.
 - The mod's language follows the game's `language` setting (`l_english` and so on in `pdx_settings.txt`; find the
   live value in the engine). Use the game's own word wherever a mod string names something the game names.
+
+## The map (the user's ideas, 2026-11-19; nothing built)
+
+Two ways to step through the map, both still being thought through (the user: "needs more thought in general"):
+
+- Hierarchy and neighbours. Zoom keys move up and down the title tree (barony, county, duchy, kingdom, empire);
+  at a level, a list of neighbouring units of that level to move to. Seas and other things that do not fit the
+  tree are treated the same way. A map mode could change the unit moved by (a culture's contiguous area instead of
+  a kingdom). Live facts behind it: county neighbours stored by the game, higher tiers computed from them; both
+  title trees walkable; sea regions nest but cover only 264 of 477 sea zones; title centres for direction and
+  distance (`docs/game-facts.md`, "The map for the two navigation designs").
+- A free cursor with a scanner, as in the Civilization VI mod (`../Civ-VI-Accessibility-Integration`,
+  `src/UI/inGame/WorldScanner/`: categories, subcategories, groups, items; contiguous zones in
+  `WorldScannerZoneUtils.PartitionPlotIndices`; its religion lens groups cities by majority religion, not by
+  area). Here categories would cluster contiguous provinces sharing a value (culture, faith, realm...). The cursor
+  is a point on the 9216 x 4608 province image (a typical land province is about 31 x 31 pixels, a sea zone about
+  117 x 117; a 10-pixel step lands in every province); crossing a border names the border's kind (river, large
+  river, strait) and what changed. Clustering the whole map by culture costs under a millisecond (346 areas).
+
+Conclusions so far: the game's map modes hold no information of their own (the colours come from getters the mod
+can read); keep the game's current mode as a lens, since the province tooltip follows it, and let the mod supply
+the overview a picture gives. Armies must be filtered by the fog of war (on 2026-11-19 all 19 were hidden from the
+player). The text engine reaches script content, so no companion script mod is needed for anything found so far
+(it would risk the checksum and conflict with other mods). Roads exist without Silk and Silver (the 125 historical
+roads start at tier 1); speak a road only at tier 1 or above. Open: how the mod lets the game's own map keys
+through (pushed keys did not reach the game's shortcuts with the game in the background; clicking its buttons
+works).

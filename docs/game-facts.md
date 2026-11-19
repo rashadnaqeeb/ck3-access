@@ -234,7 +234,9 @@ file it was read from and whether it was seen live.
   its adjacency (computed from `provinces.png`; a land border becomes a river border where the line between the
   two centres crosses `rivers.png`) and its centre pixel (template +8: `CProvince::CalculateDistanceTo` is the
   distance between centres, read whole). The heightmap is graphics only. Terrain is assigned per id in
-  `common/province_terrain` (movement, defender advantage, combat width, supply). River, large-river and strait
+  `common/province_terrain` (movement, defender advantage, combat width, supply). Sizes (pixels counted in
+  `provinces.png`): land provinces with holdings median 985 (about 31 x 31; smallest 121), sea zones median 13,778
+  (about 117 x 117), river provinces about 20 x 20, lakes about 26 x 26, wastelands from 4 to 2.4 million. River, large-river and strait
   borders give the defender +10, +20, +30 (`CProvince::AddTerrainCombatEffects` with the adjacency type). Winter
   severity is per province. Geographical regions (630, 253 with names) are used by script.
 - Roads (static, not seen live): a road (`CRoad`, from `common/roads`: 2,060 land and 2,141 sea) is a route of
@@ -242,7 +244,9 @@ file it was read from and whether it was seen live.
   `CProvince`+0xa90 is the province's road ids (+0xa9c count), +0xaa8 its highest land road; a road's +0x18 is its
   provinces in order, +0x68 its tier; `CRoad::GetName` is "From to To" (`ROAD_NAME`). The highest tier gives the
   province and armies its bonuses. Bridges are not gameplay: `gfx/map/map_object_data/bridges.txt` places
-  meshes, and a river crossing's effect is the adjacency type alone.
+  meshes, and a river crossing's effect is the adjacency type alone. DLC: `CRoadManager::GenerateAllRoads` has no DLC
+  check, so the 125 tier-1 "historical roads" exist in every game; tiers grow only from trade routes, whose
+  creation is Silk and Silver content in script (`has_gdp_dlc_trigger`); not tested without the DLC.
 
 - LIVE: `CProvince::GetNameNoTooltip` (CString through x8) gives the county's name for a county's capital
   province and the barony's otherwise, in the culture's own spelling (Corcaigh, Luimneach); a sea zone's name
