@@ -931,3 +931,25 @@ Five things that were rules without a tool behind them.
   owns the game.
 - `tools/check.sh` passed (the walk skipped: the game was not running). Comments in the source that named CLAUDE.md
   sections now name the file that holds them.
+
+## 2026-11-19, later: the loading screen, the start-up, sections on New Game (the user asked for all three)
+
+- PASS live (Mac, muted, keys pushed): New Game's Tab-stops are named by a context each (`section.*`, nine
+  languages). Tab reads "Start date, 1066, button, selected, 2 of 3", "Bookmarks, ...", "Characters, ...",
+  "Selected character, Sūn Zhōng, 25, 1 of 8", "Game options, Game Rules, button, 1 of 4", "DLC, ..."; arrows
+  inside a stop do not repeat the name. The lone "Play as any Ruler" and the last stop (Start Tutorial, Back) have
+  none. The walk's New Game reading was recorded again after reading its diff (only the new "under:" lines).
+- PASS live: the loading screen of a new game (Channels of Commerce, Sūn Zhōng) is its own screen: "Loading", then
+  the tip ("Congenital Traits. ...", 2 of 2); Up read "Generating world from history: 40%, 1 of 2"; Space on the
+  tip opened the Tooltips chooser (five linked words). When the game came up the in-game fallback took over. NOT
+  SEEN: a save loading (the only save is from 1.10.2 and the game warns about it), and the loading screen of
+  leaving a game.
+- Found: the start-up's first loading screen is drawn before the game has a GUI context, and the first frames of
+  the context show every front-end view at once; the mod read them and said "unlabelled, edit, blank, 1 of 6" and
+  "Tabs, list, tab, 1 of 2" before "Main menu" at every launch. Now a core that starts before the interface reads
+  nothing until the surfaces hold still for half a second, and says "Loading" meanwhile (a start-up screen that
+  does not take the keys). PASS live on a relaunch: "CK3 Access loaded", "Loading", "Main menu", then Continue;
+  the log said the interface settled 535 ms after it first showed, through 3 sets of surfaces. A core loaded into
+  a running game (a reload) reads at once, as before.
+- The loading screen was modelled from its .gui file and the live widgets, not from a picture of it.
+- `tools/check.sh`: everything passed; the walk differed only in New Game, as intended. Not on Windows yet.

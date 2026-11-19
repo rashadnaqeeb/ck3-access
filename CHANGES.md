@@ -1,5 +1,11 @@
 # Unreleased
 
+- The loading screen is read: "Loading", then the tip or quote shown on it. `Up` reads how far the loading has got;
+  `Space` on the tip opens it as a page, where its linked words can be followed.
+- While the game starts up, the mod says "Loading" until the main menu is ready, and no longer reads stray parts of
+  other screens just before the main menu.
+- On the New Game screen, `Tab` names each section it moves to: Start date, Bookmarks, Characters, Selected
+  character, Game options and DLC.
 - If the mod runs into a problem it now restarts itself and says so ("CK3 Access ran into a problem and
   restarted"), then reads the screen again. If that keeps happening it stops and tells you to restart the game,
   instead of going silent.

@@ -20,6 +20,7 @@ void register_credits(core::ScreenManager& screens);        // credits.cpp
 void register_account(core::ScreenManager& screens);        // account.cpp
 void register_host_game(core::ScreenManager& screens);      // host_game.cpp
 void register_join_game(core::ScreenManager& screens);      // join_game.cpp
+void register_loading(core::ScreenManager& screens);        // loading.cpp
 
 // Focus moved to a row that has no widget behind it (a row read from the game's data, not from the screen): the
 // screen that made the row scrolls the game's own list to it, so what is on screen is what is being read.

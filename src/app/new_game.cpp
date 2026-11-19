@@ -6,7 +6,9 @@
 //
 // The stops follow the order a start is made in: the year, the bookmark, the character, the character's details
 // and Start, then playing as anyone, the options, the DLC, and last Start Tutorial and Back. Focus lands on the
-// chosen bookmark. Picking a bookmark or a character says "selected" and then what the panel on the right now
+// chosen bookmark. Tab names the stop it lands in ("Start date", "Bookmarks", "Characters", "Selected character",
+// "Game options", "DLC"; the user, 2026-11-19): the picture shows these as places, and the rows alone ("1066",
+// "Sūn Zhōng, 25") do not say which one Tab came to. The lone "Play as any Ruler" and the ways out say it themselves. Picking a bookmark or a character says "selected" and then what the panel on the right now
 // says, so nobody has to go and look for it.
 //
 // Widgets are found by the names the .gui file gives them, never by position. Starting a game is the player's
@@ -160,8 +162,8 @@ class NewGameScreen : public ModelledScreen {
     surface_ = surface;
     const Widget root = surface.widget;
     frame_ = current_frame();
-    add_buttons(b, "dates", need(root, "bookmark_groups"), false);
-    add_buttons(b, "bookmarks", need(root, "bookmarks"), true);
+    add_buttons(b, "dates", "section.start_date", need(root, "bookmark_groups"), false);
+    add_buttons(b, "bookmarks", "section.bookmarks", need(root, "bookmarks"), true);
     add_characters(b, game::find(root, "map_characters"));
     add_character_details(b, game::find(root, "selected_character_info"));
     if (const Widget any = game::find(root, "pick_any_character_button")) {
@@ -184,10 +186,10 @@ class NewGameScreen : public ModelledScreen {
   // glow, a texture layer no widget stands for; what the widgets carry is that the chosen button lets the mouse
   // through (the .gui file binds `alwaystransparent` to the same test as the glow). A bookmark, once chosen, also
   // reads what the panel on the right says about it (while no character is picked).
-  void add_buttons(core::GraphBuilder& b, const char* stop, Widget holder, bool with_story) {
+  void add_buttons(core::GraphBuilder& b, const char* stop, const char* section, Widget holder, bool with_story) {
     if (!holder) return;
     const Widget root = surface_.widget;
-    b.begin_stop(stop);
+    b.begin_stop(stop).push_context(loc::text(section));
     const std::string base = game::path(root, holder);
     for (game::Item& item : game::items(holder)) {
       if (item.kind != game::Kind::Button || item.label.empty()) continue;
@@ -220,11 +222,12 @@ class NewGameScreen : public ModelledScreen {
       b.add_item(id, vt);
       if (chosen()) b.set_start(id);
     }
+    b.pop_context();
   }
 
   void add_characters(core::GraphBuilder& b, Widget map) {
     if (!map) return;
-    b.begin_stop("characters");
+    b.begin_stop("characters").push_context(loc::text("section.characters"));
     const game::Surface where = names();
     int index = 0;
     for (Widget holder : game::shown_children(map)) {
@@ -253,6 +256,7 @@ class NewGameScreen : public ModelledScreen {
       // One identity for a character whichever of their two buttons is showing.
       b.add_item(core::ControlId::referenced(holder, core::Key("newgame:character:" + std::to_string(i))), vt);
     }
+    b.pop_context();
   }
 
   // The picked character line by line, then Start.
@@ -262,7 +266,7 @@ class NewGameScreen : public ModelledScreen {
     bool any = false;
     for (game::Item& item : character_lines(panel)) {
       item.key = base + item.key;
-      if (!any) b.begin_stop("character");
+      if (!any) b.begin_stop("character").push_context(loc::text("section.selected_character"));
       any = true;
       if (game::name(item.widget) != "start_button") { add_item(b, item); continue; }
       // Start's tooltip is not read. CFrontEndGameSetupView::PlayTooltip (read whole, 2026-11-18) answers
@@ -276,6 +280,7 @@ class NewGameScreen : public ModelledScreen {
                                   [start] { if (game::is_widget(start) && game::is_button(start) && !game::disabled(start)) game::click(start); },
                                   [start] { return !(game::is_widget(start) && game::disabled(start)); }));
     }
+    if (any) b.pop_context();
   }
 
   // The bar along the bottom, in its order, as three stops: the options, the DLC, and the ways out.
@@ -291,7 +296,8 @@ class NewGameScreen : public ModelledScreen {
       const Widget achievements = game::find(bottom, "achievements");
       const Widget ironman = game::find(bottom, "buttons");
       bool mini_done = false, achievements_done = false, ironman_done = false, in_dlc = false;
-      b.begin_stop("options");
+      // One context is open from here to the end: the options', then the DLC's.
+      b.begin_stop("options").push_context(loc::text("section.game_options"));
       for (game::Item& item : game::items(bottom)) {
         item.key = base + item.key;
         if (back && game::is_under(item.widget, back)) { ways_out.push_back(item); continue; }
@@ -311,14 +317,14 @@ class NewGameScreen : public ModelledScreen {
           continue;
         }
         if (item.kind == game::Kind::Text && !in_dlc) {   // "DLC:": the name of what follows
-          b.begin_stop("dlc");
-          b.push_context(without_colon(item.label));
+          b.pop_context();
+          b.begin_stop("dlc").push_context(without_colon(item.label));
           in_dlc = true;
           continue;
         }
         add_item(b, item);
       }
-      if (in_dlc) b.pop_context();
+      b.pop_context();
     }
     if (!ways_out.empty()) {
       b.begin_stop("leave");

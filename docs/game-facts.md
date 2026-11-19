@@ -44,6 +44,17 @@ file it was read from and whether it was seen live.
   `windows_layer`; in a game the HUD is panels in `bottom` and `hud_layer` (`bottom_bar`, `ingame_topbar`...).
 - A window can be visible for a moment while the game starts (`mainmenu_mp_game_setup` was), and siblings can share
   a name (a list's rows; two `button_checkbox`): a path of names alone is not a unique key.
+- **The game's start, LIVE 2026-11-19 (Mac).** For the first ten seconds or so of a launch there is no GUI context
+  at all (the `tree` probe: "no GUI context"), though the game draws its first loading screen ("Initializing
+  Game...", `gui/preload/frontend_loadingscreen.gui`): that screen cannot be read. When the context appears, every
+  front-end view and several windows show at once (`mainmenu_panel_bottom`, `JominiMultiplayerView`,
+  `mainmenu_load`, `frontend_bookmarks`, `JominiFrontEndCreditsView`, `JominiServerBrowser`,
+  `mainmenu_mp_game_setup`), passing through three sets of surfaces in about 35 ms before only the main menu is
+  left. `src/app/surface_screen.cpp` waits for the set to hold still for half a second, and logs how long it took.
+- **The loading screen** (`_layer_/load_screen`, `gui/frontend_loadingscreen_savegame.gui`, LIVE for a new game):
+  `load_status_text` is the progress ("Generating world from history: 37%", then "Loading: 33%", changing several
+  times a second) and `load_tip_text` the tip (`[GetLoadTip]`: a game concept with its text, or a quote; it
+  carries links). About ten seconds for a new game on this Mac; event windows and the HUD come up as it goes.
 - The game data binding functions .gui files call are named too (14,175 `DelegateFunction<...>` instantiations carry
   the real `&Class::Method`). 581 .gui files ship under `game/gui`, `jomini/gui`, `clausewitz/gui`.
 - Signing: the game is ad-hoc, linker-signed, no hardened runtime, no entitlements. LIVE: `DYLD_INSERT_LIBRARIES` on

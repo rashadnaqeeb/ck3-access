@@ -25,6 +25,9 @@ is still open. Add an item when a Mac change creates one; remove it when Windows
   real PC: look at `core status` once.
 - **An unknown build's one line is in English.** On Windows the game's language is read through a row, and an
   unknown build has no rows. (The Mac asks a function by name and says the line in the game's language.)
+- **The loading screen, the start-up and New Game's sections** (2026-11-19) are Mac-checked only: the Windows
+  walk's New Game reading needs recording again (`walk.py --win record new_game`, after reading the diff), and the
+  start-up there (does the GUI context also come late, does the interface settle) has not been watched.
 - **Probes** are not built for Windows (`tools/win/build.ps1` builds none, and `probes/game.h` is the Mac's).
   `core layers` and `core dump` do what the `tree` probe is used for, and `core click NAME` what the `click`
   probe is (it is how `ck3.py --win quit` presses Exit to Desktop).

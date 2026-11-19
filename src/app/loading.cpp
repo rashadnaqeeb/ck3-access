@@ -1,0 +1,88 @@
+// The game loading, two ways.
+//
+// The loading screen (`load_screen` in the base layer; game/gui/frontend_loadingscreen_savegame.gui), shown while a
+// new game is generated and while a save loads: a picture, a turning emblem with the progress beside it at the top
+// left ("Generating world from history: 37%", then "Loading: 33%"), and at the bottom left a box with a tip, which
+// is a game concept with its explanation or a quote. The screen is "Loading" and focus lands on the tip, so the two
+// are read at once, in that order; the progress is the row above it, read as it stands when focus comes to it. The
+// progress is never read by itself as it changes: it moves several times a second.
+//
+// The game starting: its first loading screen ("Initializing Game...", game/gui/preload/frontend_loadingscreen.gui)
+// is drawn before the game has the interface the mod reads (no GUI context for the first ten seconds or so, seen
+// live 2026-11-19), so it cannot be read. While the game is starting (app/surface_screen.h, interface_starting) the
+// start-up screen says "Loading" in the game's stead and holds nothing else.
+#include <memory>
+
+#include "app/screens.h"
+#include "app/modelled_screen.h"
+#include "core/controls.h"
+#include "core/graph_builder.h"
+#include "core/loc.h"
+
+namespace ck3::app {
+namespace {
+
+using game::Widget;
+namespace controls = core::controls;
+
+constexpr const char* kLayer = "_layer_";
+constexpr const char* kSurface = "load_screen";
+
+std::string live_text(Widget w) {
+  return game::is_widget(w) && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
+}
+
+class LoadingScreen : public ModelledScreen {
+ public:
+  LoadingScreen() : ModelledScreen("loading", kLayer, kSurface, 1) {}
+  std::string screen_name() const override { return loc::text("screen.loading"); }
+  // Nothing to leave by: Escape does nothing here, in the game as in the mod.
+  std::vector<core::ScreenAction> actions() override { return {}; }
+
+ protected:
+  // The tip box is filled a frame after the screen shows, or so it may be: wait for it, so focus starts on it. A
+  // screen with no tip box (an interface mod's) is read as it is.
+  bool ready(const game::Surface& surface) override {
+    const Widget tip = game::find(surface.widget, "load_tip_text");
+    return !tip || !live_text(tip).empty();
+  }
+
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    const Widget root = surface.widget;
+    const Widget status = need(root, "load_status_text");
+    const Widget tip = game::find(root, "load_tip_text");
+    b.begin_stop("loading");
+    if (status)
+      b.add_item(core::ControlId::referenced(status, core::Key("loading:status")),
+                 controls::text([status] { return live_text(status); }));
+    if (tip && !live_text(tip).empty()) {
+      // A tip names game concepts: Space opens it in the tooltip reader, where they can be followed.
+      game::Item item = game::describe(tip, game::path(root, tip));
+      const core::ControlId id = ItemNodes::id(item, "loading:");
+      b.add_item(id, nodes_.node(surface, item, item.label));
+      b.set_start(id);
+    }
+  }
+
+ private:
+  ItemNodes nodes_{*this};
+};
+
+// While the game starts: "Loading", and nothing to move to. The keys stay the game's.
+class StartupScreen : public core::Screen {
+ public:
+  std::string_view key() const override { return "startup"; }
+  bool is_active() override { return interface_starting(); }
+  int layer() const override { return 1; }
+  std::string screen_name() const override { return loc::text("screen.loading"); }
+  bool owns_keyboard() const override { return false; }
+};
+
+}  // namespace
+
+void register_loading(core::ScreenManager& screens) {
+  screens.register_screen(std::make_unique<LoadingScreen>());
+  screens.register_screen(std::make_unique<StartupScreen>());
+}
+
+}  // namespace ck3::app

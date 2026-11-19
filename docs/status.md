@@ -30,11 +30,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   (`src/app/new_game.cpp`), the DLC List (`src/app/dlc_list.cpp`), Achievements (`src/app/achievements.cpp`), the
   Encyclopedia (`src/app/encyclopedia.cpp`), Credits (`src/app/credits.cpp`), the Paradox Account window
   (`src/app/account.cpp`; only its logged-in pages seen), Host Game (`src/app/host_game.cpp`; never hosted), Join
-  Game (`src/app/join_game.cpp`: the first real table, `core/graph_sheet.h`; never joined). Text fields can be
+  Game (`src/app/join_game.cpp`: the first real table, `core/graph_sheet.h`; never joined), the loading screen
+  (`src/app/loading.cpp`: "Loading", then the tip; seen live for a new game only, not for a save loading) and the
+  game's start-up ("Loading" until the main menu has settled). New Game names its Tab-stops (sections). Text fields can be
   typed into (`src/app/text_entry.h`).
 - Everything else gets the honest fallback (`src/app/surface_screen.h`): each of the game's windows is its own
   screen listing every control and text in the game's order; everything else on screen is one screen with a
-  Tab-stop per panel. Seen live through the fallback: Game Rules, the loading screen, the in-game HUD.
+  Tab-stop per panel. Seen live through the fallback: Game Rules, the in-game HUD.
 - Check boxes, sliders and dropdowns work in every screen, the fallback included; the game's lists are scrolled to
   follow focus.
 - Known rough edges of the fallback: a control whose label is a separate text is "unlabelled", a window with no
