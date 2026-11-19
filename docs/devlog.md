@@ -1143,3 +1143,14 @@ Five things that were rules without a tool behind them.
   Self-test in the VM passes; not yet heard by the user.
 - THE USER: the Windows launcher with NVDA "looks perfect" (after the fix above). The Mac's lists were confirmed
   with the user's screen reader earlier, Return in the active list waiting on that screen reader's own fix.
+
+## 2026-11-19, night: scouting the map (the user asked; a game as Murchad of Munster, paused)
+
+- Static: the binary names the map's whole model (provinces, their templates and adjacency, titles, the
+  interface's selection and camera functions); the map is also plain files in `game/map_data`.
+- LIVE: `sample ck3 3` with the game unpaused for three days (the play/pause button clicked through `core click`,
+  then clicked again): the simulation is the "Network/Session thread", under the game-state lock; the main thread
+  waited for that lock in 79 of 517 samples (`docs/game-facts.md`, threads).
+- LIVE: the new probe `map` (`probes/map.cpp`, reads plus three name functions, run paused) printed provinces 45,
+  50, 53, 715, 968 and 1: names, terrain, neighbours with their names, and each barony's de jure chain to the
+  empire. Nothing faulted.

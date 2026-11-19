@@ -113,6 +113,7 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
   - `ctl` (every check box, slider and dropdown with its state; `diff:LABEL` compares sibling buttons byte by
     byte; `expand:N`, `inc:N`, `dec:N`, `check:N`, `scroll:N` call the engine on the Nth one);
   - `tag` (the texts on screen that carry a link; `arg=GAME_CONCEPT,culture` resolves one and prints the tooltip).
+  - `map` (in a game, PAUSED: provinces by id, `arg=45,50`: name, terrain, neighbours, the barony's de jure chain).
 - `uv run tools/gamepath.py` finds the install through Steam's library files (`CK3ACCESS_GAME_DIR` overrides) and
   prints the build's identity.
 

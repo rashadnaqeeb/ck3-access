@@ -186,7 +186,7 @@ file it was read from and whether it was seen live.
 - The object's memory is NOT cleared and keeps its vtable pointer until it is used again: "has a vtable" does not
   mean alive. `game::is_widget` tests the flag and that every ancestor up to the root lists the one below.
 
-## Game state and threads (read statically 2026-11-18; NOT yet used or seen live)
+## Game state and threads (read statically 2026-11-18; the threads SAMPLED LIVE in a running game 2026-11-19, Mac)
 
 - The simulation's data (characters, titles, the map) is guarded by ONE exclusive lock, and the interface takes it
   for part of every frame: `CScopedGameStateLock(EGameStateAccess, char const*)` and its three-argument form (both
@@ -198,15 +198,40 @@ file it was read from and whether it was seen live.
 - The interface's own frame is split around it: `CIngameInterfaceHandler::UpdatePostGameStateLock`,
   `CIngameInterfaceIdlerGfx::UpdateWithLockedGameState`, `CMapGraphics::UpdatePreGameStateLock` /
   `UpdateOnGameStateLockTaken` / `UpdatePostGameStateLock`; `NGameState::IsInterfaceWaitingForLock` exists.
-- NOT KNOWN: which threads touch the simulation in a running game. The frame fact above (everything on the main
-  thread) was sampled at the main menu, where there is no simulation. That the lock exists, is exclusive, and has
-  a "session thread sync status" and an "interface is waiting" flag says some other thread does; nobody has
-  sampled a running game yet. Do that first (`sample ck3 2`).
+- LIVE (`sample ck3 3`, a game running at Normal speed, 2026-11-19): the simulation runs on the thread named
+  "Network/Session thread": `CJominiSession::InternalUpdateNetworkThreaded` -> `ProcessCommands` ->
+  `CDailyTickCommand::InternalPreExecute` / `InternalExecute` -> `CGameState::HandleTurnTick` (the managers'
+  `UpdateTurnTick`), under `CScopedGameStateLock`, with parallel parts on the "Primary Task" threads. The main
+  thread waited in `CScopedGameStateLock` (from `CIngameInterfaceIdlerGfx::UpdateWithGameState` +120) in 79 of
+  517 samples. The mod's tick runs from the main dispatch queue inside `CSdlEvents::HandlePdxEventsNormal`
+  (`CApplication::UpdateOneFrame` +104), outside the lock. Paused, the session thread only sleeps.
 - What it means for the mod: its tick runs on the main thread BETWEEN frames, outside that lock. Widgets are the
   main thread's own and are read there, which is all the mod does today. Anything read straight from the
   simulation (the map, and every list the game does not build as widgets) must assume it needs a
   `CScopedGameStateLock` of the mod's own around the read, held as briefly as possible since it is exclusive. Read
   the callers named above before the first use, and try it in a running game before relying on it.
+
+## The map's provinces and titles (read statically 2026-11-19; the probe `map` LIVE 2026-11-19, Mac, paused)
+
+- The map exists as data twice. On disk, `game/map_data`: `definition.csv` (14,308 rows: id, colour, a name key),
+  `adjacencies.csv` (about 400 straits and other crossings), `default.map` (sea zones, impassable, lakes),
+  `positions.txt`, `provinces.png`, `geographical_regions/`. In the game: 13,475 province slots (ids 1..13,474).
+- Reaching it (the offsets are in `probes/map.cpp` with the function each was read from): `_g_CurrentGameState`
+  (CGameState*) -> `GetProvinceManager` -> `GetProvince(id)`; `CJominiMap::_pJominiMap` +0x258 holds each
+  province's map template by id, the same object as `CProvince`+0x18 (and +0x8). A template's adjacency array
+  gives every neighbour's id, land and sea alike (Thomond 45: Ennis, Aonach Urmhumhan, Desmond, Galway Bay,
+  Kincora, Kilmallock); a type of 0 or 2 is seen on land borders, its meaning not yet known.
+- LIVE: `CProvince::GetNameNoTooltip` (CString through x8) gives the county's name for a county's capital
+  province and the barony's otherwise, in the culture's own spelling (Corcaigh, Luimneach); a sea zone's name
+  ("Galway Bay"). `CTerrainType::GetNameNoTooltip` gives the terrain ("Wetlands", "Plains", "Coastal Sea").
+  `CProvince`+0x998 is the barony's title ref; following each title's de jure liege (+0x148) gives the chain
+  b_limerick Luimneach, c_thomond Thomond, d_munster Munster, k_ireland Ireland, e_britannia Britannia (tiers 1-5),
+  each named by `CLandedTitle::GetName(0)`.
+- Moving on the map the game's own way (named, NOT read or called yet): `CIngameInterfaceHandler::SelectProvince`,
+  `PanCameraToProvince`, `SetHighlightedProvince`, `GetMapModeProvinceSelection` (what a click selects in the map
+  mode; `GetBestNeighbourSelection` is its fallback for water and the like, not a gamepad cursor),
+  `CSelection::GetSelectedProvinceId`. The probe read the simulation outside the lock with the game paused; the
+  mod must not (the section above).
 
 ## Mods and DLC at start (read statically 2026-11-19; the order and the files LIVE 2026-11-19)
 
