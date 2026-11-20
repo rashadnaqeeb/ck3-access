@@ -52,8 +52,9 @@ INGAME = [
     ("game.resources", "ctrl+r", "mod.resources"),
     ("game.in_progress", "ctrl+w", "mod.in_progress"),
     ("game.character_window", "f1", "character_window"),
-    # The player's memories: the character window's Memories button (its actions stop: Barbershop, then Memories).
-    ("game.memories", ["f1", "shift+tab", "down", "enter"], "memories"),
+    # The character window with the player's memories open as its last stop (its actions stop: Barbershop, then
+    # Memories).
+    ("game.character_memories", ["f1", "shift+tab", "down", "enter"], "character_window"),
 ]
 
 

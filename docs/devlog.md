@@ -1584,3 +1584,13 @@ Five things that were rules without a tool behind them.
   on "Petty King Murchad ... and I became rivals." came back to "Your Memories". Also fixed on the way: a list of one
   memory read its date as a row of its own (entries are now the boxes holding the sentence and date); the character's
   portrait read "-11" as its name (now the name, then the opinion).
+- Memories as ONE stop, part of the character window (the user: "make memories a tab stop ... the top would have the
+  first 3 things from the second tab stop, the bottom would get the last three"). `MemoriesPart` (memories.h) builds
+  the stop: text, character, sort order; the memories as a region whose context is the title; copy, pin, close. The
+  character window adds it as its last stop while the window shows; the Memories button lands on the first memory;
+  Escape in the stop presses the window's Close and focus goes back to the button (also after Enter on Close). A
+  memories window open without the character window is still a screen of its own with the same stop. LIVE: Enter on
+  Memories said "Your Memories, I fell in love with Bébinn Briain., 1 of 12"; Escape went back to "See the Memories of
+  this character"; Enter on Diarmait's memory said only his name (the character window's own move; the memories
+  followed him, focus placed on his first memory without a word); Escape from another stop: the game closed the
+  memories, the character window stayed.

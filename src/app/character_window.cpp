@@ -29,11 +29,13 @@
 
 #include "app/app.h"
 #include "app/character_table.h"
+#include "app/memories.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
 #include "core/controls.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
+#include "game/keys.h"
 #include "core/message_builder.h"
 
 namespace ck3::app {
@@ -75,6 +77,8 @@ class CharacterWindowScreen : public ModelledScreen {
   std::string screen_name() const override { return game::speakable(game::localize("game_concept_character")); }
   void on_update() override {
     table_.update();
+    const std::optional<core::Key> where = focused_stop();
+    in_memories_ = where && *where == core::Key("memories");
     // A group whose full list the mod opened in the game (Modifiers, Titles, Claims) is closed again when focus leaves
     // its Tab-stop, so the window's lower half shows the tabs again.
     if (!expanded_key_.empty()) {
@@ -93,6 +97,35 @@ class CharacterWindowScreen : public ModelledScreen {
       if (!said_.empty() && main_id_) focus_row(*main_id_);
       said_ = shown_;
     }
+  }
+
+  // Escape in the memories closes them (their own Close), and focus goes back to the Memories button; elsewhere it
+  // is the game's (the window closes).
+  std::vector<core::ScreenAction> actions() override {
+    return {{std::string(core::action_ids::Back), [this] {
+               const game::Surface m = MemoriesPart::surface();
+               const Widget close = in_memories_ && m.widget ? game::find(m.widget, "button_close") : nullptr;
+               if (close && game::is_button(close)) game::click(close);
+               else game::keys::pass_to_game(game::keys::Escape);
+             }}};
+  }
+
+  // The memories window, while it is open: one more stop (memories.h). Opened by the Memories button, focus goes to
+  // the first memory; closed while focus was in it, focus goes back to the button.
+  void memories_stop(core::GraphBuilder& b) {
+    const game::Surface m = MemoriesPart::surface();
+    const bool shown = m.widget != nullptr;
+    if (shown && !memories_shown_ && memories_pressed_) memories_.land_on_first();
+    if (shown) memories_pressed_ = false;
+    if (!shown && memories_shown_ && was_in_memories_ && memories_button_) focus_row(*memories_button_);
+    // Another character's memories (a name in one followed): the rows focus was on are gone; focus moves to their
+    // first memory without a word, as the window's own move to the new character's name follows.
+    const std::string whose = shown ? MemoriesPart::title(m) : std::string();
+    if (shown && memories_shown_ && was_in_memories_ && whose != memories_title_) memories_.land_on_first(true);
+    memories_title_ = whose;
+    memories_shown_ = shown;
+    was_in_memories_ = in_memories_;
+    if (shown) memories_.build(b, m, "memories");
   }
 
   // Tab from the realm with a full list open: the tabs, the next stop, are hidden under it, so Tab would pass them.
@@ -125,6 +158,7 @@ class CharacterWindowScreen : public ModelledScreen {
     realm_stop(b, window);
     tabs_stop(b, window);
     actions_stop(b, window, main);
+    memories_stop(b);
   }
 
  private:
@@ -793,6 +827,18 @@ class CharacterWindowScreen : public ModelledScreen {
           press.disabled = game::disabled(inner);
           RowExtras extras;
           extras.tooltip_from = w;
+          if (n == "open_memories") {
+            // Pressed: the memories open as this window's last stop, and focus goes to the first of them.
+            core::NodeVtablePtr vt = row(press, label, extras);
+            auto click = vt->on_activate;
+            vt->on_activate = [this, click] {
+              memories_pressed_ = true;
+              if (click) click();
+            };
+            memories_button_ = ItemNodes::id(press, "cw:");
+            if (!label.empty()) b.add_item(*memories_button_, vt);
+            continue;
+          }
           add(b, press, label, extras);
           continue;
         }
@@ -815,7 +861,13 @@ class CharacterWindowScreen : public ModelledScreen {
   std::string expanded_stop_;                 // its Tab-stop
   int opened_at_ = 0;                         // the game's frame when the mod pressed its button
   std::string closing_key_;                   // the group the mod closed, while the game still shows it
-  bool tabs_next_ = false;                    // Tab was pressed in the realm with a list open: focus goes to the tabs
+  bool tabs_next_ = false;
+  MemoriesPart memories_{*this};
+  bool memories_shown_ = false;               // the memories window showed in the last render
+  std::string memories_title_;                // whose memories they were then
+  bool memories_pressed_ = false;             // the Memories button was pressed: focus goes to the first memory
+  bool in_memories_ = false, was_in_memories_ = false;   // focus is (was, at the last render) in the memories
+  std::optional<core::ControlId> memories_button_;                    // Tab was pressed in the realm with a list open: focus goes to the tabs
   std::optional<core::ControlId> landing_;    // a row focus moves to on the next update                    // the portrait's hover state has been run and the buttons not shown yet
 };
 

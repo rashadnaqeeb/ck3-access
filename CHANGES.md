@@ -2,9 +2,10 @@
 
 - `Enter` on a line of the game's text with a clickable name in it opens what a click on the name opens; with
   several names, a list of them to pick from.
-- Memories (the character window's Memories button) is read as its own screen: each memory one line with its date,
-  `Enter` opens the person in it (the window then shows their memories, and says whose), `Space` their tooltip; `Tab` reaches the character, the sort order (which says "Newest" or "Oldest", and
-  says the new one when pressed), copy, pin and close.
+- Memories: the character window's Memories button opens them as the window's last section, and focus goes to the
+  first memory. The section has the text, the character and the sort order (which says "Newest" or "Oldest", and the
+  new one when pressed); then the memories, one line each with its date (`Enter` opens the person in it, `Space`
+  their tooltip); then copy, pin and close. `Escape` there closes the memories and puts you back on the button.
 - Fix: the character window's customize, memories and lifestyle buttons now open what they say; `Enter` on them did
   nothing.
 - Coming up into a row of tabs (the character window's Family, Relationships...) lands on the chosen tab, not the
