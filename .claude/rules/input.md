@@ -18,3 +18,6 @@ paths:
 - Dev key pushes (`ck3.py key`) go through the same SDL queue as real keys; real key presses are still untested by a
   person (`docs/status.md`).
 - Every player-facing KEY goes in README.md in the same change that adds or rebinds it, and in CHANGES.md.
+- The mod's "Ctrl" is the platform's command modifier (`kModPrimary` in `keys.cpp`): Ctrl on Windows, Command or
+  Control on the Mac, where Ctrl+arrows are Mission Control's (the user, 2026-11-20). `Chord::display` says
+  "Command" there (`mod.ctrl.macos`). `ck3.py key cmd+down` pushes Command.

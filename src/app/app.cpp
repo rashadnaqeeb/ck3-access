@@ -153,15 +153,16 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
     return true;
   }
   if (name == "key") {
-    // "up", "ctrl+down", "shift+tab"
+    // "up", "ctrl+down", "cmd+down", "shift+tab"
     std::string rest = arg;
-    bool ctrl = false, shift = false, alt = false;
+    bool ctrl = false, shift = false, alt = false, cmd = false;
     for (std::size_t plus; (plus = rest.find('+')) != std::string::npos; rest = rest.substr(plus + 1)) {
       const std::string mod = rest.substr(0, plus);
       if (mod == "ctrl") ctrl = true; else if (mod == "shift") shift = true; else if (mod == "alt") alt = true;
+      else if (mod == "cmd") cmd = true;
     }
     const int code = keys::by_name(rest);
-    sv->out(sink, "%s\n", keys::push(code, ctrl, shift, alt) ? "pushed" : "unknown key or the keyboard layer is off");
+    sv->out(sink, "%s\n", keys::push(code, ctrl, shift, alt, cmd) ? "pushed" : "unknown key or the keyboard layer is off");
     return true;
   }
   if (name == "type") {

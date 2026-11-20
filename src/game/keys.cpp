@@ -26,7 +26,14 @@ struct TextEvent {
   uint8_t rest[12];
 };
 constexpr uint32_t kKeyDown = 0x300, kKeyUp = 0x301, kTextInput = 0x303;
-constexpr uint16_t kModShift = 0x0003, kModCtrl = 0x00C0, kModAlt = 0x0300;
+constexpr uint16_t kModShift = 0x0003, kModCtrl = 0x00C0, kModAlt = 0x0300, kModGui = 0x0C00;
+// The mod's "Ctrl" is the platform's command key: Ctrl on Windows, Command on the Mac (where Ctrl+arrows belong to
+// Mission Control; the user, 2026-11-20). Control on the Mac counts as well, for whoever has those turned off.
+#ifdef __APPLE__
+constexpr uint16_t kModPrimary = kModCtrl | kModGui;
+#else
+constexpr uint16_t kModPrimary = kModCtrl;
+#endif
 
 typedef int (*Filter)(void* userdata, void* event);
 
@@ -52,6 +59,7 @@ bool g_ctrl = false, g_shift = false, g_alt = false;
 uint16_t held_mods() {
   uint16_t m = 0;
   if (g_held.count(LeftCtrl) || g_held.count(RightCtrl)) m |= kModCtrl;
+  if (g_held.count(LeftGui) || g_held.count(RightGui)) m |= kModGui;
   if (g_held.count(LeftShift) || g_held.count(RightShift)) m |= kModShift;
   if (g_held.count(LeftAlt) || g_held.count(RightAlt)) m |= kModAlt;
   return m;
@@ -95,7 +103,7 @@ int filter(void* userdata, void* event) {
     g_held.insert(e->scancode);
     if (!e->repeat) {   // the input layer repeats on its own clock
       g_pending.pressed.insert(e->scancode);
-      g_pending.press_mods = static_cast<uint16_t>(held_mods() | (e->mod & (kModCtrl | kModShift | kModAlt)));
+      g_pending.press_mods = static_cast<uint16_t>(held_mods() | (e->mod & (kModCtrl | kModGui | kModShift | kModAlt)));
       g_pending.any_press = true;
     }
   } else {
@@ -174,7 +182,7 @@ void begin_frame() {
   g_frame = std::move(g_pending);
   g_pending = State{};
   const uint16_t mods = g_frame.any_press ? g_frame.press_mods : held_mods();
-  g_ctrl = (mods & kModCtrl) != 0;
+  g_ctrl = (mods & kModPrimary) != 0;
   g_shift = (mods & kModShift) != 0;
   g_alt = (mods & kModAlt) != 0;
 }
@@ -192,9 +200,10 @@ void pass_to_game(int scancode) {
   { std::lock_guard<std::mutex> lock(g_mutex); g_passing = false; }
 }
 
-bool push(int scancode, bool ctrl, bool shift, bool alt) {
+bool push(int scancode, bool ctrl, bool shift, bool alt, bool cmd) {
   if (!g_installed || scancode < 0) return false;
-  const uint16_t mod = static_cast<uint16_t>((ctrl ? 0x0040 : 0) | (shift ? 0x0001 : 0) | (alt ? 0x0100 : 0));
+  const uint16_t mod =
+      static_cast<uint16_t>((ctrl ? 0x0040 : 0) | (shift ? 0x0001 : 0) | (alt ? 0x0100 : 0) | (cmd ? 0x0400 : 0));
   KeyEvent down = make_key(kKeyDown, scancode, mod), up = make_key(kKeyUp, scancode, mod);
   sdl.push_event(&down);
   sdl.push_event(&up);

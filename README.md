@@ -68,8 +68,8 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - `Left` and `Right`: across a row or a table; change a slider; open and close a group.
 - `Tab` and `Shift+Tab`: next and previous section of the screen.
 - `Home` and `End`: first and last item of the list.
-- `Ctrl+Up` and `Ctrl+Down`: previous and next group under a heading (a section of Settings or of the main menu), or
-  region of a table.
+- `Ctrl+Up` and `Ctrl+Down` (`Cmd+Up` and `Cmd+Down` on a Mac): previous and next group under a heading (a section
+  of Settings or of the main menu), or region of a table.
 - `Enter`: activate the item: press a button, flip a check box, open a dropdown's options, switch to a tab, start
   typing in a text field.
 - In a text field, after `Enter`: type as usual; every key goes to the game's field, and the mod says what you

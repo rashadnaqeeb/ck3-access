@@ -1,5 +1,7 @@
 # Unreleased
 
+- On a Mac, `Cmd+Up` and `Cmd+Down` now jump between groups and regions (in place of `Ctrl+Up` and `Ctrl+Down`, which
+  macOS keeps for Mission Control). Windows keeps `Ctrl`.
 - A launcher of the mod's own, in place of Paradox's (`CK3 Access.app` on the Mac, `CK3Access.exe` on Windows):
   playsets, DLC and mods picked with the keyboard in plain lists, and `Play` starts the game with the mod in it.
   Mods are put in load order with `Shift+Up` and `Shift+Down`. The README's "The launcher" section has the keys.

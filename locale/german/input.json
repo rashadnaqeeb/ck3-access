@@ -1,5 +1,6 @@
 {
   "mod.ctrl": "Strg",
+  "mod.ctrl.macos": "Befehl",
   "mod.shift": "Umschalt",
   "mod.alt": "Alt",
   "mod.alt.macos": "Wahl"

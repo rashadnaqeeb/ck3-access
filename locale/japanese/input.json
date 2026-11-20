@@ -1,5 +1,6 @@
 {
   "mod.ctrl": "Ctrl",
+  "mod.ctrl.macos": "コマンド",
   "mod.shift": "Shift",
   "mod.alt": "Alt",
   "mod.alt.macos": "Option"
