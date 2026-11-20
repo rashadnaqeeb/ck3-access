@@ -125,7 +125,7 @@ class CharacterWindowScreen : public ModelledScreen {
     // Another character's memories (a name in one followed): the rows focus was on are gone; focus moves to their
     // first memory without a word, as the window's own move to the new character's name follows.
     const std::string whose = shown ? MemoriesPart::title(m) : std::string();
-    if (shown && memories_shown_ && was_in_memories_ && whose != memories_title_) memories_.land_on_first(true);
+    if (shown && memories_shown_ && was_in_memories_ && whose != memories_title_ && !renamed_) memories_.land_on_first(true);
     memories_title_ = whose;
     memories_shown_ = shown;
     was_in_memories_ = in_memories_;
@@ -183,6 +183,7 @@ class CharacterWindowScreen : public ModelledScreen {
   }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    renamed_ = false;
     surface_ = surface;
     frame_ = current_frame();
     const Widget window = surface.widget;
@@ -362,7 +363,8 @@ class CharacterWindowScreen : public ModelledScreen {
       shown_ = said;
       // Another character in the same window: focus goes to their name in this very render (a pending request), so
       // the rows that went with the last one (an open group's, a diplomacy entry pressed) are not read on the way.
-      if (!said_.empty() && shown_ != said_) {
+      renamed_ = !said_.empty() && shown_ != said_;
+      if (renamed_) {
         focus_row(*main_id_);
         said_ = shown_;
       }
@@ -1096,6 +1098,7 @@ class CharacterWindowScreen : public ModelledScreen {
   bool kills_shown_ = false, kills_pressed_ = false, in_kills_ = false, was_in_kills_ = false;
   std::optional<core::ControlId> kills_button_;
   bool memories_shown_ = false;               // the memories window showed in the last render
+  bool renamed_ = false;                      // this render shows another character: focus goes to their name
   std::string memories_title_;                // whose memories they were then
   bool memories_pressed_ = false;             // the Memories button was pressed: focus goes to the first memory
   bool in_memories_ = false, was_in_memories_ = false;   // focus is (was, at the last render) in the memories

@@ -88,9 +88,6 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - Open research: the engine's own controller navigation.
 - Open from the character-window work (2026-11-21):
   - The war overview (Enter on a war in Diplomacy) is read by the fallback.
-  - Not driven: the Name, Age, Opinion and Prowess sorts of the character tables (the game's Sort by dropdown); Enter
-    on a text with several clickable names (the list to pick from); a memories window left open without the
-    character window; which way "Newest" and "Oldest" run (every memory in the save has the same date).
   - The in-game walk was last recorded before the other-kinds-of-character changes (the dead, no realm, treasury,
     opinions, `ck3access_personality`): rerun `walk.py ingame` from the main menu and read the diff.
   - Idea: the mod could turn the game's edge scrolling off for every player (devlog, 2026-11-21).

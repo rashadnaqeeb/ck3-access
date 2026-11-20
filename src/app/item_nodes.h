@@ -56,6 +56,11 @@ class ItemNodes {
   // The tooltip kept under `key` is asked again once the game has drawn a frame (a button the screen pressed itself,
   // whose tooltip says its state).
   void refresh_after_press(const std::string& key);
+  // Whether that is still to come (the game has not drawn the frame yet): what is kept for `key` is the old state.
+  bool refreshing(const std::string& key) const {
+    const auto r = refresh_after_.find(key);
+    return r != refresh_after_.end() && !game::frame_passed_since(r->second);
+  }
   // Every line of it, kept the same way.
   const std::vector<std::string>& tip_lines(const std::string& key, game::Widget w, int frame);
   // The same lines with what each carries (its links: a personality line is `TOOLTIP:AI_PERSONALITY_TOOLTIP`).

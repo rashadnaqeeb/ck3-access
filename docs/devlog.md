@@ -1684,3 +1684,21 @@ Five things that were rules without a tool behind them.
   heading of the first is the list's "Death Date" sort. View Kills lands on the first person; Escape there presses
   the list's Close and lands back on the button. LIVE (Alp Arslan): "1 of 1 Characters, table, Qutalmish Seljuk,
   button, Was slain in battle on 7 December, 1063 at age 61 (born 1 January, 1002)"; Escape: "View Kills, button".
+- The user's list, LIVE (Alp Arslan's window):
+  - Sorting the Courtiers table by its headings: Name (the game's Sort by: Name; first names in order; Enter again
+    flipped the order, "Sort Order: Ascending", the list reversed), Age (2, 4, 6, 9), Opinion of you (+6, 0, -5),
+    Prowess (22, 13). Seen and fixed: a dropdown-backed sort said the old order and then the new ("Sort Order:
+    Ascending | Sort Order: Descending"); the order is not said while the sort is being picked or the order's
+    tooltip waits for the game's frame (`ItemNodes::refreshing`). The courtiers' sort (shared with the player's own
+    Courtiers tab) was put back to Hostage, Descending, and the player's window to Family.
+  - Enter on a memory with two names ("I pressed my claim to the Theme of Vaspurakan, held by Basileus
+    Konstantinos."): the list of the two (the title and the character, as radio buttons); Basileus Konstantinos
+    opened his window. Seen and fixed: focus stayed in the memories, unheard (the memories' quiet landing on the new
+    character's first memory came after the window's own move to the name, in the same render); now the name wins:
+    "Sultan al-Muazzam Alp Arslan ..., 38, button, Foreign Ruler, 1 of 8".
+  - Memories left open, the character window closed by its Close: the memories screen takes over. Seen and fixed:
+    the finder beneath said "Close, button, 1 of 5" first, then the memories' intro, then the first memory; now the
+    screen is up the frame the window is hidden (read live) and starts on the first memory (`set_start`): "Sultan
+    al-Muazzam Alp Arslan's Memories | ..., I pressed my claim ..., 1 of 3, 15 September, 1066".
+  - Newest and Oldest: Alp Arslan's memories under "Newest" ran 15 September 1066, 1 January 1066, 1 January 1063:
+    the game's "descending" is newest first, as read.

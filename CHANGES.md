@@ -1,5 +1,10 @@
 # Unreleased
 
+- Fix: sorting a list of characters by a heading (Name, Age, Opinion, Prowess) says the new order once, not the old
+  one first.
+- Fix: following a name in Memories (with `Enter`) lands on that person's name in the character window.
+- Fix: Memories left open after the character window closes is read at once from its first memory, without the
+  window beneath being read first.
 - View Kills opens the kill list as the character window's last section, focus on the first person killed: a table
   of them, each with how and when they died, then their skills, faith, culture, house and traits. `Escape` there
   closes it and puts you back on the button.

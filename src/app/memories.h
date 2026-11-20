@@ -22,7 +22,8 @@ class MemoriesPart {
   // Its title ("Your Memories", "Diarmait Briain's Memories"); empty when it is not showing.
   static std::string title(const game::Surface& s);
   // The stop `stop` from the window `s`. False when the window is not one this reads (no list in it).
-  bool build(core::GraphBuilder& b, const game::Surface& s, const std::string& stop);
+  // `start_on_first`: a screen of its own, which starts on the first memory.
+  bool build(core::GraphBuilder& b, const game::Surface& s, const std::string& stop, bool start_on_first = false);
   // Focus goes to the first memory in the next build; `quietly`, without a word (a move another one follows).
   void land_on_first(bool quietly = false) { land_ = true; land_quietly_ = quietly; }
   // The row of the window's Close button in the last build, if it had one.

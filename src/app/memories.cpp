@@ -59,7 +59,7 @@ std::string MemoriesPart::title(const game::Surface& s) {
   return t && game::is_text(t) ? game::speakable(game::raw_text(t)) : std::string();
 }
 
-bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const std::string& stop) {
+bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const std::string& stop, bool start_on_first) {
   surface_ = s;
   frame_ = current_frame();
   close_row_.reset();
@@ -94,6 +94,7 @@ bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const st
   b.push_context(name);
   // Whose memory it is is part of its identity: another character's first memory sits where the last one's did.
   const std::string prefix = "mem:" + name + "/";
+  bool first_memory = true;
   for (Widget entry : entries(paper)) {
     std::vector<Widget> texts;
     texts_under(entry, texts);
@@ -110,6 +111,10 @@ bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const st
     RowExtras extras;
     extras.description = date;
     add(b, item, game::speakable(game::raw_text(sentence)), extras, prefix);
+    if (start_on_first && first_memory) {
+      b.set_start(ItemNodes::id(item, prefix));   // where focus starts when the screen opens
+      first_memory = false;
+    }
     if (land_) {   // a pending request: applied to this render
       if (land_quietly_) place_focus(ItemNodes::id(item, prefix));
       else focus_row(ItemNodes::id(item, prefix));
@@ -184,7 +189,6 @@ class MemoriesScreen : public ModelledScreen {
   MemoriesScreen() : ModelledScreen("memories", kLayer, kSurface) {}
   core::Key initial_focus_stop() const override { return core::Key("memories"); }
   std::string screen_name() const override { return MemoriesPart::title(surface_now()); }
-  void on_push() override { part_.land_on_first(); }
   void on_pop() override {
     ModelledScreen::on_pop();
     shown_.clear();
@@ -204,10 +208,15 @@ class MemoriesScreen : public ModelledScreen {
 
  protected:
   // While the character window is open, the memories are its stop, not a screen.
-  bool ready(const game::Surface&) override { return !showing("middle", "character_window").widget; }
+  // (Read live, as the character window's own screen does: it goes the moment the window is hidden, and so the
+  // memories are taken up then, not after the window beneath has been heard.)
+  bool ready(const game::Surface&) override {
+    const game::Surface cw = showing("middle", "character_window");
+    return !(cw.widget && game::is_widget(cw.widget) && !game::hidden(cw.widget));
+  }
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     if (!need(surface.widget, "paper_contract")) return;
-    part_.build(b, surface, "memories");
+    part_.build(b, surface, "memories", true);
   }
 
  private:

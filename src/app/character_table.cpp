@@ -463,7 +463,9 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
       const Widget w = button.empty() ? nullptr : game::find(area, button);
       if (button.empty() ? !sorted_by_option(option_name) : (!w || !sorting_by(w))) return std::string();
       const Widget order = game::find(area, "sort_order");
-      return order ? nodes_.tip_line(key_ + "order", order, current_frame()) : std::string();
+      // the order's tooltip is asked again once the game has shown the new sort: until then it says the old one
+      if (!order || pending_sort_ >= 0 || nodes_.refreshing(key_ + "order")) return std::string();
+      return nodes_.tip_line(key_ + "order", order, current_frame());
     }};
     sorted.live = true;
     sorted.urgent = true;
