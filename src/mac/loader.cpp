@@ -26,6 +26,7 @@
 #include <pthread.h>
 #include <setjmp.h>
 #include <signal.h>
+#include <sys/ucontext.h>
 #include <string>
 #include <string_view>
 #include <sys/socket.h>
@@ -162,12 +163,16 @@ const char* loader::vtable_name(const void* object) {
 static thread_local sigjmp_buf* t_jmp;
 static thread_local void* t_fault_addr;
 static thread_local int t_fault_sig;
+static thread_local uintptr_t t_fault_pc, t_fault_lr;   // where it faulted, and the return address there
 static struct sigaction g_old_segv, g_old_bus;
 
-static void on_fault(int sig, siginfo_t* si, void*) {
+static void on_fault(int sig, siginfo_t* si, void* context) {
     if (t_jmp) {
         t_fault_addr = si->si_addr;
         t_fault_sig = sig;
+        const ucontext_t* uc = static_cast<const ucontext_t*>(context);
+        t_fault_pc = uc && uc->uc_mcontext ? static_cast<uintptr_t>(uc->uc_mcontext->__ss.__pc) : 0;
+        t_fault_lr = uc && uc->uc_mcontext ? static_cast<uintptr_t>(uc->uc_mcontext->__ss.__lr) : 0;
         siglongjmp(*t_jmp, 1);
     }
     // not our code's fault: put the previous handlers back and let the instruction fault again into them
@@ -209,8 +214,12 @@ bool loader::run_guarded(const std::function<void()>& work, std::string* why) {
         }
     } else {
         ok = false;
-        char b[128];
-        snprintf(b, sizeof b, "FAULTED: signal %d at address %p", t_fault_sig, t_fault_addr);
+        // The code addresses as the game's file has them (minus the slide), for `tools/disasm.py 0x...`; an address
+        // outside the game (the mod's, the system's) comes out as it is.
+        char b[256];
+        snprintf(b, sizeof b, "FAULTED: signal %d at address %p (pc %#lx, return address %#lx, as file addresses)",
+                 t_fault_sig, t_fault_addr, (unsigned long)(t_fault_pc - loader::slide()),
+                 (unsigned long)(t_fault_lr - loader::slide()));
         if (why) *why = b;
     }
     t_jmp = outer;

@@ -504,3 +504,13 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   `timeline_widget`.
 - **A game is being played** while the layer `hud_layer` has its child `ingame_topbar` (the mod's test,
   `game::hud::in_game`). The outliner is `windows_layer/outliner_window`, a panel, not a window class: `q` toggles it.
+- **The console's `effect` and the game-state lock** (read 2026-11-20, `ReadAndExecuteEffect`): it turns off the
+  humans' read-only switch (`SScopedHumansDisableReadOnly`), then takes `CScopedGameStateLock(2)` around
+  `CJominiEffect::Execute`. An effect that FAULTS there leaves the lock held (LIVE: the next save's loading thread
+  waited in `CScopedGameStateLock` forever). The console probe now takes the lock itself, runs the command under a
+  nested guard (`Services::guarded`) and always releases it (LIVE: after a fault, the save loaded again).
+- **Random numbers belong to the simulation** (LIVE 2026-11-20): `effect start_scheme = { type = sway
+  target_character = character:2008 }` from the main thread faulted at a null in
+  `NRandom::CThreadLockedRandomAccessorBase::GetInteger`, called from `CActiveScheme::ExecuteOnInvalid`; error.log
+  says "Calling global random function without having called ALLOW_RANDOM_IN_SCOPE in this thread". An effect that
+  rolls dice cannot be run by the console probe as it is.

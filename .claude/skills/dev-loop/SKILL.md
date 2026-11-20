@@ -73,6 +73,10 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
   screen is followed by `walk.py record`, after reading the diff. The multiplayer checksum (four screens, new with
   every game patch) is left out. It presses Enter only on a row it has just read back, and reads the main menu last
   (the game stops suggesting an achievement once the multiplayer screens have been open).
+- `uv run tools/walk.py ingame [record]`: the in-game walk (a few minutes; from the main menu). It loads the fixed
+  save `ck3access_walk` (this machine's save games; make it again with Save Game from any game if it is lost), reads
+  the hub, the mod's Ctrl screens and the character window, and exits to the main menu. Run it after a change to
+  the in-game screens or to shared code; `tools/check.sh` does not run it. It leaves Continue offering that save.
 - The first run after a game patch verifies the game's files for a minute at the main menu: Continue and Load say
   "No Save Game found" and the multiplayer buttons are disabled until it is done. The walk fails then; wait.
 - `core status` shows the cost per frame ("tick cost"). Look at it with a new screen open, and with its longest
@@ -124,6 +128,9 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
   - `pass` (a game key past the mod's filter, `pageup:5`; pushed keys did not reach the map-mode shortcuts:
     use `core shortcut t`);
   - `console` (one console command, its answer printed: `probe console 'effect add_gold = 100'`, `help` lists them).
+    It holds the game-state lock itself and runs the command under a nested guard, so an effect that faults cannot
+    leave the lock held (one did, and the next load hung); an effect that rolls dice (`start_scheme`) faults from it.
+    `character:N` takes the HISTORICAL id. A popup: `message_filter_type = custom_message`.
     Dev runs start in debug mode (`run.sh` passes `-debug_mode -suppress_error_log`), so every command works;
     ironman and multiplayer refuse them all. Making the game show things on demand: `effect send_interface_toast =
     { title = x desc = y }` (a toast), `effect send_interface_message = { type = event_generic_neutral

@@ -8,6 +8,10 @@ as a diff, instead of weeks later as a screen that reads wrong.
   uv run tools/walk.py only NAME... walk only these (main_menu, new_game, settings, ...), comparing
   uv run tools/walk.py --win ...    the same against the game in the Windows VM (tools/ck3.py --win), with readings
                                     of its own
+  uv run tools/walk.py ingame [record]
+                                    the in-game walk: loads the fixed test save `ck3access_walk` (kept in this
+                                    machine's save games; make it again with Save Game if it is lost), reads the
+                                    hub, the mod's Ctrl screens and the character window, and exits to the main menu
 
 Needs the game at the main menu and MUTED (it refuses otherwise): it presses keys inside the game. It presses Enter
 only on a row whose label it has just read back and that is in its own list below, and it never presses Start,
@@ -37,6 +41,17 @@ SCREENS = [
     ("account", "Account", "account", {}),
     ("settings", "Settings", "settings", {"tabs": "tabs"}),
     ("game_rules", "Game Rules", "game_rules", {}),
+]
+
+
+# The in-game walk: the fixed save it loads, and what it reads there: (name, key, the screen it must bring up).
+WALK_SAVE = "ck3access_walk"
+INGAME = [
+    ("game.alerts", "ctrl+a", "mod.alerts"),
+    ("game.messages", "ctrl+m", "mod.messages"),
+    ("game.resources", "ctrl+r", "mod.resources"),
+    ("game.in_progress", "ctrl+w", "mod.in_progress"),
+    ("game.character_window", "f1", "surface:middle/character_window"),
 ]
 
 
@@ -180,6 +195,35 @@ def walk(names):
     return found
 
 
+def walk_ingame():
+    """Loads the fixed save from the main menu, reads the game's screens, and goes back to the main menu. It presses
+    Enter only on rows it has just read back: the walk's save, Load, Exit Game, Exit to Main Menu."""
+    found = {}
+    if current() != HOME:
+        raise Stop(f"the game is not at the main menu (the mod's current screen is {current()!r})")
+    activate("Load")
+    wait("the screen load_game", lambda: current() == "load_game")
+    activate(WALK_SAVE)
+    time.sleep(0.5)
+    activate("Load")
+    wait("the game to load (the hub)", lambda: current() == "hub", seconds=240)
+    time.sleep(2)   # the HUD fills in its panels over a few frames after the date shows
+    found["game.hub"] = reading()
+    for name, key, screen in INGAME:
+        press(key)
+        wait(f"the screen {screen}", lambda: current() == screen)
+        found[name] = reading()
+        press("escape")
+        wait("the hub", lambda: current() == "hub")
+    press("escape")
+    wait("the in-game menu", lambda: current() == "pause_menu")
+    activate("Exit Game")
+    wait("the exit dialog", lambda: current() != "pause_menu")
+    activate("Exit to Main Menu")
+    wait("the main menu", lambda: current() == HOME, seconds=120)
+    return found
+
+
 # The multiplayer checksum is on four screens and changes with every game patch: left out of the comparison (it is
 # still in what is recorded), so a patch shows only what it changed in the screens themselves.
 CHECKSUM = re.compile(r"(Checksum:? \(?)[0-9a-f]{4}\b")
@@ -197,6 +241,9 @@ def main():
         FOLDER = os.path.join(ck3.DEST, "walk-windows")
         PAUSE = 0.6
         args = args[1:]
+    ingame = args[:1] == ["ingame"]
+    if ingame:
+        args = args[1:]
     record = args[:1] == ["record"]
     names = args[1:] if args[:1] in (["only"], ["record"]) else []
     state = ck3.core("status")
@@ -205,7 +252,7 @@ def main():
     if "MUTED" not in state:
         sys.exit("THE VOICE IS ON: the walk presses keys in the game and the user would hear all of it. `ck3.py voice off` first.")
     try:
-        found = walk(names)
+        found = walk_ingame() if ingame else walk(names)
     except Stop as e:
         sys.exit(f"WALK STOPPED: {e}. Nothing was recorded. Look with `ck3.py nav` and `ck3.py shot`.")
     base = os.path.join(FOLDER, "recorded")   # FOLDER is the Windows one after --win

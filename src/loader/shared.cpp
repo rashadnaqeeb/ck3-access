@@ -59,8 +59,16 @@ void log_line(const char* fmt, ...) {   // Services::log: the platform's log, th
     log("%s", buf);
 }
 
+bool guarded(void (*work)(void* ctx), void* ctx, char* why, size_t why_size) {   // Services::guarded
+    std::string reason;
+    const bool ok = run_guarded([work, ctx] { work(ctx); }, &reason);
+    if (!ok && why && why_size) snprintf(why, why_size, "%s", reason.c_str());
+    return ok;
+}
+
 Services make_services(const char* arg) {
-    return Services{kServicesAbi, slide(), sym, vtable_name, read, out, arg, g_dir.c_str(), log_line, zero_at_exit};
+    return Services{kServicesAbi, slide(), sym, vtable_name, read, out, arg, g_dir.c_str(), log_line, zero_at_exit,
+                    guarded};
 }
 
 std::string run_probe(const std::string& name, const std::string& arg, bool on_main) {

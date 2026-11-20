@@ -36,7 +36,13 @@ struct Services {
     // and a DLL's exit functions run after the game's destructors), the game's own `atexit`, through which the
     // zeroing is put on the game's list; null where the process has one list (the Mac).
     void (*zero_at_exit)(void* addr, size_t n, void* game_atexit);
+    // Runs work(ctx) under a fault guard of its own, inside whatever guard the caller already runs under: false when
+    // it faulted (`why`, when given room, says how). For a call into the game that takes something it must give
+    // back: the caller takes it first and gives it back after, whether or not the call faulted. The console's
+    // `effect` command holds the game-state lock around the effect, and an effect that faulted under the outer guard
+    // alone left the lock held for good: the next save loaded waited for it forever (2026-11-20).
+    bool (*guarded)(void (*work)(void* ctx), void* ctx, char* why, size_t why_size);
 };
-inline constexpr int kServicesAbi = 4;
+inline constexpr int kServicesAbi = 5;
 
 typedef void (*ProbeFn)(const Services*, void*);

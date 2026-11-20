@@ -1341,3 +1341,19 @@ Five things that were rules without a tool behind them.
   and closed Ctrl+W. The console probe FAULTED (signal 11 at 0x0, caught by the guard) after the effect ran: its
   reading of the answer, to look at.
 - Not seen yet: a war, a raid, a situation in progress.
+
+## 2026-11-20: a hang on loading, the console probe, the in-game walk
+
+- A save loaded from the main menu hung at "Loading: 0%": its loading thread (`LoadGameStateHelper`) waited for the
+  game-state lock, which no thread held. Cause: the console probe's `effect start_scheme` had faulted inside
+  `CJominiEffect::Execute`, which holds the lock; the loader's guard caught the fault and nothing released the lock.
+- Fixed: `Services::guarded` (abi 5), a nested fault guard from the loader; the console probe takes the lock first,
+  runs the command under it, and always releases. The loader's fault report now gives the faulting pc and return
+  address as file addresses. LIVE: the same effect faulted again ("the game-state lock was released"), and the
+  save then loaded through the in-game walk. The fault itself: a random number asked of the simulation from the
+  main thread (game-facts). Once after a fault the game exited with "fatal stalled cross-thread pipe (pipe is
+  disconnected)": Steam had crashed at the same moment (the user), so most likely its pipe, not the fault.
+- `walk.py ingame [record]`: loads `ck3access_walk` (saved from Murchad's game, 21 January 1067, with a sway scheme
+  on the Pope), reads the hub, Ctrl+A, Ctrl+M, Ctrl+R, Ctrl+W and the character window, and exits to the main menu.
+  Recorded, then the same twice. The main-menu walk was recorded again: the new save is in the lists and is now
+  what Continue offers.
