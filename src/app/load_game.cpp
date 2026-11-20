@@ -1,5 +1,6 @@
 // The Load Game screen (`mainmenu_load` in the base layer; game/gui/frontend_load.gui, whose `widget_load_game` the
-// in-game load window uses too).
+// in-game load window, `ingame_load_ingame` in the `confirmation` layer, uses too: one model for both), and the
+// in-game Save Game window (`save_game_window`, game/gui/window_save_game.gui), whose list of saves is the same rows.
 //
 // After wotr-access's SaveLoadScreen: the saves are one list, each a row that Enter selects; what the game then
 // shows about the selected save is read at once after the row and is a stop of its own to read line by line; then
@@ -21,8 +22,6 @@ namespace {
 using game::Widget;
 namespace controls = core::controls;
 
-constexpr const char* kLayer = "_layer_";
-constexpr const char* kSurface = "mainmenu_load";
 
 std::string join_sentences(const std::vector<std::string>& parts) {
   const loc::Punctuation& p = loc::current().punctuation();
@@ -51,9 +50,43 @@ std::string preview_summary(Widget surface, const std::string& said) {
   return join_sentences(parts);
 }
 
+// The small pictures beside a save's name: an Ironman save, an invalid one, one that needs mods or another version,
+// one that cannot earn achievements. Each says what it means in its tooltip; the cloud has none, and the game's own
+// word for it is used.
+std::string save_flags(ItemNodes& nodes, const game::Item& row, int frame) {
+  const Widget name = game::find(row.widget, "name");
+  const Widget holder = name ? game::parent(name) : nullptr;
+  if (!holder) return {};
+  std::vector<std::string> flags;
+  int index = 0;
+  for (Widget k : game::shown_children(holder)) {
+    index++;
+    if (game::is_text(k) || game::name(k) == "expander") continue;
+    // The Ironman picture sits inside a holder that carries no tooltip itself.
+    const std::vector<Widget> inner = game::shown_children(k);
+    const Widget tip_source = inner.size() == 1 ? inner[0] : k;
+    std::string said;
+    for (const std::string& line : nodes.tip_lines(row.key + ":flag" + std::to_string(index), tip_source, frame))
+      said += (said.empty() ? "" : loc::current().punctuation().list) + line;
+    if (said.empty() && game::name(k) == "cloud_save_icon") said = game::speakable(game::localize("LOAD_CLOUDSAVE_TOOLTIP"));
+    if (!said.empty()) flags.push_back(std::move(said));
+  }
+  std::string out;
+  for (const std::string& f : flags) out += (out.empty() ? "" : loc::current().punctuation().list) + f;
+  return out;
+}
+
+// What a window's header holds (its title, which is the screen's name, and its close or back button, which Escape
+// is), and the button behind a window that fills the screen (a click outside it): not rows.
+bool is_frame(const game::Item& item) {
+  if (item.key.find("/header/") != std::string::npos) return true;
+  return item.kind == game::Kind::Button && item.label.empty() && item.key.rfind('/') == 0;
+}
+
 class LoadGameScreen : public ModelledScreen {
  public:
-  LoadGameScreen() : ModelledScreen("load_game", kLayer, kSurface, 1) {}
+  LoadGameScreen(std::string key, std::string layer, std::string surface, int fixed_layer)
+      : ModelledScreen(std::move(key), std::move(layer), std::move(surface), fixed_layer) {}
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     surface_ = surface;
@@ -72,7 +105,7 @@ class LoadGameScreen : public ModelledScreen {
         // What the small pictures beside the name say (a cloud save, one that needs mods...) is read after the
         // row, where a tooltip is: nearly every save has some, and the name must come first and fast.
         RowExtras extras;
-        extras.description = save_flags(item, frame);
+        extras.description = save_flags(nodes_, item, frame);
         auto vt = nodes_.node(surface_, item, item.label, extras);
         // Once this save is the selected one, what the game shows about it is part of its row: read after
         // "selected" when Enter picks it, and whenever focus comes back to it.
@@ -111,7 +144,7 @@ class LoadGameScreen : public ModelledScreen {
 
     // ---- the screen's own controls: Show Invalid Savegames, Back, Delete All ----
     for (game::Item& item : game::items(root)) {
-      if (!item.button) continue;
+      if (!item.button || is_frame(item)) continue;
       const std::string n = game::name(item.widget);
       if (n == "delete_button" || n == "load_button") continue;
       if ((list && game::is_under(item.widget, list)) || (info && game::is_under(item.widget, info))) continue;
@@ -121,34 +154,60 @@ class LoadGameScreen : public ModelledScreen {
   }
 
  private:
-  // The small pictures beside a save's name: an Ironman save, an invalid one, one that needs mods or another
-  // version, one that cannot earn achievements. Each says what it means in its tooltip; the cloud has none, and
-  // the game's own word for it is used.
-  std::string save_flags(const game::Item& row, int frame) {
-    const Widget name = game::find(row.widget, "name");
-    const Widget holder = name ? game::parent(name) : nullptr;
-    if (!holder) return {};
-    std::vector<std::string> flags;
-    int index = 0;
-    for (Widget k : game::shown_children(holder)) {
-      index++;
-      if (game::is_text(k) || game::name(k) == "expander") continue;
-      std::string said;
-      for (const std::string& line : nodes_.tip_lines(row.key + ":flag" + std::to_string(index), tip_source(k), frame))
-        said += (said.empty() ? "" : loc::current().punctuation().list) + line;
-      if (said.empty() && game::name(k) == "cloud_save_icon") said = game::speakable(game::localize("LOAD_CLOUDSAVE_TOOLTIP"));
-      if (!said.empty()) flags.push_back(std::move(said));
+  ItemNodes nodes_{*this};
+  game::Surface surface_;
+};
+
+// The Save Game window. From the picture: the title "Save Game" with a close button; "Save Name:" over a field
+// holding the game's suggested name (the game gives the field the keyboard as the window opens); "Save to Cloud", a
+// check box with a cloud; the existing saves (only those of this version, unless "Show invalid" is ticked), each a
+// button that puts its name in the field, to save over it; "Show invalid"; Cancel and Save.
+// Stops: the name (with the game's line saying a name will not do, when it shows), Save to Cloud, the saves, then
+// each control below them. Focus starts on the name: Enter there starts typing, and Enter again saves (the field's
+// own Return is Save).
+class SaveGameScreen : public ModelledScreen {
+ public:
+  SaveGameScreen() : ModelledScreen("save_game", "confirmation", "save_game_window") {}
+  core::Key initial_focus_stop() const override { return core::Key("name"); }
+
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const Widget root = surface.widget;
+    const Widget field = need(root, "save_name");
+    if (!field) return;
+    const Widget list = game::first_where(root, [](Widget w) { return game::is_scroll_area(w); });
+    const Widget cloud = game::find(root, "cloud_save_area");
+    const int frame = current_frame();
+    std::vector<game::Item> items;
+    for (game::Item& item : game::items(root))
+      if (!is_frame(item)) items.push_back(std::move(item));
+    std::string stop;
+    for (std::size_t i = 0; i < items.size(); i++) {
+      const game::Item& item = items[i];
+      if (captions::is_caption(items, i)) continue;
+      const bool in_list = list && game::is_under(item.widget, list);
+      // The stop a row belongs to: the name and what is said about it, the cloud, the saves, or a control of its own.
+      std::string want;
+      if (in_list) want = "saves";
+      else if (cloud && game::is_under(item.widget, cloud)) want = "cloud";
+      else if (item.widget == field || (stop == "name" && !item.button)) want = "name";
+      else want = item.button ? "control:" + item.key : stop;
+      if (want != stop) {
+        if (stop == "saves") b.pop_context();
+        b.begin_stop(core::Key(want));
+        if (want == "saves") b.push_context(loc::text("section.saves"));
+        stop = want;
+      }
+      RowExtras extras;
+      if (in_list) extras.description = save_flags(nodes_, item, frame);
+      const std::string label = in_list ? item.label : nodes_.label(items, i, frame);
+      if (label.empty() && !item.button) continue;
+      b.add_item(ItemNodes::id(item, "save:"), nodes_.node(surface_, item, label, extras));
     }
-    std::string out;
-    for (const std::string& f : flags) out += (out.empty() ? "" : loc::current().punctuation().list) + f;
-    return out;
-  }
-  // The Ironman picture sits inside a holder that carries no tooltip itself.
-  static Widget tip_source(Widget k) {
-    const std::vector<Widget> inner = game::shown_children(k);
-    return inner.size() == 1 ? inner[0] : k;
+    if (stop == "saves") b.pop_context();
   }
 
+ private:
   ItemNodes nodes_{*this};
   game::Surface surface_;
 };
@@ -156,7 +215,9 @@ class LoadGameScreen : public ModelledScreen {
 }  // namespace
 
 void register_load_game(core::ScreenManager& screens) {
-  screens.register_screen(std::make_unique<LoadGameScreen>());
+  screens.register_screen(std::make_unique<LoadGameScreen>("load_game", "_layer_", "mainmenu_load", 1));
+  screens.register_screen(std::make_unique<LoadGameScreen>("load_game_ingame", "confirmation", "ingame_load_ingame", 0));
+  screens.register_screen(std::make_unique<SaveGameScreen>());
 }
 
 }  // namespace ck3::app

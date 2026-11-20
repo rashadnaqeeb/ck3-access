@@ -23,7 +23,11 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   (`src/app/account.cpp`; only its logged-in pages seen), Host Game (`src/app/host_game.cpp`; never hosted), Join
   Game (`src/app/join_game.cpp`: the first real table, `core/graph_sheet.h`; never joined), the loading screen
   (`src/app/loading.cpp`: "Loading", then the tip; seen live for a new game and for a save loading, and checked
-  against a picture) and the front end being built, at start-up and on leaving a game ("Loading" until the main
+  against a picture), and in a game the in-game menu (`src/app/pause_menu.cpp`) with Save Game and the in-game
+  Load Game (`src/app/load_game.cpp`), Exit Game (`src/app/dialogs.cpp`) and the character selection behind
+  Switch Character (`src/app/lobby.cpp`; its Landless Rulers list reads only the rows the game has built, about
+  seven of 835, and a character on the map cannot be picked yet), all driven live 2026-11-20; and the front end
+  being built, at start-up and on leaving a game ("Loading" until the main
   menu is there). New Game, Load Game, Join Game and Host Game name their Tab-stops (sections; the rule is in
   `.claude/rules/screens.md`). Text fields can be
   typed into (`src/app/text_entry.h`).
@@ -59,9 +63,17 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 
 ## Not done
 
-- Key rebinding and its labels; the mod's own settings; anything modelled inside a running game.
+- Key rebinding and its labels; the mod's own settings; the in-game HUD and the map (only the in-game menu and its
+  windows are modelled).
+- The in-game screens are not in the regression walk (it starts and ends at the main menu).
 - Open research: the engine's own controller navigation.
 - `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
+
+## Facts about the game worth knowing
+
+- Opening Switch Character and going Back makes the game mark achievements unavailable for that session (seen
+  live 2026-11-20: "Achievements Available" before, "Not Available" after, the mod only clicking the game's own
+  button and Back); the save on disk is unchanged until the game is saved again.
 
 ## Facts about the setup
 

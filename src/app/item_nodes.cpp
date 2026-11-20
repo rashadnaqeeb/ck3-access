@@ -11,6 +11,7 @@
 #include "core/game_text.h"
 #include "core/loc.h"
 #include "core/overlay_screens.h"
+#include "core/typeahead.h"
 
 namespace ck3::app {
 namespace {
@@ -47,8 +48,9 @@ void row_links(game::Widget w, int depth, std::vector<core::TooltipLink>& out) {
   for (game::Widget k : game::children(w)) row_links(k, depth + 1, out);
 }
 
-// Whether two lines say the same thing: their punctuation and spacing aside ("Achievements, Not Available" is the
-// tooltip's own first line "Achievements Not Available").
+// Whether two lines say the same thing: their punctuation, spacing and case aside ("Achievements, Not Available" is
+// the tooltip's own first line "Achievements Not Available"; "Save to Cloud" is the check box's tooltip "Save to
+// cloud").
 bool same_text(const std::string& a, const std::string& b) {
   auto bare = [](const std::string& s) {
     std::string out;
@@ -56,7 +58,7 @@ bool same_text(const std::string& a, const std::string& b) {
       if (c != ' ' && c != '\t' && c != '.' && c != '!' && c != ':' && c != ',' && c != ';') out += c;
     return out;
   };
-  return bare(a) == bare(b);
+  return core::text_util::to_lower_invariant(bare(a)) == core::text_util::to_lower_invariant(bare(b));
 }
 
 // One step of a slider: the game's own step, or a twentieth of the range when it names none.

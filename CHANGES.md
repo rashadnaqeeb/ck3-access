@@ -1,5 +1,17 @@
 # Unreleased
 
+- The in-game menu (`Escape` in a game) is read as its own screen, "Menu": Resume to Exit Game, then Account,
+  Settings, Achievements and Game Rules (which says whether this is an Ironman game and whether achievements can
+  be earned), then the version. Coming back from one of its windows lands where you were.
+  - Save Game: focus starts on the save's name (`Enter` to type, `Enter` again saves), then Save to Cloud, your
+    saves (to save over one), Show invalid, Cancel and Save.
+  - Load Game in a game reads like the main menu's Load.
+  - Exit Game: save first or not, Exit to Main Menu, Exit to Desktop, Cancel, as one list.
+  - Switch Character: the character picked (name, traits, heir, faith, culture, house, realm), the tabs, Start,
+    Random Character and Observe, the ways to create a character, the options, the map modes, the DLC, and Back.
+    Picking a character on the map is not possible yet, and the Landless Rulers list shows only its first few
+    rulers. Opening Switch Character at all makes the game turn achievements off for that session.
+- Fix: a check box no longer says "off" as its window closes.
 - Typing in a text field: the mod no longer repeats each character you type (your screen reader already does), and
   `Backspace` or `Delete` says just the character removed, without "deleted".
 - Fix: leaving a text field, a dropdown's list or a tooltip page no longer says the window's name again.

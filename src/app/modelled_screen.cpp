@@ -22,7 +22,10 @@ void ModelledScreen::also_claim(std::string layer, std::string surface) {
 }
 
 bool ModelledScreen::is_active() {
-  const game::Surface s = surface_now();
+  game::Surface s = surface_now();
+  // The list of surfaces is read every third tick; a window closed since then is closed now. Its controls must not
+  // be read in between: a closing window's check box said "off" as Escape closed it (2026-11-20).
+  if (s.widget && (!game::is_widget(s.widget) || game::hidden(s.widget))) s.widget = nullptr;
   if (!s.widget) {
     // Closed. Whatever was wrong, the next time it opens is a new try (another page of it may fit the model).
     if (given_up_)

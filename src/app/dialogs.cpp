@@ -52,11 +52,39 @@ class DialogScreen : public ModelledScreen {
   game::Surface surface_;
 };
 
+// A small window that is a short menu of its own: a title and a few controls, read as one list. The in-game Exit
+// Game window (`ingame_resign_confirmation`, game/gui/frontend_ingame_menu.gui): "Save the game as autosave_exit",
+// Exit to Main Menu, Exit to Desktop, Cancel. Escape is its Cancel.
+class MenuDialogScreen : public ModelledScreen {
+ public:
+  MenuDialogScreen(std::string key, std::string surface) : ModelledScreen(std::move(key), kLayer, std::move(surface)) {}
+
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    const std::vector<game::Item> items = game::items(surface_.widget);
+    b.begin_stop("menu");
+    for (std::size_t i = 0; i < items.size(); i++) {
+      const game::Item& item = items[i];
+      if (item.key.find("/header/") != std::string::npos) continue;   // the title: the screen's name
+      if (item.kind == game::Kind::Button && item.label.empty() && item.key.rfind('/') == 0) continue;
+      if (captions::is_caption(items, i)) continue;
+      const std::string label = nodes_.label(items, i, current_frame());
+      if (label.empty()) continue;
+      b.add_item(ItemNodes::id(item, "menu_dialog:"), nodes_.node(surface_, item, label));
+    }
+  }
+
+ private:
+  ItemNodes nodes_{*this};
+  game::Surface surface_;
+};
+
 }  // namespace
 
 void register_dialogs(core::ScreenManager& screens) {
   for (const char* name : kDialogs)
     screens.register_screen(std::make_unique<DialogScreen>(name));
+  screens.register_screen(std::make_unique<MenuDialogScreen>("exit_game", "ingame_resign_confirmation"));
 }
 
 }  // namespace ck3::app

@@ -1220,3 +1220,20 @@ Five things that were rules without a tool behind them.
   Space unpause and pause again, Page Up and Page Down one zoom step each.
 - LIVE, typing: a typed character is silent, Backspace says the character alone, Enter to finish no longer says
   "blank" (the field moves its caret to the end); leaving the field no longer says the window's name.
+- LIVE, the in-game menu and every window it opens (Continue on autosave_exit, muted): the menu was the fallback's
+  one flat list with no name; now `pause_menu` ("Menu", three stops, Game Rules with its Ironman and achievements
+  marks). The game greys most of its buttons while Save, Load or Settings is open over it, and the focused button
+  said "disabled" as the window opened: not said now (Settings greyed means a window is open). Save Game was the
+  fallback with "unlabelled" rows and a field with no name: now modelled; a real save was made through it (Enter in
+  the name field) and deleted again through Load Game's Delete Game and its dialog. The in-game Load Game is the
+  front end's model on `ingame_load_ingame` (the window's header and background button left out). Settings,
+  Achievements (the in-game "Achievements Available" line), Game Rules (read-only) and Account opened from it read
+  as on the main menu, and Escape came back to the button each was opened from. Exit Game
+  (`ingame_resign_confirmation`) is one list; Exit to Main Menu with "Save" unticked left the saves as they were.
+- Fix found on the way: a closing window's check box said "off" (the surfaces are read every third tick, so the
+  screen outlived its window by up to two ticks): `ModelledScreen::is_active` checks the window itself each tick.
+- Switch Character opens `lobbyview` (the same as New Game's "Play as any Ruler"); modelled as `lobby`. A portrait's
+  tooltip starts with the opinion ("+100") before the name; the Landless Rulers list is a `fixedgridbox` (7 of 835
+  built). Opening it and pressing Back turned "Achievements Available" into "Not Available" for the session (seen
+  twice: once loaded fresh, once again after a reload of the save).
+- The in-game screens cannot be in `walk.py` (main menu only).

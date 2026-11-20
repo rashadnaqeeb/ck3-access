@@ -17,6 +17,8 @@ void register_screens(core::ScreenManager& screens) {
   register_host_game(screens);
   register_join_game(screens);
   register_loading(screens);
+  register_pause_menu(screens);
+  register_lobby(screens);
 }
 
 }  // namespace ck3::app
