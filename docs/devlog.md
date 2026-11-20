@@ -1608,3 +1608,12 @@ Five things that were rules without a tool behind them.
   could declare Wars" closed it on the first press.
 - Empty kinds are left out (no "Offers, None"); with no offers, alerts or tips, one row "None"; nothing is said
   before the Tips panel the screen opens has shown. LIVE: Ctrl+A with no offers starts at the alerts.
+
+## 2026-11-20: all checks
+
+- Left the user's game for the main menu (no save; the user: "run the full list of checks"). `tools/check.sh`: all
+  passed, the front-end walk 16 of 16 as recorded. `walk.py ingame`: hub, messages, resources, in progress the same;
+  alerts (Offers left out when empty) and the character window (the Ireland coat of arms no longer among the
+  grandparents) differed as intended; the character window with Memories open is new (the walk's save has none:
+  "Nothing notable has happened yet..."). Recorded. The walk's Escapes after a window opened over another now wait
+  for the hub after each press (the first run pressed one too many and opened the in-game menu).

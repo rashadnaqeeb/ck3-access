@@ -218,10 +218,15 @@ def walk_ingame():
             press(key)
         wait(f"the screen {screen}", lambda: current() == screen)
         found[name] = reading()
-        for _ in keys if len(keys) > 1 else [0]:
-            if current() == "hub":
-                break
+        # Escape until the hub: one press per thing opened (a window over a window takes two), each waited out before
+        # the next is pressed, so none goes on to open the in-game menu.
+        for _ in range(len(keys) if len(keys) > 1 else 1):
             press("escape")
+            try:
+                wait("the hub", lambda: current() == "hub", seconds=2)
+                break
+            except Stop:
+                continue
         wait("the hub", lambda: current() == "hub")
     press("escape")
     wait("the in-game menu", lambda: current() == "pause_menu")
