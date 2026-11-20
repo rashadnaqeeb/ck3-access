@@ -69,6 +69,10 @@ class Screen {
   virtual Key initial_focus_stop() const { return {}; }
   // Screen-level actions by id.
   virtual std::vector<ScreenAction> actions() { return {}; }
+  // CK3 addition: Tab (step 1) or Shift+Tab (-1) is about to move focus to another stop. A screen whose parts change
+  // first (a list that hides the next stop while it shows) returns true: it has taken the key and moves focus itself
+  // when the parts have changed.
+  virtual bool before_tab(int /*step*/) { return false; }
   bool invoke_action(std::string_view id);
 
   virtual void on_push() {}

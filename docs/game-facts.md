@@ -575,6 +575,22 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - A button's click sound is its own (`CPdxGuiButtonBase` +0x898, `PlayClickSound`), and its right-click sound
   another (+0x8a0); a portrait has no right-click sound, so a right-click on one is silent in the game too.
 
+## The character window's full lists (read statically 2026-11-20; LIVE the same day, Mac)
+
+- One place for a full list: the window's lower half, where the tabs are shown only while `AreNoneExpanded`. Each of
+  relations (Show all: `ToggleExpandedRelation('friends')`...), traits, titles, claims, diplomacy (its toggle also
+  sets the map mode) and modifiers has a scrollbox `<name>_expanded` and a toggle; opening one closes the others.
+  The game forgets them when the window closes (seen: Escape, F1 shows the tabs).
+- Modifiers: `modifiers_grid`, a fixedgridbox of 2x2 slots, inside the button group whose onclick is
+  `ToggleExpandedModifiers`; "+N" there (`CHARACTER_WINDOW_EXTRA_MODIFIERS`) counts the rest. `modifiers_expanded`
+  lists all, each with its name, its description, and for a stacked one "Stacks: N" or a stack list with a tooltip.
+- Titles and claims show eight; the "+" button beside the heading reads "+N" past eight and toggles
+  `titles_expanded` / `claims_expanded` (entries in a box named `titles_box_bishop` in both).
+- The interaction menu: a category keeps its `common_interaction = yes` interactions in the menu and the rest in a
+  second array; "N more..." (`SInteractionCategoryItem::ShowMoreInteractions`) fills the one side container
+  (`more_interactions_container`) with that category's rest, replacing another category's. LIVE: opening "6 more..."
+  closed "35 more...".
+
 ## Parts the game shows only under the mouse
 
 - The character window's own buttons (customize, memories, lifestyle, inventory; `character_buttons`) are shown only

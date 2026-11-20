@@ -139,7 +139,9 @@ These work anywhere in a game, over any window.
 - In the character window (`F1`): `Tab` moves between the character, the realm, the tabs and the window's buttons.
   On a person, `Enter` opens their character, `Backspace` their interactions, `Space` their tooltip. In the
   interactions, `Enter` on "2 more..." shows the rest of that group under it; `Tab` reaches pin and go to location. `Right` opens
-  the traits, titles, claims and modifiers. A list's Toggle Filters opens the filters as a dialog: `Escape` or its
+  the traits, titles, claims and modifiers; where the window shows only some ("+2" beside the modifiers, more than
+  eight titles or claims), opening the group shows the game's full list of them, and leaving its section with `Tab`
+  closes it again. A list's Toggle Filters opens the filters as a dialog: `Escape` or its
   Close closes it.
 - The game's letter keys for windows, with `Ctrl` (letters alone search the list you are in): `Ctrl+C` find a
   character, `Ctrl+V` find a title, `Ctrl+Q` the outliner, `Ctrl+Shift+M` message settings, `Ctrl+0` situations,

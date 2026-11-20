@@ -1518,3 +1518,34 @@ Five things that were rules without a tool behind them.
   Ctrl+A, Ctrl+A ran without a fault. The walk was not run (the game is in the user's play session).
 - The user: Ctrl+A needs no sound of the mod's, the game already plays one. Alerts no longer plays the window sounds
   (`ModScreen::plays_sounds`).
+
+## 2026-11-20: the character window's "+N" lists; the interaction menu's "N more..."
+
+- The user: the modifiers' count should be 4+N; opening such a group should show all ("when you expand show all"),
+  and "my question was honestly about the backspace interaction list, where it seems everything can just be
+  expanded".
+- Read statically (gui/window_character.gui): the window has ONE place for a full list, the lower half where the
+  tabs are (`AreNoneExpanded` shows the tabs): relations' Show all (`ToggleExpandedRelation`), traits, titles,
+  claims, diplomacy (which also sets the map mode) and modifiers each have a `*_expanded` scrollbox and a toggle.
+  The modifiers grid is a fixedgridbox of 2x2 slots with "+N" (`GetExtraModifiersNumber`) on the button group
+  around it; titles and claims show eight, then "+N" on the "+" button beside the heading.
+- Built: Modifiers reads its count as shown + N; opening Modifiers, or Titles or Claims when there are more than
+  eight, presses the game's toggle and the group reads the `*_expanded` view's entries (modifiers by their texts:
+  name, then description and stacks, the stack list's tooltip under Space; titles and claims by their tooltips, as
+  before). The view stays open while focus is in its Tab-stop (arrowing past the group's end and back keeps it), and
+  closes when focus leaves the stop, when the group is closed, or when the window closes (on_pop). A view the mod
+  finds open that it did not open (a reload) is taken as its own. Tab from the realm with a list open would pass
+  the tabs (hidden under the list): the screen takes the key (`Screen::before_tab`, new in the core), closes the
+  list silently and moves focus to the tabs once they show.
+- LIVE: the player's Modifiers "6" (window shows 4 + "+2"), opened: 6 entries (Sound Foundations, Friendly Counsel x3,
+  two stack lists); Left closed it and the tabs came back; Escape and F1 again: closed. Alp Arslan (Find Character,
+  sorted by Rank, Relation All; put back to Top Realm after): 10 Titles all read; the Caliph of Egypt: 10 Claims all
+  read; Tab from inside the claims: one line, "Children (3), Prince al-Majid..." (the tabs' remembered row).
+- Found and fixed on the way: F1, Escape, F1 read only "Character" (the quiet after Back stayed on the screen when
+  it was reopened); the quiet now ends when the screen closes. Unit tests for both core changes.
+- The interaction menu, read statically (CCharacterInteractionMenuWindow::UpdateInteractionCategories,
+  ShowMoreInteractionsForCategory) and LIVE: each category keeps its common interactions (`common_interaction = yes`
+  in common/character_interactions) in the menu and the rest in a second array; "N more..." fills the ONE side
+  container (`more_interactions_container`, `GetMoreInteractions`) with that category's rest. Opening "6 more..."
+  with "35 more..." open closed the 35 (seen in the Caliph's debug categories). So the menu cannot show every
+  category's rest at once; nothing built.

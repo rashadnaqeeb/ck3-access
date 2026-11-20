@@ -167,6 +167,18 @@ void focus_row(const core::ControlId& id) {
   if (g && g->nav) g->nav->focus_node(id, true);
 }
 
+std::optional<core::Key> focused_stop() {
+  return g && g->nav ? g->nav->focused_stop_key() : std::nullopt;
+}
+
+void place_focus(const core::ControlId& id) {
+  if (g && g->nav) g->nav->focus_node(id, false);
+}
+
+void focus_stop(const core::Key& stop) {
+  if (g && g->nav) g->nav->focus_stop(stop);
+}
+
 void log_line(const std::string& line) {
   if (g && g->sv) g->sv->log("core: %s", line.c_str());
 }

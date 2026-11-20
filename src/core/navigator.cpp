@@ -58,6 +58,7 @@ void GraphNavigator::attach(Screen* screen) {
 
 void GraphNavigator::screen_closed(Screen* screen) {
   if (!screen) return;
+  if (quiet_screen_ == screen) quiet_screen_ = nullptr;   // closed: the quiet after its Back is over
   if (state_ == &states_[screen]) { scratch_state_ = GraphState{}; state_ = &scratch_state_; graph_.reset(); if (screen_ == screen) screen_ = nullptr; }
   states_.erase(screen);
 }
@@ -291,6 +292,7 @@ void GraphNavigator::speak_focused_state() {
 }
 
 bool GraphNavigator::tab(int step) {
+  if (screen_ && state_->cur_key && screen_->before_tab(step)) return true;
   // Snapshot BEFORE rerendering: reconcile auto-seats a null cursor at the start node, and an unfocused
   // screen's Tab must enter at the first stop, not step from that phantom seat.
   bool was_unfocused = !state_->cur_key;

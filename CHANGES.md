@@ -1,5 +1,10 @@
 # Unreleased
 
+- The character window's modifiers count every one ("Modifiers, 6", not the 4 the window shows). Opening the group
+  shows the game's full list, each with its description and stacks; a character with more than eight titles or
+  claims has the full list of them when their group is opened. `Tab` out of the section closes the list and the tabs
+  come back.
+- Fix: opening the same window again right after closing it (`F1`, `Escape`, `F1`) reads where you land.
 - Messages, Resources and In progress play the game's own window sounds when they open and close (Alerts has the
   game's own sound already).
 - Fix: closing a window no longer reads a stray row first (closing Arrange Marriage said "Name, button").

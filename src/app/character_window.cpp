@@ -75,12 +75,43 @@ class CharacterWindowScreen : public ModelledScreen {
   std::string screen_name() const override { return game::speakable(game::localize("game_concept_character")); }
   void on_update() override {
     table_.update();
+    // A group whose full list the mod opened in the game (Modifiers, Titles, Claims) is closed again when focus leaves
+    // its Tab-stop, so the window's lower half shows the tabs again.
+    if (!expanded_key_.empty()) {
+      const std::optional<core::Key> stop = focused_stop();
+      if (stop && *stop != core::Key(expanded_stop_)) collapse_view(expanded_key_);
+    }
+    // Tab from the realm while a full list hid the tabs: the list is closed, and focus goes to the tabs once the
+    // game shows them again (the model has seen the list hidden).
+    if (tabs_next_ && closing_key_.empty()) {
+      tabs_next_ = false;
+      focus_stop(core::Key("tabs"));
+    }
     // Another character in the same window (a courtier opened, a parent's portrait clicked): focus goes to their
     // name, as if the window had just opened.
     if (!shown_.empty() && shown_ != said_) {
       if (!said_.empty() && main_id_) focus_row(*main_id_);
       said_ = shown_;
     }
+  }
+
+  // Tab from the realm with a full list open: the tabs, the next stop, are hidden under it, so Tab would pass them.
+  bool before_tab(int step) override {
+    if (step <= 0 || expanded_key_.empty() || expanded_stop_ != "realm") return false;
+    place_focus(core::ControlId::structural(core::Key("cw:group:" + expanded_key_)));   // its rows go: not said
+    collapse_view(expanded_key_);
+    tabs_next_ = true;
+    return true;
+  }
+
+  // The window closed: the game forgets its full lists, and so do these groups.
+  void on_pop() override {
+    ModelledScreen::on_pop();
+    for (const char* k : {"modifiers", "titles", "claims"}) open_.erase(k);
+    expanded_key_.clear();
+    closing_key_.clear();
+    opened_at_ = 0;
+    tabs_next_ = false;
   }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
@@ -254,15 +285,21 @@ class CharacterWindowScreen : public ModelledScreen {
         if (game::class_name(p) == "CPdxGuiButtonGroup") { house = p; break; }
       add_tip(b, house);
     }
-    // Modifiers: the small icons beside the skills.
+    // Modifiers: the small icons beside the skills, four at most, and "+N" for the rest; the button around them opens
+    // the full list in the window's lower half.
     std::vector<Widget> modifiers;
-    if (const Widget grid = game::find(info, "modifiers_grid"))
+    Widget modifiers_toggle = nullptr;
+    if (const Widget grid = game::find(info, "modifiers_grid")) {
       for (Widget k : game::shown_children(grid)) {
         std::vector<Widget> icons;
         collect_class(k, "CPdxGuiIcon", icons);
         if (!icons.empty()) modifiers.push_back(k);
       }
-    add_icon_group(b, "modifiers", game::speakable(game::localize("game_concept_modifiers")), modifiers);
+      for (Widget p = game::parent(grid); p && p != info; p = game::parent(p))
+        if (game::class_name(p) == "CPdxGuiButtonGroup") { modifiers_toggle = p; break; }
+    }
+    expandable_group(b, "character", "modifiers", game::speakable(game::localize("game_concept_modifiers")), modifiers,
+                     modifiers_toggle, game::find(window, "modifiers_expanded"), true);
   }
 
   static void collect_named(Widget w, std::string_view name, std::vector<Widget>& out, bool parent_of = false,
@@ -349,8 +386,8 @@ class CharacterWindowScreen : public ModelledScreen {
       }
     }
     // Titles and claims: their coats of arms, each named by its tooltip.
-    titles_group(b, game::find(realm, "char_view_titles"), "titles", "coa_title_frame");
-    titles_group(b, game::find(realm, "claims"), "claims", "claim");
+    titles_group(b, window, game::find(realm, "char_view_titles"), "titles", "coa_title_frame");
+    titles_group(b, window, game::find(realm, "claims"), "claims", "claim");
     if (const Widget diplomacy = game::find(realm, "diplomacy_items")) {
       std::vector<game::Item> items = game::items(diplomacy);
       for (std::size_t i = 0; i < items.size(); ++i) {
@@ -396,7 +433,7 @@ class CharacterWindowScreen : public ModelledScreen {
   }
 
   // "3 Titles" or "1 Claim": its count text names the group; each coat of arms is a row.
-  void titles_group(core::GraphBuilder& b, Widget box, const std::string& key, std::string_view coat) {
+  void titles_group(core::GraphBuilder& b, Widget window, Widget box, const std::string& key, std::string_view coat) {
     if (!box) return;
     std::vector<Widget> coats;
     collect_named(box, coat, coats);
@@ -406,28 +443,187 @@ class CharacterWindowScreen : public ModelledScreen {
     std::string title;
     for (Widget t : texts) {
       const std::string s = game::speakable(game::raw_text(t));
-      if (!s.empty() && s != "+") { title = s; break; }
+      if (!s.empty() && s[0] != '+') { title = s; break; }
     }
-    auto header = controls::group([title] { return title; });
-    header->on_expand = [this, key] { open_.insert(key); };
-    header->on_collapse = [this, key] { open_.erase(key); };
-    b.begin_group(core::ControlId::structural(core::Key("cw:group:" + key)), header, open_.count(key) != 0);
     // A coat of arms is an entry of a grid; the entry, or something in it, has the tooltip that names the title (a
     // claim's is on the entry itself, the coat inside it has its tooltip turned off).
+    std::vector<Widget> entries;
     for (Widget w : coats) {
       Widget entry = w;
       for (Widget p = w; p && p != box; p = game::parent(p)) {
         const Widget up = game::parent(p);
         if (up && game::is_grid(up)) { entry = p; break; }
       }
-      add_tip(b, entry);
+      entries.push_back(entry);
+    }
+    // The "+" button beside the heading ("+3" when there are more than the eight shown) opens the full list.
+    Widget toggle = nullptr;
+    for (Widget t : texts)
+      if (game::speakable(game::raw_text(t)).rfind('+', 0) == 0) {
+        for (Widget p = game::parent(t); p && p != box && !toggle; p = game::parent(p))
+          if (game::is_button(p)) toggle = p;
+        if (toggle) break;
+      }
+    expandable_group(b, "realm", key, title, entries, toggle, game::find(window, key + "_expanded"), false);
+  }
+
+  // ---- Groups whose full list is the game's own view ----
+  // The window shows only so many modifiers (4), titles and claims (8); "+N" on the button beside them is how many
+  // more, and the button opens the full list in the window's lower half in place of the tabs (`*_expanded`, the
+  // one place it has for that: relations' Show all, traits, titles, claims, diplomacy, modifiers). Opening such a
+  // group opens that view for the player, and the group reads every entry from it; closing the group, or leaving
+  // its Tab-stop, closes the view again (the user, 2026-11-20: "when you expand show all").
+
+  // The "+N" on the button: how many are not shown; 0 when it is not shown.
+  static int extras_on(Widget toggle) {
+    if (!toggle) return 0;
+    std::vector<Widget> texts;
+    texts_under(toggle, texts);
+    for (Widget t : texts) {
+      const std::string s = game::speakable(game::raw_text(t));
+      if (s.size() > 1 && s[0] == '+' && std::isdigit(static_cast<unsigned char>(s[1]))) return std::atoi(s.c_str() + 1);
+    }
+    return 0;
+  }
+  static bool view_shown(Widget view) { return view && !game::hidden(view); }
+
+  // The view's entries: the children of the widget in it with the most shown children (its data model's box).
+  static std::vector<Widget> view_entries(Widget view) {
+    std::vector<Widget> best;
+    std::vector<std::pair<Widget, int>> look{{view, 0}};
+    for (std::size_t i = 0; i < look.size() && i < 400; ++i) {
+      std::vector<Widget> kids = game::shown_children(look[i].first);
+      if (kids.size() > best.size()) best = kids;
+      if (look[i].second < 12)
+        for (Widget k : kids) look.emplace_back(k, look[i].second + 1);
+    }
+    return best;
+  }
+
+  void expandable_group(core::GraphBuilder& b, const std::string& stop, const std::string& key, const std::string& title,
+                        const std::vector<Widget>& shown, Widget toggle, Widget view, bool count_in_label) {
+    if (shown.empty() || title.empty()) return;
+    const int extras = extras_on(toggle);
+    const bool expanded = view_shown(view);
+    // The view the mod opened was taken by another (the player opened Show all elsewhere): the group closes.
+    if (expanded_key_ == key && !expanded && opened_at_ && game::frame_passed_since(opened_at_) && other_view_shown()) {
+      expanded_key_.clear();
+      open_.erase(key);
+    }
+    // Shown and not opened by the mod (the window was left with it open, or the core restarted): the group's own, as
+    // if opened here, so leaving its Tab-stop closes it.
+    if (!expanded && closing_key_ == key) closing_key_.clear();   // the game has closed it
+    if (expanded && expanded_key_.empty() && closing_key_ != key) {
+      expanded_key_ = key;
+      expanded_stop_ = stop;
+      open_.insert(key);
+    }
+    const std::string label = count_in_label ? title + loc::current().punctuation().list +
+                                                   std::to_string(shown.size() + static_cast<std::size_t>(extras))
+                                             : title;
+    auto header = controls::group([label] { return label; });
+    header->on_expand = [this, key, stop, extras, has_toggle = toggle != nullptr] {
+      open_.insert(key);
+      if (extras > 0 && has_toggle) open_view(key, stop);
+    };
+    header->on_collapse = [this, key] { open_.erase(key); collapse_view(key); };
+    b.begin_group(core::ControlId::structural(core::Key("cw:group:" + key)), header, open_.count(key) != 0);
+    if (expanded && expanded_key_ == key) {
+      for (Widget e : view_entries(view)) add_entry(b, e, count_in_label);
+    } else {
+      for (Widget w : shown) add_tip(b, w);
     }
     b.end_group();
+  }
+
+  // An entry of a full list: a title's or a claim's by its tooltip's first line, as when the group is not opened; a
+  // modifier's by its texts (its name, then its description, its stacks), the tooltip of what has one (the stacks)
+  // under Space.
+  void add_entry(core::GraphBuilder& b, Widget entry, bool by_text) {
+    std::vector<Widget> look{entry};
+    Widget tip = nullptr;
+    for (std::size_t i = 0; i < look.size() && i < 32 && !tip; ++i) {
+      if (!nodes_.tip_line(game::path(surface_.widget, look[i]), look[i], frame_).empty()) tip = look[i];
+      for (Widget k : game::shown_children(look[i])) look.push_back(k);
+    }
+    if (tip && !by_text) { add_tip(b, entry); return; }
+    std::vector<Widget> texts;
+    texts_under(entry, texts);
+    Widget first = nullptr;
+    std::string label;
+    core::MessageBuilder rest;
+    for (Widget t : texts) {
+      const std::string s = game::speakable(game::raw_text(t));
+      if (s.empty()) continue;
+      if (!first) { first = t; label = s; }
+      else rest.list_item().fragment(s);
+    }
+    if (!first) return;
+    RowExtras extras;
+    extras.description = rest.build();
+    extras.tooltip_from = tip;
+    add(b, item_of(first), label, extras);
+  }
+
+  bool other_view_shown() const {
+    const Widget window = surface_.widget;
+    if (!window || !game::is_widget(window)) return false;
+    for (const char* n : {"traits_expanded", "titles_expanded", "claims_expanded", "diplomacy_expanded", "modifiers_expanded"})
+      if (n != expanded_key_ + "_expanded" && view_shown(game::find(window, n))) return true;
+    return false;
+  }
+
+  // CALLS THE ENGINE (the button's own click): opens the group's full list.
+  void open_view(const std::string& key, const std::string& stop) {
+    const Widget window = surface_.widget;
+    if (!window || !game::is_widget(window)) return;
+    const Widget toggle = toggle_widget(window, key);
+    if (!toggle || !game::is_button(toggle) || game::disabled(toggle)) return;
+    if (view_shown(game::find(window, key + "_expanded"))) { expanded_key_ = key; expanded_stop_ = stop; return; }
+    game::click(toggle);
+    expanded_key_ = key;
+    expanded_stop_ = stop;
+    opened_at_ = game::frame_counter();
+  }
+  // CALLS THE ENGINE: closes it again, when the mod opened it and it still shows.
+  void collapse_view(const std::string& key) {
+    if (expanded_key_ != key) return;
+    const std::string k = expanded_key_;
+    expanded_key_.clear();
+    opened_at_ = 0;
+    open_.erase(k);
+    const Widget window = surface_.widget;
+    if (!window || !game::is_widget(window)) return;
+    if (!view_shown(game::find(window, k + "_expanded"))) return;
+    const Widget toggle = toggle_widget(window, k);
+    if (toggle && game::is_button(toggle) && !game::disabled(toggle)) {
+      game::click(toggle);
+      closing_key_ = k;   // until the game hides it, it is not taken for one left open
+    }
+  }
+  // The button that opens and closes the group's view, found again.
+  static Widget toggle_widget(Widget window, const std::string& key) {
+    if (key == "modifiers") {
+      const Widget grid = game::find(window, "modifiers_grid");
+      for (Widget p = grid ? game::parent(grid) : nullptr; p && p != window; p = game::parent(p))
+        if (game::class_name(p) == "CPdxGuiButtonGroup") return p;
+      return nullptr;
+    }
+    const Widget box = game::find(window, key == "titles" ? "char_view_titles" : "claims");
+    if (!box) return nullptr;
+    std::vector<Widget> texts;
+    texts_under(box, texts);
+    for (Widget t : texts)
+      if (game::speakable(game::raw_text(t)).rfind('+', 0) == 0)
+        for (Widget p = game::parent(t); p && p != box; p = game::parent(p))
+          if (game::is_button(p)) return p;
+    return nullptr;
   }
 
   // ---- The tabs ----
 
   void tabs_stop(core::GraphBuilder& b, Widget window) {
+    // Hidden while a full list (Modifiers, Titles, Claims; a relation's Show all) shows in their place.
     const Widget tabs = game::find(window, "tabs");
     if (!tabs) return;
     b.begin_stop("tabs");
@@ -595,6 +791,11 @@ class CharacterWindowScreen : public ModelledScreen {
   bool revealing_ = false;
   bool was_expanded_ = false;                 // the tab showed one group alone (Show all) in the last render
   std::string expanded_heading_;              // that group's heading
+  std::string expanded_key_;                  // the group whose full list the mod opened (modifiers, titles, claims)
+  std::string expanded_stop_;                 // its Tab-stop
+  int opened_at_ = 0;                         // the game's frame when the mod pressed its button
+  std::string closing_key_;                   // the group the mod closed, while the game still shows it
+  bool tabs_next_ = false;                    // Tab was pressed in the realm with a list open: focus goes to the tabs
   std::optional<core::ControlId> landing_;    // a row focus moves to on the next update                    // the portrait's hover state has been run and the buttons not shown yet
 };
 

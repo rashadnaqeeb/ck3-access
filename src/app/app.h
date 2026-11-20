@@ -17,6 +17,12 @@ void stop();
 void log_line(const std::string& line);
 // Focus moves to this row of the current screen, read as any move is (a screen's own keys: an event's numbers).
 void focus_row(const core::ControlId& id);
+// The Tab-stop focus is in on the current screen, if any.
+std::optional<core::Key> focused_stop();
+// Focus moves to this row without a word (a row about to be left, while the parts around it change).
+void place_focus(const core::ControlId& id);
+// Focus moves to this Tab-stop of the current screen (where it would land), read as any move is.
+void focus_stop(const core::Key& stop);
 bool command(const std::string& name, const std::string& arg, void* sink);
 
 }  // namespace ck3::app

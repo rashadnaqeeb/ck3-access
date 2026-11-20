@@ -422,8 +422,9 @@ namespace {
 // A window the game empties after Back, a moment before it closes: its rows go, focus slides to what is left.
 struct Closing : Screen {
   bool emptied = false;
+  bool open = true;
   std::string_view key() const override { return "closing"; }
-  bool is_active() override { return true; }
+  bool is_active() override { return open; }
   std::vector<ScreenAction> actions() override {
     return {{std::string(action_ids::Back), [this] { emptied = true; }}};
   }
@@ -445,4 +446,64 @@ TEST_CASE("after Back, a landing the screen did not ask for is not spoken until 
   CHECK(h.act(ui_actions::Back).empty());              // the row vanished: no "Name, button" while the game closes
   screen->emptied = false;                              // the window stayed after all: the next key is heard
   CHECK(h.act(ui_actions::Down) == "Agnes, button, 2 of 2");
+}
+
+TEST_CASE("a screen closed after Back and opened again is heard at once") {
+  Host h;
+  auto* screen = new Closing;
+  h.screens.register_screen(std::unique_ptr<Screen>(screen));
+  h.tick();
+  h.act(ui_actions::Back);
+  screen->open = false;                                 // the game closed it
+  h.tick();
+  screen->open = true;                                  // and opened it again (F1 twice): its landing is read
+  screen->emptied = false;
+  h.spoken.clear();
+  h.tick();
+  bool heard = false;
+  for (const std::string& s : h.spoken) heard = heard || s.find("Name, button") != std::string::npos;
+  CHECK(heard);
+}
+
+namespace {
+// A stop hidden while a list shows (the character window's tabs under a full list): the screen takes Tab, closes the
+// list, and moves focus to the stop once it is back.
+struct Hiding : Screen {
+  bool list = true;
+  bool want_tabs = false;
+  std::string_view key() const override { return "hiding"; }
+  bool is_active() override { return true; }
+  bool before_tab(int step) override {
+    if (!list || step < 0) return false;
+    list = false;
+    want_tabs = true;
+    return true;
+  }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("realm");
+    b.add_label(ControlId::structural(Key("claims")), [] { return std::string("Claims"); });
+    if (!list) {
+      b.begin_stop("tabs");
+      b.add_label(ControlId::structural(Key("family")), [] { return std::string("Family"); });
+    }
+    b.begin_stop("actions");
+    b.add_label(ControlId::structural(Key("close")), [] { return std::string("Close"); });
+  }
+};
+}  // namespace
+
+TEST_CASE("a screen that takes Tab moves focus itself, and nothing is said for the key") {
+  Host h;
+  auto* screen = new Hiding;
+  h.screens.register_screen(std::unique_ptr<Screen>(screen));
+  h.tick();
+  CHECK(h.act(ui_actions::Next).empty());   // not "Close": the tabs were hidden, the screen took the key
+  CHECK(screen->want_tabs);
+  h.nav.focus_stop(Key("tabs"));
+  h.spoken.clear();
+  h.tick();
+  REQUIRE(!h.spoken.empty());
+  CHECK(h.spoken.back().find("Family") != std::string::npos);
+  screen->list = true;   // the list again; Shift+Tab is not taken
+  CHECK(h.act(ui_actions::Prev).find("Claims") != std::string::npos);
 }
