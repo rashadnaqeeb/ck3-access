@@ -50,5 +50,6 @@
   "search.results": "{count} 个结果",
   "sort.ascending": "升序排列",
   "sort.descending": "降序排列",
-  "fallback.unlabelled": "无标签"
+  "fallback.unlabelled": "无标签",
+  "time.unpaused": "已继续"
 }

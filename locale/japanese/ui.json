@@ -50,5 +50,6 @@
   "search.results": "{count}件",
   "sort.ascending": "昇順で並べ替え",
   "sort.descending": "降順で並べ替え",
-  "fallback.unlabelled": "ラベルなし"
+  "fallback.unlabelled": "ラベルなし",
+  "time.unpaused": "再開"
 }

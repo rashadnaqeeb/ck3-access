@@ -60,3 +60,6 @@ worked through only when the user calls for Windows to be brought level.
 - **The game's keyboard shortcuts run by the mod** (`keys::give_shortcut`, 2026-11-20): the Windows rows for
   `PdxGuiAccessShortcutManager` and `CPdxGuiShortcutManager::CheckKeyboardShortcuts` are not found, so
   `game::run_shortcut` says no there.
+- **The game session (2026-11-20)**: `binding::Session` (`IsManuallyPaused`, `IsPausedByEvent`,
+  `GetCurrentGameSpeed`) has no Windows rows: `Shift+T` there says the date only, and the pause and speed keys
+  work but say nothing after.

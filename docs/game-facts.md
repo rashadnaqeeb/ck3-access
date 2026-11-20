@@ -495,3 +495,12 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - **Shortcut on a widget**: `CPdxGuiWidget::AddShortcut` keeps the name at +0x318 and the manager's id at +0x330;
   `CPdxGuiShortcutManager::GetShortcutString(id, key&, mods&)` (context +0x3b8) gives the key's text, as tooltips
   show it (`PDX_TOOLTIP_SHORTCUT`). The game's keys: gui/shortcuts.shortcuts.
+- **Pause and speed** (read whole 2026-11-20; LIVE through the mod's keys): `IsManuallyPaused()` is the byte at
+  +0x20 of `g_CurrentJominiIdler`; `IsPausedByEvent()` asks the event queue (and the tutorial);
+  `GetCurrentGameSpeed()` is `g_CurrentGameState`+0x60 plus one (1 to 5; 0 with no game), named by the loc key
+  `CURRENT_SPEED_TEXT_<n>`. Setting the speed posts a `CSetGameSpeedCommand` (`OnSetGameSpeed`): it shows a frame
+  or more later. The date's tooltip (`CURRENT_DATE_TOOLTIP`) ends with the event's pause reason when an event
+  paused the game, and with "Click to toggle pause" otherwise. The date as shown: `date_text_sp` in
+  `timeline_widget`.
+- **A game is being played** while the layer `hud_layer` has its child `ingame_topbar` (the mod's test,
+  `game::hud::in_game`). The outliner is `windows_layer/outliner_window`, a panel, not a window class: `q` toggles it.

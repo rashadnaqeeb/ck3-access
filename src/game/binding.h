@@ -90,6 +90,13 @@ struct Rules {
   int (*find_token)(const StringView* word) = nullptr;     // CStaticLexer::FindTok(CPdxStringView const&)
 };
 
+// The game being played, as its interface asks it. Each may be null: that one reading is then not made.
+struct Session {
+  bool (*manually_paused)() = nullptr;    // IsManuallyPaused(): the player paused
+  bool (*paused_by_event)() = nullptr;    // IsPausedByEvent(): an event (or a message set to) paused
+  int (*game_speed)() = nullptr;          // GetCurrentGameSpeed(): 1 (slowest) to 5, 0 with no game
+};
+
 // SDL, which the game links statically. All but `ticks` or the keyboard layer is off.
 struct Sdl {
   int (*get_event_filter)(int (**filter)(void*, void*), void** userdata) = nullptr;
@@ -154,6 +161,7 @@ struct Layout {
 struct Table {
   Gui gui;
   Rules rules;
+  Session session;
   Sdl sdl;
   Layout at;
   // The game's current language as a C string, or null before its localization exists; null when not found.

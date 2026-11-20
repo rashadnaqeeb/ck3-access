@@ -1,5 +1,11 @@
 # Unreleased
 
+- In a game, from anywhere: `Shift+Space` pauses and unpauses, `Shift+1` to `Shift+5` set the speed, and `Shift+T`
+  says the date, the speed and why the game is paused.
+- In a game, the game's own `F` and `Alt` keys for its windows work (`F1` your character, `Alt+R` faith...), and its
+  letter keys for windows work with `Ctrl`: `Ctrl+C` find a character, `Ctrl+V` find a title, `Ctrl+Q` the outliner,
+  `Ctrl+Shift+M` message settings, `Ctrl+0` situations, `Ctrl+Comma` constructions.
+- On a Mac, `Cmd` counts as `Ctrl` only with the arrows now; `Ctrl` is `Ctrl` for everything else.
 - The in-game menu (`Escape` in a game) is read as its own screen, "Menu": Resume to Exit Game, then Account,
   Settings, Achievements and Game Rules (which says whether this is an Ironman game and whether achievements can
   be earned), then the version. Coming back from one of its windows lands where you were.

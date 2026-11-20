@@ -1264,3 +1264,15 @@ Five things that were rules without a tool behind them.
   (`StartDelayingMessage`). A popup forced with `message_filter_type = custom_message` opened
   `window_message_popup`, stayed 15 s and more, queued a second one behind it, and Confirm showed the next and then
   closed. Facts in `docs/game-facts.md` (the in-game main screen).
+
+## 2026-11-20: the in-game keys (the hub's groundwork)
+
+- The key layer: Ctrl is Ctrl on the Mac; Command counts as Ctrl only with the arrows (Command+A is no chord).
+  Chords the mod keeps from the game whoever has the keyboard (`keys::set_reserved`), and in a game F1 to F12 and
+  Alt keys go to the game even while the mod owns the keyboard.
+- LIVE in Murchad's save: `Shift+T` "21st of January, 1067 AD, Fastest, Paused"; `Shift+3` "Normal";
+  `Shift+Space` "Unpaused", then "Paused"; `Ctrl+C` opened Find Character, `Ctrl+V` Find Title, `Ctrl+0`
+  Situations, `Ctrl+Comma` Constructions, `Ctrl+Shift+M` Message Settings, `Ctrl+Q` toggled the outliner; `F1`
+  opened the character window over Find Character (passed to the game). The first Escape in Find Character took
+  the game's focus off its search field and did not close it; a second did.
+- Not driven yet: typing in a field with the reserved keys; leaving the game (the keys must stop).

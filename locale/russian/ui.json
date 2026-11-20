@@ -50,5 +50,6 @@
   "search.results": "{count} {count|результат|результата|результатов}",
   "sort.ascending": "сортировка по возрастанию",
   "sort.descending": "сортировка по убыванию",
-  "fallback.unlabelled": "без названия"
+  "fallback.unlabelled": "без названия",
+  "time.unpaused": "Продолжено"
 }

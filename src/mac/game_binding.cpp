@@ -195,6 +195,19 @@ void bind(const Services* sv) {
   rule(rules.next, "__ZN19CJominiGameRulesGui12CGuiGameRule4NextEv");
   rule(rules.find_token, "__ZN12CStaticLexer7FindTokERK14CPdxStringView");
 
+  // The datafunctions the HUD's pause indicators use (hud.gui: `visible = "[IsManuallyPaused]"`), so the game calls
+  // them on the main thread every frame itself. Read whole 2026-11-20:
+  // IsManuallyPaused(): static, no argument; returns in w0 the byte at +0x20 of g_CurrentJominiIdler; writes nothing.
+  // IsPausedByEvent(): static, no argument; CGameState::GetEventQueueManager() of g_CurrentGameState, then tail-calls
+  //   CEventQueueManager::IsPausedByEvent(CString* = null) const; returns a bool in w0; writes nothing.
+  // GetCurrentGameSpeed(): static, no argument; 0 when g_CurrentJominiIdler's +8 is null, else the int at +0x60 of
+  //   g_CurrentGameState plus one; returns in w0; writes nothing. (GetCurrentGameSpeedText localizes
+  //   "CURRENT_SPEED_TEXT_<that>".)
+  Session& session = g_table.session;
+  maybe(session.manually_paused, "__Z16IsManuallyPausedv");
+  maybe(session.paused_by_event, "__Z15IsPausedByEventv");
+  maybe(session.game_speed, "__Z19GetCurrentGameSpeedv");
+
   Sdl& sdl = g_table.sdl;
   const Lookup key{sv, &g_table.sdl_missing};
   key(sdl.get_event_filter, "_SDL_GetEventFilter");

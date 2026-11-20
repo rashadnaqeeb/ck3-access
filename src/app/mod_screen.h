@@ -1,0 +1,46 @@
+#pragma once
+// A screen of the mod's own in a game (Alerts, Messages, Resources, In progress): opened by its key from anywhere
+// in a game, over any of the game's windows and over events, and closed by Escape or its key again, back to where
+// the player was. It is not one of the game's windows: nothing on screen changes when it opens, and the game's
+// windows beneath keep their places. docs/design-notes.md, "The in-game hub".
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/screen.h"
+
+namespace ck3::app {
+
+class ModScreen : public core::Screen {
+ public:
+  // Above every window of the game's (theirs are 1000 + the game's own order, under 20000).
+  static constexpr int kLayer = 100000;
+
+  explicit ModScreen(std::string key);
+  std::string_view key() const override { return key_; }
+  // Open, and a game is being played (leaving the game closes it).
+  bool is_active() override;
+  int layer() const override { return kLayer; }
+  bool wrap() const override { return true; }
+  std::vector<core::ScreenAction> actions() override;
+  void on_pop() override { open_ = false; }
+
+  bool is_open() const { return open_; }
+  void open() { open_ = true; }
+  void close() { open_ = false; }
+
+ private:
+  std::string key_;
+  bool open_ = false;
+};
+
+namespace mod_screens {
+// A mod screen the keys can open (it stays owned by the screen manager).
+void add(ModScreen* screen);
+// Opens the screen with this key, closing any other mod screen; closes it when it is the one open.
+void toggle(std::string_view key);
+// Forget them (the core is stopping).
+void reset();
+}  // namespace mod_screens
+
+}  // namespace ck3::app

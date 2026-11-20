@@ -50,5 +50,6 @@
   "search.results": "{count} {count|wynik|wyniki|wyników}",
   "sort.ascending": "sortowanie rosnąco",
   "sort.descending": "sortowanie malejąco",
-  "fallback.unlabelled": "bez etykiety"
+  "fallback.unlabelled": "bez etykiety",
+  "time.unpaused": "Wznowiono"
 }

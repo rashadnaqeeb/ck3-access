@@ -6,13 +6,14 @@ using namespace ck3::core;
 
 struct FakeKeys : KeySource {
   std::set<int> down, pressed, up;
-  bool c = false, s = false, a = false;
+  bool c = false, s = false, a = false, o = false;
   bool just_pressed(int k) const override { return pressed.count(k) > 0; }
   bool held(int k) const override { return down.count(k) > 0; }
   bool released(int k) const override { return up.count(k) > 0; }
   bool ctrl() const override { return c; }
   bool shift() const override { return s; }
   bool alt() const override { return a; }
+  bool other() const override { return o; }
   void press(int k) { pressed = {k}; down.insert(k); }
   void hold_only() { pressed.clear(); }
   void release(int k) { down.erase(k); up = {k}; pressed.clear(); }
@@ -27,6 +28,17 @@ TEST_CASE("exact modifier match: Ctrl+A does not fire bare A") {
   FakeKeys k; k.c = true; k.press(0x1e);
   m.tick(0.0, k, {});
   CHECK(bare == 0); CHECK(ctrl == 1);
+}
+
+TEST_CASE("a modifier the mod binds nothing to matches no chord: Command+A is neither A nor Ctrl+A") {
+  InputManager m;
+  int bare = 0, ctrl = 0;
+  m.register_action("a", {}, InputCategory::Global, [&] { ++bare; }).bind(0x1e);
+  m.register_action("ca", {}, InputCategory::Global, [&] { ++ctrl; }).bind(0x1e, true);
+  m.set_live_categories({});
+  FakeKeys k; k.o = true; k.press(0x1e);
+  m.tick(0.0, k, {});
+  CHECK(bare == 0); CHECK(ctrl == 0);
 }
 
 TEST_CASE("chord shadowing: the higher-ranked category owns an identical chord") {
@@ -95,10 +107,6 @@ TEST_CASE("chord round-trips through serialize") {
 
 TEST_CASE("a chord displays with the locale's modifier names") {
   Chord c{0x1e, true, true, false};
-#ifdef __APPLE__
-  // the mod's Ctrl is Command on the Mac (game/keys.cpp)
-  CHECK(c.display([](int) { return std::string("A"); }) == "Command+Shift+A");
-#else
+  // Ctrl is Ctrl on the Mac too (Command stands in for it only with the arrows, game/keys.cpp)
   CHECK(c.display([](int) { return std::string("A"); }) == "Ctrl+Shift+A");
-#endif
 }

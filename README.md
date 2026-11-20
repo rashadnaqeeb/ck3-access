@@ -84,6 +84,24 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - While the game is starting up or going back to the main menu (the mod says "Loading" until the main menu is
   ready): `Up` or `Down` says "Loading" again.
 
+`Ctrl` is `Ctrl` on a Mac too; only with the arrows does `Cmd` count as `Ctrl` (`Cmd+Up`, `Cmd+Down`).
+
+### In a game
+
+These work anywhere in a game, over any window.
+
+- `Shift+Space`: pause or unpause.
+- `Shift+1` to `Shift+5`: game speed, slowest to fastest.
+- `Shift+T`: the date and the speed, and whether the game is paused (by you, or by an event, which it names).
+- The game's own keys for its windows that are not letters work as in the game: `F1` your character, `F2` realm,
+  `F3` military, `F4` council, `F5` trade, `F6` court, `F7` intrigue, `F8` factions, `F9` decisions, `F10`
+  encyclopedia, `Shift+F1` ledger, `Shift+F2` royal court, `Alt+F1` government, `Alt+R` faith, `Alt+T` culture,
+  `Alt+A` activities, `Alt+W` wars, `Alt+D` domicile, and the rest of the game's `Alt` keys.
+- The game's letter keys for windows, with `Ctrl` (letters alone search the list you are in): `Ctrl+C` find a
+  character, `Ctrl+V` find a title, `Ctrl+Q` the outliner, `Ctrl+Shift+M` message settings, `Ctrl+0` situations,
+  `Ctrl+Comma` constructions.
+- In a text field, `Shift` with a letter or a number types as usual.
+
 ## For developers
 
 - [CLAUDE.md](CLAUDE.md): how to build and check, the rules every change keeps, and where everything else is.

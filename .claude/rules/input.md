@@ -18,6 +18,10 @@ paths:
 - Dev key pushes (`ck3.py key`) go through the same SDL queue as real keys; real key presses are still untested by a
   person (`docs/status.md`).
 - Every player-facing KEY goes in README.md in the same change that adds or rebinds it, and in CHANGES.md.
-- The mod's "Ctrl" is the platform's command modifier (`kModPrimary` in `keys.cpp`): Ctrl on Windows, Command or
-  Control on the Mac, where Ctrl+arrows are Mission Control's (the user, 2026-11-20). `Chord::display` says
-  "Command" there (`mod.ctrl.macos`). `ck3.py key cmd+down` pushes Command.
+- **Ctrl is Ctrl on the Mac too; Command stands in for it ONLY with the arrows** (the user, 2026-11-20: "otherwise
+  we would want ctrl q which would become cmd q and break"). Command with any other key is `KeySource::other()`,
+  which matches no chord. `keys.cpp`, `mods_of`. `ck3.py key cmd+down` pushes Command.
+- The in-game keys (`src/app/ingame.cpp`): `Global` actions are kept from the game even while a game text field is
+  typed into (the mod's screens), `InGame` ones only otherwise (time, the Ctrl window keys); both only in a game
+  (`keys::set_reserved`, from `ingame::update_keys`). In a game, F1 to F12 and Alt keys reach the game even while
+  the mod owns the keyboard (`keys::set_game_keys`): the game's own window keys. No bare letters, ever (type-ahead).

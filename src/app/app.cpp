@@ -5,6 +5,8 @@
 #include <optional>
 
 #include "app/dropdown_list.h"
+#include "app/ingame.h"
+#include "app/mod_screen.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
 #include "app/speech.h"
@@ -15,6 +17,7 @@
 #include "core/navigator.h"
 #include "core/screen.h"
 #include "game/gui.h"
+#include "game/hud.h"
 #include "game/scan.h"
 #include "game/keys.h"
 #include "host.h"
@@ -87,6 +90,7 @@ void start(const Services* sv) {
                          [](core::Screen* s) { if (g && g->nav) g->nav->screen_closed(s); });
   g->screens.set_navigator([](core::Screen* s) { if (g) g->nav->attach(s); }, [] { if (g) g->nav->ensure_focus(); });
   register_actions(g->input);
+  ingame::register_actions(g->input);
   register_screens(g->screens);
   std::string error;
   g->keys_installed = keys::install(sv, &error);
@@ -113,13 +117,24 @@ void tick() {
   follow_focus();
 
   core::Screen* current = g->screens.current();
-  if (keys_spent || (current && current->captures_raw_input())) return;
-  g->input.set_live_categories(g->screens.live_categories());
+  const bool typing = keys_spent || (current && current->captures_raw_input());
+  const bool in_game = game::hud::in_game();
+  ingame::update_keys(g->input, in_game, typing);
+  if (typing) {   // the navigation stands down; the keys that work everywhere (the mod's screens) still do
+    g->input.set_live_categories({});
+    g->input.tick(seconds, keys::source(), {});
+    ingame::tick();
+    return;
+  }
+  std::vector<InputCategory> live = g->screens.live_categories();
+  if (in_game) live.push_back(InputCategory::InGame);
+  g->input.set_live_categories(std::move(live));
   g->input.tick(seconds, keys::source(), [](core::InputAction& a) { return g->nav->on_action(a.key()); });
+  ingame::tick();
 
   core::TypeaheadInput typed;
   typed.typed = keys::typed();
-  typed.ctrl = keys::source().ctrl();
+  typed.ctrl = keys::source().ctrl() || keys::source().other();
   typed.alt = keys::source().alt();
   typed.shift = keys::source().shift();
   typed.escape_pressed = keys::escape_pressed();
@@ -134,6 +149,8 @@ void stop() {
   if (g->keys_installed) keys::remove();
   dropdown_list::reset();
   text_entry::reset();
+  ingame::reset();
+  mod_screens::reset();
   reset_surfaces();
   core::Screen::set_host({}, {});
   g.reset();

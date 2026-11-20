@@ -50,5 +50,6 @@
   "search.results": "{count} {count|result|results}",
   "sort.ascending": "sorted ascending",
   "sort.descending": "sorted descending",
-  "fallback.unlabelled": "unlabelled"
+  "fallback.unlabelled": "unlabelled",
+  "time.unpaused": "Unpaused"
 }

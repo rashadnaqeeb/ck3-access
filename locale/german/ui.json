@@ -50,5 +50,6 @@
   "search.results": "{count} {count|Treffer|Treffer}",
   "sort.ascending": "aufsteigend sortiert",
   "sort.descending": "absteigend sortiert",
-  "fallback.unlabelled": "unbeschriftet"
+  "fallback.unlabelled": "unbeschriftet",
+  "time.unpaused": "Fortgesetzt"
 }

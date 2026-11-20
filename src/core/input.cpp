@@ -69,7 +69,9 @@ bool InputAction::remove_binding(const Chord& c) {
   return false;
 }
 
-static bool modifiers_match(const Chord& c, const KeySource& s) { return c.ctrl == s.ctrl() && c.shift == s.shift() && c.alt == s.alt(); }
+static bool modifiers_match(const Chord& c, const KeySource& s) {
+  return !s.other() && c.ctrl == s.ctrl() && c.shift == s.shift() && c.alt == s.alt();
+}
 
 bool InputAction::just_pressed(const KeySource& s, const std::vector<bool>* live) const {
   for (size_t i = 0; i < bindings_.size(); ++i)

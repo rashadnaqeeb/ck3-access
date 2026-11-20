@@ -32,7 +32,8 @@ struct Chord {
   bool ctrl = false, shift = false, alt = false;
   bool operator==(const Chord&) const = default;
   // "Ctrl+Shift+A", with the modifier names from the locale's input table (mod.ctrl, mod.shift, mod.alt; on the
-  // Mac a key ending in .macos replaces the plain one, so Alt reads as Option).
+  // Mac a key ending in .macos replaces the plain one, so Alt reads as Option). Ctrl is Ctrl on the Mac too: Command
+  // stands in for it only with the arrows (game/keys.cpp), which README.md says.
   std::string display(const std::function<std::string(int)>& key_name) const;
   std::string serialize() const;                                                // "0x1e|ctrl,shift"
   static Chord deserialize(std::string_view s);                                 // key -1 on failure
@@ -48,6 +49,9 @@ class KeySource {
   virtual bool ctrl() const = 0;
   virtual bool shift() const = 0;
   virtual bool alt() const = 0;
+  // A modifier the mod binds nothing to is down (Command on the Mac with any key but an arrow): no chord matches,
+  // so Command+A is neither Ctrl+A nor A.
+  virtual bool other() const { return false; }
 };
 
 // A named mod command with one or more chords. Per-frame phase state is polled by InputManager.

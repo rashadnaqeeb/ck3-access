@@ -12,7 +12,7 @@ namespace ck3::game::keys {
 
 // SDL scancodes of the keys the mod binds by default.
 enum Scancode : int {
-  A = 4, Z = 29, Digit1 = 30, Digit0 = 39, Return = 40, Escape = 41, Backspace = 42, Tab = 43, Space = 44,
+  A = 4, C = 6, M = 16, Q = 20, R = 21, T = 23, V = 25, W = 26, Z = 29, Digit1 = 30, Digit0 = 39, Return = 40, Escape = 41, Backspace = 42, Tab = 43, Space = 44, Comma = 54,
   F1 = 58, Home = 74, PageUp = 75, Delete = 76, End = 77, PageDown = 78, Right = 79, Left = 80, Down = 81, Up = 82, KeypadEnter = 88,
   LeftCtrl = 224, LeftShift = 225, LeftAlt = 226, LeftGui = 227, RightCtrl = 228, RightShift = 229, RightAlt = 230,
   RightGui = 231,
@@ -28,13 +28,23 @@ void set_owner(bool mod_owns);
 // text fields is being typed into. Escape, Enter and Tab stay the mod's (they end the typing); every other key and
 // all text reach both.
 void set_text_entry(bool on);
+// Chords the mod keeps from the game WHOEVER HAS THE KEYBOARD: also while the focused screen leaves the keys to the
+// game and while one of the game's text fields is typed into (the mod's own screens, Ctrl+A ...). Set by the app
+// from the actions live this frame.
+void set_reserved(std::vector<core::Chord> chords);
+// In a game: F1 to F12 (with any modifiers) and every key with Alt go to the game even while the mod owns the
+// keyboard: the game's own window keys (F1 the character, Alt+R the faith ...), which no mod key uses.
+void set_game_keys(bool on);
 // Once per tick, first: what happened since the last tick becomes this frame's state.
 void begin_frame();
-// Its ctrl() is the platform's command modifier: Ctrl on Windows, Command (or Control) on the Mac.
+// Its ctrl() is Ctrl, on the Mac too, where Command also counts as Ctrl with the arrows (and only with them: Command
+// with another key is other(), which matches no chord).
 const core::KeySource& source();
 // Text typed this frame (UTF-16), for type-ahead.
 const std::u16string& typed();
 bool escape_pressed();
+// Whether any key went down this frame.
+bool any_pressed();
 
 // Gives the GAME a key press and release the mod decided not to keep (Escape on a window the mod does not model).
 // It goes through SDL's queue: a shortcut other than Escape, F1 to F12 and the modified keys then fires only while

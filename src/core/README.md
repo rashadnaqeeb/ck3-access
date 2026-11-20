@@ -58,3 +58,5 @@ Changes from Grimdark's files are listed here as they are made.
   walk (`tools/walk.py`) compares screens by it.
 - `Screen::on_focus` does not say the screen's name when focus comes back from the screen's own child (a text
   field typed into, a dropdown's list, a tooltip page): the player never left the window (2026-11-20).
+- `KeySource::other()` (2026-11-20): a modifier the mod binds nothing to is down (Command on the Mac with a key that
+  is not an arrow); no chord matches then. `Chord::display` no longer calls Ctrl "Command" on the Mac.

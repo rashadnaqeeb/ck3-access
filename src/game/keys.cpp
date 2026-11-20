@@ -1,8 +1,11 @@
 #include "game/keys.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <unordered_set>
+#include <vector>
 
 #include "game/binding.h"
 #include "game/gui.h"
@@ -28,13 +31,29 @@ struct TextEvent {
 };
 constexpr uint32_t kKeyDown = 0x300, kKeyUp = 0x301, kTextInput = 0x303;
 constexpr uint16_t kModShift = 0x0003, kModCtrl = 0x00C0, kModAlt = 0x0300, kModGui = 0x0C00;
-// The mod's "Ctrl" is the platform's command key: Ctrl on Windows, Command on the Mac (where Ctrl+arrows belong to
-// Mission Control; the user, 2026-11-20). Control on the Mac counts as well, for whoever has those turned off.
+
+// The modifiers as the mod's chords know them. Ctrl is Ctrl on both platforms (Command+Q must stay the Mac's quit,
+// never the mod's Ctrl+Q); on the Mac Command stands in for Ctrl ONLY with the arrows, where Ctrl+arrows belong to
+// Mission Control (the user, 2026-11-20). Command (or the Windows key) with anything else is `other`: no chord.
+struct Mods {
+  bool ctrl = false, shift = false, alt = false, other = false;
+};
+bool is_arrow(int scancode) { return scancode >= Right && scancode <= Up; }
+bool is_function_key(int scancode) { return scancode >= F1 && scancode <= F1 + 11; }
+Mods mods_of(int scancode, uint16_t mod) {
+  Mods m;
+  const bool gui = (mod & kModGui) != 0;
+  m.shift = (mod & kModShift) != 0;
+  m.alt = (mod & kModAlt) != 0;
 #ifdef __APPLE__
-constexpr uint16_t kModPrimary = kModCtrl | kModGui;
+  m.ctrl = (mod & kModCtrl) != 0 || (gui && is_arrow(scancode));
+  m.other = gui && !is_arrow(scancode);
 #else
-constexpr uint16_t kModPrimary = kModCtrl;
+  m.ctrl = (mod & kModCtrl) != 0;
+  m.other = gui;
 #endif
+  return m;
+}
 
 typedef int (*Filter)(void* userdata, void* event);
 
@@ -46,16 +65,19 @@ bool g_installed = false;
 bool g_owner = false;
 bool g_text_entry = false;   // a text field of the game's is being typed into: see set_text_entry
 bool g_passing = false;   // inside pass_to_game: our own pushed events go straight to the game
+bool g_game_keys = false;   // see set_game_keys
+std::vector<core::Chord> g_reserved;   // see set_reserved
+std::unordered_set<int> g_eaten, g_given;   // keys whose press was kept from the game / given to it past the owner
 
 struct State {
   std::unordered_set<int> pressed, released;
   std::u16string typed;
-  uint16_t press_mods = 0;   // the modifiers at the last press
+  Mods press_mods;   // the modifiers at the last press
   bool any_press = false;
 };
 State g_pending, g_frame;
 std::unordered_set<int> g_held;
-bool g_ctrl = false, g_shift = false, g_alt = false;
+Mods g_mods;
 
 uint16_t held_mods() {
   uint16_t m = 0;
@@ -100,19 +122,38 @@ int filter(void* userdata, void* event) {
     return g_owner && !g_text_entry ? 0 : 1;
   }
   const auto* e = static_cast<const KeyEvent*>(event);
+  const int code = e->scancode;
+  const uint16_t mods_now = static_cast<uint16_t>(held_mods() | (e->mod & (kModCtrl | kModGui | kModShift | kModAlt)));
   if (type == kKeyDown) {
-    g_held.insert(e->scancode);
+    g_held.insert(code);
     if (!e->repeat) {   // the input layer repeats on its own clock
-      g_pending.pressed.insert(e->scancode);
-      g_pending.press_mods = static_cast<uint16_t>(held_mods() | (e->mod & (kModCtrl | kModGui | kModShift | kModAlt)));
+      g_pending.pressed.insert(code);
+      g_pending.press_mods = mods_of(code, mods_now);
       g_pending.any_press = true;
     }
   } else {
-    g_held.erase(e->scancode);
-    g_pending.released.insert(e->scancode);
+    g_held.erase(code);
+    g_pending.released.insert(code);
+  }
+  // A key's release goes where its press went.
+  if (type == kKeyUp) {
+    if (g_eaten.erase(code)) return 0;
+    if (g_given.erase(code)) return 1;
+  }
+  const Mods m = mods_of(code, mods_now);
+  const bool reserved = !m.other && std::any_of(g_reserved.begin(), g_reserved.end(), [&](const core::Chord& c) {
+    return c.key == code && c.ctrl == m.ctrl && c.shift == m.shift && c.alt == m.alt;
+  });
+  if (reserved) {   // the mod's own key, whoever has the keyboard and while a field is typed into
+    if (type == kKeyDown) g_eaten.insert(code);
+    return 0;
   }
   if (g_owner && g_text_entry)
-    return e->scancode == Escape || e->scancode == Return || e->scancode == KeypadEnter || e->scancode == Tab ? 0 : 1;
+    return code == Escape || code == Return || code == KeypadEnter || code == Tab ? 0 : 1;
+  if (g_owner && g_game_keys && (is_function_key(code) || m.alt)) {   // the game's own window keys
+    if (type == kKeyDown) g_given.insert(code);
+    return 1;
+  }
   return g_owner ? 0 : 1;
 }
 
@@ -121,9 +162,10 @@ class Source : public core::KeySource {
   bool just_pressed(int key) const override { return g_frame.pressed.count(key) != 0; }
   bool held(int key) const override { return g_frame.pressed.count(key) != 0 || g_held.count(key) != 0; }
   bool released(int key) const override { return g_frame.released.count(key) != 0; }
-  bool ctrl() const override { return g_ctrl; }
-  bool shift() const override { return g_shift; }
-  bool alt() const override { return g_alt; }
+  bool ctrl() const override { return g_mods.ctrl; }
+  bool shift() const override { return g_mods.shift; }
+  bool alt() const override { return g_mods.alt; }
+  bool other() const override { return g_mods.other; }
 };
 Source g_source;
 
@@ -152,6 +194,7 @@ int key_code(int scancode) {
     case Space: return 32;
     case Backspace: return 8;
     case Delete: return 127;
+    case Comma: return ',';
     default: return scancode | (1 << 30);
   }
 }
@@ -183,6 +226,10 @@ bool install(const Services* sv, std::string* error) {
   g_held.clear();
   g_owner = false;
   g_text_entry = false;
+  g_game_keys = false;
+  g_reserved.clear();
+  g_eaten.clear();
+  g_given.clear();
   sdl.set_event_filter(filter, nullptr);
   g_installed = true;
   return true;
@@ -204,19 +251,34 @@ void set_text_entry(bool on) {
   g_text_entry = on;
 }
 
+void set_reserved(std::vector<core::Chord> chords) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_reserved = std::move(chords);
+}
+
+void set_game_keys(bool on) {
+  std::lock_guard<std::mutex> lock(g_mutex);
+  g_game_keys = on;
+}
+
 void begin_frame() {
   std::lock_guard<std::mutex> lock(g_mutex);
   g_frame = std::move(g_pending);
   g_pending = State{};
-  const uint16_t mods = g_frame.any_press ? g_frame.press_mods : held_mods();
-  g_ctrl = (mods & kModPrimary) != 0;
-  g_shift = (mods & kModShift) != 0;
-  g_alt = (mods & kModAlt) != 0;
+  if (g_frame.any_press) {
+    g_mods = g_frame.press_mods;
+  } else {   // a key held down (its repeat): Command counts as Ctrl while an arrow is held
+    int arrow = 0;
+    for (int k = Right; k <= Up; k++)
+      if (g_held.count(k)) arrow = k;
+    g_mods = mods_of(arrow, held_mods());
+  }
 }
 
 const core::KeySource& source() { return g_source; }
 const std::u16string& typed() { return g_frame.typed; }
 bool escape_pressed() { return g_frame.pressed.count(Escape) != 0; }
+bool any_pressed() { return g_frame.any_press; }
 
 void pass_to_game(int scancode) {
   if (!g_installed) return;
@@ -250,13 +312,18 @@ bool push_text(const std::string& utf8) {
 int by_name(const std::string& name) {
   static const struct { const char* name; int code; } kNames[] = {
       {"up", Up}, {"down", Down}, {"left", Left}, {"right", Right}, {"tab", Tab}, {"home", Home}, {"end", End},
-      {"enter", Return}, {"backspace", Backspace}, {"delete", Delete}, {"escape", Escape}, {"space", Space}, {"f1", F1},
+      {"enter", Return}, {"backspace", Backspace}, {"delete", Delete}, {"escape", Escape}, {"space", Space},
       {"pageup", PageUp}, {"pagedown", PageDown}};
   for (const auto& n : kNames)
     if (name == n.name) return n.code;
   if (name.size() == 1 && name[0] >= 'a' && name[0] <= 'z') return A + (name[0] - 'a');
   if (name.size() == 1 && name[0] >= '1' && name[0] <= '9') return Digit1 + (name[0] - '1');
   if (name == "0") return Digit0;
+  if (name == "comma") return Comma;
+  if (name.size() >= 2 && name[0] == 'f' && name[1] >= '1' && name[1] <= '9') {
+    const int n = std::atoi(name.c_str() + 1);
+    if (n >= 1 && n <= 12) return F1 + n - 1;
+  }
   return -1;
 }
 
