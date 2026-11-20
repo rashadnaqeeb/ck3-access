@@ -21,6 +21,14 @@ namespace {
 std::shared_ptr<core::TooltipDoc> doc_of(const std::string& raw, game::Widget near);
 
 core::TooltipLink link_of(const core::TextLink& link, game::Widget near) {
+  // A link of the text's own format is answered only by that text, for the words' position: `near` is then the
+  // text itself (a link read from a widget's text). In a tooltip's own text there is no widget to ask: nothing.
+  if (link.kind == core::kFormatTooltip) {
+    const std::string key = link.key;
+    return {link.label, [key, near] {
+      return game::is_widget(near) && game::is_text(near) ? doc_of(game::format_link_tooltip(near, key), near) : nullptr;
+    }};
+  }
   const std::string tag = link.key.empty() ? link.kind : link.kind + "," + link.key;
   return {link.label, [tag, near] { return doc_of(game::link_tooltip(near, tag), near); }};
 }

@@ -19,9 +19,12 @@ namespace ck3::core {
 inline constexpr char kTagByte = '\x15';
 inline constexpr char kIconByte = '\x16';
 
-// A stretch of text that carries its own tooltip: `TOOLTIP:<kind>,<key>` around the visible words.
+// A stretch of text that carries its own tooltip: `TOOLTIP:<kind>,<key>` around the visible words, or the text
+// format's own `tooltip:<key>` (a localization key the game shows for the words; only the text it is in can answer
+// it, for the words' position: kind kFormatTooltip, key the localization key).
+inline constexpr std::string_view kFormatTooltip = "tooltip";
 struct TextLink {
-  std::string kind;   // "GAME_CONCEPT", ...
+  std::string kind;   // "GAME_CONCEPT", ...; kFormatTooltip for a `tooltip:` format
   std::string key;    // "culture"; everything after the first comma, so further arguments stay attached
   std::string label;  // the visible words inside the tag, cleaned
 };

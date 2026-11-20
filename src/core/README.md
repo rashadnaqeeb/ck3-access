@@ -60,3 +60,4 @@ Changes from Grimdark's files are listed here as they are made.
   field typed into, a dropdown's list, a tooltip page): the player never left the window (2026-11-20).
 - `KeySource::other()` (2026-11-20): a modifier the mod binds nothing to is down (Command on the Mac with a key that
   is not an arrow); no chord matches then. `Chord::display` no longer calls Ctrl "Command" on the Mac.
+- `TextLink` kind `kFormatTooltip` (2026-11-20): the text format's own `tooltip:KEY` tag is a link too.

@@ -204,6 +204,18 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
     sv->out(sink, "%s\n", keys::give_shortcut(code, mods) ? "a shortcut took it" : "no shortcut took it");
     return true;
   }
+  if (name == "tags") {
+    // "text@message_feed_widget": the tooltip-kind tags in the first shown text of that name (under that ancestor)
+    const std::size_t at = arg.find('@');
+    game::Widget under = game::root();
+    if (at != std::string::npos && under) under = game::find(under, arg.substr(at + 1));
+    const game::Widget text = under ? game::find(under, arg.substr(0, at)) : nullptr;
+    if (!text) { sv->out(sink, "no such text shown\n"); return true; }
+    const std::vector<std::string> tags = game::text_tags(text);
+    if (tags.empty()) sv->out(sink, "no tags found\n");
+    for (const std::string& t : tags) sv->out(sink, "%s\n", t.c_str());
+    return true;
+  }
   if (name == "type") {
     sv->out(sink, "%s\n", keys::push_text(arg) ? "pushed" : "not pushed");
     return true;

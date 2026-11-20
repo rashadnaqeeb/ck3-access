@@ -139,3 +139,14 @@ TEST_CASE("the credits: a product, a department and a role are headings of three
   CHECK(t.lines[3].heading_level == 0);
   CHECK(t.lines[4].text == "Second Person");
 }
+
+TEST_CASE("the format's own tooltip: tag is a link to a localization key (a merged message's 'N others')") {
+  // as seen live 2026-11-20 in a merged feed message
+  GameText t = clean_game_text("\x15V You\x15!, \x15V You\x15! and \x15tooltip:message_consolidation_names \x15L \x15V; 2\x15! others \x15!\x15! gained it");
+  CHECK(t.text == "You, You and 2 others gained it");
+  REQUIRE(t.links.size() == 1);
+  CHECK(t.links[0].kind == kFormatTooltip);
+  CHECK(t.links[0].key == "message_consolidation_names");
+  CHECK(t.links[0].label == "2 others");
+}
+

@@ -1367,3 +1367,7 @@ Five things that were rules without a tool behind them.
   link is a lower-case `tooltip:` format the mod does not follow yet (game-facts).
 - Corrected: messages do not merge "within 15 days"; a type marked `combine_into_one` merges into the entry of its
   type while that is in the feed.
+- Following them (the user: "follow these links generally"): `game::format_link_tooltip` finds the link's point in
+  its text with the game's own lookup and asks the tooltip there. LIVE: Space on the merged message offered "2
+  others" and "Trait"; Enter on "2 others" read "Others", then the two names. A format link inside a tooltip's own
+  text (no widget to ask) is not followed.

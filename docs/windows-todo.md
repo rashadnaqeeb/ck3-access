@@ -71,3 +71,6 @@ worked through only when the user calls for Windows to be brought level.
   Windows rows: toasts there are not opened as a pop-up and hide themselves after the game's 11 seconds.
 - **The loader's fault report (2026-11-20)**: the Mac's names the faulting pc and return address; the Windows guard
   does not yet (`src/win/loader.cpp`). `Services::guarded` (abi 5) is shared and builds there, not tried in the VM.
+- **Format links (2026-11-20)**: `Gui::text_tag_at`, `local_to_screen`, `tooltip_tag_kind`, `is_text_gfx`, the layout's
+  `widget_size` and the tooltip event's position have no Windows rows: `tooltip:` links (a merged message's "2
+  others") are not followed there.

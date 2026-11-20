@@ -408,4 +408,59 @@ std::string link_tooltip(Widget near, const std::string& tag) {
   return read_tooltip(context, tip);
 }
 
+namespace {
+
+// The point of a text where a tag of the tooltip kind says `want` (or, with `want` empty, every distinct tag and
+// one point of it). The text's own local space, as CPdxGuiTextWidget::TooltipEvent gives it to GetTagForPosition;
+// scanned in steps of three units, which no word is narrower than.
+struct TagPoint { std::string tag; binding::Vec2 at; };
+std::vector<TagPoint> scan_tags(Widget text, const std::string& want) {
+  std::vector<TagPoint> found;
+  if (!g_ready || !fn.text_tag_at || !fn.tooltip_tag_kind || !binding::known(at.widget_gfx) ||
+      !binding::known(at.widget_size) || !is_widget(text) || !is_text(text))
+    return found;
+  void* gfx = field<void*>(text, at.widget_gfx);
+  if (!binding::is_text_gfx(gfx)) return found;
+  const float width = field<float>(text, at.widget_size), height = field<float>(text, at.widget_size + 4);
+  if (!(width > 0 && height > 0 && width < 10000 && height < 10000)) return found;
+  binding::GameString tag;
+  for (float y = 1; y < height; y += 3)
+    for (float x = 1; x < width; x += 3) {
+      const binding::Vec2 local{x, y};
+      tag.clear();
+      if (!fn.text_tag_at(gfx, &local, fn.tooltip_tag_kind, &tag) || tag.empty()) continue;
+      if (!want.empty()) {
+        if (tag == want) return {{tag, local}};
+        continue;
+      }
+      bool seen = false;
+      for (const TagPoint& t : found) seen = seen || t.tag == tag;
+      if (!seen) found.push_back({tag, local});
+    }
+  return found;
+}
+
+}  // namespace
+
+std::string format_link_tooltip(Widget text, const std::string& tag) {
+  if (!g_ready || !fn.event_helper || !fn.local_to_screen || !can_read_tooltips() || tag.empty()) return {};
+  const std::vector<TagPoint> points = scan_tags(text, tag);
+  if (points.empty()) return {};
+  void* context = fn.get_context();
+  if (!context) return {};
+  const binding::Vec2 screen = fn.local_to_screen(text, &points.front().at);
+  alignas(16) unsigned char tip[kTooltipRoom] = {};
+  alignas(16) unsigned char event[binding::kTooltipEventRoom] = {};
+  binding::make_tooltip_event(event, tip, screen.x, screen.y);
+  fn.event_helper(context, text, text, event);
+  return read_tooltip(context, tip);
+}
+
+std::vector<std::string> text_tags(Widget text) {
+  std::vector<std::string> out;
+  for (const TagPoint& t : scan_tags(text, {}))
+    out.push_back(t.tag + " at " + std::to_string(static_cast<int>(t.at.x)) + "," + std::to_string(static_cast<int>(t.at.y)));
+  return out;
+}
+
 }  // namespace ck3::game

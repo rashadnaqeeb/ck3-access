@@ -321,6 +321,8 @@ void bind(const Services* sv) {
   if (!unnamed.empty()) g_table.gui_missing += (g_table.gui_missing.empty() ? "" : "; ") + ("classes not found by name: " + unnamed);
 }
 
+bool is_text_gfx(const void*) { return false; }   // not found yet on Windows: format links are not followed
+
 bool is_a(const void* widget, Class c) {
   if (!widget) return false;
   uintptr_t vptr;
@@ -375,7 +377,8 @@ std::optional<size_t> down_flag(const void* gfx) {
 // CPdxGuiTooltipEvent on Windows (0x28 bytes): the type, the flag and the position each sit 4 bytes later than on the
 // Mac   [CPdxGuiTooltipHandler::GetNextToolTip]. An empty CPdxGuiTooltip is zeroes but for the capacity of the
 // string at +0x30, which an empty string of MSVC's has as 15.
-void make_tooltip_event(unsigned char* event, unsigned char* tooltip) {
+// The position is left out: where the Windows event keeps it is not known yet (docs/windows-todo.md).
+void make_tooltip_event(unsigned char* event, unsigned char* tooltip, float, float) {
   struct TooltipEvent {
     void* vptr;
     uint32_t zero, pad;

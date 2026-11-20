@@ -109,7 +109,9 @@ These work anywhere in a game, over any window.
   for several opens with `Right`. `Enter` does what clicking it does; `Delete` dismisses it; each group ends with
   Dismiss all.
 - `Ctrl+M`: Messages, newest first: title, description and date. `Enter` opens the character or title the message
-  is about, or a list of them when there are several; `Delete` dismisses it; the list ends with Dismiss all.
+  is about, or a list of them when there are several; `Space` opens its tooltip and the linked words in it (a
+  message that stands for several says "and 2 others": that link lists them); `Delete` dismisses it; the list ends
+  with Dismiss all.
 - `Ctrl+R`: your resources, as a list of their own. `Ctrl+W`: what is in progress.
 - `Escape`, or the same key again, closes these and goes back to where you were.
 - A toast (the game's short notices) opens at once as a pop-up over everything and stays until you dismiss it:

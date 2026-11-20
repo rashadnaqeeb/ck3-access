@@ -523,5 +523,8 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - **Lower-case `tooltip:` format links** (read 2026-11-20, `CPdxGuiTextWidget::TooltipEvent`): the text widget asks
   `CPdxGuiGfxTypeTextWidget::GetTagForPosition` for the tag under the mouse; a `TOOLTIP:` tag goes to the context's
   tag callbacks (what `game::link_tooltip` calls), while a `tooltip:KEY` format is localized as KEY in the widget's
-  own data context. So the second kind is reachable only through a tooltip event AT THE WORD'S POSITION; the mod's
-  text reader does not see it as a link at all.
+  own data context. So the second kind is reachable only through a tooltip event AT THE WORD'S POSITION (LIVE: the
+  mod scans the text's local area, `widget+0x128` width and `+0x12c` height, in steps of 3 with
+  `GetTagForPosition(local, TooltipTag, out)`, which gave `message_consolidation_names at 106,10` and
+  `GAME_CONCEPT,trait at 22,31`; maps that point with `MapLocalPositionToScreenPosition`, and sends a tooltip event
+  with the screen position at +0x14: "Others", then the names). `game::format_link_tooltip`, `core tags NAME@ANCESTOR`.

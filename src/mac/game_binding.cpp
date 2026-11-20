@@ -27,6 +27,8 @@ namespace {
 const Services* g_sv = nullptr;
 Table g_table;
 const void* g_typeinfo[10] = {};   // by Class
+const void* g_gfx_typeinfo = nullptr;        // CPdxGuiGfxType
+const void* g_text_gfx_typeinfo = nullptr;   // CPdxGuiGfxTypeTextWidget
 const char* g_toggle_gfx = nullptr;   // the class keys of the two drawing classes with a "pressed in" flag,
 const char* g_updown_gfx = nullptr;   //   learned the first time one is met
 std::unordered_map<uintptr_t, const char*> g_known_vptrs;    // vtable pointer -> the loader's name pointer for it
@@ -57,6 +59,7 @@ void layout(Layout& at) {
   at.widget_children = 0xf0;         // [CPdxGuiWidget::CountVisibleChildren]
   at.widget_child_count = 0xfc;      // [CPdxGuiWidget::GetChildrenCount]
   at.widget_name = 0x1b0;            // [CPdxGuiWidget::GetWidgetInfo]
+  at.widget_size = 0x128;            // [CPdxGuiWidget::CalculateWidgetScreenRect() const]
   at.flag_destroyed = 0x1;           // [-: the bit CPdxGuiWidget::DestroyWidgetInternal sets last, read whole]
   at.flag_disabled = 0x2;            // [-: the bit CPdxGuiWidget::SetDisabledInternal sets]
   at.flag_hidden = 0x8;              // [-: the bit CPdxGuiWidget::SetHiddenInternal sets]
@@ -179,6 +182,19 @@ void bind(const Services* sv) {
   // +0x490 and +0x3d0), then the right-click sound at +0x8a0 when there is one. Returns nothing. Main thread.
   maybe(gui.on_right_click, "__ZN17CPdxGuiButtonBase12OnRightClickERK13SKeyModifiers");
   maybe(gui.tooltip_helper, "__ZN12_GLOBAL__N_113TooltipHelperE");
+  // A text's format links (read whole 2026-11-20; docs/game-facts.md, "Lower-case tooltip: format links"):
+  // CPdxGuiTextWidget::TooltipEvent maps the event's screen position (+0x14) to the widget's local position and asks
+  //   its drawing object's GetTagForPosition(local, TooltipTag, out): member of the CPdxGuiGfxTypeTextWidget, x1 the
+  //   position, x2 the kind of tag (the CString global TooltipTag), x3 the CString it writes the tag into; returns in
+  //   w0 whether there is one. It reads the text's layout and writes only `out`.
+  // MapLocalPositionToScreenPosition: member, x0 the widget, x1 the local position; returns the screen position in
+  //   s0, s1; adds each ancestor's scaled position, writes nothing.
+  maybe(gui.text_tag_at, "__ZNK24CPdxGuiGfxTypeTextWidget17GetTagForPositionERK7CVectorIfLi2EERK7CStringRS4_");
+  maybe(gui.local_to_screen, "__ZNK13CPdxGuiWidget32MapLocalPositionToScreenPositionERK7CVectorIfLi2EE");
+  maybe(gui.tooltip_tag_kind, "__ZN12_GLOBAL__N_110TooltipTagE");
+  maybe(g_gfx_typeinfo, "__ZTI14CPdxGuiGfxType");
+  maybe(g_text_gfx_typeinfo, "__ZTI24CPdxGuiGfxTypeTextWidget");
+  if (!g_gfx_typeinfo || !g_text_gfx_typeinfo) gui.text_tag_at = nullptr;
   // The game's own keyboard shortcuts, as a key event would run them (game::run_shortcut; read whole 2026-11-20,
   // docs/game-facts.md, "Keyboard shortcuts from a key event").
   // PdxGuiAccessShortcutManager: static, x0 the GUI context (the same pointer as PdxTools::GetGuiContext's), returns
@@ -257,6 +273,11 @@ void bind(const Services* sv) {
   maybe(g_table.current_language, "_LocalizeGetCurrentLanguage");
 }
 
+bool is_text_gfx(const void* gfx) {
+  return gfx && g_gfx_typeinfo && g_text_gfx_typeinfo &&
+         __dynamic_cast(gfx, g_gfx_typeinfo, g_text_gfx_typeinfo, 0) != nullptr;
+}
+
 bool is_a(const void* widget, Class c) {
   const void* type = g_typeinfo[static_cast<int>(c)];
   return widget && type && g_typeinfo[0] && __dynamic_cast(widget, g_typeinfo[0], type, 0) != nullptr;
@@ -301,7 +322,7 @@ std::optional<size_t> down_flag(const void* gfx) {
 
 // CPdxGuiTooltipEvent on the Mac   [CPdxGuiTooltipHandler::GetNextToolTip]. An empty CPdxGuiTooltip is all zeroes
 // here (libc++'s empty string is).
-void make_tooltip_event(unsigned char* event, unsigned char*  tooltip) {
+void make_tooltip_event(unsigned char* event, unsigned char* tooltip, float x, float y) {
   struct TooltipEvent {
     void* vptr;
     uint32_t zero, type;
@@ -311,7 +332,8 @@ void make_tooltip_event(unsigned char* event, unsigned char*  tooltip) {
     void* tooltip;  // CPdxGuiTooltip*, filled in by the widget
   };
   static_assert(sizeof(TooltipEvent) <= kTooltipEventRoom);
-  const TooltipEvent e{g_table.gui.tooltip_event_vptr, 0, static_cast<uint32_t>(g_table.at.tooltip_event_type), 1, {}, 0, 0, 0, tooltip};
+  // x, y: the screen position, which CPdxGuiTextWidget::TooltipEvent reads at +0x14 (read whole 2026-11-20)
+  const TooltipEvent e{g_table.gui.tooltip_event_vptr, 0, static_cast<uint32_t>(g_table.at.tooltip_event_type), 1, {}, x, y, 0, tooltip};
   std::memcpy(event, &e, sizeof e);
 }
 

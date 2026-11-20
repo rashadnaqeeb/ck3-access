@@ -42,6 +42,9 @@ struct TaskPtr {
   ~TaskPtr();
 };
 
+// CVector<float, 2>: two floats; returned by value in s0 and s1 on arm64 (a homogeneous float aggregate).
+struct Vec2 { float x, y; };
+
 // ---- 1 and 2: the game's functions, by what they are --------------------------------------------------------------
 // The interface. `get_context` or the GUI layer is off; each of the others that is null takes one ability away and
 // nothing else (no click, no tooltip, no typing ...): gui.cpp checks before every call. The Mac's binding treats
@@ -70,6 +73,12 @@ struct Gui {
   void* (*shortcut_manager)(void* context) = nullptr;                     // PdxGuiAccessShortcutManager(GuiContextGUI*)
   bool (*check_shortcuts)(void* manager, const void* focus, int key_code, unsigned modifiers) = nullptr;
                                             // CPdxGuiShortcutManager::CheckKeyboardShortcuts(CPdxGuiWidget const*, EPdxKeyCode, unsigned)
+  // The links of a text's own format (`#tooltip:KEY ...#!`), which only a tooltip asked AT THE WORD answers
+  // (game::format_link_tooltip). May be null: those links are then not followed.
+  bool (*text_tag_at)(const void* text_gfx, const Vec2* local, const GameString* kind, GameString* tag) = nullptr;
+                                            // CPdxGuiGfxTypeTextWidget::GetTagForPosition(CVector<float,2> const&, CString const&, CString&) const
+  Vec2 (*local_to_screen)(const void* widget, const Vec2* local) = nullptr;   // CPdxGuiWidget::MapLocalPositionToScreenPosition
+  const GameString* tooltip_tag_kind = nullptr;   // (anonymous namespace)::TooltipTag: the kind of tag a tooltip asks for
   // The global whose destructor hangs the game on exit (gui.cpp, init): `(anonymous namespace)::TooltipHelper`.
   // Null where it was not found; the exit then is the game's own.
   void* tooltip_helper = nullptr;
@@ -146,6 +155,7 @@ struct Layout {
   size_t widget_children = kUnknown;        // CPdxGuiWidget**
   size_t widget_child_count = kUnknown;     // int
   size_t widget_name = kUnknown;            // the game's string
+  size_t widget_size = kUnknown;            // two floats, the widget's own (local) width and height
   uint16_t flag_destroyed = 0, flag_disabled = 0, flag_hidden = 0, flag_mouse_through = 0;
   size_t slot_get_text = kUnknown;          // CPdxGuiTextWidget's virtual `const CUTF8String& GetText() const`: its slot
   // The classes that draw a button with a pressed-in state: where each keeps the flag
@@ -223,8 +233,12 @@ std::optional<size_t> down_flag(const void* gfx);
 // (CPdxGuiTooltipHandler::GetNextToolTip): `event` is kTooltipEventRoom zeroed bytes to be made into a
 // CPdxGuiTooltipEvent that points at `tooltip`; `tooltip` is zeroed room to be made into an empty CPdxGuiTooltip.
 // The two classes are laid out differently on the two platforms.
+// `x`, `y`: the screen position the mouse would rest at (a text widget answers the link under it); where the platform
+// does not know where the event keeps it, the position is left out (no format link is followed there).
 inline constexpr size_t kTooltipEventRoom = 0x40;
-void make_tooltip_event(unsigned char* event, unsigned char* tooltip);
+void make_tooltip_event(unsigned char* event, unsigned char* tooltip, float x = 0, float y = 0);
+// Whether a drawing object (a widget's CPdxGuiGfxType) is a text's (CPdxGuiGfxTypeTextWidget or below).
+bool is_text_gfx(const void* gfx);
 // A string of the game's that is a member of a live object, read directly. Empty for a nonsense length.
 std::string live_string(const void* game_string);
 // A string of the game's at an address that may be stale, read through the kernel. Empty when unreadable.

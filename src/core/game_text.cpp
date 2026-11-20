@@ -96,8 +96,16 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
       const std::string_view tag = raw.substr(i + 1, end - i - 1);
       OpenTag entry;
       entry.heading = heading_of(tag);
-      static constexpr std::string_view kTooltip = "TOOLTIP:";
-      if (tag.substr(0, kTooltip.size()) == kTooltip) {
+      static constexpr std::string_view kTooltip = "TOOLTIP:", kFormat = "tooltip:";
+      if (tag.substr(0, kFormat.size()) == kFormat) {   // the format's own: `#tooltip:message_consolidation_names`
+        TextLink link;
+        link.kind = std::string(kFormatTooltip);
+        link.key = std::string(tag.substr(kFormat.size()));
+        entry.link = true;
+        entry.line = lines.size() - 1;
+        entry.link_index = lines.back().links.size();
+        lines.back().links.push_back(std::move(link));
+      } else if (tag.substr(0, kTooltip.size()) == kTooltip) {
         const std::string_view args = tag.substr(kTooltip.size());
         const std::size_t comma = args.find(',');
         TextLink link;

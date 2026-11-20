@@ -139,4 +139,12 @@ std::string tooltip(Widget w);
 // or any on screen when `near` is gone. Empty when nothing answers.
 std::string link_tooltip(Widget near, const std::string& tag);
 
+// CALLS THE ENGINE: the tooltip of a link in a text's own format (`#tooltip:KEY words#!`: the names behind a merged
+// message's "2 others"), which the game answers only for the mouse resting ON the words: the text is searched for
+// the point where that link is (CPdxGuiGfxTypeTextWidget::GetTagForPosition, the game's own lookup), and the
+// tooltip asked there. `tag` as the game's lookup gives it (text_tags). Empty when it is not found.
+std::string format_link_tooltip(Widget text, const std::string& tag);
+// DEV: every tag of the tooltip kind in a text, each with a point of it ("message_consolidation_names at 120,4").
+std::vector<std::string> text_tags(Widget text);
+
 }  // namespace ck3::game
