@@ -151,6 +151,9 @@ class GraphNavigator {
   std::vector<SearchEntry> search_nodes_;
   std::optional<ControlId> search_focus_id_;
   Screen* last_typeahead_screen_ = nullptr;
+  // The screen Back was last pressed on (CK3 addition): focus moving under it is not spoken until the next key or
+  // a focus the screen requests, as the game takes the window away (only compared, never dereferenced).
+  const Screen* quiet_screen_ = nullptr;
   int search_held_dir_ = 0;
   double search_repeat_in_ = 0;
   int search_column_ = -1;

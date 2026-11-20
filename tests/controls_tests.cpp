@@ -417,3 +417,32 @@ TEST_CASE("Enter on a group opens it, and again closes it") {
   h.act(ui_actions::Up);
   CHECK(h.act(ui_actions::Activate) == "Traits, collapsed");
 }
+
+namespace {
+// A window the game empties after Back, a moment before it closes: its rows go, focus slides to what is left.
+struct Closing : Screen {
+  bool emptied = false;
+  std::string_view key() const override { return "closing"; }
+  bool is_active() override { return true; }
+  std::vector<ScreenAction> actions() override {
+    return {{std::string(action_ids::Back), [this] { emptied = true; }}};
+  }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("s");
+    b.add_item(ControlId::structural(Key("head")), controls::button([] { return std::string("Name"); }, [] {}));
+    if (!emptied)
+      b.add_item(ControlId::structural(Key("row")), controls::button([] { return std::string("Agnes"); }, [] {}));
+  }
+};
+}  // namespace
+
+TEST_CASE("after Back, a landing the screen did not ask for is not spoken until the next key") {
+  Host h;
+  auto* screen = new Closing;
+  h.screens.register_screen(std::unique_ptr<Screen>(screen));
+  h.tick();
+  h.act(ui_actions::Down);
+  CHECK(h.act(ui_actions::Back).empty());              // the row vanished: no "Name, button" while the game closes
+  screen->emptied = false;                              // the window stayed after all: the next key is heard
+  CHECK(h.act(ui_actions::Down) == "Agnes, button, 2 of 2");
+}

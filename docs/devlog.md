@@ -1499,3 +1499,8 @@ Five things that were rules without a tool behind them.
   offers no interactions with the dead). While researching, `ck3.py click interaction_button@...` pressed the first
   interaction (Arrange Marriage for the heir), which opened that window; nothing was sent.
 - Seen, not fixed: closing Arrange Marriage spoke "Name, button" (a line of the closing window's last render).
+- The stray "Name, button" on closing Arrange Marriage (the user: "fix that glitch if it can be possibly fixed"):
+  logged LIVE, the list went from 482 rows to 0 while the window still showed (not hidden), a frame before it
+  closed; focus slid to the table's "Name" heading and was spoken. Fix in the core navigator: after Back, a landing
+  the screen did not ask for is not spoken until the next key, or until the screen requests a focus (the toast's
+  next title still is). LIVE: Escape now says only "Character, Find Spouse, button". Unit test added.

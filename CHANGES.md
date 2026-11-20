@@ -1,5 +1,6 @@
 # Unreleased
 
+- Fix: closing a window no longer reads a stray row first (closing Arrange Marriage said "Name, button").
 - A character's interactions (`Backspace` on a person) are read as their own screen: the interactions under their
   groups (Diplomacy, Personal, Hostile...), each saying when it cannot be done and why; "2 more..." shows the rest of
   its group under it. `Tab` reaches pin, customize and go to location.

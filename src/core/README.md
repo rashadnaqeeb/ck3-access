@@ -71,3 +71,5 @@ Changes from Grimdark's files are listed here as they are made.
   Left do.
 - The tooltip reader's chooser (CK3 addition, 2026-11-20): each entry reads its page summarized after its name, and
   Space on an entry opens it as Enter does.
+- After Back, a focus landing the screen did not ask for is not spoken until the next key or a focus the screen
+  requests (2026-11-20): the game empties a closing window before it goes.

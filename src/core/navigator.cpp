@@ -63,6 +63,7 @@ void GraphNavigator::screen_closed(Screen* screen) {
 }
 
 void GraphNavigator::focus_node(const ControlId& id, bool announce) {
+  if (announce) quiet_screen_ = nullptr;   // the screen says where focus goes: that is heard
   pending_focus_ = id;
   pending_announce_ = announce;
   wanted_ = {};   // the screen has said where focus goes
@@ -150,8 +151,10 @@ void GraphNavigator::ensure_focus() {
   const GraphNode* node = graph_->current_node();
   if (!node) return;
   if (!last_spoken_key_ || *last_spoken_key_ != node->id) {
-    // Queued (not interrupting): landings follow the screen name / preceding feedback.
-    if (!host_.focus_mode_active || host_.focus_mode_active()) {
+    // Queued (not interrupting): landings follow the screen name / preceding feedback. Not after Back handed the
+    // screen's closing to the game, until the next key: the game empties a closing window a frame or more before
+    // it goes (Arrange Marriage clears its 482 candidates first), and the landing that made said "Name, button".
+    if ((!host_.focus_mode_active || host_.focus_mode_active()) && screen_ != quiet_screen_) {
       if (auto t = compose_move(last_spoken_node(), node, !last_spoken_key_)) speak(*t, false);
     }
     mark_spoken(node);
@@ -199,6 +202,7 @@ std::optional<ControlId> GraphNavigator::focused_id() const {
 }
 
 bool GraphNavigator::on_action(std::string_view key) {
+  quiet_screen_ = nullptr;
   using namespace ui_actions;
   wanted_ = {};   // the player has acted: focus is theirs from here
   if (search_.is_search_active()) {
@@ -234,7 +238,10 @@ bool GraphNavigator::on_action(std::string_view key) {
     return true;
   }
   if (key == Secondary) { if (!node) return false; if (node->vtable && node->vtable->on_secondary) graph_->secondary(); return true; }
-  if (key == Back) return screen_ && screen_->invoke_action(action_ids::Back);
+  if (key == Back) {
+    quiet_screen_ = screen_;
+    return screen_ && screen_->invoke_action(action_ids::Back);
+  }
   if (key == Tooltip) {
     if (!node) return false;
     if (node->vtable && node->vtable->on_tooltip) { graph_->tooltip(); return true; }
