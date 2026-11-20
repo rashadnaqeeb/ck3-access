@@ -33,6 +33,7 @@
 #include "app/modelled_screen.h"
 #include "app/screens.h"
 #include "core/controls.h"
+#include "core/game_text.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
 #include "game/keys.h"
@@ -51,6 +52,7 @@ bool is_portrait(Widget w) { return game::class_name(w) == "CGuiPortraitButton";
 
 // "+100", "-8": an opinion as the game prints it beside a portrait.
 bool is_opinion(const std::string& s) {
+  if (s == "0") return true;   // an opinion of nothing has no sign (seen: "0, button, Atabeg Qawurd...")
   if (s.size() < 2 || (s[0] != '+' && s[0] != '-')) return false;
   for (std::size_t i = 1; i < s.size(); ++i)
     if (!std::isdigit(static_cast<unsigned char>(s[i]))) return false;
@@ -140,7 +142,7 @@ class CharacterWindowScreen : public ModelledScreen {
   // The window closed: the game forgets its full lists, and so do these groups.
   void on_pop() override {
     ModelledScreen::on_pop();
-    for (const char* k : {"modifiers", "titles", "claims"}) open_.erase(k);
+    for (const char* k : {"modifiers", "titles", "claims", "diplomacy"}) open_.erase(k);
     expanded_key_.clear();
     closing_key_.clear();
     opened_at_ = 0;
@@ -422,13 +424,7 @@ class CharacterWindowScreen : public ModelledScreen {
     // Titles and claims: their coats of arms, each named by its tooltip.
     titles_group(b, window, game::find(realm, "char_view_titles"), "titles", "coa_title_frame");
     titles_group(b, window, game::find(realm, "claims"), "claims", "claim");
-    if (const Widget diplomacy = game::find(realm, "diplomacy_items")) {
-      std::vector<game::Item> items = game::items(diplomacy);
-      for (std::size_t i = 0; i < items.size(); ++i) {
-        items[i].key = game::path(surface_.widget, items[i].widget);
-        if (!captions::is_caption(items, i)) add(b, items[i], nodes_.label(items, i, frame_));
-      }
-    }
+    diplomacy_group(b, window, realm);
     b.pop_context();
   }
 
@@ -508,6 +504,51 @@ class CharacterWindowScreen : public ModelledScreen {
   // group opens that view for the player, and the group reads every entry from it; closing the group, or leaving
   // its Tab-stop, closes the view again (the user, 2026-11-20: "when you expand show all").
 
+  // Diplomacy: wars, alliances, truces, confederations. The window shows four, as coats of arms named by their
+  // tooltips, and no count of the rest; its heading's button opens the full list (and, the game's choice, the
+  // diplomatic map mode; closing it sets the realms map mode: accepted, the user, 2026-11-20). A group like Titles:
+  // opened, it reads the full list, each entry its words with the war score, when there is one.
+  void diplomacy_group(core::GraphBuilder& b, Widget window, Widget realm) {
+    const Widget box = game::find(realm, "diplomacy");
+    const Widget grid = box ? game::find(box, "diplomacy_items") : nullptr;
+    if (!grid) return;
+    std::vector<Widget> entries;
+    for (Widget e : game::shown_children(grid)) entries.push_back(e);
+    const Widget toggle = toggle_widget(window, "diplomacy");
+    std::string title;
+    if (toggle) {
+      std::vector<Widget> texts;
+      texts_under(toggle, texts);
+      for (Widget t : texts)
+        if (const std::string str = game::speakable(game::raw_text(t)); !str.empty()) { title = str; break; }
+    }
+    if (title.empty()) title = game::speakable(game::localize("CV_DIPLOMACY"));
+    expandable_group(b, "realm", "diplomacy", title, entries, toggle, game::find(window, "diplomacy_expanded"), false, true);
+  }
+
+  // One entry of the full diplomacy list: its button group (the click opens the war, the alliance...), named by the
+  // first line of its words ("Attacking Basileus Konstantinos X in the Seljuk Invasion of Armenia", "Allied to Khan
+  // Ibrahim II of Transoxiana"); the rest of the words, the war score among them, is the entry's tooltip, read after.
+  void add_diplomacy_entry(core::GraphBuilder& b, Widget entry) {
+    const Widget group = game::first_where(entry, [](Widget w) { return game::class_name(w) == "CPdxGuiButtonGroup"; });
+    if (!group) { add_entry(b, entry, false); return; }
+    std::string first;
+    std::vector<Widget> texts;
+    texts_under(group, texts);
+    for (Widget t : texts) {
+      if (game::name(t) == "warscore") continue;   // the tooltip says it, with its name
+      const core::GameText text = core::clean_game_text(game::raw_text(t));
+      if (!text.lines.empty()) { first = game::speakable(text.lines.front().text); break; }
+    }
+    if (first.empty()) { add_tip(b, group); return; }
+    game::Item item = item_of(group);
+    item.kind = game::Kind::Button;
+    item.button = true;
+    RowExtras extras;
+    extras.named_from = first;
+    add(b, item, first, extras);
+  }
+
   // The "+N" on the button: how many are not shown; 0 when it is not shown.
   static int extras_on(Widget toggle) {
     if (!toggle) return 0;
@@ -521,23 +562,40 @@ class CharacterWindowScreen : public ModelledScreen {
   }
   static bool view_shown(Widget view) { return view && !game::hidden(view); }
 
-  // The view's entries: the children of the widget in it with the most shown children (its data model's box).
+  // The view's entries. Every full list is laid out alike: its heading (a text) above the box of its data model; the
+  // entries are that box's children, however few. A view not laid out so: the children of the widget in it with the
+  // most shown children.
   static std::vector<Widget> view_entries(Widget view) {
+    std::vector<Widget> look{view};
+    for (std::size_t i = 0; i < look.size() && i < 200; ++i) {
+      const std::vector<Widget> kids = game::shown_children(look[i]);
+      Widget box = nullptr;
+      int boxes = 0;
+      bool heading = false;
+      for (Widget k : kids) {
+        if (game::is_text(k)) heading = true;
+        else if (!game::shown_children(k).empty()) { box = k; ++boxes; }   // spacers hold nothing
+      }
+      if (heading && boxes == 1) return game::shown_children(box);
+      for (Widget k : kids) look.push_back(k);
+    }
     std::vector<Widget> best;
-    std::vector<std::pair<Widget, int>> look{{view, 0}};
-    for (std::size_t i = 0; i < look.size() && i < 400; ++i) {
-      std::vector<Widget> kids = game::shown_children(look[i].first);
+    std::vector<std::pair<Widget, int>> deep{{view, 0}};
+    for (std::size_t i = 0; i < deep.size() && i < 400; ++i) {
+      std::vector<Widget> kids = game::shown_children(deep[i].first);
       if (kids.size() > best.size()) best = kids;
-      if (look[i].second < 12)
-        for (Widget k : kids) look.emplace_back(k, look[i].second + 1);
+      if (deep[i].second < 12)
+        for (Widget k : kids) deep.emplace_back(k, deep[i].second + 1);
     }
     return best;
   }
 
   void expandable_group(core::GraphBuilder& b, const std::string& stop, const std::string& key, const std::string& title,
-                        const std::vector<Widget>& shown, Widget toggle, Widget view, bool count_in_label) {
+                        const std::vector<Widget>& shown, Widget toggle, Widget view, bool count_in_label,
+                        bool always_view = false) {
     if (shown.empty() || title.empty()) return;
-    const int extras = extras_on(toggle);
+    // Diplomacy says no count of the rest: its full list is opened every time (it is the one with each entry's words).
+    const int extras = always_view ? 1 : extras_on(toggle);
     const bool expanded = view_shown(view);
     // The view the mod opened was taken by another (the player opened Show all elsewhere): the group closes.
     if (expanded_key_ == key && !expanded && opened_at_ && game::frame_passed_since(opened_at_) && other_view_shown()) {
@@ -552,7 +610,7 @@ class CharacterWindowScreen : public ModelledScreen {
       expanded_stop_ = stop;
       open_.insert(key);
     }
-    const std::string label = count_in_label ? title + loc::current().punctuation().list +
+    const std::string label = count_in_label && !always_view ? title + loc::current().punctuation().list +
                                                    std::to_string(shown.size() + static_cast<std::size_t>(extras))
                                              : title;
     auto header = controls::group([label] { return label; });
@@ -563,7 +621,10 @@ class CharacterWindowScreen : public ModelledScreen {
     header->on_collapse = [this, key] { open_.erase(key); collapse_view(key); };
     b.begin_group(core::ControlId::structural(core::Key("cw:group:" + key)), header, open_.count(key) != 0);
     if (expanded && expanded_key_ == key) {
-      for (Widget e : view_entries(view)) add_entry(b, e, count_in_label);
+      for (Widget e : view_entries(view)) {
+        if (key == "diplomacy") add_diplomacy_entry(b, e);
+        else add_entry(b, e, count_in_label);
+      }
     } else {
       for (Widget w : shown) add_tip(b, w);
     }
@@ -642,6 +703,10 @@ class CharacterWindowScreen : public ModelledScreen {
       for (Widget p = grid ? game::parent(grid) : nullptr; p && p != window; p = game::parent(p))
         if (game::class_name(p) == "CPdxGuiButtonGroup") return p;
       return nullptr;
+    }
+    if (key == "diplomacy") {   // the heading's button, the first in the box (the entries' coats come after)
+      const Widget box = game::find(window, "diplomacy");
+      return box ? game::first_where(box, [](Widget w) { return game::is_button(w); }) : nullptr;
     }
     const Widget box = game::find(window, key == "titles" ? "char_view_titles" : "claims");
     if (!box) return nullptr;

@@ -584,6 +584,14 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - Modifiers: `modifiers_grid`, a fixedgridbox of 2x2 slots, inside the button group whose onclick is
   `ToggleExpandedModifiers`; "+N" there (`CHARACTER_WINDOW_EXTRA_MODIFIERS`) counts the rest. `modifiers_expanded`
   lists all, each with its name, its description, and for a stacked one "Stacks: N" or a stack list with a tooltip.
+- Diplomacy (`diplomacy` in `realm_info`): a fixedgridbox `diplomacy_items` of 2x2 slots of coats of arms (each
+  named by its tooltip, a war's `warscore` text beside it) and NO count of the rest; the heading's button runs
+  SetMapMode(diplomatic_relations, or realms when closing) and ToggleExpandedDiplomacy. `diplomacy_expanded` lists
+  every item: a button group (OnClick, the item's tooltip) with the coat, the war score and the item's words
+  (`DiplomacyItem.GetInfo`, several lines, the first "Attacking X in the Y" / "Allied to X"), and two portraits of
+  the characters behind an alliance (`reason_characters`).
+- Every full list is its heading (a text) over its data model's box, beside spacers; the box's children are the
+  entries.
 - Titles and claims show eight; the "+" button beside the heading reads "+N" past eight and toggles
   `titles_expanded` / `claims_expanded` (entries in a box named `titles_box_bishop` in both).
 - The interaction menu: a category keeps its `common_interaction = yes` interactions in the menu and the rest in a

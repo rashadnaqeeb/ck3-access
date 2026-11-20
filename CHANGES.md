@@ -1,5 +1,9 @@
 # Unreleased
 
+- The character window's Diplomacy is a group like Titles and Claims: opening it lists every war, alliance and truce
+  (the window shows four), each named by what it is ("Attacking ... in the ...", "Allied to ..."), the details and the
+  war score after. As in the game, opening it shows the diplomatic map mode, and closing it the realms map mode.
+- Fix: a person whose opinion of you is 0 was read as "0" instead of their name.
 - Alerts (`Ctrl+A`) leaves out Offers, Alerts or Tips when there are none; with nothing at all it says "None".
 - Fix: closing a group of tips with `Left` closes it at once; it took a second press.
 - `Enter` on a line of the game's text with a clickable name in it opens what a click on the name opens; with

@@ -1617,3 +1617,15 @@ Five things that were rules without a tool behind them.
   grandparents) differed as intended; the character window with Memories open is new (the walk's save has none:
   "Nothing notable has happened yet..."). Recorded. The walk's Escapes after a window opened over another now wait
   for the hub after each press (the first run pressed one too many and opened the in-game menu).
+
+## 2026-11-20: the character window's Diplomacy (the user: "accept the game behaviour for map modes, fix everything else")
+
+- Diplomacy is a group of the realm stop like Titles; opening it always opens the full list (the window shows four
+  and says no count), each entry read by the first line of its words, the tooltip (details, war score) after; the
+  bare "0%" row is gone. The map mode changes as the game's button does. The full list's entries are now found as
+  the box beside the view's heading, spacers aside (the earlier rule found one coat inside the first entry).
+- LIVE (Alp Arslan, Find Character with Relation All, put back to Top Realm after): "Diplomacy, collapsed"; opened:
+  the war against Byzantium, the alliances with Transoxiana and Shirvan, 1 to 3 of 3, each "button" with its
+  tooltip; Tab from inside closed the list and landed on "Family, 27, selected". Not pressed: Enter on an entry
+  (opens the war or the ally).
+- Seen and fixed on the way: a vassal whose opinion is 0 was named "0" (an opinion without a sign).
