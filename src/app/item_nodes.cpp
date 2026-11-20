@@ -18,31 +18,41 @@ namespace {
 
 // What a linked word opens: the game's own tooltip for its tag, as a document whose links can be followed in turn.
 // `near` is the widget the link was read from, used only to give the game's handler a text widget to act for.
-std::shared_ptr<core::TooltipDoc> doc_of(const std::string& raw, game::Widget near);
+// `answers`: the answers to the text format's own links (`tooltip:KEY`) of the tooltip the link is in, asked while it
+// was filled in (game::TooltipText).
+using Answers = std::shared_ptr<const std::vector<std::pair<std::string, std::string>>>;
+std::shared_ptr<core::TooltipDoc> doc_of(const game::TooltipText& tip, game::Widget near);
 
-core::TooltipLink link_of(const core::TextLink& link, game::Widget near) {
-  // A link of the text's own format is answered only by that text, for the words' position: `near` is then the
-  // text itself (a link read from a widget's text). In a tooltip's own text there is no widget to ask: nothing.
+core::TooltipLink link_of(const core::TextLink& link, game::Widget near, const Answers& answers) {
   if (link.kind == core::kFormatTooltip) {
+    // Asked of the text it is in, for the words' position: answered already when that text was a tooltip's (kept
+    // with it), else asked now of `near` when that is the text itself (a link read from a widget's text).
     const std::string key = link.key;
-    return {link.label, [key, near] {
-      return game::is_widget(near) && game::is_text(near) ? doc_of(game::format_link_tooltip(near, key), near) : nullptr;
+    return {link.label, [key, near, answers]() -> std::shared_ptr<core::TooltipDoc> {
+      if (answers)
+        for (const auto& [k, answer] : *answers)
+          if (k == key) return doc_of(game::TooltipText{answer, {}}, near);
+      if (game::is_widget(near) && game::is_text(near)) return doc_of(game::format_link_tooltip_with_links(near, key), near);
+      return nullptr;
     }};
   }
   const std::string tag = link.key.empty() ? link.kind : link.kind + "," + link.key;
-  return {link.label, [tag, near] { return doc_of(game::link_tooltip(near, tag), near); }};
+  return {link.label, [tag, near] { return doc_of(game::link_tooltip_with_links(near, tag), near); }};
 }
 
-std::shared_ptr<core::TooltipDoc> doc_of(const std::string& raw, game::Widget near) {
-  const core::GameText text = core::clean_game_text(raw);
+std::shared_ptr<core::TooltipDoc> doc_of(const game::TooltipText& tip, game::Widget near) {
+  const core::GameText text = core::clean_game_text(tip.text);
   if (text.lines.empty()) return nullptr;
+  const Answers answers = tip.format_links.empty()
+      ? nullptr
+      : std::make_shared<const std::vector<std::pair<std::string, std::string>>>(tip.format_links);
   auto doc = std::make_shared<core::TooltipDoc>();
   for (std::size_t i = 0; i < text.lines.size(); i++) {
     core::TooltipRow row;
     row.text = text.lines[i].text;
     row.heading_level = text.lines[i].heading_level;
     row.header = i == 0 && row.heading_level != 0;
-    for (const core::TextLink& link : text.lines[i].links) row.links.push_back(link_of(link, near));
+    for (const core::TextLink& link : text.lines[i].links) row.links.push_back(link_of(link, near, answers));
     doc->rows.push_back(std::move(row));
   }
   return doc;
@@ -52,7 +62,7 @@ std::shared_ptr<core::TooltipDoc> doc_of(const std::string& raw, game::Widget ne
 void row_links(game::Widget w, int depth, std::vector<core::TooltipLink>& out) {
   if (depth > 40 || game::hidden(w)) return;
   if (game::is_text(w))
-    for (const core::TextLink& link : core::clean_game_text(game::raw_text(w)).links) out.push_back(link_of(link, w));
+    for (const core::TextLink& link : core::clean_game_text(game::raw_text(w)).links) out.push_back(link_of(link, w, nullptr));
   for (game::Widget k : game::children(w)) row_links(k, depth + 1, out);
 }
 
@@ -120,14 +130,14 @@ std::string ItemNodes::label(const std::vector<game::Item>& items, std::size_t i
 }
 
 void ItemNodes::open_tooltip(core::Screen& screen, game::Widget tip_from, game::Widget row) {
-  std::shared_ptr<core::TooltipDoc> own = game::is_widget(tip_from) ? doc_of(game::tooltip(tip_from), tip_from) : nullptr;
+  std::shared_ptr<core::TooltipDoc> own = game::is_widget(tip_from) ? doc_of(game::tooltip_with_links(tip_from), tip_from) : nullptr;
   std::vector<core::TooltipLink> links;
   if (row && game::is_widget(row)) row_links(row, 0, links);
   core::TooltipScreen::follow(screen, std::move(own), std::move(links));
 }
 
 void ItemNodes::open_text(core::Screen& screen, const std::string& raw, game::Widget near) {
-  core::TooltipScreen::follow(screen, doc_of(raw, near), {});
+  core::TooltipScreen::follow(screen, doc_of(game::TooltipText{raw, {}}, near), {});
 }
 
 std::string ItemNodes::tooltip_summary(game::Widget tip_from, const std::string& label, const std::string& also) {

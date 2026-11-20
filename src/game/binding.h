@@ -79,6 +79,9 @@ struct Gui {
                                             // CPdxGuiGfxTypeTextWidget::GetTagForPosition(CVector<float,2> const&, CString const&, CString&) const
   Vec2 (*local_to_screen)(const void* widget, const Vec2* local) = nullptr;   // CPdxGuiWidget::MapLocalPositionToScreenPosition
   const GameString* tooltip_tag_kind = nullptr;   // (anonymous namespace)::TooltipTag: the kind of tag a tooltip asks for
+  // Lays a text out as drawing it would (a text filled in but not drawn yet has no layout to find a link in).
+  void (*text_layout)(void* text_gfx, void* text_data, const void* text, const Vec2* size) = nullptr;
+                                            // CPdxGuiGfxTypeTextWidget::UpdateTextRenderDataIfNeeded
   // The global whose destructor hangs the game on exit (gui.cpp, init): `(anonymous namespace)::TooltipHelper`.
   // Null where it was not found; the exit then is the game's own.
   void* tooltip_helper = nullptr;
@@ -156,6 +159,7 @@ struct Layout {
   size_t widget_child_count = kUnknown;     // int
   size_t widget_name = kUnknown;            // the game's string
   size_t widget_size = kUnknown;            // two floats, the widget's own (local) width and height
+  size_t text_gfx_data = kUnknown;          // CPdxGuiTextData, inside a CPdxGuiGfxTypeTextWidget
   uint16_t flag_destroyed = 0, flag_disabled = 0, flag_hidden = 0, flag_mouse_through = 0;
   size_t slot_get_text = kUnknown;          // CPdxGuiTextWidget's virtual `const CUTF8String& GetText() const`: its slot
   // The classes that draw a button with a pressed-in state: where each keeps the flag

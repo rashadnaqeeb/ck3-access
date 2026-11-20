@@ -60,6 +60,7 @@ void layout(Layout& at) {
   at.widget_child_count = 0xfc;      // [CPdxGuiWidget::GetChildrenCount]
   at.widget_name = 0x1b0;            // [CPdxGuiWidget::GetWidgetInfo]
   at.widget_size = 0x128;            // [CPdxGuiWidget::CalculateWidgetScreenRect() const]
+  at.text_gfx_data = 0x250;          // [CPdxGuiGfxTypeTextWidget::Render(SPdxGuiWidgetRenderData const&, CVector<float, 2> const&)]
   at.flag_destroyed = 0x1;           // [-: the bit CPdxGuiWidget::DestroyWidgetInternal sets last, read whole]
   at.flag_disabled = 0x2;            // [-: the bit CPdxGuiWidget::SetDisabledInternal sets]
   at.flag_hidden = 0x8;              // [-: the bit CPdxGuiWidget::SetHiddenInternal sets]
@@ -192,6 +193,12 @@ void bind(const Services* sv) {
   maybe(gui.text_tag_at, "__ZNK24CPdxGuiGfxTypeTextWidget17GetTagForPositionERK7CVectorIfLi2EERK7CStringRS4_");
   maybe(gui.local_to_screen, "__ZNK13CPdxGuiWidget32MapLocalPositionToScreenPositionERK7CVectorIfLi2EE");
   maybe(gui.tooltip_tag_kind, "__ZN12_GLOBAL__N_110TooltipTagE");
+  // UpdateTextRenderDataIfNeeded (read whole 2026-11-20): member of the text's drawing object, x1 its text data
+  //   (+0x250), x2 the widget's text (its GetText), x3 the widget's size (+0x128), exactly as Render passes them;
+  //   sets the font, colour, elide, alignment, scale, size and occlusion of the text data and, when the drawer says
+  //   it needs it, lays the text out (CPdxGuiDrawer::UpdateTextRenderData). Returns nothing; main thread (the text
+  //   fields call it outside drawing, on every insertion).
+  maybe(gui.text_layout, "__ZN24CPdxGuiGfxTypeTextWidget28UpdateTextRenderDataIfNeededER15CPdxGuiTextDataRK11CUTF8StringRK7CVectorIfLi2EE");
   maybe(g_gfx_typeinfo, "__ZTI14CPdxGuiGfxType");
   maybe(g_text_gfx_typeinfo, "__ZTI24CPdxGuiGfxTypeTextWidget");
   if (!g_gfx_typeinfo || !g_text_gfx_typeinfo) gui.text_tag_at = nullptr;

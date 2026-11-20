@@ -3,6 +3,8 @@
 // filled in per platform and per game build.
 #include "game/gui.h"
 
+#include "core/game_text.h"
+
 #include <algorithm>
 #include <cstring>
 #include <functional>
@@ -59,6 +61,26 @@ Widget first_text(Widget w, int depth) {
   return nullptr;
 }
 
+// Set while a tooltip is read for the tooltip reader: the answers to the format links in it go here (TooltipText).
+std::vector<std::pair<std::string, std::string>>* g_format_answers = nullptr;
+std::string format_link_answer(Widget text, const std::string& tag);   // below: format_link_tooltip, unguarded
+
+// Every `tooltip:KEY` link in the shown texts under `w`, answered by its own text now (the tooltip is filled in).
+void answer_format_links(Widget w, int depth, std::vector<std::pair<std::string, std::string>>& out) {
+  if (depth > 40 || hidden(w)) return;
+  if (is_text(w)) {
+    const std::string raw = raw_text(w);
+    if (raw.find("\x15tooltip:") != std::string::npos)
+      for (const core::TextLink& link : core::clean_game_text(raw).links) {
+        if (link.kind != core::kFormatTooltip) continue;
+        bool known = false;
+        for (const auto& [key, answer] : out) known = known || key == link.key;
+        if (!known) out.emplace_back(link.key, format_link_answer(w, link.key));
+      }
+  }
+  for (Widget k : children(w)) answer_format_links(k, depth + 1, out);
+}
+
 // What a filled-in CPdxGuiTooltip says, then its destructor: the tooltip holds counted references to its text
 // objects, and one never destroyed keeps them alive for good   [CPdxGuiTooltip::~CPdxGuiTooltip].
 std::string read_tooltip(void* context, unsigned char* tip) {
@@ -91,6 +113,12 @@ std::string read_tooltip(void* context, unsigned char* tip) {
     if (manager) fn.update_data(manager, tip_widget, tick);
     std::string inner;
     collect_texts(tip_widget, 0, inner);
+    if (g_format_answers) {   // asked one level deep: an answer's own format links are not asked in turn
+      std::vector<std::pair<std::string, std::string>>* answers = g_format_answers;
+      g_format_answers = nullptr;
+      answer_format_links(tip_widget, 0, *answers);
+      g_format_answers = answers;
+    }
     if (was_hidden && can_fill) fn.set_visible(tip_widget, false, false);
     if (!inner.empty()) out += (out.empty() ? "" : "\n") + inner;
   }
@@ -417,12 +445,22 @@ struct TagPoint { std::string tag; binding::Vec2 at; };
 std::vector<TagPoint> scan_tags(Widget text, const std::string& want) {
   std::vector<TagPoint> found;
   if (!g_ready || !fn.text_tag_at || !fn.tooltip_tag_kind || !binding::known(at.widget_gfx) ||
-      !binding::known(at.widget_size) || !is_widget(text) || !is_text(text))
-    return found;
+      !binding::known(at.widget_size) || !(is_widget(text) || known_object(text)) || !is_text(text))
+    return found;   // (a tooltip's own text hangs from nothing: is_widget says no, but it is a live object)
   void* gfx = field<void*>(text, at.widget_gfx);
   if (!binding::is_text_gfx(gfx)) return found;
   const float width = field<float>(text, at.widget_size), height = field<float>(text, at.widget_size + 4);
   if (!(width > 0 && height > 0 && width < 10000 && height < 10000)) return found;
+  // A text filled in this moment (a tooltip the mod has just had filled) is not laid out until it is drawn: lay it
+  // out as drawing does, or the lookup finds nothing in it.
+  if (fn.text_layout && binding::known(at.text_gfx_data)) {
+    void** vtable = field<void**>(text, 0);
+    auto get_text = reinterpret_cast<const void* (*)(const void*)>(vtable[at.slot_get_text]);
+    const void* string = get_text ? get_text(text) : nullptr;
+    if (string)
+      fn.text_layout(gfx, static_cast<char*>(gfx) + at.text_gfx_data, string,
+                     reinterpret_cast<const binding::Vec2*>(static_cast<char*>(text) + at.widget_size));
+  }
   binding::GameString tag;
   for (float y = 1; y < height; y += 3)
     for (float x = 1; x < width; x += 3) {
@@ -442,7 +480,10 @@ std::vector<TagPoint> scan_tags(Widget text, const std::string& want) {
 
 }  // namespace
 
-std::string format_link_tooltip(Widget text, const std::string& tag) {
+std::string format_link_tooltip(Widget text, const std::string& tag) { return format_link_answer(text, tag); }
+
+namespace {
+std::string format_link_answer(Widget text, const std::string& tag) {
   if (!g_ready || !fn.event_helper || !fn.local_to_screen || !can_read_tooltips() || tag.empty()) return {};
   const std::vector<TagPoint> points = scan_tags(text, tag);
   if (points.empty()) return {};
@@ -454,6 +495,25 @@ std::string format_link_tooltip(Widget text, const std::string& tag) {
   binding::make_tooltip_event(event, tip, screen.x, screen.y);
   fn.event_helper(context, text, text, event);
   return read_tooltip(context, tip);
+}
+
+template <class Read>
+TooltipText with_links(Read read) {
+  TooltipText out;
+  std::vector<std::pair<std::string, std::string>>* outer = g_format_answers;
+  g_format_answers = &out.format_links;
+  out.text = read();
+  g_format_answers = outer;
+  return out;
+}
+}  // namespace
+
+TooltipText tooltip_with_links(Widget w) { return with_links([&] { return tooltip(w); }); }
+TooltipText link_tooltip_with_links(Widget near, const std::string& tag) {
+  return with_links([&] { return link_tooltip(near, tag); });
+}
+TooltipText format_link_tooltip_with_links(Widget text, const std::string& tag) {
+  return with_links([&] { return format_link_answer(text, tag); });
 }
 
 std::vector<std::string> text_tags(Widget text) {

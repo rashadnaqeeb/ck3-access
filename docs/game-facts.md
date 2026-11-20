@@ -528,3 +528,9 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   `GetTagForPosition(local, TooltipTag, out)`, which gave `message_consolidation_names at 106,10` and
   `GAME_CONCEPT,trait at 22,31`; maps that point with `MapLocalPositionToScreenPosition`, and sends a tooltip event
   with the screen position at +0x14: "Others", then the names). `game::format_link_tooltip`, `core tags NAME@ANCESTOR`.
+  Inside a tooltip that is a widget of its own (the holding tooltip's "Supply Limit: 4185", the men-at-arms size
+  buttons' maintenance), the text hangs from no parent and, freshly filled, is not laid out until drawn: the mod lays
+  it out as drawing does (`CPdxGuiGfxTypeTextWidget::UpdateTextRenderDataIfNeeded(text data +0x250, GetText,
+  size +0x128)`, read whole; the text fields call it outside drawing too) and asks while the tooltip is filled in.
+  LIVE: the supply link answered "Supply Limit: 4185", "Base Supply: 2000", "Great Hall (Thomond): +200"... A
+  tooltip that is only text has no widget, and its format links stay unanswered (none in the vanilla texts).

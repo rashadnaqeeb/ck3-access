@@ -1371,3 +1371,12 @@ Five things that were rules without a tool behind them.
   its text with the game's own lookup and asks the tooltip there. LIVE: Space on the merged message offered "2
   others" and "Trait"; Enter on "2 others" read "Others", then the two names. A format link inside a tooltip's own
   text (no widget to ask) is not followed.
+- Format links inside tooltips (the user: "fix that gap"): both cases in the game's texts are tooltips built as
+  widgets (the holding tooltip's supply line; the men-at-arms size buttons' `change_maa_tooltip`). The mod now asks
+  each such link while it has the tooltip filled in and keeps the answers with the page. Two obstacles, both seen
+  in the log: the scan refused the tooltip's text (it hangs from no parent: `is_widget` says no), and a freshly
+  filled text has no layout until drawn (0 tags found) until laid out with the game's own call. LIVE in the Realm
+  window: Luimneach's tooltip, "Supply Limit: 4185", Space, "4185", Enter: the supply breakdown, eight lines.
+- Seen on the way: in the Military window, Enter on a men-at-arms regiment does nothing: the fallback presses the
+  row's outer button (`maa_entry`, no click of its own), while the click is an inner `button_normal`
+  (`Regiment.ToggleMaaView`). For the window's model, when it comes.

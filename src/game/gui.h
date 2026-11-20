@@ -139,6 +139,19 @@ std::string tooltip(Widget w);
 // or any on screen when `near` is gone. Empty when nothing answers.
 std::string link_tooltip(Widget near, const std::string& tag);
 
+// A tooltip as the tooltip reader wants it: its formatted source, and the answers to the links of the text's own
+// format in it (`tooltip:KEY`, game_text.h's kFormatTooltip), by KEY. Those can be asked only of the text that
+// shows them, while it does: for a tooltip that is a widget of its own, while the mod has it filled in, so they are
+// asked then and kept with it. (A tooltip that is only text has no widget to ask: none of its links is answered.)
+struct TooltipText {
+  std::string text;
+  std::vector<std::pair<std::string, std::string>> format_links;
+};
+// CALLS THE ENGINE: tooltip(), link_tooltip() and format_link_tooltip(), with the answers to their format links.
+TooltipText tooltip_with_links(Widget w);
+TooltipText link_tooltip_with_links(Widget near, const std::string& tag);
+TooltipText format_link_tooltip_with_links(Widget text, const std::string& tag);
+
 // CALLS THE ENGINE: the tooltip of a link in a text's own format (`#tooltip:KEY words#!`: the names behind a merged
 // message's "2 others"), which the game answers only for the mouse resting ON the words: the text is searched for
 // the point where that link is (CPdxGuiGfxTypeTextWidget::GetTagForPosition, the game's own lookup), and the
