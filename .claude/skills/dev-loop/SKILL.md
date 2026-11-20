@@ -122,7 +122,13 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
   - `units` (every army and fleet: where, where to, owner);
   - `geo` (PAUSED: `tree:ID` neighbours and both title trees, `regions:ID,ID`, `fog`, `river:X,Y`, `modes`);
   - `pass` (a game key past the mod's filter, `pageup:5`; pushed keys did not reach the map-mode shortcuts:
-    use `core shortcut t`).
+    use `core shortcut t`);
+  - `console` (one console command, its answer printed: `probe console 'effect add_gold = 100'`, `help` lists them).
+    Dev runs start in debug mode (`run.sh` passes `-debug_mode -suppress_error_log`), so every command works;
+    ironman and multiplayer refuse them all. Making the game show things on demand: `effect send_interface_toast =
+    { title = x desc = y }` (a toast), `effect send_interface_message = { type = event_generic_neutral
+    message_filter_type = character_health title = x }` (a message-feed entry; the filter type decides feed, toast
+    or popup). Test saves may be ruined freely.
 - `uv run tools/gamepath.py` finds the install through Steam's library files (`CK3ACCESS_GAME_DIR` overrides) and
   prints the build's identity.
 

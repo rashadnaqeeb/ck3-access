@@ -1237,3 +1237,25 @@ Five things that were rules without a tool behind them.
   built). Opening it and pressing Back turned "Achievements Available" into "Not Available" for the session (seen
   twice: once loaded fresh, once again after a reload of the save).
 - The in-game screens cannot be in `walk.py` (main menu only).
+
+## 2026-11-20: the in-game main screen surveyed, the console reached
+
+- Murchad's save continued, read through the fallback: six Tab-stops (the message feed; the bottom-left character
+  bar with the map modes; the top bar with the window buttons, the alerts and the resources; Tips; the bottom-right
+  timeline with about 40 unlabelled buttons; nothing of the map). Gold and prestige read as bare numbers (their
+  tooltips are tooltip widgets).
+- With the character sheet (F1) or the culture window (Alt+T) open, both left-side panels, the game hides the
+  bottom-left bar and keeps the top bar. With the full-screen lifestyle window open the top bar is covered but its
+  widgets stay shown, and they kept updating: four months run at speed 5 under it took gold 115 to 122, prestige
+  1300 to 1309, piety 450 to 454. With a letter event open every HUD panel stayed shown (verified in the running
+  game).
+- The HUD's "in progress" row (`in_progress_systems` in hud.gui: wars with war score, great holy wars, raids,
+  schemes, activity or travel, inspirations, task contracts, diarchy, situations, struggles, epidemics) is built
+  from datamodels; empty in this save (read statically).
+- The console: `CConsoleCmdManager::Execute` read whole; new probe `console`. In a run without -debug_mode `help`
+  and `effect` worked. `effect send_interface_toast` showed a toast (title, desc, a Message Settings button, a
+  dismiss button: right-click dismisses all) that hid itself after 13 s of real time with the game paused.
+  `effect send_interface_message` with a feed filter type put an entry in the feed (title, date "21 Jan", "Click to
+  hide. Right-click to dismiss.") that was still there 20 s later. `send_interface_popup` opened nothing while
+  paused. Dev runs now start with -debug_mode (the user).
+- The old OCR mod (agamidae/ck3-ocr) cloned into `reference/` for its HUD layout (`docs/prior-art.md`).
