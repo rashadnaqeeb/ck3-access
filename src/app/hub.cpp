@@ -33,8 +33,21 @@ constexpr Part kHubParts[] = {
     {"hud_layer", "action_items"},       // the tips: the Alerts screen (Ctrl+A)
     {"top", "timeline_widget"},          // the date and speed: Shift+T; its buttons are shortcut holders
 };
+// Panels the hub never reads (the user, 2026-11-20): the coats of arms the map draws at realm capitals (the map's,
+// moving with the camera), Raise All Armies (the Military window, F3, has it), the toast (the toast pop-up reads
+// it), and the developer console and photo-mode screenshot tools.
+constexpr Part kNotRead[] = {
+    {"_layer_", "layer_hbox"},
+    {"bottom", "meta_info"},
+    {"toasts", "toast_container_widget"},
+    {"console_layer", "console_window"},
+    {"confirmation", "screenshotutils_window"},
+    {"confirmation", "screenshot_map_window"},
+};
 bool hub_part(const game::Surface& s) {
   for (const Part& p : kHubParts)
+    if (s.layer == p.layer && s.name == p.name) return true;
+  for (const Part& p : kNotRead)
     if (s.layer == p.layer && s.name == p.name) return true;
   return false;
 }

@@ -1,5 +1,8 @@
 # Unreleased
 
+- The outliner (`Ctrl+Q`), the ruler objective panel and the panels that ask you to pick a place on the map now open
+  like windows: focus goes to them, and `Escape` closes them. The main screen no longer reads the map's coats of
+  arms or the Raise All Armies button at its end (the Military window, `F3`, has it).
 - A message the game merged others into ("You, Ulf and 2 others ...") is announced again when another joins it, and
   `Space` on it offers "2 others", which lists their names. Linked words of this kind are followed in any text,
   and in tooltips too (a holding's Supply Limit opens its breakdown), including in a mod's texts.

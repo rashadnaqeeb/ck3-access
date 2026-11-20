@@ -1386,3 +1386,15 @@ Five things that were rules without a tool behind them.
   Space on the alert, Space on the line: "Link test", "The player is Petty King Murchad of Munster." The mod, its
   .mod file and the dlc_load.json enabling it were deleted afterwards. `reload localization` in the console reloaded
   the changed text without a restart.
+
+## 2026-11-20: stray panels in the hub
+
+- The user, playing a new game (867): the hub's catch-all stop read "Chiefdom of Austrland", "Chiefdom of
+  Vestrland" (the map's coats of arms at realm capitals, `_layer_/layer_hbox`) and "Raise All Armies"
+  (`bottom/meta_info`). Every non-window panel of every layer listed (hidden ones too): besides those, the outliner
+  (`windows_layer/outliner_window`, a plain widget), the ruler objective panel (`hud_layer/hud_ruler_objective`),
+  six map-picking panels in `_layer_` (rally point, council task location, men-at-arms origin, title troop
+  assignment, raise troops at a location, great project location), the toast, the debug console and the
+  screenshot tools. Decided (the user): the outliner, the objective and the six pickers are treated as windows
+  (the outliner closes with its own `q`); the rest are not read. NOT DRIVEN: written while the user was playing;
+  only the build and the unit tests ran.

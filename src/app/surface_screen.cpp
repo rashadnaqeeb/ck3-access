@@ -39,6 +39,27 @@ int front_end_views(const std::vector<game::Surface>& surfaces) {
 }
 
 std::string surface_key(const std::string& layer, const std::string& name) { return "surface:" + layer + "/" + name; }
+
+// Panels the game builds as plain widgets that behave as windows (the user, 2026-11-20): they open over the game
+// on a key or a click and close again, so focus goes to them as to any window. Each with the key that closes it
+// when Escape does not (the outliner is a toggle, `q`).
+struct PanelWindow { const char* layer; const char* name; int close_key; };
+constexpr PanelWindow kPanelWindows[] = {
+    {"windows_layer", "outliner_window", game::keys::Q},
+    {"hud_layer", "hud_ruler_objective", game::keys::Escape},
+    // "pick a place on the map": the map is needed to pick, but the panel and its Cancel are read
+    {"_layer_", "place_rally_point_window", game::keys::Escape},
+    {"_layer_", "potential_task_location_window", game::keys::Escape},
+    {"_layer_", "select_men_at_arms_origin_window", game::keys::Escape},
+    {"_layer_", "select_title_troop_assignment_window", game::keys::Escape},
+    {"_layer_", "window_select_raise_troops_at_location", game::keys::Escape},
+    {"_layer_", "potential_plan_location_window", game::keys::Escape},
+};
+const PanelWindow* panel_window(const std::string& layer, const std::string& name) {
+  for (const PanelWindow& p : kPanelWindows)
+    if (layer == p.layer && name == p.name) return &p;
+  return nullptr;
+}
 bool claimed(const game::Surface& s) { return g_claimed.count(surface_key(s.layer, s.name)) != 0; }
 
 // Escape is the game's to answer on something the mod does not model: hand it over.
@@ -63,7 +84,13 @@ bool WindowScreen::is_active() {
   return true;
 }
 
-std::vector<core::ScreenAction> WindowScreen::actions() { return escape_to_game(); }
+std::vector<core::ScreenAction> WindowScreen::actions() {
+  if (const PanelWindow* p = panel_window(layer_name_, name_); p && p->close_key != game::keys::Escape) {
+    const int key = p->close_key;
+    return {{std::string(core::action_ids::Back), [key] { game::keys::give_shortcut(key, 0); }}};
+  }
+  return escape_to_game();
+}
 
 void WindowScreen::build(core::GraphBuilder& b) {
   const game::Surface s = showing(layer_name_, name_);
@@ -130,6 +157,8 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
     g_build_seen.clear();
     g_build_changes = 0;
   }
+  for (game::Surface& s : now)
+    if (panel_window(s.layer, s.name)) s.window = true;
   g_surfaces = std::move(now);
   for (const game::Surface& s : g_surfaces) {
     if (!s.window || claimed(s) || !g_known.insert(surface_key(s.layer, s.name)).second) continue;
