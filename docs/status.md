@@ -87,8 +87,6 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   the game's windows (all but the character window are read by the fallback).
 - Open research: the engine's own controller navigation.
 - Open from the character-window work (2026-11-21):
-  - The kill list (View Kills, a character table beside the window): its design is to be agreed with the user
-    (as a stop of the character window like Memories, with a column for how each died); read by the fallback now.
   - The war overview (Enter on a war in Diplomacy) is read by the fallback.
   - Not driven: the Name, Age, Opinion and Prowess sorts of the character tables (the game's Sort by dropdown); Enter
     on a text with several clickable names (the list to pick from); a memories window left open without the

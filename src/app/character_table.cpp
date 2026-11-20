@@ -1,5 +1,7 @@
 #include "app/character_table.h"
 
+#include <format>
+
 #include <algorithm>
 #include <cinttypes>
 #include <cstdio>
@@ -24,7 +26,7 @@ using game::Widget;
 
 // The columns, in the order the list's entry shows its parts. Headings are the game's own words; each value is an
 // expression of the game's text engine with CHARACTER bound to the row's character, or the list's own opinion.
-enum class Value { Expression, Opinion, Traits };
+enum class Value { Expression, Opinion, Traits, Death };
 struct ColumnDef {
   const char* heading;       // the game's localization key
   const char* expression;    // for Value::Expression
@@ -50,10 +52,40 @@ constexpr ColumnDef kColumns[] = {
     {"game_concept_traits", nullptr, Value::Traits, nullptr, nullptr},
 };
 constexpr int kColumnCount = static_cast<int>(sizeof kColumns / sizeof kColumns[0]);
-// Read after the name as the row's whole readout, down the first column: age, relation, opinion.
-constexpr int kReadout[] = {1, 2, 3};
+// A kill list (gui/window_kill_list.gui) hides age, relation and opinion and shows how each died instead: its
+// columns, the first being that (sorted by the list's "Death Date").
+constexpr ColumnDef kKillColumns[] = {
+    {"DEATH_DATE", nullptr, Value::Death, nullptr, "DEATH_DATE"},
+    kColumns[3], kColumns[4], kColumns[5], kColumns[6], kColumns[7], kColumns[8],
+    kColumns[9], kColumns[10], kColumns[11], kColumns[12],
+};
+constexpr int kKillColumnCount = static_cast<int>(sizeof kKillColumns / sizeof kKillColumns[0]);
 
-const ColumnDef& column_def(int column) { return column == 0 ? kName : kColumns[column - 1]; }
+// A localization key's text with the keys it names (`$CHARACTER_DEAD_TOOLTIP_DATE_INFO$`) put in, as the game does.
+std::string with_references(const std::string& key, int depth = 0) {
+  std::string text = game::localize(key);
+  if (depth > 4) return text;
+  std::string out;
+  for (std::size_t i = 0; i < text.size();) {
+    const std::size_t open = text.find('$', i);
+    const std::size_t close = open == std::string::npos ? open : text.find('$', open + 1);
+    if (close == std::string::npos) { out += text.substr(i); break; }
+    out += text.substr(i, open - i);
+    const std::string name = text.substr(open + 1, close - open - 1);
+    const bool is_key = !name.empty() && name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") == std::string::npos;
+    out += is_key ? with_references(name, depth + 1) : text.substr(open, close - open + 1);
+    i = close + 1;
+  }
+  return out;
+}
+
+const ColumnDef& column_def(bool kills, int column) {
+  if (column == 0) return kName;
+  return kills ? kKillColumns[column - 1] : kColumns[column - 1];
+}
+int column_count(bool kills) { return kills ? kKillColumnCount : kColumnCount; }
+// Read after the name as the row's whole readout, down the first column: age, relation, opinion; how they died.
+std::vector<int> readout(bool kills) { return kills ? std::vector<int>{1} : std::vector<int>{1, 2, 3}; }
 
 std::vector<CharacterTable*>& tables() {
   static auto* all = new std::vector<CharacterTable*>();   // never destroyed: no static destructor in the core
@@ -303,6 +335,14 @@ void CharacterTable::act(std::uint32_t id, int how) {
   }
 }
 
+std::optional<core::ControlId> CharacterTable::first_row() const {
+  if (ids_.empty()) return std::nullopt;
+  // GraphSheet's key for a row with a reference (graph_sheet.cpp, emit_cell): the sheet's key, "row", the reference
+  // in hex, "c0" for the first column
+  return core::ControlId::structural(
+      core::Key(std::format("{}row{:x}c0", key_, reinterpret_cast<std::uintptr_t>(row_ref(ids_.front())))));
+}
+
 // What a cell says, asked of the game at most once a second (a cache's lifetime, not a wait).
 std::string CharacterTable::cell(std::uint32_t id, int column) {
   const auto now = std::chrono::steady_clock::now();
@@ -310,9 +350,15 @@ std::string CharacterTable::cell(std::uint32_t id, int column) {
   if (const auto it = cache_.find(key); it != cache_.end() && now - it->second.at < std::chrono::seconds(1))
     return it->second.text;
   if (cache_.size() > 4000) cache_.clear();
-  const ColumnDef& def = column_def(column);
+  const ColumnDef& def = column_def(kills_, column);
   std::string out;
-  if (def.value == Value::Opinion) {
+  if (def.value == Value::Death) {
+    // How they died ("Was slain in battle on 7 December, 1063 at age 61 (born ...)"), the list's own words for it
+    if (death_text_.empty()) death_text_ = with_references("CHARACTER_DEAD_TOOLTIP_HIDE_KILLER");
+    game::text::Locked lock;
+    if (const void* character = lists::character(id))
+      out = game::speakable(game::text::evaluate_for(character, death_text_, "Character"));
+  } else if (def.value == Value::Opinion) {
     if (const std::optional<int> o = lists::opinion(grid_now(), id)) out = (*o > 0 ? "+" : "") + std::to_string(*o);
   } else if (def.value == Value::Traits) {
     for (const std::string& name : lists::traits(grid_now(), id)) {
@@ -331,6 +377,8 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
                           const std::string& title) {
   surface_ = surface;
   key_ = key + ":";
+  const std::string window = surface.widget ? game::name(surface.widget) : std::string();
+  kills_ = window == "kill_list" || window == "artifact_kill_list";
   area_path_ = f.area == surface.widget ? std::string() : game::path(surface.widget, f.area);
   grid_path_ = game::path(surface.widget, f.grid);
   filters_path_ = f.filters ? game::path(surface.widget, f.filters) : std::string();
@@ -373,7 +421,7 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
   core::GraphSheet sheet(b, key_);
   sheet.follow_row_refs = false;   // a row's identity is its character's id, kept in its key
   std::vector<std::string> headings;
-  for (int c = 1; c <= kColumnCount; ++c) headings.push_back(game::speakable(game::localize(column_def(c).heading)));
+  for (int c = 1; c <= column_count(kills_); ++c) headings.push_back(game::speakable(game::localize(column_def(kills_, c).heading)));
   if (count.empty() && f.count && game::is_text(f.count)) count = game::speakable(game::raw_text(f.count));
   if (count.empty()) count = title;
   sheet.region(count, headings);
@@ -381,9 +429,9 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
   // The list's sort options, by key, in its dropdown's order: a column the dropdown can sort by is a heading that
   // sorts (the skills have buttons of their own as well, which are used).
   const std::vector<std::string> options = lists::sort_keys(f.grid);
-  for (int c = 0; c <= kColumnCount; ++c) {
+  for (int c = 0; c <= column_count(kills_); ++c) {
     const std::string heading = c == 0 ? game::speakable(game::localize(kName.heading)) : headings[static_cast<std::size_t>(c) - 1];
-    const ColumnDef& def = column_def(c);
+    const ColumnDef& def = column_def(kills_, c);
     const std::string button = def.sort_button && game::find(f.area, def.sort_button) ? def.sort_button : "";
     int option = -1;
     if (button.empty() && def.sort_option)
@@ -427,12 +475,12 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
   for (const std::uint32_t id : ids_) {
     auto name = [this, id] { return cell(id, 0); };
     auto primary = controls::button(name, [this, id] { act(id, 0); });
-    for (const int c : kReadout) primary->announcements.push_back(core::NodeAnnouncement{[this, id, c] { return cell(id, c); }});
+    for (const int c : readout(kills_)) primary->announcements.push_back(core::NodeAnnouncement{[this, id, c] { return cell(id, c); }});
     primary->on_secondary = [this, id] { act(id, 1); };
     primary->on_tooltip = [this, id] { act(id, 2); };
     primary->search_text = name;
     std::vector<core::GraphSheet::Text> cells;
-    for (int c = 1; c <= kColumnCount; ++c) cells.push_back([this, id, c] { return cell(id, c); });
+    for (int c = 1; c <= column_count(kills_); ++c) cells.push_back([this, id, c] { return cell(id, c); });
     sheet.row(primary, row_ref(id), std::move(cells));
   }
   sheet.finish();

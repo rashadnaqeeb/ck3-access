@@ -16,7 +16,9 @@ bool available();
 std::string evaluate(std::string_view expression);
 // The same with CHARACTER bound to `character` (a live CCharacter, found under the lock by the caller's own means:
 // game/character_list.h): "[CHARACTER.GetUINameNoTooltip]". Null = the same as evaluate().
-std::string evaluate_for(const void* character, std::string_view expression);
+// `scope` names the binding as the expression spells it: "CHARACTER" (the .gui's), or "Character" (the localization's
+// own texts: "[Character.GetDeathReason]"); nine letters, as the game's function is made for.
+std::string evaluate_for(const void* character, std::string_view expression, const char* scope = "CHARACTER");
 // For a caller that evaluates many expressions in one go: the lock taken once around all of them. The calls above
 // nest inside it (the lock nests on the thread that holds it).
 class Locked {

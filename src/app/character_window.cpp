@@ -73,7 +73,7 @@ void portraits_under(Widget w, std::vector<Widget>& out, int depth = 0) {
 
 class CharacterWindowScreen : public ModelledScreen {
  public:
-  CharacterWindowScreen() : ModelledScreen("character_window", kLayer, kSurface) {}
+  CharacterWindowScreen() : ModelledScreen("character_window", kLayer, kSurface) { also_claim(kLayer, "kill_list"); }
   core::Key initial_focus_stop() const override { return core::Key("character"); }
   // The window has no title of its own: it is the character's, whose name is its first row.
   std::string screen_name() const override { return game::speakable(game::localize("game_concept_character")); }
@@ -81,6 +81,8 @@ class CharacterWindowScreen : public ModelledScreen {
     table_.update();
     const std::optional<core::Key> where = focused_stop();
     in_memories_ = where && *where == core::Key("memories");
+    in_kills_ = where && *where == core::Key("kills");
+    kills_table_.update();
     // A group whose full list the mod opened in the game (Modifiers, Titles, Claims) is closed again when focus leaves
     // its Tab-stop, so the window's lower half shows the tabs again.
     if (!expanded_key_.empty()) {
@@ -105,8 +107,8 @@ class CharacterWindowScreen : public ModelledScreen {
   // is the game's (the window closes).
   std::vector<core::ScreenAction> actions() override {
     return {{std::string(core::action_ids::Back), [this] {
-               const game::Surface m = MemoriesPart::surface();
-               const Widget close = in_memories_ && m.widget ? game::find(m.widget, "button_close") : nullptr;
+               const game::Surface m = in_kills_ ? kills_surface() : MemoriesPart::surface();
+               const Widget close = (in_memories_ || in_kills_) && m.widget ? game::find(m.widget, "button_close") : nullptr;
                if (close && game::is_button(close)) game::click(close);
                else game::keys::pass_to_game(game::keys::Escape);
              }}};
@@ -128,6 +130,37 @@ class CharacterWindowScreen : public ModelledScreen {
     memories_shown_ = shown;
     was_in_memories_ = in_memories_;
     if (shown) memories_.build(b, m, "memories");
+  }
+
+  // The kill list (`kill_list`, beside the window), while it is open: one more stop, its title and the list as a
+  // table (character_table.h: how each died in place of age, relation, opinion). Opened by View Kills, focus goes
+  // to its first character; closed while focus was in it, back to the button.
+  static game::Surface kills_surface() {
+    game::Surface s = showing(kLayer, "kill_list");
+    if (s.widget && (!game::is_widget(s.widget) || game::hidden(s.widget))) s.widget = nullptr;
+    return s;
+  }
+  void kills_stop(core::GraphBuilder& b) {
+    const game::Surface k = kills_surface();
+    const bool shown = k.widget != nullptr;
+    if (!shown && kills_shown_ && was_in_kills_ && kills_button_) focus_row(*kills_button_);
+    kills_shown_ = shown;
+    was_in_kills_ = in_kills_;
+    if (!shown) return;
+    const std::vector<CharacterTable::Found> lists = CharacterTable::find(k.widget);
+    if (lists.empty()) return;
+    b.begin_stop("kills");
+    b.set_region(core::Key());
+    std::string title;
+    if (const Widget t = game::find(k.widget, "header_text"); t && game::is_text(t)) title = game::speakable(game::raw_text(t));
+    if (!title.empty()) {
+      b.add_item(core::ControlId::structural(core::Key("cw:kills:title")), controls::text([title] { return title; }));
+    }
+    kills_table_.emit(b, k, lists.front(), "cw:kills", title);
+    if (kills_pressed_) {
+      if (const std::optional<core::ControlId> first = kills_table_.first_row()) focus_row(*first);
+      kills_pressed_ = false;
+    }
   }
 
   // Tab from the realm with a full list open: the tabs, the next stop, are hidden under it, so Tab would pass them.
@@ -161,6 +194,7 @@ class CharacterWindowScreen : public ModelledScreen {
     tabs_stop(b, window);
     actions_stop(b, window, main);
     memories_stop(b);
+    kills_stop(b);
   }
 
  private:
@@ -1010,6 +1044,18 @@ class CharacterWindowScreen : public ModelledScreen {
           press.disabled = game::disabled(inner);
           RowExtras extras;
           extras.tooltip_from = w;
+          if (n == "open_kill_list") {
+            // Pressed: the kill list opens as this window's last stop, and focus goes to its first character.
+            core::NodeVtablePtr vt = row(press, label, extras);
+            auto click = vt->on_activate;
+            vt->on_activate = [this, click] {
+              kills_pressed_ = true;
+              if (click) click();
+            };
+            kills_button_ = ItemNodes::id(press, "cw:");
+            if (!label.empty()) b.add_item(*kills_button_, vt);
+            continue;
+          }
           if (n == "open_memories") {
             // Pressed: the memories open as this window's last stop, and focus goes to the first of them.
             core::NodeVtablePtr vt = row(press, label, extras);
@@ -1046,6 +1092,9 @@ class CharacterWindowScreen : public ModelledScreen {
   std::string closing_key_;                   // the group the mod closed, while the game still shows it
   bool tabs_next_ = false;
   MemoriesPart memories_{*this};
+  CharacterTable kills_table_{*this};
+  bool kills_shown_ = false, kills_pressed_ = false, in_kills_ = false, was_in_kills_ = false;
+  std::optional<core::ControlId> kills_button_;
   bool memories_shown_ = false;               // the memories window showed in the last render
   std::string memories_title_;                // whose memories they were then
   bool memories_pressed_ = false;             // the Memories button was pressed: focus goes to the first memory

@@ -51,6 +51,9 @@ class CharacterTable {
   void emit(core::GraphBuilder& b, const game::Surface& surface, const Found& f, const std::string& key,
             const std::string& title = {});
 
+  // The table's first character's row, as of the last emit (a screen that lands focus there when the list opens).
+  std::optional<core::ControlId> first_row() const;
+
   // Once a tick, from the owning screen's on_update: the list's filter window, when the game shows it, opens as a
   // dialog over the screen (a child screen; it closes itself when the game hides the window).
   void update();
@@ -84,6 +87,8 @@ class CharacterTable {
   int pending_sort_ = -1;            // a sort option to pick in the game's dropdown, over the next renders
   bool sort_opened_ = false;         // the dropdown was opened for it
   std::string filters_path_;        // the filter window, as of the last render that found it showing
+  bool kills_ = false;              // a kill list: how each died in place of age, relation and opinion
+  std::string death_text_;          // the list's words for a death, its keys put in
 };
 
 }  // namespace ck3::app

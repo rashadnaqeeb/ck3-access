@@ -143,7 +143,7 @@ These work anywhere in a game, over any window.
   interactions, `Enter` on "2 more..." shows the rest of that group under it; `Tab` reaches pin and go to location. `Right` opens
   the traits, titles, claims, modifiers and diplomacy; where the window shows only some ("+2" beside the modifiers, more than
   eight titles or claims, diplomacy always), opening the group shows the game's full list of them, and leaving its section with `Tab`
-  closes it again. Memories (in the window's buttons) opens as the window's last section; `Escape` there closes it.
+  closes it again. Memories and View Kills (in the window's buttons) open as the window's last section; `Escape` there closes it.
   A list's Toggle Filters opens the filters as a dialog: `Escape` or its
   Close closes it.
 - The game's letter keys for windows, with `Ctrl` (letters alone search the list you are in): `Ctrl+C` find a

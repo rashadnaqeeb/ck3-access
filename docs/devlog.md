@@ -1674,3 +1674,13 @@ Five things that were rules without a tool behind them.
 - Idea, not built: the mod could turn edge scrolling off for every player (a blind player only ever moves the map
   by it by accident); it would change the player's own setting.
 - Seen: Settings' bottom row (the restart notice, Discard Changes, OK) is three Tab-stops of one row each, unnamed.
+
+## 2026-11-21: the kill list, and the user's list of things to try
+
+- The kill list as a stop of the character window (the user agreed): the window's title, the list's controls, then
+  the table, whose columns for a kill list (window `kill_list` or `artifact_kill_list`) are how each died (the
+  list's own `CHARACTER_DEAD_TOOLTIP_HIDE_KILLER`, its `$...$` keys put in, evaluated with the scope named
+  `Character`: `text::evaluate_for` takes the scope's name now), the skills, faith, culture, house, traits; the
+  heading of the first is the list's "Death Date" sort. View Kills lands on the first person; Escape there presses
+  the list's Close and lands back on the button. LIVE (Alp Arslan): "1 of 1 Characters, table, Qutalmish Seljuk,
+  button, Was slain in battle on 7 December, 1063 at age 61 (born 1 January, 1002)"; Escape: "View Kills, button".

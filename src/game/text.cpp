@@ -11,14 +11,14 @@ bool available() {
 
 std::string evaluate(std::string_view expression) { return evaluate_for(nullptr, expression); }
 
-std::string evaluate_for(const void* character, std::string_view expression) {
-  if (!available() || expression.empty()) return {};
+std::string evaluate_for(const void* character, std::string_view expression, const char* scope) {
+  if (!available() || expression.empty() || !scope || std::string_view(scope).size() != 9) return {};
   const binding::TextEngine& e = binding::table().text;
   alignas(16) unsigned char lock[binding::kGameStateLockRoom] = {};
   e.lock(lock, 1, "ck3access text");
   const binding::StringView view{expression.data(), static_cast<int32_t>(expression.size()), 0, {}};
   // CHARACTER bound to `character`; null binds it to nothing (expressions that start from GetPlayer)
-  std::string out = e.localize_character(&view, nullptr, "CHARACTER", &character);
+  std::string out = e.localize_character(&view, nullptr, scope, &character);
   e.unlock(lock);
   return out;
 }

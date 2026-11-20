@@ -1,5 +1,8 @@
 # Unreleased
 
+- View Kills opens the kill list as the character window's last section, focus on the first person killed: a table
+  of them, each with how and when they died, then their skills, faith, culture, house and traits. `Escape` there
+  closes it and puts you back on the button.
 - The character window, for other kinds of character:
   - The dead say how and when they died, after their name (in the window and wherever they appear as a person).
   - Someone without a realm (a courtier, a prisoner, the dead) has "Unlanded" and where they are ("At your Court in
