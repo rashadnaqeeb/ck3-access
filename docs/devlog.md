@@ -1259,3 +1259,8 @@ Five things that were rules without a tool behind them.
   hide. Right-click to dismiss.") that was still there 20 s later. `send_interface_popup` opened nothing while
   paused. Dev runs now start with -debug_mode (the user).
 - The old OCR mod (agamidae/ck3-ocr) cloned into `reference/` for its HUD layout (`docs/prior-art.md`).
+- Later the same day: the toast setting set to -1 through the console dismissed the next toast at once
+  (`UpdateMessages` dismisses at zero or below); put back to 11. Hovering is the game's only hold
+  (`StartDelayingMessage`). A popup forced with `message_filter_type = custom_message` opened
+  `window_message_popup`, stayed 15 s and more, queued a second one behind it, and Confirm showed the next and then
+  closed. Facts in `docs/game-facts.md` (the in-game main screen).

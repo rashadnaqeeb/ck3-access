@@ -443,3 +443,55 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   block (line 420 of this machine's file), not at the top level.
 - With mods on, the main menu's version line says "(Modified)", and a save made with another set of DLC or mods
   turns Continue off.
+
+## The in-game main screen: HUD, messages, console (2026-11-20, Mac; LIVE where marked, else read statically)
+
+- **The HUD outlives the windows over it** (LIVE). A left-side window (character sheet, culture) hides the
+  bottom-left bar and leaves the top bar; the full-screen lifestyle window covers the top bar but its widgets stay
+  shown and keep updating (gold moved under it as time ran); an event leaves every HUD panel shown.
+- **Resources** (`resources` in hud.gui ~6715): one named widget per resource, shown or hidden by the game per
+  government (gold always; provisions `IsLandlessAdventurer`, treasury `HasTreasury`, barter goods `HasBarterGoods`,
+  herd `IsNomad`, influence for administrative, military `Not IsMerchant`, domain `Not IsLandlessRuler`). Gold's and
+  prestige's tooltip is a tooltipwidget on an inner child (`widget_gold_breakdown_tooltip`,
+  `widget_resource_value_tooltip` whose `MY_VALUE_LABEL` is "[concept]: [value]"); names as `game_concept_gold`,
+  `_prestige`, `_piety`, `_influence`, `_renown`, `_provisions`, `_herd`, `_treasury`, `_barter_goods`,
+  `_domain_limit`, `_soldiers`.
+- **In progress** (`in_progress_systems`, hud.gui ~2156): flowcontainers with datamodels, built whole: great holy
+  wars, raids on and by the player, wars (`InGameBottomBar.GetWarItems`, `GetWarScoreFraction`, click opens the war),
+  voting session, schemes, activity or travel, inspirations, task contracts, diarchy, situations, struggles,
+  epidemics. Several identify themselves only through a tooltipwidget.
+- **Alerts and diplomatic items** (top bar, dynamicgridboxes, built whole): `InGameTopbar.GetAlertItems`
+  (`CGuiImportantActionItem`: tooltip, click runs the action, right-click dismisses) and `GetDiplomaticItems`
+  (`CDiplomaticItem` and its reply / end-of-war / end-of-combat subclasses: tooltip with the time-out, days left
+  shown under 30, click opens). **Tips** (`action_items`, Tab = `action_list`): `ActionItemHandler.GetGuiActionItems`,
+  groups of `ImportantActionItem` (label, tooltip, click, right-click Dismiss, hover MarkAsRead).
+- **Where a message goes**: its type (common/messages) names a filter (common/message_filter_types) whose `display`
+  is feed, toast, popup or hidden, overridden by the player in Message Settings (`CMessageSettings::AccessSetting`,
+  the setting's +0x11 byte is auto-pause). By default only `custom_message` is a popup.
+- **Toasts** (LIVE): one at a time on layer `toasts` (`toast_container_widget`, `toast_content`: title, desc, a
+  Message Settings button, a dismiss button whose right-click dismisses all); the rest wait in
+  `CToastMessageHandler`'s queue (+0xc0 items of 0xfb8 bytes, +0xcc count, each item's countdown +0xfb0).
+  `OnShowNextMessage` sets the countdown to `NGraphics::NGui::TOAST_MESSAGE_TIME_SHOWN` (11 s); `UpdateMessages`
+  (read whole) counts down in real time and dismisses at zero or below unless +0xe0 is set, which
+  `StartDelayingMessage` sets (the hover's `onmousehierarchyenter`) and `StopDelayingMessage` clears (at least 1 s
+  more). The define's "< 0 for manual dismissal" is NOT implemented: -1 dismissed a toast at once (LIVE). Seen live:
+  a toast hid itself 13 s after it came, the game paused.
+- **The message feed** (LIVE): `MessageFeedHandler.GetItems` in a vbox, built whole; each entry a button "title,
+  date" (click expands, right-click marks to delete), a text area with the description, dismiss and dismiss-all
+  (Ctrl+Shift+F, `dismiss_all_notifications`). Entries stay `MESSAGE_FEED_DAYS_SHOWN` (120) game days; same-type
+  messages within 15 days merge; none are added while the mouse is over the feed.
+- **Message popups** (LIVE): `window_message_popup` on the middle layer, a real window that stays until closed: the
+  title, the arrival date, the description, Message Settings, Close and Confirm (both `MessagePopup.Close`).
+  `CMessagePopupWindow` (read whole: `Close`, `Show`) keeps a queue (+0xc0 pointers, +0xcc count); Close takes the
+  front message (the last one moves into its place) and shows the next, or closes the view; Show plays the sound and
+  pushes the auto-pause state when the filter auto-pauses. `CMessagePopupHandler` is a different thing: the queue
+  that spawns event windows.
+- **The console** (LIVE, probe `console`): `CConsoleCmdManager::AccessInstance()->Execute(words)` (read whole;
+  returns { bool; CString answer at +8 } through x8). The manager's +0xd0 byte = not debug mode (most commands
+  answer "Command available only for developers."; `help`, `effect` and the tweakables work anyway), +0xd1 =
+  ironman or multiplayer (all refused). A first word that is no command is looked up as a tweakable: every define is
+  one, named `NGraphics.NGui.TOAST_MESSAGE_TIME_SHOWN` style; `NAME VALUE` sets it, `NAME` prints it (both answer
+  "failed: Value N", but the value is set).
+- **Shortcut on a widget**: `CPdxGuiWidget::AddShortcut` keeps the name at +0x318 and the manager's id at +0x330;
+  `CPdxGuiShortcutManager::GetShortcutString(id, key&, mods&)` (context +0x3b8) gives the key's text, as tooltips
+  show it (`PDX_TOOLTIP_SHORTCUT`). The game's keys: gui/shortcuts.shortcuts.
