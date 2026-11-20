@@ -1,5 +1,8 @@
 # Unreleased
 
+- Achievements: the list is now a tree. Each difficulty group ("Easy - 20 / 41") is one item; `Right` opens it,
+  `Left` closes it or goes back up to it. Groups start closed, and letters find a group, or an achievement in an
+  open group.
 - On a Mac, `Cmd+Up` and `Cmd+Down` now jump between groups and regions (in place of `Ctrl+Up` and `Ctrl+Down`, which
   macOS keeps for Mission Control). Windows keeps `Ctrl`.
 - A launcher of the mod's own, in place of Paradox's (`CK3 Access.app` on the Mac, `CK3Access.exe` on Windows):

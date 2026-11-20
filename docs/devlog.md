@@ -1209,3 +1209,7 @@ Five things that were rules without a tool behind them.
   of Host Game's list; a new Character of the Week). Recorded, and the UUID added to `kVerified`. The seven
   functions `layout_check.py` flagged differ only in the page offsets of constant strings (`adrp`/`add` and
   `adrp`/`ldr` pairs); the older build's record moved to `build/mac-builds/26757580/`.
+- LIVE: Command is the mod's Ctrl on the Mac (`cmd+down` and `ctrl+down` both jumped groups on the main menu).
+- LIVE: Achievements as a tree: five groups closed, Right opened Medium and stepped into its 73 entries, Left back
+  up and closed it; a group folded with the game's own click is unfolded by the mod at once (before that, the
+  first Right on it said "No details" as the game showed the entries a frame late); type-ahead "h" found Hard.

@@ -62,7 +62,9 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
 - **Small groups are flat, not trees** (the user, 2026-11-18, on Settings): a heading over a few rows is a context
   (read on crossing into the group) and a region (`Ctrl+Up` / `Ctrl+Down` jump between headings), not a node to
   expand. wotr-access's collapsible sections are for its long ones; here they made the player open a tree to find
-  one setting. Copy a wotr screen's behaviour only after weighing whether this game's content fits it.
+  one setting. Copy a wotr screen's behaviour only after weighing whether this game's content fits it. **Long groups
+  are trees** (the user, 2026-11-20, on Achievements' five groups of 13 to 73): `begin_group` with the screen's own
+  set of open groups, closed at first (`src/app/achievements.cpp`).
 - **The mod scrolls for the player** (the user, 2026-11-18): a list is scrolled by moving through it, never by a
   scroll button the player has to find and press. Scroll bars and their arrows are not rows
   (`game::scroll_into_view` follows focus from `app.cpp`); a new screen must keep to this.

@@ -7,13 +7,16 @@
 // 13") and can fold the group away; in a group, one entry per achievement: its picture, bright when unlocked and
 // grey when locked, its name, and under the name what has to be done for it; and Close.
 //
-// The filter is the first stop. The list is ONE flat list (218 entries at the main menu): a group's bar is read
-// when focus crosses into the group and Ctrl+Up / Ctrl+Down jump from group to group, so typing a name reaches any
-// achievement (.claude/rules/screens.md, "Small groups are flat": these are not small, but the game shows them all open and
-// folding is a mouse convenience). A group someone has folded shows as its bar alone, a button that opens it.
-// An entry reads its name, then whether it is unlocked (the picture's own tooltip, or the game's words for it),
-// then what it asks; Space opens that as a page, where its linked words can be followed.
+// The filter is the first stop. The list is a TREE (the user, 2026-11-20: 218 entries in one flat list was too
+// much): each group's bar is a branch, read with its count ("Very Easy - 6 / 13"), closed until Right opens it,
+// so Up and Down walk the groups and typing a letter finds a group, or an entry of an open group. Which groups are
+// open is the mod's own, kept while the game runs. The game's own folding (a mouse convenience) is undone as soon
+// as it is seen, by the game's own click on the bar: the game then shows every entry, and the mod's tree is the only
+// folding there is. An entry reads its name, then whether it is unlocked (the picture's
+// own tooltip, or the game's words for it), then what it asks; Space opens that as a page, where its linked words
+// can be followed.
 #include <memory>
+#include <unordered_set>
 
 #include "app/screens.h"
 #include "app/modelled_screen.h"
@@ -96,17 +99,23 @@ class AchievementsScreen : public ModelledScreen {
       for (Widget k : game::shown_children(group))
         if (k != bar.widget && !game::is_button(k))
           for (Widget entry : game::shown_children(k)) entries.push_back(entry);
-      if (entries.empty()) {   // folded: the bar alone, to open it with
-        b.set_region(core::Key("achievements:group:" + bar.key));
-        b.add_item(ItemNodes::id(bar, "achievements:"), nodes_.node(surface_, bar, bar.label));
-        continue;
+      const std::string key = bar.key;
+      core::NodeVtablePtr bar_node = nodes_.node(surface_, bar, bar.label);
+      if (entries.empty()) {   // folded in the game, with the mouse: CALLS THE ENGINE, once until it shows again
+        if (unfolding_.insert(key).second && bar_node->on_activate) bar_node->on_activate();
+      } else {
+        unfolding_.erase(key);
       }
-      b.set_region(core::Key("achievements:group:" + bar.key));
-      b.push_context(bar.label);
+      b.set_region(core::Key("achievements:group:" + key));
+      auto header = controls::group([label = bar.label] { return label; });
+      header->on_tooltip = bar_node->on_tooltip;
+      header->on_expand = [this, key] { open_.insert(key); };
+      header->on_collapse = [this, key] { open_.erase(key); };
+      b.begin_group(ItemNodes::id(bar, "achievements:"), header, open_.count(key) != 0);
       // an entry's identity is its place in its group (game::path would name every sibling for every entry)
       int index = 0;
-      for (Widget entry : entries) add_entry(b, entry, bar.key + ":" + std::to_string(index++));
-      b.pop_context();
+      for (Widget entry : entries) add_entry(b, entry, key + ":" + std::to_string(index++));
+      b.end_group();
     }
   }
 
@@ -159,6 +168,8 @@ class AchievementsScreen : public ModelledScreen {
   }
 
   ItemNodes nodes_{*this};
+  std::unordered_set<std::string> open_;        // the groups opened, by their bar's key
+  std::unordered_set<std::string> unfolding_;   // the groups folded in the game whose bar has been clicked
   game::Surface surface_;
   int frame_ = 0;
 };
