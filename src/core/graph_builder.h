@@ -163,6 +163,8 @@ class GraphBuilder {
   void stamp_positions();
   static void stamp(const std::vector<GraphNode*>& siblings);
   static ControlId vertical_target(const Row& from, const Row& to, std::size_t pos);
+  // Where arriving in a row from above or below lands: its selected member (a tab bar's chosen tab), else its first.
+  static ControlId row_landing(const Row& row);
 
   std::unordered_set<ControlId>* expansion_;  // persistent expanded-group set (null = all explicit)
 

@@ -74,5 +74,7 @@ Changes from Grimdark's files are listed here as they are made.
 - After Back, a focus landing the screen did not ask for is not spoken until the next key or a focus the screen
   requests (2026-11-20): the game empties a closing window before it goes. The quiet ends when that screen closes
   (the same window opened again is heard at once).
+- A row of several members entered from above or below lands on its selected member, else its first
+  (`GraphBuilder::row_landing`, CK3 addition 2026-11-20; wotr lands on the first).
 - `Screen::before_tab` (CK3 addition, 2026-11-20): a screen can take Tab or Shift+Tab before focus moves, and move
   focus itself once its parts have changed (the character window's full lists hide the tabs, the next stop).

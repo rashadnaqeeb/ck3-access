@@ -507,3 +507,27 @@ TEST_CASE("a screen that takes Tab moves focus itself, and nothing is said for t
   screen->list = true;   // the list again; Shift+Tab is not taken
   CHECK(h.act(ui_actions::Prev).find("Claims") != std::string::npos);
 }
+
+namespace {
+// A tab bar over the chosen tab's content: coming up from the content lands on the chosen tab.
+struct TabBar : Screen {
+  std::string_view key() const override { return "tabbar"; }
+  bool is_active() override { return true; }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("tabs");
+    b.start_row(Key("bar"));
+    b.add_item(ControlId::structural(Key("family")), controls::tab([] { return std::string("Family"); }, [] { return false; }, [] {}));
+    b.add_item(ControlId::structural(Key("relations")), controls::tab([] { return std::string("Relationships"); }, [] { return true; }, [] {}));
+    b.end_row();
+    b.add_item(ControlId::structural(Key("friend")), controls::button([] { return std::string("Agnes"); }, [] {}));
+  }
+};
+}  // namespace
+
+TEST_CASE("up into a tab bar lands on the chosen tab") {
+  Host h;
+  h.screens.register_screen(std::make_unique<TabBar>());
+  h.tick();
+  CHECK(h.act(ui_actions::Down).find("Agnes") != std::string::npos);
+  CHECK(h.act(ui_actions::Up).find("Relationships") != std::string::npos);
+}

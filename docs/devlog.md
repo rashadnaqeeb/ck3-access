@@ -1554,3 +1554,8 @@ Five things that were rules without a tool behind them.
   open one goes to the first of the rest. LIVE, the heir's menu: Down onto Personal's "2 more..." showed its rest
   under it (4 of 8); Down into Hostile's "1 more..." closed Personal's and opened Hostile's; Up back to Personal's
   "2 more..." opened it again; Enter there went to Befriend.
+- The user: coming up from the tab's content should land on the chosen tab. Core change: a row of several members
+  entered vertically lands on its selected one (`GraphBuilder::row_landing`, used by the row-to-row and the
+  row-to-raw-content edges); unit test. LIVE: Up from Relationships' first heading landed on "Relationships, 12,
+  selected, 2 of 4"; on Subjects, Up from Toggle Filters landed on "Subjects, selected". The tab was put back to
+  Relationships.

@@ -274,7 +274,7 @@ void GraphBuilder::stitch_mode_boundaries() {
         for (GraphNode* cell : row->items)
           if (!cell->has_transition(GraphDir::Down))
             cell->set_transition(GraphDir::Down, Transition(cur->id));
-        cur->set_transition(GraphDir::Up, Transition(row->items[0]->id));
+        cur->set_transition(GraphDir::Up, Transition(row_landing(*row)));
       } else {  // raw content above a menu row: last raw node without a Down links both ways to the row
         Row* row = row_of_[cur];
         // The raw side's bottom = the latest raw node (walking back) missing a Down.
@@ -285,7 +285,7 @@ void GraphBuilder::stitch_mode_boundaries() {
             break;
           }
         if (bottom == nullptr) continue;
-        bottom->set_transition(GraphDir::Down, Transition(row->items[0]->id));
+        bottom->set_transition(GraphDir::Down, Transition(row_landing(*row)));
         for (GraphNode* cell : row->items)
           if (!cell->has_transition(GraphDir::Up))
             cell->set_transition(GraphDir::Up, Transition(bottom->id));
@@ -371,11 +371,31 @@ void GraphBuilder::wire_menu_edges() {
 }
 
 // Where vertical navigation from position pos lands in the adjacent row: the same position when the
-// rows share a non-empty key (column nav) and it exists there, else the first item.
+// rows share a non-empty key (column nav) and it exists there, else the row's landing.
 ControlId GraphBuilder::vertical_target(const Row& from, const Row& to, std::size_t pos) {
   if (!from.key.empty() && !to.key.empty() && from.key == to.key && pos < to.items.size())
     return to.items[pos]->id;
-  return to.items[0]->id;
+  return row_landing(to);
+}
+
+// CK3 addition (the user, 2026-11-20: "coming up from the relationships ... should land you on the selected bit of
+// the bar"): a row of several members entered from above or below lands on the selected one. The state is read as
+// the graph is built, as Tab into a stop reads it (KeyGraph::selected_node_in_stop).
+ControlId GraphBuilder::row_landing(const Row& row) {
+  if (row.items.size() > 1)
+    for (const GraphNode* n : row.items) {
+      if (n->vtable == nullptr) continue;
+      for (const NodeAnnouncement& a : n->vtable->announcements) {
+        if (std::string_view(a.kind) != announcement_kinds::kSelected) continue;
+        std::string t;
+        try {   // a part's text runs game code; a throwing one must not break the build
+          if (a.text) t = a.text();
+        } catch (...) {
+        }
+        if (!t.empty()) return n->id;
+      }
+    }
+  return row.items[0]->id;
 }
 
 }  // namespace ck3::core
