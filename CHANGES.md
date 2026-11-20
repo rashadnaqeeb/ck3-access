@@ -11,7 +11,7 @@
 - Lists of characters are read as tables, in every window that has one (your court, a ruler's subjects, Arrange
   Marriage, Find Character and the rest): every character in the list, not only those on screen. Down the first
   column reads each one (name, age, relation, opinion); `Left` and `Right` go through the columns (age, relation,
-  opinion, the five skills, prowess, faith, culture, house). `Up` from the first row reaches the column headings,
+  opinion, the five skills, prowess, faith, culture, house, traits). `Up` from the first row reaches the column headings,
   where `Enter` on a skill sorts the list by it (again for the other order). Typing a name jumps among the rows.
   `Enter` on a row does what clicking it does, `Backspace` opens its interactions, `Space` its tooltip. The list's
   sort and filter buttons come before the table.

@@ -24,7 +24,7 @@ using game::Widget;
 
 // The columns, in the order the list's entry shows its parts. Headings are the game's own words; each value is an
 // expression of the game's text engine with CHARACTER bound to the row's character, or the list's own opinion.
-enum class Value { Expression, Opinion };
+enum class Value { Expression, Opinion, Traits };
 struct ColumnDef {
   const char* heading;       // the game's localization key
   const char* expression;    // for Value::Expression
@@ -45,6 +45,7 @@ constexpr ColumnDef kColumns[] = {
     {"game_concept_faith", "[CHARACTER.GetFaith.GetNameNoTooltip]", Value::Expression, nullptr},
     {"game_concept_culture", "[CHARACTER.GetCulture.GetNameNoTooltip]", Value::Expression, nullptr},
     {"game_concept_house", "[CHARACTER.GetHouse.GetNameNoTooltip]", Value::Expression, nullptr},
+    {"game_concept_traits", nullptr, Value::Traits, nullptr},
 };
 constexpr int kColumnCount = static_cast<int>(sizeof kColumns / sizeof kColumns[0]);
 // Read after the name as the row's whole readout, down the first column: age, relation, opinion.
@@ -311,6 +312,11 @@ std::string CharacterTable::cell(std::uint32_t id, int column) {
   std::string out;
   if (def.value == Value::Opinion) {
     if (const std::optional<int> o = lists::opinion(grid_now(), id)) out = (*o > 0 ? "+" : "") + std::to_string(*o);
+  } else if (def.value == Value::Traits) {
+    for (const std::string& name : lists::traits(grid_now(), id)) {
+      const std::string said = game::speakable(name);
+      if (!said.empty()) out += (out.empty() ? "" : loc::current().punctuation().list) + said;
+    }
   } else {
     game::text::Locked lock;
     if (const void* character = lists::character(id)) out = game::speakable(game::text::evaluate_for(character, def.expression));

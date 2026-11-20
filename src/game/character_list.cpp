@@ -46,7 +46,7 @@ bool available() {
   const binding::Table& b = t();
   const binding::Layout& l = b.at;
   return b.lists_missing.empty() && b.lists.collection_vtable && b.lists.database && b.lists.is_building &&
-         b.lists.opinion && b.lists.has_opinion && binding::known(l.grid_model) && binding::known(l.collection_array) &&
+         b.lists.opinion && b.lists.has_opinion && b.lists.trait_name && binding::known(l.list_item_traits) && binding::known(l.grid_model) && binding::known(l.collection_array) &&
          binding::known(l.list_item_list) && binding::known(l.list_item_character) &&
          binding::known(l.database_entries) && binding::known(l.database_count) &&
          binding::known(l.database_entry_object) && binding::known(l.character_id) && l.database_entry_size != 0 &&
@@ -100,6 +100,28 @@ std::optional<int> opinion(Widget grid, std::uint32_t id) {
     return t().lists.opinion(entry);
   }
   return std::nullopt;
+}
+
+std::vector<std::string> traits(Widget grid, std::uint32_t id) {
+  std::vector<std::string> out;
+  const std::optional<Array> a = array_of(grid);
+  if (!a) return out;
+  const binding::Layout& l = t().at;
+  text::Locked lock;
+  const void* who = character(id);
+  if (!who) return out;
+  for (int i = 0; i < a->count; ++i) {
+    const void* entry = item(*a, i);
+    if (!entry || at<std::uint32_t>(entry, l.list_item_character) != id) continue;
+    const unsigned char* list = static_cast<const unsigned char*>(entry) + l.list_item_traits;
+    const void* const* data = at<const void* const*>(list, 0);
+    const int n = at<int>(list, l.array_count);
+    if (!data || n < 0 || n > 200) return out;
+    for (int k = 0; k < n; ++k)
+      if (data[k]) out.push_back(t().lists.trait_name(data[k], who));
+    return out;
+  }
+  return out;
 }
 
 }  // namespace ck3::game::character_list

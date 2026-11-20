@@ -110,6 +110,7 @@ void layout(Layout& at) {
   at.collection_array = 0x78;        // [std::__1::__function::__func<CPdxGuiDataModelCollection<CPdxArray<SCharacterListItem*, int>&, SCharacterListItem*>::CPdxGuiDataModelCollection(CPdxArray<SCharacterListItem*, int>&, bool)::'lambda'(), std::__1::allocator<CPdxGuiDataModelCollection<CPdxArray<SCharacterListItem*, int>&, SCharacterListItem*>::CPdxGuiDataModelCollection(CPdxArray<SCharacterListItem*, int>&, bool)::'lambda'()>, CVector<int, 2> ()>::operator()()]
   at.list_item_list = 0x0;           // [-: the first member; SCharacterListItem::HasOpinionCharacter() const]
   at.list_item_character = 0x8;      // [SCharacterListItem::GetCharacter() const]
+  at.list_item_traits = 0x70;        // [SCharacterListItem::GetTraits() const]
   at.database_entries = 0x20;        // [SCharacterListItem::GetCharacter() const]
   at.database_count = 0x2c;          // [SCharacterListItem::GetCharacter() const]
   at.database_entry_size = 16;       // [-: the shift by 4 in SCharacterListItem::GetCharacter() const]
@@ -306,6 +307,12 @@ void bind(const Services* sv) {
   list(lists.is_building, "__ZNK23CCharacterSelectionList14IsBuildingListEv");
   list(lists.opinion, "__ZNK18SCharacterListItem26GetOpinionOfOtherCharacterEv");
   list(lists.has_opinion, "__ZNK18SCharacterListItem19HasOpinionCharacterEv");
+  // CTrait::GetNameNoTooltip (read whole 2026-11-20): member, x0 the trait, x1 the character (READ at once: its
+  //   +0x1c and +0x18 tell a real character from the null one, so it must never be null), returns a CString through
+  //   x8; it builds a CJominiTopScope on its stack with the character, calls CDynamicDescription::GetDesc on the
+  //   trait's +0x30 (the name as the game picks it for that character: gender, faith) and tears the scope down.
+  //   Writes only its stack and the result. Reads the simulation: under the game-state lock, main thread.
+  list(lists.trait_name, "__ZNK6CTrait16GetNameNoTooltipEPK10CCharacter");
 
   Sdl& sdl = g_table.sdl;
   const Lookup key{sv, &g_table.sdl_missing};

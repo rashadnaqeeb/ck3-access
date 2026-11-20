@@ -105,7 +105,10 @@ file it was read from and whether it was seen live.
   are its array at +0x3d0 (count +0x3dc) of {slot (column, row; swapped when +0x3f1 is set), widget}. The text
   engine reads any character with CHARACTER bound: `[CHARACTER.GetSkill( 'diplomacy' )]`, `GetAge`,
   `GetRelationToString( GetPlayer )` ("Your Aunt"), `GetUINameNoTooltip`, `GetFaith.GetNameNoTooltip`; it has no
-  function that lists a character's traits. A list's skill sort button shows its sort arrow as its last icon child.
+  function that lists a character's traits, but an entry holds the traits it shows (`SCharacterListItem`+0x70, a
+  `CPdxArray<CTrait const*>`), each named for its character by `CTrait::GetNameNoTooltip(CCharacter const*)` (LIVE
+  2026-11-20: all 18 courtiers, the two aged 2 with none). A list's skill sort button shows its sort arrow as its
+  last icon child.
 - A `dynamicgridbox` (`CPdxGuiDynamicGridBox`) is the opposite (LIVE): it builds a widget for every entry. The
   Encyclopedia's All Pages list has 5,801 children, and a sanity cap of 5,000 in `game::children` once made that
   list silently empty: a cap against garbage must sit far above anything the game does.

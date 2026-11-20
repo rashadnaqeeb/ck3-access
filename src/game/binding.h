@@ -131,6 +131,7 @@ struct CharacterLists {
   bool (*is_building)(const void* list) = nullptr;               // CCharacterSelectionList::IsBuildingList() const
   int (*opinion)(const void* item) = nullptr;                    // SCharacterListItem::GetOpinionOfOtherCharacter() const
   bool (*has_opinion)(const void* item) = nullptr;               // SCharacterListItem::HasOpinionCharacter() const
+  GameString (*trait_name)(const void* trait, const void* character) = nullptr;   // CTrait::GetNameNoTooltip(CCharacter const*) const
 };
 
 // The game's text engine (the .gui language: "[GetPlayer.GetFullNameNoTooltip]"), run under the game-state lock.
@@ -217,6 +218,7 @@ struct Layout {
   size_t collection_array = kUnknown;      // CPdxGuiDataModelCollection<CPdxArray<T*, int>&, T*>: the CPdxArray*
   size_t list_item_list = kUnknown;        // SCharacterListItem: its CCharacterSelectionList*
   size_t list_item_character = kUnknown;   // u32, SCharacterListItem: the character's id
+  size_t list_item_traits = kUnknown;      // CPdxArray<CTrait const*, int>, SCharacterListItem: the traits it shows
   size_t database_entries = kUnknown;      // TPdxRef<CCharacter>'s database: entries of 16 bytes, by the id's low 24 bits
   size_t database_count = kUnknown;        // u32, how many entries
   size_t database_entry_size = 0;          // bytes per entry

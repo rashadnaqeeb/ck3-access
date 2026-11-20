@@ -10,6 +10,7 @@
 // `Locked`), and an entry is held across frames by its character's id, never by a pointer.
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "game/gui.h"
@@ -37,5 +38,9 @@ const void* character(std::uint32_t id);
 // player), for the entry of `grid` with this id; empty when the list measures none, or the entry is gone. Takes
 // the lock.
 std::optional<int> opinion(Widget grid, std::uint32_t id);
+
+// The names of the traits the entry of `grid` with this id shows, in its order, each named for that character (a
+// trait's name can depend on gender and faith). Empty when the entry is gone. Takes the lock.
+std::vector<std::string> traits(Widget grid, std::uint32_t id);
 
 }  // namespace ck3::game::character_list

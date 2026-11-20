@@ -1443,3 +1443,9 @@ Five things that were rules without a tool behind them.
   the button group around their frame. Tick cost 0.21 ms. Both walks pass; the in-game walk's reading recorded
   afresh. The main-menu walk's Settings had Music at 50% (recorded at 100%): the game's setting, not the mod's; the
   reading was recorded again.
+- Traits as a table column (the user: "how could we fix this", then "do so"): the entry's own trait array
+  (`SCharacterListItem`+0x70) named by `CTrait::GetNameNoTooltip(CCharacter const*)` (read whole: a member, the
+  character read at once so never null, the name through x8; it builds a scope on its stack and asks the trait's
+  dynamic description), under the game-state lock. LIVE in the Courtiers table: "Traits, Zealous, Arbitrary,
+  Honest, Conscientious Scribe" for Bishop Snedgus; `core charlist` listed every courtier's traits, the two aged 2
+  with none ("blank" in the table, correctly). Tick cost 0.34 ms with the table showing.

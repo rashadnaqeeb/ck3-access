@@ -67,7 +67,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
   character of the list from the game's data, sortable from the headings, type-ahead by name, the game's list
   scrolled to follow, the filter window as a dialog. Driven in Arrange Marriage and the character window's Courtiers
-  and Subjects. NOT YET: traits as a column.
+  and Subjects.
 - The character window (Mac, 2026-11-20, `app/character_window.cpp`): four stops (character, realm, tabs, actions);
   driven for the player's ruler and a courtier (Dúnacán), Family, Courtiers and Subjects; `walk.py ingame` reads it.
   NOT SEEN: a liege, a religious superior, an imprisoned or hostage character, the Relationships tab with people in

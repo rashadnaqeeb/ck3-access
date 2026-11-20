@@ -244,6 +244,7 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
         said = game::text::evaluate_for(game::character_list::character(e.id), expr);
       }
       const std::optional<int> op = game::character_list::opinion(grid, e.id);
+      for (const std::string& t : game::character_list::traits(grid, e.id)) said += " [" + game::speakable(t) + "]";
       g_sv->out(sink, "%d %u: %s%s\n", e.index, e.id, said.c_str(), op ? (" (opinion " + std::to_string(*op) + ")").c_str() : "");
     }
   } else if (cmd == "shot") {
