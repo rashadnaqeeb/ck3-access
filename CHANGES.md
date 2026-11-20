@@ -1,5 +1,15 @@
 # Unreleased
 
+- The character window, for other kinds of character:
+  - The dead say how and when they died, after their name (in the window and wherever they appear as a person).
+  - Someone without a realm (a courtier, a prisoner, the dead) has "Unlanded" and where they are ("At your Court in
+    Thomond", "Imprisoned by you in Thomond") in the Realm section.
+  - A realm with a treasury (the Papacy, an administrative or a republican realm) reads it; a trading republic also
+    its trade posts and its trade expertise.
+  - A courtier's liege or host says the courtier's opinion of them ("Tazone da Baggio's Opinion of Podesta
+    Giordano, +13"); a co-ruler or spouse beside the portrait says their opinion of you.
+  - Diplomacy says how many there are when the game shows it ("Diplomacy, 27" for a nomad).
+  - Fix: a person with no relation to you no longer has their personality ("Balanced") read as their relation.
 - The character window's Diplomacy is a group like Titles and Claims: opening it lists every war, alliance and truce
   (the window shows four), each named by what it is ("Attacking ... in the ...", "Allied to ..."), the details and the
   war score after. As in the game, opening it shows the diplomatic map mode, and closing it the realms map mode.

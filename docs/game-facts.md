@@ -560,6 +560,20 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   the text engine (LIVE with a throwaway test mod: "Link test", "The player is Petty King Murchad of Munster.").
   The console's `reload localization` reloads the game's texts without a restart.
 
+## Characters of other kinds in the character window (LIVE 2026-11-21, Mac)
+
+- The dead: after the age, `hbox_character_view_name_age_health` has two icons, health (living) then the death's
+  (`CHARACTER_DEAD_TOOLTIP`: "Died of ... on ... at age N (born ...)"); a person's box has `is_dead` with the same.
+- A portrait's tooltip (gui/shared/cooltip.gui): name and age, `character_relation_to_you` (empty when there is no
+  relation to the player), then `AI_personality` ("Balanced"; none for players).
+- No realm: `realm_info` still shows, `realm_shield` is a box whose button is hidden, and `name_and_stats` says
+  `character_title` "Unlanded" and `government_type` "In <place>" / "At X's Court in Y" / "Imprisoned by X in Y".
+- A treasury (`treasury_icon`, Character.HasTreasury); beside it a trading realm's company size, highest trade
+  expertise (`widget_trade_good_category_tiny`) and profit routes; trade posts (`trade_post_icon`).
+- `liege_opinion`, under the liege's and the host's portraits: the window's character's opinion of them. The spouse
+  or co-ruler (`GetSecondaryCharater`) has its opinion and its words in `secondary_widget`, a box without a portrait.
+- The console's `character:N` is a history ID ("Historical ID" in the debug tooltip), not the runtime ID.
+
 ## Sounds (read statically 2026-11-20; LIVE the same day, Mac)
 
 - The .gui plays a sound from a click with `PlaySfxEvent( 'event:/...' )` (window_character_lifestyle.gui), a static

@@ -173,10 +173,16 @@ const std::vector<std::string>& ItemNodes::tip_lines(const std::string& key, gam
   auto it = tip_labels_.find(key);
   if (it == tip_labels_.end() || frame - it->second.frame > 120) {
     std::vector<std::string> lines;
-    for (const core::TextLine& line : core::clean_game_text(game::tooltip(w)).lines) lines.push_back(line.text);
-    it = tip_labels_.insert_or_assign(key, TipLabel{std::move(lines), frame}).first;
+    std::vector<core::TextLine> full = core::clean_game_text(game::tooltip(w)).lines;
+    for (const core::TextLine& line : full) lines.push_back(line.text);
+    it = tip_labels_.insert_or_assign(key, TipLabel{std::move(lines), std::move(full), frame}).first;
   }
   return it->second.lines;
+}
+
+const std::vector<core::TextLine>& ItemNodes::tip_text_lines(const std::string& key, game::Widget w, int frame) {
+  tip_lines(key, w, frame);
+  return tip_labels_[key].full;
 }
 
 void ItemNodes::refresh_after_press(const std::string& key) { refresh_after_[key] = game::frame_counter(); }

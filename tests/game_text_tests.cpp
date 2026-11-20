@@ -163,3 +163,12 @@ TEST_CASE("a click's target is kept with its words, apart from the tooltips") {
   REQUIRE(t.links.size() == 1);   // the tooltip, once
   CHECK(t.links[0].kind == "CHARACTER");
 }
+
+TEST_CASE("each line keeps the tags opened on it") {
+  const GameText t = clean_game_text("Tazone da Baggio\n\x15" "ck3access_personality Balanced\x15!");
+  REQUIRE(t.lines.size() == 2);
+  CHECK(t.lines[0].tags.empty());
+  REQUIRE(t.lines[1].tags.size() == 1);
+  CHECK(t.lines[1].tags[0] == "ck3access_personality");
+  CHECK(t.lines[1].text == "Balanced");
+}

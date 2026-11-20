@@ -40,17 +40,22 @@ T field(Widget w, size_t offset) {
 
 // The texts of a tooltip widget, one per line. The text the .gui files name `title` is the tooltip's heading: its
 // look comes from the widget, not from markup, so it is given the markup of a heading here (core/game_text.h).
-void collect_texts(Widget w, int depth, std::string& out) {
+// A character's personality ("Balanced", under the cooltip's `AI_personality`: gui/shared/cooltip.gui) is marked with
+// a style of the mod's own, `ck3access_personality`, which nothing shows: it tells it from the relation line above it
+// (TextLine::tags), which a character with no relation to the player does not have.
+void collect_texts(Widget w, int depth, std::string& out, bool personality = false) {
   if (depth > 40 || hidden(w)) return;
+  personality = personality || name(w) == "AI_personality";
   if (is_text(w)) {
     std::string t = raw_text(w);
     if (!t.empty()) {
       if (name(w) == "title" && t.find('\x15') == std::string::npos) t = "\x15T " + t + "\x15!";
+      if (personality) t = "\x15" "ck3access_personality " + t + "\x15!";
       if (!out.empty()) out += '\n';
       out += t;
     }
   }
-  for (Widget k : children(w)) collect_texts(k, depth + 1, out);
+  for (Widget k : children(w)) collect_texts(k, depth + 1, out, personality);
 }
 
 Widget first_text(Widget w, int depth) {

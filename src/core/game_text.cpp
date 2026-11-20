@@ -59,6 +59,7 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
   struct Line {
     std::string text;
     std::vector<TextLink> links;
+    std::vector<std::string> tags;
     bool any_plain = false;   // a visible character outside every heading tag
     int heading = 0;          // the strongest heading style a visible character sat in
   };
@@ -98,6 +99,7 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
       std::size_t end = i + 1;
       while (end < raw.size() && raw[end] != ' ' && raw[end] != '\n' && raw[end] != kTagByte && raw[end] != kIconByte) end++;
       const std::string_view tag = raw.substr(i + 1, end - i - 1);
+      lines.back().tags.emplace_back(tag);
       OpenTag entry;
       entry.heading = heading_of(tag);
       static constexpr std::string_view kTooltip = "TOOLTIP:", kFormat = "tooltip:", kOnClick = "ONCLICK:";
@@ -166,6 +168,7 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
     out.text = tidy(line.text);
     out.heading_level = line.any_plain ? 0 : line.heading;
     out.links = std::move(line.links);
+    out.tags = std::move(line.tags);
     for (const TextLink& link : out.links) result.links.push_back(link);
     if (out.text.empty()) continue;   // its links (none have a label on an empty line) were still recorded above
     if (!result.text.empty()) result.text += '\n';

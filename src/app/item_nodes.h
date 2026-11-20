@@ -8,6 +8,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "core/game_text.h"
 #include "core/graph_types.h"
 #include "core/overlay_screens.h"
 #include "core/screen.h"
@@ -57,6 +58,8 @@ class ItemNodes {
   void refresh_after_press(const std::string& key);
   // Every line of it, kept the same way.
   const std::vector<std::string>& tip_lines(const std::string& key, game::Widget w, int frame);
+  // The same lines with what each carries (its links: a personality line is `TOOLTIP:AI_PERSONALITY_TOOLTIP`).
+  const std::vector<core::TextLine>& tip_text_lines(const std::string& key, game::Widget w, int frame);
   // The node for a row of `surface`. What the node SAYS is read from the game when it is said (a state changes
   // under focus, and the game only shows a click's effect a frame later), through the widget pointer, which is
   // checked before every use: a render is at most a few frames old, and is rebuilt before any key acts on it.
@@ -83,7 +86,7 @@ class ItemNodes {
   static std::string tooltip_summary(game::Widget tip_from, const std::string& label, const std::string& also = {});
 
  private:
-  struct TipLabel { std::vector<std::string> lines; int frame; };
+  struct TipLabel { std::vector<std::string> lines; std::vector<core::TextLine> full; int frame; };
   core::Screen& screen_;
   std::unordered_map<std::string, TipLabel> tip_labels_;
   std::unordered_map<std::string, int> refresh_after_;   // a pressed button's tooltip, asked again after this frame

@@ -1646,3 +1646,18 @@ Five things that were rules without a tool behind them.
   `kill_list` beside the character window, "Sultan al-Muazzam Alp Arslan ...'s Kills", one victim (Qutalmish Seljuk,
   "Was slain in battle on 7 December, 1063 at age 61"). The fallback reads it with the character table: age,
   relation and opinion columns the window does not show, and no column for how they died.
+- Other kinds of character, each compared against a picture (Find Character with Relation All, put back to Top
+  Realm): the Pope (theocracy, Head of Faith: a Subordinates tab, a treasury), his dead father and grandfather, a
+  landless courtier (Tazone da Baggio), a child (Prince Toghan Shah, 11), Basileus Konstantinos X (administrative:
+  influence, treasury, Governor Efficiency in the skills, a co-emperor), the Doge of Venice (republic: treasury,
+  trade expertise, trade posts), Khagan Saru (nomad: herd; "Diplomacy +23"), Duchess Matilda of Tuscany (a woman
+  ruler, a vassal), and a prisoner (Tadg Briain, the player's courtier, imprisoned with the console's
+  `effect imprison = { target = character:83354 type = dungeon }` (a history ID; the runtime ID failed) and released
+  again with `effect character:83354 = { release_from_prison = yes }`).
+- Found and fixed: the dead were not said to be dead (the skull icon's tooltip `CHARACTER_DEAD_TOOLTIP`, after the
+  age in the window and in a person's box); a person's second tooltip line was taken for their relation when they
+  have none to the player (it was the personality; the cooltip's `AI_personality` text is now marked with a style
+  of the mod's own, `ck3access_personality`, kept per line in `TextLine::tags`; unit test); no realm read nothing
+  ("Unlanded", "In ..."); the treasury and a trading realm's expertise and trade posts were not read; the liege's
+  and host's `liege_opinion` (the window's character's opinion of them) was not read; a co-ruler's opinion sits in
+  `secondary_widget` beside the portrait; Diplomacy's "+23".

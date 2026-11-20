@@ -36,6 +36,7 @@ struct TextLine {
                                 // (the credits' `credits_title`, `credits_header`, `credits_subheader` likewise);
                                 // set when everything on the line is inside such a tag
   std::vector<TextLink> links;  // the links that START on this line
+  std::vector<std::string> tags;  // every tag opened on this line, as written (`high;bold`, `TOOLTIP:...`)
 };
 
 struct GameText {

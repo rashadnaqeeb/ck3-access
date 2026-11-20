@@ -190,15 +190,23 @@ class CharacterWindowScreen : public ModelledScreen {
 
   // A person: "name, age", how they relate to you, their opinion. The portrait's tooltip has the name and age on its
   // first line and the relation on its second; the opinion is a number printed near the portrait.
-  void add_person(core::GraphBuilder& b, Widget portrait, Widget around, const std::string& caption = {}) {
+  void add_person(core::GraphBuilder& b, Widget portrait, Widget around, const std::string& caption = {},
+                  Widget opinion_elsewhere = nullptr) {
     game::Item item = item_of(portrait);
     item.kind = game::Kind::Button;
     item.button = true;
-    const std::vector<std::string>& all = nodes_.tip_lines(item.key, portrait, frame_);
-    // Some portraits' tooltips start with the opinion ("+100", then the name): the name is the first other line.
+    // Some portraits' tooltips start with the opinion ("+100", then the name): the name is the first other line. The
+    // personality ("Balanced", the cooltip's `AI_personality`) is not a relation: one with no relation to
+    // read (a stranger's grandfather) has it second.
     std::vector<std::string> lines;
-    for (const std::string& l : all)
-      if (!is_opinion(l)) lines.push_back(l);
+    for (const core::TextLine& l : nodes_.tip_text_lines(item.key, portrait, frame_)) {
+      if (is_opinion(l.text)) continue;
+      bool personality = false;
+      for (const std::string& tag : l.tags)
+        if (tag == "ck3access_personality") personality = true;   // game/gui.cpp, collect_texts
+      if (personality) break;   // the relation, when there is one, comes before it
+      lines.push_back(l.text);
+    }
     if (lines.empty()) return;
     // The opinion printed by this portrait: in the largest box around it that holds no other portrait (a box that
     // holds several people holds their opinions too).
@@ -217,6 +225,13 @@ class CharacterWindowScreen : public ModelledScreen {
       const std::string s = game::speakable(game::raw_text(t));
       if (is_opinion(s)) { opinion = s; break; }
     }
+    // The spouse's or co-ruler's opinion sits in a box of its own beside the portrait (`secondary_widget`).
+    if (opinion.empty() && opinion_elsewhere) {
+      std::vector<Widget> other;
+      texts_under(opinion_elsewhere, other);
+      for (Widget t : other)
+        if (const std::string s = game::speakable(game::raw_text(t)); is_opinion(s)) { opinion = s; break; }
+    }
     core::NodeVtablePtr vt = row(item, lines[0]);
     vt->announcements.pop_back();   // not the whole tooltip: Space reads it
     vt->announcements[0].live = false;
@@ -225,6 +240,39 @@ class CharacterWindowScreen : public ModelledScreen {
     if (!caption.empty() && relation.find(caption) == std::string::npos)
       vt->announcements.push_back(core::NodeAnnouncement{[caption] { return caption; }});
     if (!opinion.empty()) vt->announcements.push_back(core::NodeAnnouncement{[opinion] { return opinion; }});
+    // The window's character's own opinion of their liege or host, under that portrait's caption (`liege_opinion`,
+    // window_character.gui): read by its tooltip's first line, which says whose of whom, then the number.
+    // Only the liege's or host's own portrait: the box nearest the opinion that holds a portrait holds this one alone.
+    Widget liege_box = !caption.empty() && around ? game::find(around, "liege_opinion") : nullptr;
+    if (liege_box) {
+      std::vector<Widget> near;
+      for (Widget p = game::parent(liege_box); p && near.empty(); p = game::parent(p)) portraits_under(p, near);
+      if (!(near.size() == 1 && near.front() == portrait)) liege_box = nullptr;
+    }
+    if (liege_box)
+      if (const Widget box = liege_box) {
+        std::vector<Widget> more;
+        texts_under(box, more);
+        for (Widget t : more) {
+          const std::string s = game::speakable(game::raw_text(t));
+          if (!is_opinion(s)) continue;
+          std::string said;
+          for (Widget h = t; h && h != around && said.empty(); h = game::parent(h))
+            said = nodes_.tip_line(game::path(surface_.widget, h), h, frame_);
+          if (said.empty()) said = s;
+          else {
+            while (!said.empty() && (said.back() == ':' || said.back() == ' ')) said.pop_back();
+            said += loc::current().punctuation().list + s;
+          }
+          vt->announcements.push_back(core::NodeAnnouncement{[said] { return said; }});
+          break;
+        }
+      }
+    // Dead: the skull beside the portrait, whose tooltip says how and when ("Died of old age on ...").
+    if (const Widget dead = game::find(own, "is_dead")) {
+      const std::string how = nodes_.tip_line(game::path(surface_.widget, dead), dead, frame_);
+      if (!how.empty()) vt->announcements.push_back(core::NodeAnnouncement{[how] { return how; }});
+    }
     b.add_item(ItemNodes::id(item, "cw:"), vt);
   }
 
@@ -264,6 +312,17 @@ class CharacterWindowScreen : public ModelledScreen {
         const std::string r = game::speakable(game::raw_text(relation));
         vt->announcements.push_back(core::NodeAnnouncement{[r] { return r; }});
       }
+      // Dead: after the age the window has two icons in a box (hbox_character_view_name_age_health): the health of the
+      // living, then the death's (visible while IsDeadAndValid), whose tooltip says how and when.
+      if (age)
+        for (Widget k : game::shown_children(game::parent(age))) {
+          if (game::is_text(k)) continue;
+          const std::vector<Widget> icons = game::children(k);
+          if (icons.size() == 2 && game::class_name(icons[1]) == "CPdxGuiIcon" && !game::hidden(icons[1])) {
+            const std::string how = nodes_.tip_line(game::path(surface_.widget, icons[1]), icons[1], frame_);
+            if (!how.empty()) vt->announcements.push_back(core::NodeAnnouncement{[how] { return how; }});
+          }
+        }
       b.add_item(ItemNodes::id(item, "cw:"), vt);
       main_id_ = ItemNodes::id(item, "cw:");
       shown_ = said;
@@ -279,6 +338,16 @@ class CharacterWindowScreen : public ModelledScreen {
     for (std::size_t i = 1; i < portraits.size(); ++i) add_person(b, portraits[i], game::parent(portraits[i]));
     std::vector<Widget> others;
     portraits_under(main, others);
+    // The box beside the spouse's or co-ruler's portrait with their opinion and what they are ("Co-Emperor"): a child
+    // of the main area with no portrait in it (window_character.gui, `secondary_widget`).
+    Widget secondary = nullptr;
+    for (Widget k : game::shown_children(main)) {
+      std::vector<Widget> in;
+      portraits_under(k, in);
+      std::vector<Widget> texts;
+      texts_under(k, texts);
+      if (in.empty() && !texts.empty()) { secondary = k; break; }
+    }
     if (const Widget top = game::find(window, "main_content")) {
       for (Widget k : game::shown_children(top))
         if (k != main && k != info && game::find(k, "liege_etc_area")) portraits_under(k, others);
@@ -298,7 +367,7 @@ class CharacterWindowScreen : public ModelledScreen {
         }
         if (!caption.empty()) break;
       }
-      add_person(b, w, around ? around : game::parent(w), caption);
+      add_person(b, w, around ? around : game::parent(w), caption, game::is_under(w, main) ? secondary : nullptr);
     }
     if (const Widget find_spouse = game::find(main, "marry_off_button")) {
       game::Item item = item_of(find_spouse);
@@ -406,6 +475,25 @@ class CharacterWindowScreen : public ModelledScreen {
     b.push_context(game::speakable(game::localize("game_concept_realm")));
     if (const Widget stats = game::find(realm, "character_view_secondary_stats_bar"))
       for (Widget k : game::shown_children(stats)) resource_row(b, k);
+    // No realm (a courtier, the dead): in its place the window says "Unlanded" and where they are ("In Thomond").
+    const Widget shield_box = game::find(realm, "realm_shield");   // a box, and the button in it (hidden without a realm)
+    const Widget shield_button = !shield_box ? nullptr
+                                 : game::is_button(shield_box) ? shield_box
+                                 : game::first_where(shield_box, [](Widget w) { return game::is_button(w); });
+    if (!shield_button) {
+      core::MessageBuilder m;
+      Widget first = nullptr;
+      for (const char* n : {"character_title", "government_type"})
+        if (const Widget t = game::find(realm, n); t && game::is_text(t)) {
+          const std::string str = game::speakable(game::raw_text(t));
+          if (str.empty()) continue;
+          // "In" a place: the place is a link; the dead are in none, and their "In" is left out.
+          if (std::string_view(n) == "government_type" && core::clean_game_text(game::raw_text(t)).links.empty()) continue;
+          if (!first) first = t;
+          m.list_item().fragment(str);
+        }
+      if (first) add(b, item_of(first), m.build());
+    }
     // The primary title: its coat of arms, named by the title and the government beside it.
     if (const Widget shield = game::find(realm, "realm_shield")) {
       const Widget button = game::is_button(shield) ? shield : game::first_where(shield, [](Widget w) { return game::is_button(w); });
@@ -427,6 +515,27 @@ class CharacterWindowScreen : public ModelledScreen {
                          game::speakable(game::raw_text(domain)), extras);
       }
     }
+    // A realm with a treasury of its own (the Papacy, an administrative realm): its gold, beside the domain.
+    if (const Widget icon = game::find(realm, "treasury_icon"))
+      if (const Widget box = game::parent(icon)) {
+        resource_row(b, box);
+        // Beside it, a trading realm's: its company's size, the highest category of its trade goods, its profit
+        // routes (each a box with a number, named by its tooltip).
+        bool after = false;
+        if (const Widget row = game::parent(box))
+          for (Widget k : game::shown_children(row)) {
+            if (k == box) { after = true; continue; }
+            if (!after) continue;
+            for (Widget g : game::shown_children(k)) {
+              std::vector<Widget> texts;
+              texts_under(g, texts);
+              if (!texts.empty()) resource_row(b, g);
+            }
+          }
+      }
+    // A trading realm's trade posts ("1/4").
+    if (const Widget icon = game::find(realm, "trade_post_icon"))
+      if (const Widget box = game::parent(icon)) resource_row(b, box);
     // Titles and claims: their coats of arms, each named by its tooltip.
     titles_group(b, window, game::find(realm, "char_view_titles"), "titles", "coa_title_frame");
     titles_group(b, window, game::find(realm, "claims"), "claims", "claim");
@@ -529,6 +638,9 @@ class CharacterWindowScreen : public ModelledScreen {
         if (const std::string str = game::speakable(game::raw_text(t)); !str.empty()) { title = str; break; }
     }
     if (title.empty()) title = game::speakable(game::localize("CV_DIPLOMACY"));
+    // Some realms show how many more there are ("+23" by the heading: a nomad's): then the count is said.
+    if (const int more = extras_on(toggle); more > 0)
+      title += loc::current().punctuation().list + std::to_string(entries.size() + static_cast<std::size_t>(more));
     expandable_group(b, "realm", "diplomacy", title, entries, toggle, game::find(window, "diplomacy_expanded"), false, true);
   }
 
