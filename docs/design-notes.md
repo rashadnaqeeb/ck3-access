@@ -108,3 +108,56 @@ player). The text engine reaches script content, so no companion script mod is n
 roads start at tier 1); speak a road only at tier 1 or above. The game's own map keys can be given to it on purpose
 (`keys::give_shortcut`, the game's shortcut table called directly; LIVE 2026-11-20 for map modes, pause and zoom);
 panning is still open.
+
+## The in-game hub (the user's decisions, 2026-11-20; nothing built yet)
+
+The research behind it: `docs/game-facts.md`, "The in-game main screen". Built as one piece and tested together
+(the parts depend on each other too much to test one alone by ear).
+
+The hub (the main game screen, replacing the fallback there), four Tab-stops in this order:
+
+- **Character**: the ruler first (name and age, primary title, faith, culture, house, legitimacy, lifestyle,
+  stress, inventory, whatever the government adds), then the resources the game shows (gold, prestige, piety,
+  renown, soldiers, domain, and the government's own: treasury, provisions, herd, influence...), each read from
+  the game ("Gold: 122, +1.9"), never a fixed list.
+- **Map**: a placeholder until the map is designed: the map-mode buttons the game shows.
+- **In progress**: wars with war score, schemes, raids, holy wars, activity or travel, situations, struggles,
+  epidemics and the rest, one row each, Enter opens it. A row saying so when there is nothing.
+- **Screens**: the mod's notification screens first, each with its counts, as a reminder to check them; then the
+  game's windows with their game keys (read from the game): F1 to F10, Situations, Royal Court, Government,
+  Outliner, Constructions, Activities, Wars, Faith, Culture, Domicile, Ledger, Encyclopedia, Find Character, Find
+  Title, Message Settings.
+- Coming back to the hub (a window closed, a game loaded) says the date and speed, then the focused row.
+
+The mod's own screens, opened from anywhere (over any window and over events), closing back to where the player was:
+
+- **Ctrl+A, Alerts**: three groups, Offers (they expire; days left), Alerts, Tips (the game's own sub-groups as
+  tree nodes), regions for Ctrl+Up / Ctrl+Down, each with Dismiss All. Enter does the game's click; Delete
+  dismisses (the game's right-click).
+- **Ctrl+M, Messages** (the feed): newest first; a row says title, description, date; Delete dismisses; Dismiss All.
+- **Ctrl+R, Resources**: the same resource rows as the Character stop.
+- **Ctrl+W, In progress**: the same rows as the In progress stop.
+
+Time, from anywhere: **Shift+Space** pause, **Shift+1 to Shift+5** speed, **Shift+T** reads the date then the speed.
+
+Keys: Ctrl is Ctrl on the Mac too. Command stands in for Ctrl ONLY with the arrow keys (Mission Control); today's
+code makes Command a Ctrl for every key and must change, or Ctrl+Q would be Cmd+Q. No bare letters (type-ahead).
+The game's map-mode Ctrl keys may be taken over.
+
+Messages, the same everywhere:
+
+- **Links**: a message, toast, popup, alert or event is about a character, a title, a list of people... Enter opens
+  its link, or a list of its links when it has several (the left and right character, title, house, artifact,
+  faith of a `PlayerMessageItem`, and the links in its text).
+- **Toasts**: on arrival the toast opens at once as the mod's popup, the game told to hold it
+  (`StartDelayingMessage`); closing it MUST run the game's dismiss (`DismissMessage`), which brings the next queued
+  toast into the same popup.
+- **Message popups** (the game's `window_message_popup`): take focus as a game window, modelled to read cleanly.
+- **Announced unprompted**: a new feed message and a new alert or offer, as kind and title ("Message: Heir Born",
+  "Offer: Marriage proposal").
+- **Events**: the number keys move the mod's cursor to that option (as in wotr), never pick it; Shift+numbers stay
+  the speed keys.
+
+What must be built underneath: a screen the mod opens and closes, above the game's windows; global keys (the
+`Global` input category, working during text entry too); right-click through the game's own handler; reading a
+tooltipwidget (resources, several in-progress items); the toast hold.
