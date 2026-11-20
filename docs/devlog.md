@@ -1702,3 +1702,7 @@ Five things that were rules without a tool behind them.
     al-Muazzam Alp Arslan's Memories | ..., I pressed my claim ..., 1 of 3, 15 September, 1066".
   - Newest and Oldest: Alp Arslan's memories under "Newest" ran 15 September 1066, 1 January 1066, 1 January 1063:
     the game's "descending" is newest first, as read.
+- All checks (the user: "do the full checks then kill the game"): left the user's game without saving for the main
+  menu. The front-end walk differed only in Settings' Mouse Pan (Disabled, the user's change); the in-game walk in
+  the dead family members now saying how they died: both recorded. `tools/check.sh` then passed whole (16 of 16);
+  the game quit through Exit to Desktop; the self-test with the game down.
