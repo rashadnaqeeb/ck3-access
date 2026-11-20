@@ -6,6 +6,7 @@
 // own graph state.
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 #include "core/screen.h"
@@ -70,6 +71,8 @@ class TooltipScreen : public Screen {
   static void follow(Screen& from, std::shared_ptr<TooltipDoc> own, std::vector<TooltipLink> links);
 
   explicit TooltipScreen(TooltipDoc doc);
+  // A chooser entry's page, summarized in one run (its rows joined), for reading after the entry's name.
+  std::string summary(std::size_t i);
   TooltipScreen(std::string title, std::vector<TooltipLink> links);
   std::string_view key() const override { return "overlay.tooltip"; }
   bool is_active() override { return false; }
@@ -82,6 +85,7 @@ class TooltipScreen : public Screen {
   TooltipDoc doc_;
   std::string title_;
   std::vector<TooltipLink> links_;
+  std::vector<std::optional<std::string>> summaries_;   // each entry's page in one run, asked when first spoken
 };
 
 }  // namespace ck3::core

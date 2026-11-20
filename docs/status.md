@@ -74,6 +74,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   NOT SEEN: a liege, a religious superior, an imprisoned or hostage character, more than 7 children or siblings,
   the game's own expanded panels (traits, titles), a clergy
   ruler's Subordinates tab.
+- The character interaction menu (Mac, 2026-11-20, `app/interaction_menu.cpp`): driven for the player, the heir, a
+  vassal (from the Subjects table) and a foreign child (from Arrange Marriage); "N more..." and "More..." open the
+  rest under them.
 - Windows: runs in the VM, main menu read and operated, gets in as a stand-in winmm.dll, no installer yet
   (`docs/windows-todo.md`).
 

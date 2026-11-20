@@ -68,6 +68,8 @@ class CharacterTable {
   game::Widget built(std::uint32_t id) const;
   void scroll_to(std::uint32_t id) const;
   void act(std::uint32_t id, int how);   // 0 Enter, 1 Backspace, 2 Space
+  bool sorted_by_option(const std::string& name) const;
+  void sort_step(game::Widget area);
 
   core::Screen& screen_;
   ItemNodes nodes_;
@@ -79,6 +81,8 @@ class CharacterTable {
   std::map<std::pair<std::uint32_t, int>, Cached> cache_;
   struct Pending { std::uint32_t id = 0; int how = 0; bool set = false; };
   Pending pending_;
+  int pending_sort_ = -1;            // a sort option to pick in the game's dropdown, over the next renders
+  bool sort_opened_ = false;         // the dropdown was opened for it
   std::string filters_path_;        // the filter window, as of the last render that found it showing
 };
 

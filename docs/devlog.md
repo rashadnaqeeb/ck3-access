@@ -1471,3 +1471,31 @@ Five things that were rules without a tool behind them.
   9" after Back (requested in the same render: asked a frame later, the navigator's own landing on "Subjects" was
   heard first). The in-game walk: Countess Derbforgail now reads without "+80" (the picture shows none; it was her
   brother's), recorded again. NOT SEEN: more than seven children or siblings (the same code).
+
+## 2026-11-20: the user testing by ear (play run), fixes as reported
+
+- Toasts: the user asked whether the three rows about their character were invented: no, the toast shows the
+  player's portrait, its realm's coat of arms and the other character's portrait (named "+83": its tooltip starts
+  with the opinion; now the name, then the opinion). Enter on the title, or on a description without links,
+  dismisses; after any dismiss, once the game has drawn a frame, focus lands on the next toast's title (row
+  identities carry a count of dismisses, so two toasts alike are two). LIVE: "Made a Friend" read after a dismiss.
+- Enter on a group opens and closes it (core navigator). The character window's modifiers said "No details" (the
+  tooltip is on the icon inside each grid entry); claims too (the tooltip is on the grid entry around the coat of
+  arms, which has its own turned off); a grandparent's title coat of arms read as a grandparent (a button beside one
+  portrait is now part of that person).
+- The tooltip reader's chooser reads each entry's page summarized after its name; Space opens it too.
+- A button named by its tooltip ("Sort Order: Ascending") is watched, its tooltip asked again once the game has
+  drawn a frame after a press: the new state is spoken.
+- The table's Name, Age, Opinion and Prowess headings sort through the game's Sort by dropdown (its options read
+  from the list's data, `CCharacterSelectionList`+0x98: keys `SORT_NAME`, `CHARACTER_SORT_AGE`, `SORT_OPINION`,
+  `prowess`...; opened, then picked once its rows exist); again flips the order. Not driven yet.
+- The hub no longer says the date, speed and pause on arrival (the user).
+- The character interaction menu modelled (the user: "handle the backspace character actions ... try it on a few
+  characters"). The fallback had read it with an unlabelled first row, greyed actions not said, and "2 more..."
+  doing nothing (it pressed the item's outer hover button; the click is the inner `interaction_button`). LIVE: the
+  player's own menu, the heir (Designate Heir and Murder disabled, with the reasons), Earl Rögnvaldr from the
+  Subjects table (Backspace from a table row), a foreign child from Arrange Marriage; "17 more...", "4 more..." and
+  "More..." showed the rest under them, focus on the first. Seen: Backspace on a dead father opens nothing (the game
+  offers no interactions with the dead). While researching, `ck3.py click interaction_button@...` pressed the first
+  interaction (Arrange Marriage for the heir), which opened that window; nothing was sent.
+- Seen, not fixed: closing Arrange Marriage spoke "Name, button" (a line of the closing window's last render).

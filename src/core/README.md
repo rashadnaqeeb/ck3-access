@@ -67,3 +67,7 @@ Changes from Grimdark's files are listed here as they are made.
   crossed: a sheet's row names, which can cost a call into the game, are no longer read for every row on every
   render); `GraphBuilder::copy_edge` (a heading leaves the table upward where the first heading does); the
   type-ahead's scope from a table's row is that table's rows alone (its landing group).
+- Enter on a group with no action of its own opens it, and closes it when open (the user, 2026-11-20), as Right and
+  Left do.
+- The tooltip reader's chooser (CK3 addition, 2026-11-20): each entry reads its page summarized after its name, and
+  Space on an entry opens it as Enter does.

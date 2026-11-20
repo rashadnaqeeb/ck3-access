@@ -30,22 +30,24 @@ struct ColumnDef {
   const char* expression;    // for Value::Expression
   Value value;
   const char* sort_button;   // the .gui name of the list's button that sorts by this column, or null
+  const char* sort_option;   // the key of the list's sort dropdown option for this column (the game's own, from
+                             // CCharacterSelectionList::AddBasicSortOptions), or null; used when the list has it
 };
-constexpr ColumnDef kName{"SORT_NAME", "[CHARACTER.GetUINameNoTooltip]", Value::Expression, nullptr};
+constexpr ColumnDef kName{"SORT_NAME", "[CHARACTER.GetUINameNoTooltip]", Value::Expression, nullptr, "SORT_NAME"};
 constexpr ColumnDef kColumns[] = {
-    {"sort_l_age", "[CHARACTER.GetAge]", Value::Expression, nullptr},
-    {"relation_filter", "[CHARACTER.GetRelationToString( GetPlayer )]", Value::Expression, nullptr},
-    {"game_concept_opinion", nullptr, Value::Opinion, nullptr},
-    {"diplomacy", "[CHARACTER.GetSkill( 'diplomacy' )]", Value::Expression, "skill_diplomacy"},
-    {"martial", "[CHARACTER.GetSkill( 'martial' )]", Value::Expression, "skill_martial"},
-    {"stewardship", "[CHARACTER.GetSkill( 'stewardship' )]", Value::Expression, "skill_stewardship"},
-    {"intrigue", "[CHARACTER.GetSkill( 'intrigue' )]", Value::Expression, "skill_intrigue"},
-    {"learning", "[CHARACTER.GetSkill( 'learning' )]", Value::Expression, "skill_learning"},
-    {"prowess", "[CHARACTER.GetSkill( 'prowess' )]", Value::Expression, nullptr},
-    {"game_concept_faith", "[CHARACTER.GetFaith.GetNameNoTooltip]", Value::Expression, nullptr},
-    {"game_concept_culture", "[CHARACTER.GetCulture.GetNameNoTooltip]", Value::Expression, nullptr},
-    {"game_concept_house", "[CHARACTER.GetHouse.GetNameNoTooltip]", Value::Expression, nullptr},
-    {"game_concept_traits", nullptr, Value::Traits, nullptr},
+    {"sort_l_age", "[CHARACTER.GetAge]", Value::Expression, nullptr, "CHARACTER_SORT_AGE"},
+    {"relation_filter", "[CHARACTER.GetRelationToString( GetPlayer )]", Value::Expression, nullptr, nullptr},
+    {"game_concept_opinion", nullptr, Value::Opinion, nullptr, "SORT_OPINION"},
+    {"diplomacy", "[CHARACTER.GetSkill( 'diplomacy' )]", Value::Expression, "skill_diplomacy", "diplomacy"},
+    {"martial", "[CHARACTER.GetSkill( 'martial' )]", Value::Expression, "skill_martial", "martial"},
+    {"stewardship", "[CHARACTER.GetSkill( 'stewardship' )]", Value::Expression, "skill_stewardship", "stewardship"},
+    {"intrigue", "[CHARACTER.GetSkill( 'intrigue' )]", Value::Expression, "skill_intrigue", "intrigue"},
+    {"learning", "[CHARACTER.GetSkill( 'learning' )]", Value::Expression, "skill_learning", "learning"},
+    {"prowess", "[CHARACTER.GetSkill( 'prowess' )]", Value::Expression, nullptr, "prowess"},
+    {"game_concept_faith", "[CHARACTER.GetFaith.GetNameNoTooltip]", Value::Expression, nullptr, nullptr},
+    {"game_concept_culture", "[CHARACTER.GetCulture.GetNameNoTooltip]", Value::Expression, nullptr, nullptr},
+    {"game_concept_house", "[CHARACTER.GetHouse.GetNameNoTooltip]", Value::Expression, nullptr, nullptr},
+    {"game_concept_traits", nullptr, Value::Traits, nullptr, nullptr},
 };
 constexpr int kColumnCount = static_cast<int>(sizeof kColumns / sizeof kColumns[0]);
 // Read after the name as the row's whole readout, down the first column: age, relation, opinion.
@@ -338,6 +340,7 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
     if (std::find(ids_.begin(), ids_.end(), pending_.id) == ids_.end()) pending_ = {};
     else if (built(pending_.id)) act(pending_.id, pending_.how);
   }
+  if (pending_sort_ >= 0) sort_step(f.area);
 
   // The list's own controls: what the area holds outside the scrolling list and the skill buttons (those are the
   // headings), in the game's order. A text after the list (the count) names the table instead.
@@ -375,25 +378,42 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
   if (count.empty()) count = title;
   sheet.region(count, headings);
   std::vector<core::NodeVtablePtr> heads;
-  heads.push_back(controls::text([] { return game::speakable(game::localize(kName.heading)); }));
-  for (int c = 1; c <= kColumnCount; ++c) {
-    const std::string heading = headings[static_cast<std::size_t>(c) - 1];
-    const char* button = column_def(c).sort_button;
-    if (!button || !game::find(f.area, button)) {
+  // The list's sort options, by key, in its dropdown's order: a column the dropdown can sort by is a heading that
+  // sorts (the skills have buttons of their own as well, which are used).
+  const std::vector<std::string> options = lists::sort_keys(f.grid);
+  for (int c = 0; c <= kColumnCount; ++c) {
+    const std::string heading = c == 0 ? game::speakable(game::localize(kName.heading)) : headings[static_cast<std::size_t>(c) - 1];
+    const ColumnDef& def = column_def(c);
+    const std::string button = def.sort_button && game::find(f.area, def.sort_button) ? def.sort_button : "";
+    int option = -1;
+    if (button.empty() && def.sort_option)
+      for (std::size_t i = 0; i < options.size(); ++i)
+        if (options[i] == def.sort_option) option = static_cast<int>(i);
+    if (button.empty() && option < 0) {
       heads.push_back(controls::text([heading] { return heading; }));
       continue;
     }
-    const std::string name = button;
-    auto vt = controls::button([heading] { return heading; }, [this, name] {
+    const std::string option_name = option >= 0 ? game::speakable(game::localize(options[static_cast<std::size_t>(option)])) : "";
+    auto vt = controls::button([heading] { return heading; }, [this, button, option, option_name] {
       const Widget area = area_now();
-      if (const Widget w = area ? game::find(area, name) : nullptr) game::click(w);
+      if (!area) return;
+      if (!button.empty()) {
+        if (const Widget w = game::find(area, button)) game::click(w);
+      } else if (sorted_by_option(option_name)) {
+        // sorted by it already: the other order, through the game's own order button
+        if (const Widget order = game::find(area, "sort_order")) game::click(order);
+      } else {
+        pending_sort_ = option;   // the game's dropdown, opened and picked over the next frames (emit())
+      }
+      nodes_.refresh_after_press(key_ + "order");
     });
     // How the list is sorted, when by this column: watched while focused, so Enter's sort is heard once the game
     // shows it (a frame later).
-    core::NodeAnnouncement sorted{[this, name] {
+    core::NodeAnnouncement sorted{[this, button, option_name] {
       const Widget area = area_now();
-      const Widget w = area ? game::find(area, name) : nullptr;
-      if (!w || !sorting_by(w)) return std::string();
+      if (!area) return std::string();
+      const Widget w = button.empty() ? nullptr : game::find(area, button);
+      if (button.empty() ? !sorted_by_option(option_name) : (!w || !sorting_by(w))) return std::string();
       const Widget order = game::find(area, "sort_order");
       return order ? nodes_.tip_line(key_ + "order", order, current_frame()) : std::string();
     }};
@@ -417,6 +437,36 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
   }
   sheet.finish();
   b.set_region(core::Key(key_ + "after"));
+}
+
+// The sort dropdown of the list's area (lists.gui `dropdown_sort_characterlist`, named sort_options).
+static Widget sort_dropdown(Widget area) {
+  const Widget named = area ? game::find(area, "sort_options") : nullptr;
+  if (named && game::is_dropdown(named)) return named;
+  return area ? game::first_where(area, [](Widget w) { return game::is_dropdown(w); }) : nullptr;
+}
+
+bool CharacterTable::sorted_by_option(const std::string& name) const {
+  const Widget dd = sort_dropdown(area_now());
+  return dd && !name.empty() && game::dropdown_value(dd) == name;
+}
+
+// A heading's sort through the game's dropdown, a step a render: CALLS THE ENGINE. Open it; once its rows exist (a
+// frame later), pick the option, which closes it.
+void CharacterTable::sort_step(Widget area) {
+  const Widget dd = sort_dropdown(area);
+  if (!dd || game::disabled(dd)) { pending_sort_ = -1; return; }
+  if (!game::dropdown_expanded(dd)) {
+    if (sort_opened_) { pending_sort_ = -1; sort_opened_ = false; return; }   // closed by someone else meanwhile
+    game::toggle_dropdown(dd);
+    sort_opened_ = true;
+    return;
+  }
+  if (static_cast<int>(game::dropdown_options(dd).size()) <= pending_sort_) return;   // rows not made yet
+  game::dropdown_pick(dd, pending_sort_);
+  pending_sort_ = -1;
+  sort_opened_ = false;
+  nodes_.refresh_after_press(key_ + "order");
 }
 
 void CharacterTable::follow(const core::ControlId& focus) {

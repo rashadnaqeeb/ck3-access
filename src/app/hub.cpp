@@ -2,7 +2,7 @@
 // panels: Character (the ruler, then the resources), Map (the map modes, until the map is designed), In progress,
 // and Screens (the mod's own screens with their counts, then the game's windows with their keys). Any other panel
 // the HUD shows (the outliner) follows as a stop of its own, read the fallback's way, so nothing is unreachable.
-// docs/design-notes.md, "The in-game hub". Coming back to it says the date and the speed.
+// docs/design-notes.md, "The in-game hub". Coming back to it says only the row focus lands on.
 #include <cstdlib>
 
 #include "app/hud_rows.h"
@@ -140,14 +140,8 @@ class HubScreen : public core::Screen {
   int layer() const override { return 1; }   // over the fallback's base screen, under every window
   bool wrap() const override { return true; }
   bool keep_state_on_pop() const override { return true; }
-  // Arriving, and coming back from a window: the date and the speed.
-  std::string screen_name() const override {
-    core::MessageBuilder b;
-    b.list_item().fragment(game::hud::date());
-    b.list_item().fragment(game::hud::speed_name(game::hud::speed()));
-    if (game::hud::manually_paused().value_or(false)) b.list_item().fragment(game::hud::paused_word());
-    return b.build();
-  }
+  // No name: arriving, and coming back from a window, says the row focus lands on (the user, 2026-11-20: not the
+  // date and the pause, which Shift+T says).
   // Escape is the game's: the in-game menu.
   std::vector<core::ScreenAction> actions() override {
     return {{std::string(core::action_ids::Back), [] { keys::pass_to_game(keys::Escape); }}};

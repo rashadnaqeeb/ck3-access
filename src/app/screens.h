@@ -16,6 +16,7 @@ void register_new_game(core::ScreenManager& screens);    // new_game.cpp
 void register_dlc_list(core::ScreenManager& screens);    // dlc_list.cpp
 void register_achievements(core::ScreenManager& screens);   // achievements.cpp
 void register_character_window(core::ScreenManager& screens);   // character_window.cpp
+void register_interaction_menu(core::ScreenManager& screens);   // interaction_menu.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp
 void register_account(core::ScreenManager& screens);        // account.cpp

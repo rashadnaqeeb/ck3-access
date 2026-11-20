@@ -221,7 +221,18 @@ bool GraphNavigator::on_action(std::string_view key) {
   // Region jumps consume only when the focused node is IN a region; elsewhere Ctrl+arrows bubble.
   if (key == RegionPrev) return node && !node->region_key.empty() && region_jump(-1);
   if (key == RegionNext) return node && !node->region_key.empty() && region_jump(1);
-  if (key == Activate) { if (!node) return false; vtable_activate(); return true; }
+  if (key == Activate) {
+    if (!node) return false;
+    // CK3 addition (the user, 2026-11-20): Enter on a group with no action of its own opens it, and closes it again.
+    if (!(node->vtable && node->vtable->on_activate) && node->expandable) {
+      KeyGraph::TreeResult tr = node->expanded ? graph_->tree_left() : graph_->tree_right();
+      if (tr.kind == KeyGraph::TreeMove::EmptyGroup) speak(loc::text("nav.no_details"), true);
+      else if (tr.kind == KeyGraph::TreeMove::Expanded || tr.kind == KeyGraph::TreeMove::Collapsed) speak_focused_state();
+      return true;
+    }
+    vtable_activate();
+    return true;
+  }
   if (key == Secondary) { if (!node) return false; if (node->vtable && node->vtable->on_secondary) graph_->secondary(); return true; }
   if (key == Back) return screen_ && screen_->invoke_action(action_ids::Back);
   if (key == Tooltip) {

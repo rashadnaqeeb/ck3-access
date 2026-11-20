@@ -222,6 +222,9 @@ struct Layout {
   size_t list_item_list = kUnknown;        // SCharacterListItem: its CCharacterSelectionList*
   size_t list_item_character = kUnknown;   // u32, SCharacterListItem: the character's id
   size_t list_item_traits = kUnknown;      // CPdxArray<CTrait const*, int>, SCharacterListItem: the traits it shows
+  size_t list_sorted_items = kUnknown;     // CCharacterSelectionList: its sorted entries (what the grid's model holds)
+  size_t list_sort_options = kUnknown;     // CPdxArray<SCharacterListSortItem>: the sort dropdown's options
+  size_t sort_option_size = 0;             // bytes per option; its key (the game's string) first
   size_t database_entries = kUnknown;      // TPdxRef<CCharacter>'s database: entries of 16 bytes, by the id's low 24 bits
   size_t database_count = kUnknown;        // u32, how many entries
   size_t database_entry_size = 0;          // bytes per entry

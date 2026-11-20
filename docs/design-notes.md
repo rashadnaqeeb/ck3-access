@@ -127,7 +127,8 @@ The hub (the main game screen, replacing the fallback there), four Tab-stops in 
   game's windows with their game keys (read from the game): F1 to F10, Situations, Royal Court, Government,
   Outliner, Constructions, Activities, Wars, Faith, Culture, Domicile, Ledger, Encyclopedia, Find Character, Find
   Title, Message Settings.
-- Coming back to the hub (a window closed, a game loaded) says the date and speed, then the focused row.
+- Coming back to the hub (a window closed, a game loaded) says the focused row only (changed by the user, 2026-11-20:
+  the date and speed were dropped; Shift+T says them).
 
 The mod's own screens, opened from anywhere (over any window and over events), closing back to where the player was:
 

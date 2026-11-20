@@ -1,5 +1,6 @@
 // The control library, tables, the option list and the tooltip reader, driven through a real ScreenManager and
 // GraphNavigator the way the game host drives them.
+#include <unordered_set>
 #include <doctest/doctest.h>
 #include <memory>
 #include <string>
@@ -365,13 +366,19 @@ TEST_CASE("the tooltip reader: rows to arrow through, links to follow, Back step
   CHECK(h.act(ui_actions::Tooltip) == "Levies, heading level 1, 1 of 3");
   CHECK(h.act(ui_actions::Tooltip) == "No tooltip");                         // a row with nothing to follow
   CHECK(h.act(ui_actions::Down) == "Costs Prestige and Gold, 2 of 3");
-  CHECK(h.act(ui_actions::Tooltip) == "Tooltips, Prestige, button, 1 of 2");   // two targets: the chooser
+  // two targets: the chooser, each entry read with its page summarized after it
+  CHECK(h.act(ui_actions::Tooltip) == "Tooltips, Prestige, button, 1 of 2, A measure of fame. Spent on decisions.");
   CHECK(h.act(ui_actions::Activate) == "Prestige, heading level 1, 1 of 3");
   CHECK(h.act(ui_actions::Down) == "A measure of fame., 2 of 3");            // multi-line text is one row per line
   CHECK(h.act(ui_actions::Down) == "Spent on decisions., 3 of 3");
-  CHECK(h.act(ui_actions::Back) == "Tooltips, Prestige, button, 1 of 2");   // back on the chooser, read as an entry
-  h.act(ui_actions::Down);
+  // back on the chooser, read as an entry
+  CHECK(h.act(ui_actions::Back) == "Tooltips, Prestige, button, 1 of 2, A measure of fame. Spent on decisions.");
+  CHECK(h.act(ui_actions::Down) == "Gold, button, 2 of 2");                 // a page with nothing: nothing after
   CHECK(h.act(ui_actions::Activate) == "No tooltip");                        // a link that leads nowhere says so
+  h.act(ui_actions::Up);
+  CHECK(h.act(ui_actions::Tooltip) == "Prestige, heading level 1, 1 of 3");  // Space on an entry opens it too
+  h.act(ui_actions::Back);
+  h.act(ui_actions::Down);
   CHECK(h.act(ui_actions::Back) == "Costs Prestige and Gold, 2 of 3");       // back on the first page, same row
   h.act(ui_actions::Down);
   CHECK(h.act(ui_actions::Tooltip) == "Prestige, heading level 1, 1 of 3");  // a single target opens directly
@@ -381,4 +388,32 @@ TEST_CASE("the tooltip reader: rows to arrow through, links to follow, Back step
   h.act(ui_actions::Down);
   CHECK(h.act(ui_actions::Tooltip) == "Nameless, 1 of 2");
   CHECK(h.act(ui_actions::Down) == "No tooltip information., 2 of 2");       // only a name: say so
+}
+
+namespace {
+struct Grouped : Screen {
+  std::unordered_set<ControlId> open;
+  std::string_view key() const override { return "grouped"; }
+  bool is_active() override { return true; }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("s");
+    auto header = controls::group([] { return std::string("Traits"); });
+    b.begin_group(ControlId::structural(Key("traits")), header, open.count(ControlId::structural(Key("traits"))) != 0);
+    b.add_label(ControlId::structural(Key("brave")), [] { return std::string("Brave"); });
+    b.end_group();
+    header->on_expand = [this] { open.insert(ControlId::structural(Key("traits"))); };
+    header->on_collapse = [this] { open.erase(ControlId::structural(Key("traits"))); };
+  }
+};
+}  // namespace
+
+TEST_CASE("Enter on a group opens it, and again closes it") {
+  Host h;
+  auto* screen = new Grouped;
+  h.screens.register_screen(std::unique_ptr<Screen>(screen));
+  h.tick();
+  CHECK(h.act(ui_actions::Activate) == "Traits, expanded");
+  CHECK(h.act(ui_actions::Down) == "Brave");
+  h.act(ui_actions::Up);
+  CHECK(h.act(ui_actions::Activate) == "Traits, collapsed");
 }

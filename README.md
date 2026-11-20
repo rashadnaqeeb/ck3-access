@@ -103,7 +103,7 @@ The main game screen has four sections, `Tab` between them:
 - Screens: the mod's screens with how many things are in each, then the game's windows with their keys; `Enter`
   opens one.
 
-Coming back to the main screen from a window says the date and the speed.
+Coming back to the main screen from a window says where you are on it; `Shift+T` says the date.
 
 These work anywhere in a game, over any window.
 
@@ -137,7 +137,8 @@ These work anywhere in a game, over any window.
   encyclopedia, `Shift+F1` ledger, `Shift+F2` royal court, `Alt+F1` government, `Alt+R` faith, `Alt+T` culture,
   `Alt+A` activities, `Alt+W` wars, `Alt+D` domicile, and the rest of the game's `Alt` keys.
 - In the character window (`F1`): `Tab` moves between the character, the realm, the tabs and the window's buttons.
-  On a person, `Enter` opens their character, `Backspace` their interactions, `Space` their tooltip. `Right` opens
+  On a person, `Enter` opens their character, `Backspace` their interactions, `Space` their tooltip. In the
+  interactions, `Enter` on "2 more..." shows the rest of that group under it; `Tab` reaches pin and go to location. `Right` opens
   the traits, titles, claims and modifiers. A list's Toggle Filters opens the filters as a dialog: `Escape` or its
   Close closes it.
 - The game's letter keys for windows, with `Ctrl` (letters alone search the list you are in): `Ctrl+C` find a

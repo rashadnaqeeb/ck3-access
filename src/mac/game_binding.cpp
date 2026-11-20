@@ -111,6 +111,11 @@ void layout(Layout& at) {
   at.list_item_list = 0x0;           // [-: the first member; SCharacterListItem::HasOpinionCharacter() const]
   at.list_item_character = 0x8;      // [SCharacterListItem::GetCharacter() const]
   at.list_item_traits = 0x70;        // [SCharacterListItem::GetTraits() const]
+  // The sort options (read whole 2026-11-20): AddSortOption appends {CString key, ESort byte +0x18, int +0x1c} of 32
+  // bytes to the array at +0x98; SCharacterListSortItem::GetName localizes the key (+0) through the text engine.
+  at.list_sorted_items = 0x48;       // [CCharacterSelectionList::AccessSortedItems()]
+  at.list_sort_options = 0x98;       // [CCharacterSelectionList::AddSortOption(CString const&, CCharacterSelectionList::ESort)]
+  at.sort_option_size = 32;          // [-: the shift by 5 in CPdxArray<SCharacterListSortItem>::AppendEmplace]
   at.database_entries = 0x20;        // [SCharacterListItem::GetCharacter() const]
   at.database_count = 0x2c;          // [SCharacterListItem::GetCharacter() const]
   at.database_entry_size = 16;       // [-: the shift by 4 in SCharacterListItem::GetCharacter() const]

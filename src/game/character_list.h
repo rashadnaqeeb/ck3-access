@@ -39,6 +39,10 @@ const void* character(std::uint32_t id);
 // the lock.
 std::optional<int> opinion(Widget grid, std::uint32_t id);
 
+// The keys of the sort options of the list behind `grid`, in its sort dropdown's order (`sort_l_age`): localize
+// them for their names. Empty when the grid is not such a list.
+std::vector<std::string> sort_keys(Widget grid);
+
 // The names of the traits the entry of `grid` with this id shows, in its order, each named for that character (a
 // trait's name can depend on gender and faith). Empty when the entry is gone. Takes the lock.
 std::vector<std::string> traits(Widget grid, std::uint32_t id);

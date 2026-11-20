@@ -52,6 +52,9 @@ class ItemNodes {
   // Drops every tooltip line kept: the rows were rebuilt under the same paths (an alert dismissed, the next one moved
   // into its place), so what was kept for a path may be another row's.
   void forget_tips() { tip_labels_.clear(); }
+  // The tooltip kept under `key` is asked again once the game has drawn a frame (a button the screen pressed itself,
+  // whose tooltip says its state).
+  void refresh_after_press(const std::string& key);
   // Every line of it, kept the same way.
   const std::vector<std::string>& tip_lines(const std::string& key, game::Widget w, int frame);
   // The node for a row of `surface`. What the node SAYS is read from the game when it is said (a state changes
@@ -83,6 +86,7 @@ class ItemNodes {
   struct TipLabel { std::vector<std::string> lines; int frame; };
   core::Screen& screen_;
   std::unordered_map<std::string, TipLabel> tip_labels_;
+  std::unordered_map<std::string, int> refresh_after_;   // a pressed button's tooltip, asked again after this frame
 };
 
 }  // namespace ck3::app

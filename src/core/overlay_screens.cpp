@@ -88,6 +88,40 @@ TooltipScreen::TooltipScreen(TooltipDoc doc) : is_doc_(true), doc_(std::move(doc
 TooltipScreen::TooltipScreen(std::string title, std::vector<TooltipLink> links)
     : is_doc_(false), title_(std::move(title)), links_(std::move(links)) {}
 
+std::string TooltipScreen::summary(std::size_t i) {
+  if (i >= links_.size()) return {};
+  if (summaries_.size() != links_.size()) summaries_.assign(links_.size(), std::nullopt);
+  if (!summaries_[i]) {
+    std::string out;
+    auto open_link = links_[i].open;
+    if (std::shared_ptr<TooltipDoc> doc = open_link ? open_link() : nullptr) {
+      const loc::Punctuation& p = loc::current().punctuation();
+      // Lines joined as sentences, without doubling a line's own closing punctuation.
+      auto ends_sentence = [](const std::string& t) {
+        if (t.empty()) return true;
+        const char c = t.back();
+        if (c == '.' || c == '!' || c == '?' || c == ':' || c == ';') return true;
+        for (const char* full : {"\xE3\x80\x82", "\xEF\xBC\x81", "\xEF\xBC\x9F", "\xEF\xBC\x9A"})   // 。！？：
+          if (t.size() >= 3 && t.compare(t.size() - 3, 3, full) == 0) return true;
+        return false;
+      };
+      for (const TooltipRow& row : doc->rows) {
+        if (row.text.empty() || row.text == links_[i].label) continue;   // the page's title is often the entry's name
+        std::size_t start = 0;
+        while (start <= row.text.size()) {
+          std::size_t end = row.text.find('\n', start);
+          if (end == std::string::npos) end = row.text.size();
+          const std::string line = row.text.substr(start, end - start);
+          if (!line.empty()) out += (out.empty() ? "" : ends_sentence(out) ? p.words : p.sentence) + line;
+          start = end + 1;
+        }
+      }
+    }
+    summaries_[i] = out;
+  }
+  return *summaries_[i];
+}
+
 std::vector<ScreenAction> TooltipScreen::actions() {
   // Back steps out one level (pops this page), or closes the reader at the first page.
   return {{std::string(action_ids::Back), [this] { if (Screen* p = parent()) p->remove_child(); }}};
@@ -97,14 +131,20 @@ void TooltipScreen::build(GraphBuilder& b) {
   // Keys are per page instance: each drill level is its own screen with its own focus memory.
   const std::string k = std::format("tt:{:x}:", reinterpret_cast<std::uintptr_t>(this));
   if (!is_doc_) {
+    // CK3 addition (the user, 2026-11-20): each entry reads like any row, its page summarized after its name (asked
+    // once, when first spoken); Enter or Space opens the page itself.
+    if (summaries_.size() != links_.size()) summaries_.assign(links_.size(), std::nullopt);
     b.push_context(title_);
     for (std::size_t i = 0; i < links_.size(); i++) {
-      b.add_item(ControlId::structural(Key(k + "link:" + std::to_string(i))),
-                 controls::button([this, i] { return links_[i].label; }, [this, i] {
-                   auto open_link = links_[i].open;
-                   if (auto doc = open_link ? open_link() : nullptr) open(*this, std::move(*doc));
-                   else if (speak_) speak_(loc::text("nav.no_tooltip"));
-                 }));
+      auto follow_link = [this, i] {
+        auto open_link = links_[i].open;
+        if (auto doc = open_link ? open_link() : nullptr) open(*this, std::move(*doc));
+        else if (speak_) speak_(loc::text("nav.no_tooltip"));
+      };
+      auto vt = controls::button([this, i] { return links_[i].label; }, follow_link);
+      vt->on_tooltip = follow_link;
+      vt->announcements.push_back(controls::tooltip_part([this, i] { return summary(i); }));
+      b.add_item(ControlId::structural(Key(k + "link:" + std::to_string(i))), vt);
     }
     b.pop_context();
     return;

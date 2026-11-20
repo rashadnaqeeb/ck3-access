@@ -1,5 +1,17 @@
 # Unreleased
 
+- A character's interactions (`Backspace` on a person) are read as their own screen: the interactions under their
+  groups (Diplomacy, Personal, Hostile...), each saying when it cannot be done and why; "2 more..." shows the rest of
+  its group under it. `Tab` reaches pin, customize and go to location.
+- Toasts: `Enter` on the title, or on a description without links, dismisses; the next toast is then read from its
+  title. The other character's portrait reads their name, then their opinion.
+- `Enter` opens and closes a group, as `Right` and `Left` do.
+- `Space` on something with several links lists them, each read with its own tooltip; `Space` or `Enter` opens one.
+- A button named by its tooltip says its new state when pressed ("Sort Order: Descending").
+- In a list of characters, the Name, Age, Opinion and Prowess headings sort too (the game's Sort by options).
+- Fix: the character window's modifiers, claims and titles read their names; a grandparent's title is no longer read
+  as a grandparent.
+- Coming back to the main game screen no longer says the date, speed and pause; `Shift+T` still does.
 - The character window (`F1`, or any character you open) is read in four sections, `Tab` between them: the character
   (name and age, how they relate to you, the people around them such as spouse, heir, liege or host, the traits as
   a list you open with `Right`, the skills on one line, faith, culture, house, modifiers); the realm (gold,
@@ -35,7 +47,6 @@
   or a message.
 - The main game screen is read as four sections: Character (your ruler, then your resources with their monthly
   change), Map (the map modes), In progress (wars, schemes and the like) and Screens (every window with its key).
-  Coming back to it says the date and the speed.
 - `Ctrl+R` lists your resources and `Ctrl+W` what is in progress, from anywhere in a game.
 - In a game, from anywhere: `Shift+Space` pauses and unpauses, `Shift+1` to `Shift+5` set the speed, and `Shift+T`
   says the date, the speed and why the game is paused.

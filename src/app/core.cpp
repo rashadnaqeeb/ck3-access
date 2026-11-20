@@ -234,6 +234,8 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
     const game::Widget grid = root ? game::find(root, a.substr(0, bar)) : nullptr;
     if (!grid) { g_sv->out(sink, "no shown widget named '%s'\n", a.substr(0, bar).c_str()); return; }
     if (!game::character_list::is_character_grid(grid)) { g_sv->out(sink, "not a list of characters\n"); return; }
+    for (const std::string& k : game::character_list::sort_keys(grid))
+      g_sv->out(sink, "sort option: %s = %s\n", k.c_str(), game::localize(k).c_str());
     for (const game::GridItem& gi : game::grid_items(grid))
       g_sv->out(sink, "built: column %d row %d, %s\n", gi.column, gi.row, game::class_name(gi.widget).c_str());
     const std::string expr = bar == std::string::npos ? "[CHARACTER.GetUINameNoTooltip]" : a.substr(bar + 1);

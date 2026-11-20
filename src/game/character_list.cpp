@@ -21,7 +21,7 @@ T at(const void* object, size_t offset) {
 
 // The grid's list, as the array of its entries (SCharacterListItem*), when its data model is the one collection
 // this reads (checked by its vtable before anything is read through it).
-struct Array { const void* const* data = nullptr; int count = 0; };
+struct Array { const void* const* data = nullptr; int count = 0; const void* self = nullptr; };
 std::optional<Array> array_of(Widget grid) {
   if (!available() || !grid || !is_grid(grid)) return std::nullopt;
   const binding::Layout& l = t().at;
@@ -32,6 +32,7 @@ std::optional<Array> array_of(Widget grid) {
   const void* array = at<const void*>(model, l.collection_array);
   if (!array) return std::nullopt;
   Array a;
+  a.self = array;
   a.data = at<const void* const*>(array, 0);
   a.count = at<int>(array, l.array_count);
   if (a.count < 0 || a.count > 100000 || (a.count > 0 && !a.data)) return std::nullopt;
@@ -50,7 +51,8 @@ bool available() {
          binding::known(l.list_item_list) && binding::known(l.list_item_character) &&
          binding::known(l.database_entries) && binding::known(l.database_count) &&
          binding::known(l.database_entry_object) && binding::known(l.character_id) && l.database_entry_size != 0 &&
-         l.array_count != 0 &&
+         l.array_count != 0 && binding::known(l.list_sorted_items) && binding::known(l.list_sort_options) &&
+         l.sort_option_size != 0 &&
          text::available();
 }
 
@@ -100,6 +102,21 @@ std::optional<int> opinion(Widget grid, std::uint32_t id) {
     return t().lists.opinion(entry);
   }
   return std::nullopt;
+}
+
+std::vector<std::string> sort_keys(Widget grid) {
+  std::vector<std::string> out;
+  const std::optional<Array> a = array_of(grid);
+  if (!a) return out;
+  const binding::Layout& l = t().at;
+  // the grid's model holds the list's sorted entries, a member of the list itself
+  const unsigned char* list = static_cast<const unsigned char*>(a->self) - l.list_sorted_items;
+  const unsigned char* options = list + l.list_sort_options;
+  const unsigned char* data = at<const unsigned char*>(options, 0);
+  const int n = at<int>(options, l.array_count);
+  if (!data || n < 0 || n > 200) return out;
+  for (int i = 0; i < n; ++i) out.push_back(binding::live_string(data + static_cast<size_t>(i) * l.sort_option_size));
+  return out;
 }
 
 std::vector<std::string> traits(Widget grid, std::uint32_t id) {

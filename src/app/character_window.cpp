@@ -106,8 +106,14 @@ class CharacterWindowScreen : public ModelledScreen {
   void add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras = {}) {
     if (!label.empty()) b.add_item(ItemNodes::id(item, "cw:"), row(item, label, extras));
   }
-  // A widget whose words are its tooltip's first line (an icon, a coat of arms).
+  // A widget whose words are its tooltip's first line (an icon, a coat of arms): the widget itself, or the first
+  // widget inside it that has a tooltip (a modifier's tooltip is on its icon, inside the grid's entry).
   void add_tip(core::GraphBuilder& b, Widget w) {
+    std::vector<Widget> look{w};
+    for (std::size_t i = 0; i < look.size() && i < 16; ++i) {
+      if (!nodes_.tip_line(game::path(surface_.widget, look[i]), look[i], frame_).empty()) { w = look[i]; break; }
+      for (Widget k : game::shown_children(look[i])) look.push_back(k);
+    }
     game::Item item = item_of(w);
     const std::string first = nodes_.tip_line(item.key, w, frame_);
     RowExtras extras;
@@ -406,12 +412,15 @@ class CharacterWindowScreen : public ModelledScreen {
     header->on_expand = [this, key] { open_.insert(key); };
     header->on_collapse = [this, key] { open_.erase(key); };
     b.begin_group(core::ControlId::structural(core::Key("cw:group:" + key)), header, open_.count(key) != 0);
-    // A coat of arms is a button group around the frame; its tooltip names the title.
+    // A coat of arms is an entry of a grid; the entry, or something in it, has the tooltip that names the title (a
+    // claim's is on the entry itself, the coat inside it has its tooltip turned off).
     for (Widget w : coats) {
-      Widget button = w;
-      for (Widget p = w; p && p != box; p = game::parent(p))
-        if (game::class_name(p) == "CPdxGuiButtonGroup") { button = p; break; }
-      add_tip(b, button);
+      Widget entry = w;
+      for (Widget p = w; p && p != box; p = game::parent(p)) {
+        const Widget up = game::parent(p);
+        if (up && game::is_grid(up)) { entry = p; break; }
+      }
+      add_tip(b, entry);
     }
     b.end_group();
   }
@@ -516,6 +525,17 @@ class CharacterWindowScreen : public ModelledScreen {
         continue;
       }
       if (!item.button) continue;
+      // A button beside one person's portrait (their title's coat of arms on the picture) is part of that person,
+      // whose name already says the title ("King Brian mac Cennetig of Ireland"): not a person of the group.
+      bool beside_portrait = false;
+      Widget up = game::parent(item.widget);
+      for (int depth = 0; depth < 4 && up && !beside_portrait; ++depth, up = game::parent(up)) {
+        std::vector<Widget> people;
+        portraits_under(up, people);
+        if (people.size() > 1) break;
+        beside_portrait = people.size() == 1;
+      }
+      if (beside_portrait) continue;
       std::string label = nodes_.label(item, frame_);
       if (label.empty()) {
         // The button over a heading (its parent also holds the heading's text): the group's show-all, read last.
