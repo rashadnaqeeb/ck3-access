@@ -14,6 +14,7 @@
   first memory. The section has the text, the character and the sort order (which says "Newest" or "Oldest", and the
   new one when pressed); then the memories, one line each with its date (`Enter` opens the person in it, `Space`
   their tooltip); then copy, pin and close. `Escape` there closes the memories and puts you back on the button.
+- Fix: the character window's View Kills button now opens the list of those the character killed.
 - Fix: the character window's customize, memories and lifestyle buttons now open what they say; `Enter` on them did
   nothing.
 - Coming up into a row of tabs (the character window's Family, Relationships...) lands on the chosen tab, not the

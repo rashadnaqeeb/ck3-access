@@ -887,7 +887,7 @@ class CharacterWindowScreen : public ModelledScreen {
       // the outer `button_normal` has the tooltip, its last inner button the onclick); pressing the frame does
       // nothing. Inventory's frame is its button.
       const std::string n = game::name(w);
-      if (n == "open_barbershop" || n == "open_memories" || n == "open_focus_button") {
+      if (n == "open_barbershop" || n == "open_memories" || n == "open_focus_button" || n == "open_kill_list") {
         Widget inner = nullptr;
         for (Widget k : game::shown_children(w))
           if (game::is_button(k)) inner = k;

@@ -615,7 +615,12 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   onclick is on the INNER button of the character window's `open_memories` (`button_memories`, its last inner
   button); the outer `button_normal` has only the tooltip, and a click on it does nothing. The same for
   `open_barbershop` (`button_barbershop`) and `open_focus_button` (`highlight_icon_lifestyle_focus`);
-  `open_inventory`'s outer button is itself the one with the onclick.
+  `open_kill_list` likewise (`button_kill_list`, ToggleGameViewData('kill_list')); `open_inventory`'s and
+  `open_royal_court`'s outer buttons are themselves the ones with the onclick.
+- The kill list (`kill_list` in the middle layer, gui/window_kill_list.gui; `artifact_kill_list` for an artifact):
+  a window beside the character window, "<name>'s Kills", a character list (filters, Sort by: Death Date, order;
+  `characters_grid`) whose entries hide age, relation and opinion and show how each died
+  (`CHARACTER_DEAD_TOOLTIP_HIDE_KILLER`: "[Character.GetDeathReasonHideKiller|U] on $CHARACTER_DEAD_TOOLTIP_DATE_INFO$").
 - The list: `paper_contract`, a vbox with the datamodel `GetFilteredMemories` (all built); each entry an icon, a
   text (`MEMORIES_WINDOW_ENTRY`, people as ONCLICK/TOOLTIP:CHARACTER links) and the date. Empty:
   `CHARACTER_HAS_NO_MEMORIES`.

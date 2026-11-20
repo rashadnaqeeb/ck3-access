@@ -1637,3 +1637,12 @@ Five things that were rules without a tool behind them.
   character and focus slid before the screen moved it. Fixed: the window moves focus to the new character's name in
   the render that first shows them. LIVE: Enter on Shirvan's alliance said only "Shirvanshah Fariburz Salarzade of
   Shirvan, 36, button, Foreign Ruler, 1 of 8".
+
+## 2026-11-20: small windows of the character window; other kinds of character
+
+- The user: model the small windows that open beside the character window (the kill list), not the big ones
+  (Lifestyle, Inventory, Royal Court, Barbershop); and check other kinds of character.
+- View Kills did nothing: its onclick is on the inner button, as Memories'. Fixed. LIVE (Alp Arslan): it opens
+  `kill_list` beside the character window, "Sultan al-Muazzam Alp Arslan ...'s Kills", one victim (Qutalmish Seljuk,
+  "Was slain in battle on 7 December, 1063 at age 61"). The fallback reads it with the character table: age,
+  relation and opinion columns the window does not show, and no column for how they died.
