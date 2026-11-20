@@ -101,6 +101,10 @@ void layout(Layout& at) {
   at.ingame_views = 0x90;            // [void CIngameInterfaceHandler::StoreManageableView<CToastMessageHandler>(EIngameView)]
   at.toast_view = 0x7d;              // [CIngameInterfaceHandler::Setup()]
   at.toast_count = 0xcc;             // [CToastMessageHandler::HasMessage() const; CToastMessageHandler::DismissMessage()]
+  // The memories window (read whole 2026-11-20): Setup stores it with v = 0x62 (StoreManageableView<CMemoriesWindow>,
+  //   the same +0x90 + v*8). IsListOrderDescending returns the byte +0x10d; ToggleListOrder flips it and reloads.
+  at.memories_view = 0x62;           // [CIngameInterfaceHandler::Setup()]
+  at.memories_descending = 0x10d;    // [CMemoriesWindow::IsListOrderDescending() const; CMemoriesWindow::ToggleListOrder()]
   // The data behind a grid (read whole 2026-11-20, probe `grid`): CPdxGuiGridBox::GetDataModel returns the first member
   // of the holder at +0x410; the collection's constructor and its two lambdas keep the CPdxArray& at +0x78 (the
   // count lambda reads its +0xc). SCharacterListItem::GetCharacter looks its id (+8) up in TPdxRef<CCharacter>'s

@@ -83,3 +83,5 @@ worked through only when the user calls for Windows to be brought level.
   `sort_option_size` have no Windows rows: only the skill headings sort there.
 - **Sounds (2026-11-20)**: `binding::Audio` (`CPdxAudio2::AccessInstance`, `PlaySfxEvent`) has no Windows rows: the
   mod's own screens (Alerts, Messages, Resources, In progress) open and close silently there.
+- **Memories' sort order (2026-11-20)**: the layout's `memories_view` and `memories_descending` have no Windows rows:
+  the sort-order button there says no order.

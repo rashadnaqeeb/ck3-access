@@ -223,6 +223,8 @@ struct Layout {
   size_t ingame_views = kUnknown;          // its views by EIngameView, an array of pointers
   int toast_view = -1;                     // the EIngameView of the toasts (CToastMessageHandler)
   size_t toast_count = kUnknown;           // int, CToastMessageHandler: the toasts queued, the one shown first
+  int memories_view = -1;                  // the EIngameView of the memories window (CMemoriesWindow)
+  size_t memories_descending = kUnknown;   // bool, CMemoriesWindow: the list is in descending order (newest first)
   // The data behind a grid, and the lists of characters
   size_t grid_model = kUnknown;            // CPdxGuiGridBox: a holder whose first member is its CPdxGuiDataModel*
   size_t collection_array = kUnknown;      // CPdxGuiDataModelCollection<CPdxArray<T*, int>&, T*>: the CPdxArray*

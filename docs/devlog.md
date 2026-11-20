@@ -1562,3 +1562,17 @@ Five things that were rules without a tool behind them.
 - Removed again (the user): opening "N more..." as focus arrives "kinda sucks": the counts change under the cursor,
   type-ahead does not find what is not open yet, and the "N more..." row is still a stop of its own. Back to Enter
   on "N more..." opening the rest under it.
+
+## 2026-11-20: Memories
+
+- The user: "what happens when I click that button". LIVE: nothing; the onclick is on the inner button (game-facts,
+  "Memories"), as for customize and lifestyle. Fixed: the character window presses the inner button of those three
+  (tooltip from the outer). LIVE: Memories opens `memories_window`; Lifestyle opens the lifestyle window.
+- Modelled from the picture (the player's memories: title with copy, pin, close; portrait beside the intro text;
+  the sort button; twelve memories on a paper, sentence and date): stop "memories" first, one row each, "sentence,
+  date"; stop "about": the text, the character, sort order, copy, pin, close (Close last, as in the picture). Space on
+  a memory opened Bébinn's tooltip (its one link). The sort order (the user: "it should be announced") says Newest or
+  Oldest (the game's own ledger words, `creation_date_least` / `_most`), live: pressing it said "Oldest", again
+  "Newest", and the list reversed. Escape from Memories lands back on the Memories button.
+- Not done: Enter on a memory does nothing (the mod has no way yet to press a text's ONCLICK link). `walk.py` has a
+  line for it (keys F1, Shift+Tab, Down, Enter) and was not run (the game is in the user's session).

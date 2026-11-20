@@ -591,6 +591,19 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   (`more_interactions_container`) with that category's rest, replacing another category's. LIVE: opening "6 more..."
   closed "35 more...".
 
+## Memories (read statically 2026-11-20; LIVE the same day, Mac)
+
+- `memories_window` (top layer, gui/window_memories.gui), opened by `ToggleGameViewData('memories', id)`. That
+  onclick is on the INNER button of the character window's `open_memories` (`button_memories`, its last inner
+  button); the outer `button_normal` has only the tooltip, and a click on it does nothing. The same for
+  `open_barbershop` (`button_barbershop`) and `open_focus_button` (`highlight_icon_lifestyle_focus`);
+  `open_inventory`'s outer button is itself the one with the onclick.
+- The list: `paper_contract`, a vbox with the datamodel `GetFilteredMemories` (all built); each entry an icon, a
+  text (`MEMORIES_WINDOW_ENTRY`, people as ONCLICK/TOOLTIP:CHARACTER links) and the date. Empty:
+  `CHARACTER_HAS_NO_MEMORIES`.
+- The order shows only as the sort icon's frame (`MemoriesWindow.IsListOrderDescending`): CMemoriesWindow is the
+  in-game view 0x62 (+0x90 + v*8 of CIngameInterfaceHandler), the flag its byte +0x10d (ToggleListOrder flips it).
+
 ## Parts the game shows only under the mouse
 
 - The character window's own buttons (customize, memories, lifestyle, inventory; `character_buttons`) are shown only

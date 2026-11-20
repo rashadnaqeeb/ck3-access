@@ -777,7 +777,27 @@ class CharacterWindowScreen : public ModelledScreen {
     for (Widget w : buttons) {
       if (!w) continue;
       game::Item item = item_of(w);
-      add(b, item, nodes_.label(item, frame_));
+      const std::string label = nodes_.label(item, frame_);
+      // Customize, memories and lifestyle are a round frame with the button that does it inside (window_character.gui:
+      // the outer `button_normal` has the tooltip, its last inner button the onclick); pressing the frame does
+      // nothing. Inventory's frame is its button.
+      const std::string n = game::name(w);
+      if (n == "open_barbershop" || n == "open_memories" || n == "open_focus_button") {
+        Widget inner = nullptr;
+        for (Widget k : game::shown_children(w))
+          if (game::is_button(k)) inner = k;
+        if (inner) {
+          game::Item press = item_of(inner);
+          press.kind = game::Kind::Button;
+          press.button = true;
+          press.disabled = game::disabled(inner);
+          RowExtras extras;
+          extras.tooltip_from = w;
+          add(b, press, label, extras);
+          continue;
+        }
+      }
+      add(b, item, label);
     }
   }
 

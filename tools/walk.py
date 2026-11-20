@@ -52,6 +52,8 @@ INGAME = [
     ("game.resources", "ctrl+r", "mod.resources"),
     ("game.in_progress", "ctrl+w", "mod.in_progress"),
     ("game.character_window", "f1", "character_window"),
+    # The player's memories: the character window's Memories button (its actions stop: Barbershop, then Memories).
+    ("game.memories", ["f1", "shift+tab", "down", "enter"], "memories"),
 ]
 
 
@@ -209,11 +211,16 @@ def walk_ingame():
     wait("the game to load (the hub)", lambda: current() == "hub", seconds=240)
     time.sleep(2)   # the HUD fills in its panels over a few frames after the date shows
     found["game.hub"] = reading()
-    for name, key, screen in INGAME:
-        press(key)
+    for name, keys, screen in INGAME:
+        keys = [keys] if isinstance(keys, str) else keys
+        for key in keys:
+            press(key)
         wait(f"the screen {screen}", lambda: current() == screen)
         found[name] = reading()
-        press("escape")
+        for _ in keys if len(keys) > 1 else [0]:
+            if current() == "hub":
+                break
+            press("escape")
         wait("the hub", lambda: current() == "hub")
     press("escape")
     wait("the in-game menu", lambda: current() == "pause_menu")

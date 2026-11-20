@@ -1,5 +1,10 @@
 # Unreleased
 
+- Memories (the character window's Memories button) is read as its own screen: each memory one line with its date,
+  `Space` for the people in it; `Tab` reaches the character, the sort order (which says "Newest" or "Oldest", and
+  says the new one when pressed), copy, pin and close.
+- Fix: the character window's customize, memories and lifestyle buttons now open what they say; `Enter` on them did
+  nothing.
 - Coming up into a row of tabs (the character window's Family, Relationships...) lands on the chosen tab, not the
   first.
 - The character window's modifiers count every one ("Modifiers, 6", not the 4 the window shows). Opening the group
