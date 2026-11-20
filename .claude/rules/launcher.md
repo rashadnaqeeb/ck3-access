@@ -26,6 +26,9 @@ paths:
   (`build/launcher-selftest/`) and checks the transcript and every file. The app's windows never activate and the
   Mac ones are off-screen. AppKit honours Tab, an alert's Return and Escape, and a button's Space only in the key
   window: the app handles Tab and Space itself, and the test's driver presses an alert's button for it.
+  **It is not part of `tools/check.sh`** (the user, 2026-11-20: its windows flash across the screen, and most changes
+  do not touch the launcher): run it by hand after a change to `src/launcher/`, the launcher's locale, or the core
+  files it is built from (`loc`, `typeahead`).
 - `CK3ACCESS_LAUNCHER_GAME_DIR`, `_USER_DIR`, `_WORKSHOP_DIR` point the app at another world; `CK3ACCESS_DIR` at
   the loader's folder; `CK3ACCESS_LOCALE_DIR` at `locale/`; `CK3ACCESS_LAUNCHER_START=1` makes a self-test really
   start the game (with the dev variables of `run.sh` in the environment it is muted and unfocused);

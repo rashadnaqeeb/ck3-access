@@ -4,13 +4,14 @@
 # 1. the unit tests of the engine-free core                              (always)
 # 2. the core library builds with no warning                             (always)
 # 3. every spoken string exists in every language                        (always)
-#    and the launcher app, driven through every window, writes the files the game reads (always)
 # 4. every name the mod asks the game for is in the game's program file  (needs `sym.py dump`)
 # 5. every offset still appears in the game function it was read from    (the same)
 #    and every row of the Windows binding fits the Windows exe           (needs build/windows/ck3.exe)
 # 6. with the game NOT running: the loader and core self-test, in a stand-in program
 #    with the game running, muted, at the main menu: the regression walk over every modelled screen
 # The sixth is one or the other because the self-test cannot run beside the game (same process name, same port).
+# Not here: the launcher's self-test (`uv run tools/launcher_selftest.py`), which puts its windows on the screen;
+# run it by hand after a change to the launcher (.claude/rules/launcher.md).
 # What none of this checks: how anything SOUNDS. Only a person listening does that.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -33,7 +34,6 @@ no_warnings() {
 step "unit tests" bash -c 'cmake --build build/mac --target ck3core_tests > /dev/null && ./build/mac/ck3core_tests | tail -3 | tr "\n" " "'
 step "the core builds" no_warnings
 step "languages" bash -c 'uv run tools/locale_status.py | tr "\n" ";" | cut -c1-60'
-step "the launcher" bash -c 'cmake --build build/mac --target ck3access_launcher > /dev/null && uv run tools/launcher_selftest.py'
 step "the program file is kept" uv run tools/gamepath.py keep
 step "names asked of the game" bash -c 'uv run tools/bindings.py src > /dev/null && echo "all found"'
 step "layout offsets" uv run tools/layout_check.py
