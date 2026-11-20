@@ -264,8 +264,9 @@ class RowsScreen : public ModScreen {
   void build(core::GraphBuilder& b) override {
     b.begin_stop("rows");
     const std::string prefix = std::string(key()) + "/";
-    if (resources_) hud_rows::add_resources(b, nodes_, prefix);
-    else hud_rows::add_in_progress(b, nodes_, prefix);
+    auto wrap = [this](core::NodeVtablePtr vt) { return leaving(std::move(vt)); };
+    if (resources_) hud_rows::add_resources(b, nodes_, prefix, wrap);
+    else hud_rows::add_in_progress(b, nodes_, prefix, wrap);
   }
  private:
   std::string name_key_;

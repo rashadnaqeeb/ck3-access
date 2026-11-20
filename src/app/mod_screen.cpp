@@ -18,6 +18,13 @@ std::vector<core::ScreenAction> ModScreen::actions() {
   return {{std::string(core::action_ids::Back), [this] { close(); }}};
 }
 
+core::NodeVtablePtr ModScreen::leaving(core::NodeVtablePtr vt) {
+  if (!vt || !vt->on_activate) return vt;
+  auto activate = vt->on_activate;
+  vt->on_activate = [this, activate] { activate(); close(); };
+  return vt;
+}
+
 namespace mod_screens {
 
 void add(ModScreen* screen) { g_screens.push_back(screen); }

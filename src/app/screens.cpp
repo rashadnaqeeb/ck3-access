@@ -23,6 +23,8 @@ void register_screens(core::ScreenManager& screens) {
   register_alerts(screens);
   register_messages(screens);
   register_toast(screens);
+  register_tutorial(screens);
+  register_message_popup(screens);
   register_events(screens);
 }
 

@@ -6,6 +6,8 @@
 
 #include "app/hud_rows.h"
 #include "app/speech.h"
+#include "app/surface_screen.h"
+#include "core/message_builder.h"
 #include "core/game_text.h"
 #include "core/loc.h"
 
@@ -18,6 +20,7 @@ struct Seen {
   bool primed = false;           // the first look of a game is not news
   std::set<std::string> messages, alerts, offers;
   std::size_t alert_count = 0, offer_count = 0;
+  std::string achievements;      // what the achievement pop-up says now
 };
 Seen g;
 int g_tick = 0;
@@ -68,6 +71,23 @@ void look_at(std::string_view grid, std::size_t& count, std::set<std::string>& s
   seen = std::move(now);
 }
 
+// The achievement pop-up (game/gui/achievements/popup.gui, `achievement_popup_window`, on whichever layer the game
+// gives it): "Achievement Unlocked" and the achievement's name, said once. It is no window to navigate: it is taken
+// from the fallback, which would otherwise give it the keyboard while it shows.
+void achievements(bool speak) {
+  std::string said;
+  for (const game::Surface& s : surfaces_now()) {
+    if (s.name != "achievement_popup_window" || !game::is_widget(s.widget)) continue;
+    claim(s.layer, s.name);
+    core::MessageBuilder m;
+    for (const game::Item& item : game::items(s.widget))
+      if (!item.label.empty()) m.list_item().fragment(item.label);   // the entry is a button around its texts
+    said = m.build();
+  }
+  if (speak && !said.empty() && said != g.achievements) speech::speak(said, false);
+  g.achievements = said;
+}
+
 }  // namespace
 
 void tick(bool in_game) {
@@ -82,6 +102,7 @@ void tick(bool in_game) {
   g.messages = std::move(now);
   look_at("diplomatic_items", g.offer_count, g.offers, "announce.offer", speak);
   look_at("alert_items", g.alert_count, g.alerts, "announce.alert", speak);
+  achievements(true);   // an achievement is news even on the first look
   g.primed = true;
 }
 

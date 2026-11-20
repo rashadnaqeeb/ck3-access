@@ -58,7 +58,7 @@ std::string engine(const std::string& expression) {
 game::Surface part(const char* layer, const char* name) { return showing(layer, name); }
 
 void add_tip_row(core::GraphBuilder& b, ItemNodes& nodes, const game::Surface& surface, game::Widget w,
-                 const std::string& prefix) {
+                 const std::string& prefix, const Wrap& wrap) {
   // What carries the tooltip: the first shown child that is no layout and no text (a button, or the widget a
   // `tooltipwidget` hangs on), else the widget itself.
   game::Widget holder = w;
@@ -85,32 +85,46 @@ void add_tip_row(core::GraphBuilder& b, ItemNodes& nodes, const game::Surface& s
   extras.named_from = first;
   const std::string spoken = label.build();
   if (spoken.empty()) return;
-  b.add_item(ItemNodes::id(item, prefix), nodes.node(surface, item, spoken, extras));
+  core::NodeVtablePtr vt = nodes.node(surface, item, spoken, extras);
+  b.add_item(ItemNodes::id(item, prefix), wrap ? wrap(vt) : vt);
 }
 
-bool add_resources(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix) {
+bool add_resources(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix, const Wrap& wrap) {
   const game::Surface top = part("hud_layer", "ingame_topbar");
   if (!game::is_widget(top.widget)) return false;
   const game::Widget resources = game::find(top.widget, "resources");
   if (!resources) return false;
   std::vector<game::Widget> found;
   collect(resources, found);
-  for (game::Widget r : found) add_tip_row(b, nodes, top, r, prefix);
+  for (game::Widget r : found) add_tip_row(b, nodes, top, r, prefix, wrap);
   return true;
 }
 
-void add_in_progress(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix) {
+void add_in_progress(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix, const Wrap& wrap) {
   const game::Surface bar = part("bottom", "bottom_bar");
   const game::Widget systems = game::is_widget(bar.widget) ? game::find(bar.widget, "in_progress_systems") : nullptr;
   bool any = false;
   if (systems) {
     const std::vector<game::Item> items = game::items(systems);
     for (std::size_t i = 0; i < items.size(); i++) {
-      const std::string label = nodes.label(items, i, current_frame());
+      std::string label = nodes.label(items, i, current_frame());
       if (label.empty() || captions::is_caption(items, i)) continue;
       game::Item item = items[i];
       item.key = game::path(bar.widget, item.widget);
-      b.add_item(ItemNodes::id(item, prefix), nodes.node(bar, item, label));
+      // A scheme shows only its chance ("20%"), a war its score: what it is, is its tooltip's first line.
+      if (label.find_first_not_of("+-0123456789.,% ") == std::string::npos) {
+        // (its first line may be only a heading, "Scheme:", with the name on the next)
+        const std::vector<std::string>& lines = nodes.tip_lines(item.key, item.widget, current_frame());
+        if (!lines.empty()) {
+          core::MessageBuilder m;
+          m.list_item().fragment(lines[0]);
+          if (lines.size() > 1 && !lines[0].empty() && lines[0].back() == ':') m.fragment(lines[1]);
+          m.list_item().fragment(label);
+          label = m.build();
+        }
+      }
+      core::NodeVtablePtr vt = nodes.node(bar, item, label);
+      b.add_item(ItemNodes::id(item, prefix), wrap ? wrap(vt) : vt);
       any = true;
     }
   }

@@ -102,7 +102,7 @@ class AlertsScreen : public ModScreen {
     // The game reuses an entry's widgets for the next one when one goes: what it says is part of its identity, so
     // the row that moves into a dismissed one's place is read out.
     const std::string spoken = label.build();
-    b.add_item(ItemNodes::id(item, "alerts/" + spoken + "/"), nodes_.node(top, item, spoken, extras));
+    b.add_item(ItemNodes::id(item, "alerts/" + spoken + "/"), leaving(nodes_.node(top, item, spoken, extras)));
   }
 
   void region(core::GraphBuilder& b, const std::string& key, const std::string& title, const game::Surface& top,
@@ -153,7 +153,7 @@ class AlertsScreen : public ModScreen {
       game::Item item = game::describe(head, game::path(s.widget, head));
       const std::string label = nodes_.label(item, current_frame());
       if (!expanded) {
-        b.add_item(ItemNodes::id(item, "alerts/tips/" + label + "/"), nodes_.node(s, item, label));
+        b.add_item(ItemNodes::id(item, "alerts/tips/" + label + "/"), leaving(nodes_.node(s, item, label)));
         continue;
       }
       core::NodeVtablePtr head_node = nodes_.node(s, item, label);
@@ -178,7 +178,7 @@ class AlertsScreen : public ModScreen {
           if (Widget button = game::first_where(k, [](Widget w) { return game::is_button(w); })) {
             game::Item sub = game::describe(button, game::path(s.widget, button));
             const std::string sub_label = nodes_.label(sub, current_frame());
-            if (!sub_label.empty()) b.add_item(ItemNodes::id(sub, "alerts/tips/"), nodes_.node(s, sub, sub_label));
+            if (!sub_label.empty()) b.add_item(ItemNodes::id(sub, "alerts/tips/"), leaving(nodes_.node(s, sub, sub_label)));
           }
       b.end_group();
     }

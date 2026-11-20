@@ -115,7 +115,12 @@ These work anywhere in a game, over any window.
 - A toast (the game's short notices) opens at once as a pop-up over everything and stays until you dismiss it:
   its title, its description, who or what it is about (`Enter` opens it), Message Settings and Dismiss. `Escape`
   dismisses it; the next one, if any, comes into the same pop-up.
-- New messages, alerts and offers are announced as they arrive ("Message: ...", "Alert: ...", "Offer: ...").
+- New messages, alerts and offers are announced as they arrive ("Message: ...", "Alert: ...", "Offer: ..."), and so
+  is an achievement you earn.
+- A message the game shows as a pop-up window is read as its description, its date, who it is about, then
+  Confirm, Message Settings and Close.
+- In Alerts, Resources and In progress, `Enter` on something that opens one of the game's windows closes the mod's
+  screen, so you are in that window.
 - Events: the text first (the people in it are items: `Enter` opens one), then the options. `1` to `9` move to that
   option without picking it; `Enter` picks. (The game's own `Shift+1` and so on are the speed keys here.)
 

@@ -1325,3 +1325,19 @@ Five things that were rules without a tool behind them.
   the character on its next line; the same held the heir's "+100" in a message), then "Options, So be it."; `1`
   moved there, Enter picked it. `Shift+T` said "Paused by Event" (the game's reason has no title for a letter).
 - Not seen yet: a character event, a full-screen event, an event with several options.
+
+## 2026-11-20: message pop-ups, the tutorial window, achievements, in progress
+
+- The message pop-up (LIVE, `message_filter_type = custom_message`): "popup_one" (its title, the screen's name),
+  the date, the player's portrait and coat of arms, Confirm, Message Settings, Close; Confirm closed it to the hub.
+- The tutorial window (LIVE, from "Advice: Encyclopedia" in Alerts): "Encyclopedia", the lesson's text, I
+  Understand, Skip Lesson, Read Later (plus the step's key and a Debug button, which only debug mode shows). I
+  Understand closed it.
+- Achievement pop-ups (`achievement_popup_window`) are announced and kept from the fallback: NOT SEEN, achievements
+  are off in debug mode.
+- In progress (LIVE, a sway scheme on the Pope from `effect start_scheme = { type = sway target_character =
+  character:2008 }`, the HISTORICAL id; the internal one gave "target character was null"): "Scheme: Sway Pope
+  Alexander II, 20%" (a number-only row named by its tooltip's first two lines); Enter opened the intrigue window
+  and closed Ctrl+W. The console probe FAULTED (signal 11 at 0x0, caught by the guard) after the effect ran: its
+  reading of the answer, to look at.
+- Not seen yet: a war, a raid, a situation in progress.

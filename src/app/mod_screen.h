@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include "core/graph_types.h"
 #include "core/screen.h"
 
 namespace ck3::app {
@@ -26,6 +27,9 @@ class ModScreen : public core::Screen {
   void on_pop() override { open_ = false; }
 
   bool is_open() const { return open_; }
+  // A row whose Enter opens one of the game's windows (an alert's, a resource's): this screen closes after it, so
+  // the player is in the window that opened, not still in this screen over it.
+  core::NodeVtablePtr leaving(core::NodeVtablePtr vt);
   void open() { open_ = true; }
   void close() { open_ = false; }
 

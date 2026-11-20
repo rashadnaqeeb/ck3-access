@@ -1,5 +1,7 @@
 # Unreleased
 
+- Message pop-up windows, the tutorial and advice window, and earned achievements are read.
+- In progress names each item ("Scheme: Sway Pope Alexander II, 20%").
 - Toasts open at once as a pop-up and stay until you dismiss them (`Escape`); the game holds them meanwhile.
 - New messages, alerts and offers are announced as they come.
 - Events are read as their text, then their options; `1` to `9` move to an option, `Enter` picks it.

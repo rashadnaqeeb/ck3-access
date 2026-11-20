@@ -26,6 +26,8 @@ void register_lobby(core::ScreenManager& screens);          // lobby.cpp
 void register_messages(core::ScreenManager& screens);     // messages.cpp: Ctrl+M
 void register_events(core::ScreenManager& screens);       // events.cpp: every event window
 void register_event_keys(core::InputManager& m);         // events.cpp: the number keys of events
+void register_message_popup(core::ScreenManager& screens);   // message_popup.cpp
+void register_tutorial(core::ScreenManager& screens);     // tutorial.cpp: the tutorial and advice window
 void register_toast(core::ScreenManager& screens);        // toast.cpp: a toast as a pop-up
 void register_alerts(core::ScreenManager& screens);       // alerts.cpp: Ctrl+A
 void register_hub(core::ScreenManager& screens);          // hub.cpp: the hub, Ctrl+R and Ctrl+W
