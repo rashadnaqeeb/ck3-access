@@ -1,4 +1,4 @@
-# Where things stand (2026-11-19)
+# Where things stand (2026-11-20)
 
 What works, what is modelled and what has not been driven yet. Keep this current: a change that makes a line here
 false updates it in the same commit. Dated history is in `docs/devlog.md`; this file is only the present.
@@ -58,14 +58,20 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   left out; the mod in the game). Used by the user with NVDA on Windows and with their screen reader on the Mac.
   NOT TRIED: starting it from Steam's launch options; a mod packed as an archive;
   a release's install folder (both apps look for the loader beside themselves).
+- In a game (Mac, 2026-11-20; docs/design-notes.md, "The in-game hub"): the hub (Character with the ruler and the
+  resources, Map, In progress, Screens), Ctrl+A Alerts, Ctrl+M Messages, Ctrl+R, Ctrl+W, the time keys, the Ctrl
+  window keys and the game's F and Alt keys, toasts as a held pop-up, message pop-ups, events (number keys), the
+  tutorial window, announcements of new messages, alerts and offers. Driven in one save; `walk.py ingame` reads it.
+  NOT SEEN: a war, a raid or a situation in progress, a character or full-screen event, an alert arriving, the
+  ruler objective, an achievement pop-up (off in debug mode), typing in a field with the in-game keys.
 - Windows: runs in the VM, main menu read and operated, gets in as a stand-in winmm.dll, no installer yet
   (`docs/windows-todo.md`).
 
 ## Not done
 
-- Key rebinding and its labels; the mod's own settings; the in-game HUD and the map (only the in-game menu and its
-  windows are modelled).
-- The in-game screens are not in the regression walk (it starts and ends at the main menu).
+- Key rebinding and its labels; the mod's own settings; the map (the hub's Map stop is only the map modes); most of
+  the game's windows (the character window and the rest are read by the fallback).
+- Merged feed messages (one entry for several of a type within 15 days): how the Messages screen shows them.
 - Open research: the engine's own controller navigation.
 - `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
 
