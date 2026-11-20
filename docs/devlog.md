@@ -1559,3 +1559,6 @@ Five things that were rules without a tool behind them.
   row-to-raw-content edges); unit test. LIVE: Up from Relationships' first heading landed on "Relationships, 12,
   selected, 2 of 4"; on Subjects, Up from Toggle Filters landed on "Subjects, selected". The tab was put back to
   Relationships.
+- Removed again (the user): opening "N more..." as focus arrives "kinda sucks": the counts change under the cursor,
+  type-ahead does not find what is not open yet, and the "N more..." row is still a stop of its own. Back to Enter
+  on "N more..." opening the rest under it.

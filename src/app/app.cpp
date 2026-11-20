@@ -171,10 +171,6 @@ std::optional<core::Key> focused_stop() {
   return g && g->nav ? g->nav->focused_stop_key() : std::nullopt;
 }
 
-std::optional<core::ControlId> focused_row() {
-  return g && g->nav ? g->nav->focused_id() : std::nullopt;
-}
-
 void place_focus(const core::ControlId& id) {
   if (g && g->nav) g->nav->focus_node(id, false);
 }

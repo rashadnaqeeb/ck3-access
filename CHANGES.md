@@ -2,9 +2,6 @@
 
 - Coming up into a row of tabs (the character window's Family, Relationships...) lands on the chosen tab, not the
   first.
-- A character's interactions: arriving on "2 more..." shows the rest of that group under it at once, with no `Enter`
-  needed; `Enter` on it goes to the first of them. The game shows one group's rest at a time, so arriving on another
-  group's "more" closes the one before, and coming back to it opens it again.
 - The character window's modifiers count every one ("Modifiers, 6", not the 4 the window shows). Opening the group
   shows the game's full list, each with its description and stacks; a character with more than eight titles or
   claims has the full list of them when their group is opened. `Tab` out of the section closes the list and the tabs
