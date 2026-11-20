@@ -384,6 +384,37 @@ file it was read from and whether it was seen live.
   mode's line ("County Culture: Irish, Top Liege's Culture: Irish"). Pushed keys seem not to reach the game's
   shortcuts while it is in the background (Page Up the same).
 
+## Keyboard shortcuts from a key event (read statically 2026-11-20; the direct call LIVE the same day)
+
+- The chain, every function read whole: `CSdlEvents::HandlePdxEventsNormal` (SDL_PollEvent; a key event becomes a
+  `CKeyEvent` from `keysym.sym` and `keysym.mod`; no windowID or focus test) -> `CInputModeHandler::QueueInput` ->
+  the current idler -> `CGameInterfaceHandler::QueueInput` (handler +0x20) -> `CIngameInterfaceHandler::HandleInput`
+  (`FlushIgnoredInput` drops keys only under a script-set ignore policy, handler +0x16d60) ->
+  `CGameInterfaceHandler::HandleInput` (under `MapIconMutex`) -> `PdxGuiHandleInput` -> `CPdxGuiContext::HandleInput`
+  -> `CPdxGuiContext::HandleKeyEvent` -> `NGuiContext::AllowShortcuts` -> `CPdxGuiShortcutManager::
+  CheckKeyboardShortcuts` (manager = context +0x3b8) -> `CheckShortcuts` (map keyed by key code and modifier bits;
+  then the focus branch, the topmost visible widget, then application shortcuts such as pause and zoom).
+- NO step tests window focus: `SDL_GetKeyboardFocus`, `SDL_GetModState` and the window flags are never called on
+  this path; `CApplication::HandleWindowFocusChanged` is an empty function.
+- Where a key down does not fire: (1) `AllowShortcuts` passes Escape, F1 to F12 and anything with Ctrl, Alt or Cmd,
+  and every other key only while `SDL_IsTextInputActive()` is false (text input is turned off at start by
+  `CSdlEvents::CSdlEvents`, on by `CPdxGuiEditbox::FocusInEvent`, off by its `FocusOutEvent`); (2) a GUI focus
+  widget (context +0xe0) gets the key first, from it up to the root, and if it accepts the key no shortcut runs;
+  (3) `OnWidgetShortcut` refuses a hidden or disabled widget (flags 0xa) or one outside the top modal window
+  (`IsModalAllowed`). Escape is the `close_window` shortcut and passes (1) unconditionally, which is why it can work
+  when T and Page Up do not.
+- Pause (`OnPauseFromShortcut`) runs once, then waits for `_bIsAllowedToPause`, which only a Space key-up event in
+  `CGameInterfaceHandler::HandleInputPostGuiUpdate` sets again.
+- The camera (`CJominiCamera::ProcessInputBits`) sets a pan bit on a key-down event (skipped during text input),
+  then clears it the same frame unless `CPdxKeyboard::IsKeyDown` (SDL's key state array) says the key is held.
+  SDL's own `SDL_SendKeyboardKey(state, scancode)` (local symbol, static C, main thread) sets that array
+  (`_SDL_keyboard`+0x20a) and pushes the event through `SDL_PushEvent`, so through the mod's filter.
+- LIVE (2026-11-20, the game in the background, in a game, through `keys::give_shortcut`, which calls
+  `CheckKeyboardShortcuts` with the context's focus widget, then pushes the key's release past the mod's filter):
+  T switched the map to Cultures and E back to Realms; Space unpaused (two days passed) and Space again paused (so
+  the pushed release re-armed pause); Page Up zoomed out one step (396 to 453) and Page Down back. Not tried: panning
+  through `SDL_SendKeyboardKey`.
+
 ## Mods and DLC at start (read statically 2026-11-19; the order and the files LIVE 2026-11-19)
 
 What Paradox's launcher sets up and the game reads; `src/launcher/model.h` writes the same.

@@ -78,6 +78,12 @@ Widget focused();
 // editing-finished callbacks.
 void focus(Widget w);
 void unfocus();
+// CALLS THE ENGINE: runs the game's keyboard shortcut for this key, as if the player had pressed it (a map mode's
+// letter, zoom, pause): the game's own shortcut table, its checks (a hidden or disabled button, one under another
+// window) and its sounds. `key_code` is SDL's key code (keys::key_code), `modifiers` the game's bits (1 Shift,
+// 2 Ctrl, 4 Alt, 8 Cmd). Whether a shortcut took the key; false also where the binding has no way to ask.
+// The mod's keys never reach the game while it owns the keyboard: this is how one is given to it on purpose.
+bool run_shortcut(int key_code, unsigned modifiers);
 
 // CPdxGuiGridBox (the .gui files' `fixedgridbox` and others): a grid filled from a list of the game's data.
 // **It builds widgets only for the entries in view**: a list of 86 has 8 children. What is not in view cannot be

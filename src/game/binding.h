@@ -64,6 +64,10 @@ struct Gui {
   void (*tooltip_destroy)(void* tooltip) = nullptr;                       // CPdxGuiTooltip::~CPdxGuiTooltip()
   void* (*event_helper)(void* context, void* from, void* at, void* event) = nullptr;   // CPdxGuiContext::EventHelper
   void* tooltip_event_vptr = nullptr;       // what a CPdxGuiTooltipEvent's first word must be
+  // The game's keyboard shortcuts run by the mod (game::run_shortcut). May be null: the mod then cannot.
+  void* (*shortcut_manager)(void* context) = nullptr;                     // PdxGuiAccessShortcutManager(GuiContextGUI*)
+  bool (*check_shortcuts)(void* manager, const void* focus, int key_code, unsigned modifiers) = nullptr;
+                                            // CPdxGuiShortcutManager::CheckKeyboardShortcuts(CPdxGuiWidget const*, EPdxKeyCode, unsigned)
   // The global whose destructor hangs the game on exit (gui.cpp, init): `(anonymous namespace)::TooltipHelper`.
   // Null where it was not found; the exit then is the game's own.
   void* tooltip_helper = nullptr;

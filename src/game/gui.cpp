@@ -295,6 +295,13 @@ void unfocus() {
   if (!g_ready || !fn.set_focus_widget) return;
   if (void* context = fn.get_context()) fn.set_focus_widget(context, nullptr, 0, at.focus_reason);
 }
+bool run_shortcut(int key_code, unsigned modifiers) {
+  if (!g_ready || !fn.shortcut_manager || !fn.check_shortcuts) return false;
+  void* context = fn.get_context();
+  void* manager = context ? fn.shortcut_manager(context) : nullptr;
+  if (!manager) return false;
+  return fn.check_shortcuts(manager, focused(), key_code, modifiers);
+}
 int grid_columns(Widget w) { return binding::known(at.grid_columns) && is_grid(w) ? field<int>(w, at.grid_columns) : 0; }
 
 std::optional<bool> pressed_in(Widget w) {

@@ -105,6 +105,6 @@ can read); keep the game's current mode as a lens, since the province tooltip fo
 the overview a picture gives. Armies must be filtered by the fog of war (on 2026-11-19 all 19 were hidden from the
 player). The text engine reaches script content, so no companion script mod is needed for anything found so far
 (it would risk the checksum and conflict with other mods). Roads exist without Silk and Silver (the 125 historical
-roads start at tier 1); speak a road only at tier 1 or above. Open: how the mod lets the game's own map keys
-through (pushed keys did not reach the game's shortcuts with the game in the background; clicking its buttons
-works).
+roads start at tier 1); speak a road only at tier 1 or above. The game's own map keys can be given to it on purpose
+(`keys::give_shortcut`, the game's shortcut table called directly; LIVE 2026-11-20 for map modes, pause and zoom);
+panning is still open.

@@ -12,8 +12,8 @@ namespace ck3::game::keys {
 
 // SDL scancodes of the keys the mod binds by default.
 enum Scancode : int {
-  A = 4, Z = 29, Return = 40, Escape = 41, Backspace = 42, Tab = 43, Space = 44,
-  F1 = 58, Home = 74, Delete = 76, End = 77, Right = 79, Left = 80, Down = 81, Up = 82, KeypadEnter = 88,
+  A = 4, Z = 29, Digit1 = 30, Digit0 = 39, Return = 40, Escape = 41, Backspace = 42, Tab = 43, Space = 44,
+  F1 = 58, Home = 74, PageUp = 75, Delete = 76, End = 77, PageDown = 78, Right = 79, Left = 80, Down = 81, Up = 82, KeypadEnter = 88,
   LeftCtrl = 224, LeftShift = 225, LeftAlt = 226, LeftGui = 227, RightCtrl = 228, RightShift = 229, RightAlt = 230,
   RightGui = 231,
 };
@@ -37,7 +37,16 @@ const std::u16string& typed();
 bool escape_pressed();
 
 // Gives the GAME a key press and release the mod decided not to keep (Escape on a window the mod does not model).
+// It goes through SDL's queue: a shortcut other than Escape, F1 to F12 and the modified keys then fires only while
+// no text field has the keyboard. For a shortcut, give_shortcut.
 void pass_to_game(int scancode);
+// CALLS THE ENGINE: the game's keyboard shortcut for this key, run at once (game::run_shortcut), then the key's
+// release given to the game (the game re-arms pause on Space's release). `modifiers`: 1 Shift, 2 Ctrl, 4 Alt,
+// 8 Cmd. Whether a shortcut took it. Main thread.
+bool give_shortcut(int scancode, unsigned modifiers);
+// SDL's key code for a scancode, on a US layout ('a' for A; the scancode with SDL's bit 30 for keys with no
+// character).
+int key_code(int scancode);
 // DEV ONLY: a press and release as if typed, through SDL's queue and our own filter, with the game unfocused.
 // `cmd` is the Mac's Command key (SDL's GUI modifier).
 bool push(int scancode, bool ctrl, bool shift, bool alt, bool cmd = false);

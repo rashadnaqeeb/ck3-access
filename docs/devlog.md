@@ -1213,3 +1213,10 @@ Five things that were rules without a tool behind them.
 - LIVE: Achievements as a tree: five groups closed, Right opened Medium and stepped into its 73 entries, Left back
   up and closed it; a group folded with the game's own click is unfolded by the mod at once (before that, the
   first Right on it said "No details" as the game showed the entries a frame late); type-ahead "h" found Hard.
+- Static (a research agent, then the two functions and the call site read again): the path from an SDL key event to
+  a `.gui` shortcut has no focus test; plain keys are refused only while SDL's text input is on. The mod now runs a
+  shortcut on purpose by calling the game's `CPdxGuiShortcutManager::CheckKeyboardShortcuts` (`keys::give_shortcut`,
+  dev command `core shortcut KEY`). LIVE in a game, the game in the background: T Cultures and E Realms map modes,
+  Space unpause and pause again, Page Up and Page Down one zoom step each.
+- LIVE, typing: a typed character is silent, Backspace says the character alone, Enter to finish no longer says
+  "blank" (the field moves its caret to the end); leaving the field no longer says the window's name.

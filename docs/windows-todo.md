@@ -57,3 +57,6 @@ worked through only when the user calls for Windows to be brought level.
   `ck3.py --win launch`: the Mac game quit.
 - **The game's 1.21.0.3 patch** (Steam build 26785313, 2026-11-19): the Mac was carried over on 2026-11-20; the
   Windows exe has not been checked against it (the `game-patch` skill's Windows half).
+- **The game's keyboard shortcuts run by the mod** (`keys::give_shortcut`, 2026-11-20): the Windows rows for
+  `PdxGuiAccessShortcutManager` and `CPdxGuiShortcutManager::CheckKeyboardShortcuts` are not found, so
+  `game::run_shortcut` says no there.

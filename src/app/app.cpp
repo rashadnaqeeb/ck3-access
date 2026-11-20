@@ -165,6 +165,19 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
     sv->out(sink, "%s\n", keys::push(code, ctrl, shift, alt, cmd) ? "pushed" : "unknown key or the keyboard layer is off");
     return true;
   }
+  if (name == "shortcut") {
+    // "t", "pageup", "space", "shift+s": the game's own shortcut for the key, given on purpose (keys::give_shortcut)
+    std::string rest = arg;
+    unsigned mods = 0;
+    for (std::size_t plus; (plus = rest.find('+')) != std::string::npos; rest = rest.substr(plus + 1)) {
+      const std::string mod = rest.substr(0, plus);
+      mods |= mod == "shift" ? 1u : mod == "ctrl" ? 2u : mod == "alt" ? 4u : mod == "cmd" ? 8u : 0u;
+    }
+    const int code = keys::by_name(rest);
+    if (code < 0) { sv->out(sink, "unknown key\n"); return true; }
+    sv->out(sink, "%s\n", keys::give_shortcut(code, mods) ? "a shortcut took it" : "no shortcut took it");
+    return true;
+  }
   if (name == "type") {
     sv->out(sink, "%s\n", keys::push_text(arg) ? "pushed" : "not pushed");
     return true;

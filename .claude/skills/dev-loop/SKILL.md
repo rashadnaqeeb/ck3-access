@@ -41,7 +41,9 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
   macOS permission, works in the background) and prints the picture's path; Read it, and describe it to the user
   in words, never show it. Pictures stay in the dev folder's `shots/`, never the repo.
 - `core [CMD] [ARG]`: `status`, `dump` (what the scan sees), `screens` (the stack), `loc KEY`, `fail [fault]`,
-  `fail_screen KEY`, `nav contexts`, `frontend` (the front end's own state: the list of saves read), `click NAME` (the game's own click on the visible button of that .gui name).
+  `fail_screen KEY`, `nav contexts`, `frontend` (the front end's own state: the list of saves read), `click NAME` (the game's own click on the visible button of that .gui name),
+  `shortcut KEY` (the game's own keyboard shortcut for the key, `t`, `space`, `pageup`, `shift+s`: works with the
+  game in the background, unlike a pushed key; `key cmd+down` pushes Command).
 - `voice on|off`, `say TEXT`, `play` (start the game for the user: in front, with sound, speaking).
 - `tree [all|info] [--under NAME] [--brief]` (one widget's part of the tree; only widgets with a name, a text or a
   tooltip), `tip`, `click TARGET [--full]`, `probe NAME [ARG] [--here]`, `build`, `log`, `front`.
@@ -119,9 +121,8 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
     expression, `45|select` the game's own click);
   - `units` (every army and fleet: where, where to, owner);
   - `geo` (PAUSED: `tree:ID` neighbours and both title trees, `regions:ID,ID`, `fog`, `river:X,Y`, `modes`);
-  - `pass` (a game key past the mod's filter, `pageup:5`; with the game in the background pushed keys reached
-    neither the camera nor the map-mode shortcuts: click the game's button instead, e.g. `probe click
-    @map_mode_cultures_button`).
+  - `pass` (a game key past the mod's filter, `pageup:5`; pushed keys did not reach the map-mode shortcuts:
+    use `core shortcut t`).
 - `uv run tools/gamepath.py` finds the install through Steam's library files (`CK3ACCESS_GAME_DIR` overrides) and
   prints the build's identity.
 

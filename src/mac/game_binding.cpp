@@ -169,6 +169,17 @@ void bind(const Services* sv) {
   void* toggle_vtable = nullptr;
   need(toggle_vtable, "__ZTV30CPdxGuiGfxTypeTogglePushButton");
   maybe(gui.tooltip_helper, "__ZN12_GLOBAL__N_113TooltipHelperE");
+  // The game's own keyboard shortcuts, as a key event would run them (game::run_shortcut; read whole 2026-11-20,
+  // docs/game-facts.md, "Keyboard shortcuts from a key event").
+  // PdxGuiAccessShortcutManager: static, x0 the GUI context (the same pointer as PdxTools::GetGuiContext's), returns
+  //   [x0+0x3b8], the CPdxGuiShortcutManager*; writes nothing.
+  // CheckKeyboardShortcuts: member, x0 the manager, x1 the widget with the keyboard focus (context+0xe0, may be
+  //   null), w2 the SDL key code (`keysym.sym`), w3 the modifier bits (1 Shift, 2 Ctrl, 4 Alt, 8 Cmd); returns in
+  //   w0 whether a shortcut took the key. It is what CPdxGuiContext::HandleKeyEvent calls after
+  //   NGuiContext::AllowShortcuts, so it skips only that check (no plain key while SDL's text input is on). Main
+  //   thread.
+  maybe(gui.shortcut_manager, "__Z27PdxGuiAccessShortcutManagerP13GuiContextGUI");
+  maybe(gui.check_shortcuts, "__ZN22CPdxGuiShortcutManager22CheckKeyboardShortcutsEPK13CPdxGuiWidget11EPdxKeyCodej");
   maybe(gui.queue_render_task, "__ZN17CGfxMasterContext15QueueRenderTaskERKNSt3__18functionIFvvEEE");
   maybe(gui.take_screenshot, "__ZN17NScreenshotHelper18TakeScreenshotTaskERK7CString");
   maybe(gui.task_ptr_destroy, "__ZN7CPdxPtrI8CGfxTaskED1Ev");
