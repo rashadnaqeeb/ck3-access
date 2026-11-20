@@ -1290,3 +1290,23 @@ Five things that were rules without a tool behind them.
 - A localization key with a `$ref$` or a `[data]` in it (COUNCIL_BUTTON, DECISIONS_BUTTON) needs the text engine,
   not `LocalizeStringView`.
 - Not seen yet: a war, a scheme or anything else in progress (this save has none); the ruler objective.
+
+## 2026-11-20: Alerts, Messages, the game's right-click
+
+- `CPdxGuiButtonBase::OnRightClick` read whole and bound; every button row's second action (Backspace, and now
+  Delete) is the game's right-click.
+- Ctrl+A (LIVE): "Offers, None", five alerts named by their tooltips' first lines, Dismiss all, then ten tips; "You
+  could declare Wars, 4" opens with Right into four rows. Delete on "Advice: Tooltip Modes" dismissed it. The Tips
+  panel builds its list only while open: the screen opens it and closes it again (checked by the tree). A folded
+  tip group has no children until the game has unfolded it a frame later: the tree shows "Loading" for that frame.
+- Ctrl+M (LIVE, messages made with `effect send_interface_message = { ... message_filter_type =
+  generic_interface_message_good ... }`): newest first; Enter on a message with two portraits listed "Petty King
+  Murchad mac Donnchad of Munster, 40", "Petty Kingdom of Munster" and "+100" (the heir's portrait tooltip is only
+  his opinion: a portrait's name is not reliably in its tooltip); picking one opened the character window and
+  closed Messages. Delete dismissed it and read the next one.
+- The game reuses an entry's widgets for the next entry when one goes: such rows carry their text in their identity
+  so the row that takes a dismissed one's place is read.
+- In this debug-mode run the console probe still printed "not debug mode" from the manager's +0xd0 byte, while the
+  game showed "(Modified)" checksums: that byte is not the debug flag (to look at again).
+- The walk recorded again in debug mode: every save reads "Different version" and the checksum "(Modified)".
+- The hub waits for the HUD's date before it is read: on loading it had said "Fastest, Paused" with no date.

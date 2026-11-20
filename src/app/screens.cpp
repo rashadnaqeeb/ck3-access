@@ -20,6 +20,8 @@ void register_screens(core::ScreenManager& screens) {
   register_pause_menu(screens);
   register_lobby(screens);
   register_hub(screens);
+  register_alerts(screens);
+  register_messages(screens);
 }
 
 }  // namespace ck3::app

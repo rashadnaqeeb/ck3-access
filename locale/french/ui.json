@@ -62,5 +62,13 @@
   "screen.in_progress": "En cours",
   "hub.ruler": "{name}, {age} ans",
   "hub.nothing_in_progress": "Rien en cours",
-  "hub.unavailable": "Indisponible"
+  "hub.unavailable": "Indisponible",
+  "alerts.offers": "Offres",
+  "alerts.alerts": "Alertes",
+  "alerts.tips": "Conseils",
+  "alerts.none": "Aucun",
+  "alerts.dismiss_all": "Tout ignorer",
+  "alerts.days_left": "encore {days} {days|jour|jours}",
+  "messages.none": "Aucun message",
+  "messages.links": "Concerne"
 }

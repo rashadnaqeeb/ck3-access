@@ -51,7 +51,8 @@ void register_actions(core::InputManager& m) {
       {ui::Home, keys::Home, false, false, false},   {ui::End, keys::End, false, false, false},
       {ui::RegionPrev, keys::Up, true, false, false}, {ui::RegionNext, keys::Down, true, false, false},
       {ui::Activate, keys::Return, false, false, false}, {ui::Activate, keys::KeypadEnter, false, false, false},
-      {ui::Secondary, keys::Backspace, false, false, false}, {ui::Back, keys::Escape, false, false, false},
+      {ui::Secondary, keys::Backspace, false, false, false}, {ui::Secondary, keys::Delete, false, false, false},
+      {ui::Back, keys::Escape, false, false, false},
       {ui::Tooltip, keys::Space, false, false, false},
   };
   for (const Bind& b : kBinds) {

@@ -121,6 +121,10 @@ bool screenshot(const std::string& path);
 // CALLS THE ENGINE: the game's own click handler for a button, with no modifier keys: its click callbacks and its
 // click sound. It does not check the disabled flag; the caller must.
 void click(Widget button);
+// CALLS THE ENGINE: the game's own right-click handler for a button (dismiss an alert, a tip, a message; a portrait's
+// interaction menu), its callbacks and its sound. Does nothing where the binding lacks it. The caller checks the
+// disabled flag.
+void right_click(Widget button);
 
 // CALLS THE ENGINE: asks the widget for its tooltip the way the engine does when the mouse rests on it, with no
 // mouse. May make the game build and cache a tooltip widget. Returns the tooltip's formatted source text; for a

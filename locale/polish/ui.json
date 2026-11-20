@@ -62,5 +62,13 @@
   "screen.in_progress": "W toku",
   "hub.ruler": "{name}, wiek {age}",
   "hub.nothing_in_progress": "Nic w toku",
-  "hub.unavailable": "Niedostępne"
+  "hub.unavailable": "Niedostępne",
+  "alerts.offers": "Oferty",
+  "alerts.alerts": "Alerty",
+  "alerts.tips": "Wskazówki",
+  "alerts.none": "Brak",
+  "alerts.dismiss_all": "Odrzuć wszystkie",
+  "alerts.days_left": "pozostało {days} {days|dzień|dni|dni}",
+  "messages.none": "Brak wiadomości",
+  "messages.links": "Dotyczy"
 }

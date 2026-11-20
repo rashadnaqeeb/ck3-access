@@ -62,5 +62,13 @@
   "screen.in_progress": "进行中",
   "hub.ruler": "{name}，{age}岁",
   "hub.nothing_in_progress": "没有进行中的事项",
-  "hub.unavailable": "不可用"
+  "hub.unavailable": "不可用",
+  "alerts.offers": "提议",
+  "alerts.alerts": "提醒",
+  "alerts.tips": "提示",
+  "alerts.none": "无",
+  "alerts.dismiss_all": "全部忽略",
+  "alerts.days_left": "剩余{days}天",
+  "messages.none": "没有消息",
+  "messages.links": "相关"
 }

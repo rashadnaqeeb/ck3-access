@@ -1,5 +1,9 @@
 # Unreleased
 
+- `Ctrl+A` opens Alerts from anywhere in a game: offers (with the days left), alerts and tips, each group ending
+  with Dismiss all. `Ctrl+M` opens Messages: the message feed, newest first; `Enter` opens what a message is about.
+- `Delete`, like `Backspace`, does an item's second action: the game's right-click, which dismisses an alert, a tip
+  or a message.
 - The main game screen is read as four sections: Character (your ruler, then your resources with their monthly
   change), Map (the map modes), In progress (wars, schemes and the like) and Screens (every window with its key).
   Coming back to it says the date and the speed.

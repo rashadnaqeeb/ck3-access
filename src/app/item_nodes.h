@@ -48,6 +48,9 @@ class ItemNodes {
   // The first line of a widget's tooltip. Asking for a tooltip calls into the engine, so the answer is kept under
   // `key` for two seconds, not asked on every render.
   std::string tip_line(const std::string& key, game::Widget w, int frame);
+  // Drops every tooltip line kept: the rows were rebuilt under the same paths (an alert dismissed, the next one moved
+  // into its place), so what was kept for a path may be another row's.
+  void forget_tips() { tip_labels_.clear(); }
   // Every line of it, kept the same way.
   const std::vector<std::string>& tip_lines(const std::string& key, game::Widget w, int frame);
   // The node for a row of `surface`. What the node SAYS is read from the game when it is said (a state changes

@@ -67,7 +67,8 @@ void add_tip_row(core::GraphBuilder& b, ItemNodes& nodes, const game::Surface& s
   const std::string key = game::path(surface.widget, holder);
   const std::string first = nodes.tip_line(key, holder, current_frame());
   std::string name;
-  if (const std::string n = game::name(w); !n.empty()) name = engine("game_concept_" + n);
+  if (const std::string n = game::name(w); !n.empty() && !game::localize("game_concept_" + n).empty())
+    name = engine("game_concept_" + n);   // the text engine answers a key it does not know with the key itself
   if (name.empty()) name = before_colon(first);
   core::MessageBuilder label;
   label.list_item().fragment(name);

@@ -62,5 +62,13 @@
   "screen.in_progress": "進行中",
   "hub.ruler": "{name}、{age}歳",
   "hub.nothing_in_progress": "進行中のものはありません",
-  "hub.unavailable": "利用できません"
+  "hub.unavailable": "利用できません",
+  "alerts.offers": "提案",
+  "alerts.alerts": "アラート",
+  "alerts.tips": "ヒント",
+  "alerts.none": "なし",
+  "alerts.dismiss_all": "すべて閉じる",
+  "alerts.days_left": "残り{days}日",
+  "messages.none": "メッセージはありません",
+  "messages.links": "関連"
 }

@@ -178,6 +178,8 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
       // A button can change its caption under focus (the credits' Pause becomes Continue when pressed): the new
       // one is spoken when it comes. Every render makes the node afresh from the caption of the moment.
       if (!item.label.empty() && label == item.label) vt->announcements[0].live = true;
+      // Backspace or Delete: the game's right-click (dismiss an alert or a message, a portrait's interactions).
+      vt->on_secondary = [w] { if (game::is_widget(w) && game::is_button(w) && !game::disabled(w)) game::right_click(w); };
       if (item.selected)
         vt->announcements.push_back(controls::selected_part(
             [w] { return game::is_widget(w) && game::is_button(w) && game::pressed_in(w).value_or(false); }));

@@ -118,8 +118,11 @@ int count_of(std::string_view screen) {
 class HubScreen : public core::Screen {
  public:
   std::string_view key() const override { return "hub"; }
+  // Up once the HUD shows the game: its top bar, and a date (a loaded game's HUD shows for a moment before its
+  // texts are filled in; read then, the hub said "Fastest, Paused" without a date and then its rows twice).
   bool is_active() override {
-    return game::hud::in_game() && game::is_widget(hud_rows::part("hud_layer", "ingame_topbar").widget);
+    return game::hud::in_game() && game::is_widget(hud_rows::part("hud_layer", "ingame_topbar").widget) &&
+           game::is_widget(hud_rows::part("bottom", "bottom_bar").widget) && !game::hud::date().empty();
   }
   int layer() const override { return 1; }   // over the fallback's base screen, under every window
   bool wrap() const override { return true; }

@@ -62,5 +62,13 @@
   "screen.in_progress": "Im Gange",
   "hub.ruler": "{name}, {age} Jahre",
   "hub.nothing_in_progress": "Nichts im Gange",
-  "hub.unavailable": "Nicht verfügbar"
+  "hub.unavailable": "Nicht verfügbar",
+  "alerts.offers": "Angebote",
+  "alerts.alerts": "Hinweise",
+  "alerts.tips": "Tipps",
+  "alerts.none": "Keine",
+  "alerts.dismiss_all": "Alle verwerfen",
+  "alerts.days_left": "noch {days} {days|Tag|Tage}",
+  "messages.none": "Keine Nachrichten",
+  "messages.links": "Betrifft"
 }

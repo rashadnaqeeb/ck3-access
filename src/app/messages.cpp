@@ -1,0 +1,137 @@
+// Ctrl+M, Messages: the game's message feed (the column of messages at the bottom right, kept 120 game days), from
+// anywhere in a game. One row per message, newest first: its title, its description, its date. Enter opens what the
+// message is about: the one character or title it shows, or a list of them when there are several (its portraits
+// and coats of arms, the game's own buttons); with none, Enter folds the message open or shut as a click does.
+// Delete or Backspace dismisses it (the game's right-click), and Dismiss all ends the list (the game's
+// Ctrl+Shift+F). docs/game-facts.md, "The message feed".
+#include "app/hud_rows.h"
+#include "app/mod_screen.h"
+#include "app/screens.h"
+#include "app/surface_screen.h"
+#include "core/controls.h"
+#include "core/game_text.h"
+#include "core/loc.h"
+#include "core/message_builder.h"
+#include "core/overlay_screens.h"
+#include "game/keys.h"
+
+namespace ck3::app {
+namespace {
+
+using game::Widget;
+namespace controls = core::controls;
+namespace keys = game::keys;
+
+std::string text_of(Widget under, std::string_view name) {
+  const Widget w = under ? game::find_any(under, name) : nullptr;
+  return w && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
+}
+
+// The feed's entries: the shown children of `message_feed` that have a header.
+std::vector<Widget> entries(Widget feed_surface) {
+  std::vector<Widget> out;
+  const Widget list = feed_surface ? game::find(feed_surface, "message_feed") : nullptr;
+  if (!list) return out;
+  for (Widget e : game::shown_children(list))
+    if (game::find(e, "header")) out.push_back(e);
+  return out;
+}
+
+// What a message is about: the shown portrait and coat-of-arms buttons in its text area.
+std::vector<Widget> links_of(Widget entry) {
+  std::vector<Widget> out;
+  const Widget area = game::find_any(entry, "message_feed_text_area");
+  if (!area) return out;
+  std::function<void(Widget, int)> walk = [&](Widget w, int depth) {
+    if (depth > 30 || game::hidden(w)) return;
+    if (game::is_button(w) && w != area) {
+      const std::string c = game::class_name(w);
+      // a portrait, or a coat of arms (a button group around `coa_` buttons; another group shows an opinion)
+      if (c == "CGuiPortraitButton" || (c == "CPdxGuiButtonGroup" && game::find(w, "coa_overlay"))) {
+        out.push_back(w);
+        return;
+      }
+    }
+    for (Widget k : game::children(w)) walk(k, depth + 1);
+  };
+  walk(area, 0);
+  return out;
+}
+
+class MessagesScreen : public ModScreen {
+ public:
+  MessagesScreen() : ModScreen("mod.messages") {}
+  std::string screen_name() const override { return loc::text("screen.messages"); }
+
+  void build(core::GraphBuilder& b) override {
+    const game::Surface feed = hud_rows::part("bottom", "message_feed_widget");
+    b.begin_stop("messages");
+    std::vector<Widget> list = game::is_widget(feed.widget) ? entries(feed.widget) : std::vector<Widget>{};
+    if (list.size() != last_count_) nodes_.forget_tips();
+    last_count_ = list.size();
+    if (list.empty()) {
+      b.add_label(core::ControlId::structural(core::Key("messages/none")), [] { return loc::text("messages.none"); });
+      return;
+    }
+    // The feed stacks the newest at the bottom, nearest the date: newest first here.
+    for (auto it = list.rbegin(); it != list.rend(); ++it) add_entry(b, feed, *it);
+    b.add_item(core::ControlId::structural(core::Key("messages/dismiss_all")),
+               controls::button([] { return loc::text("alerts.dismiss_all"); },
+                                [] { keys::give_shortcut(keys::A + 5, 3); }));   // dismiss_all_notifications, Ctrl+Shift+F
+  }
+
+ private:
+  void add_entry(core::GraphBuilder& b, const game::Surface& feed, Widget entry) {
+    const Widget header = game::find(entry, "header");
+    if (!header) return;
+    core::MessageBuilder label;
+    label.list_item().fragment(text_of(header, "title"));
+    label.list_item().fragment(text_of(entry, "text"));
+    label.list_item().fragment(text_of(header, "date"));
+    game::Item item = game::describe(header, game::path(feed.widget, header));
+    // The header's own tooltip only says how to click; the message's is on its icon.
+    RowExtras extras;
+    if (const Widget icon = game::find(header, "message_type")) extras.tooltip_from = icon;
+    core::NodeVtablePtr vt = nodes_.node(feed, item, label.build(), extras);
+    MessagesScreen* screen = this;
+    auto fold = vt->on_activate;
+    // Found again when pressed by the header's path: the entry's widgets of this render may be gone by then.
+    const std::string key = item.key;
+    vt->on_activate = [screen, key, fold] {
+      const game::Surface f = hud_rows::part("bottom", "message_feed_widget");
+      const Widget h = game::is_widget(f.widget) ? game::resolve(f.widget, key) : nullptr;
+      const Widget e = h ? game::parent(h) : nullptr;
+      std::vector<Widget> links = e ? links_of(e) : std::vector<Widget>{};
+      if (links.empty()) { if (fold) fold(); return; }
+      // Following a link opens one of the game's windows: the player goes there, out of this screen.
+      if (links.size() == 1) { game::click(links[0]); screen->close(); return; }
+      std::vector<std::string> names, paths;
+      for (Widget l : links) {
+        const core::GameText tip = core::clean_game_text(game::tooltip(l));
+        names.push_back(tip.lines.empty() ? loc::text("fallback.unlabelled") : tip.lines.front().text);
+        paths.push_back(game::path(f.widget, l));
+      }
+      core::ChoiceScreen::open(*screen, loc::text("messages.links"), names, -1, [screen, paths](int i) {
+        const game::Surface f2 = hud_rows::part("bottom", "message_feed_widget");
+        const Widget w = game::is_widget(f2.widget) ? game::resolve(f2.widget, paths[i]) : nullptr;
+        if (w && game::is_button(w)) { game::click(w); screen->close(); }
+      });
+    };
+    // The game reuses an entry's widgets for the next message when one goes: the title is part of the identity, so
+    // a dismissed message's place is a new row and is read out.
+    b.add_item(ItemNodes::id(item, "messages/" + text_of(header, "title") + "/"), vt);
+  }
+
+  ItemNodes nodes_{*this};
+  std::size_t last_count_ = 0;
+};
+
+}  // namespace
+
+void register_messages(core::ScreenManager& screens) {
+  auto s = std::make_unique<MessagesScreen>();
+  mod_screens::add(s.get());
+  screens.register_screen(std::move(s));
+}
+
+}  // namespace ck3::app

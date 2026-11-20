@@ -65,3 +65,5 @@ worked through only when the user calls for Windows to be brought level.
   work but say nothing after.
 - **The text engine (2026-11-20)**: `binding::TextEngine` (`CScopedGameStateLock` C1/D1, `PdxDataLocalizeEx` with a
   `CCharacter`) has no Windows rows: the hub there has no ruler row and names some windows and resources by nothing.
+- **The right-click (2026-11-20)**: `Gui::on_right_click` (`CPdxGuiButtonBase::OnRightClick`) has no Windows row:
+  `Delete` and `Backspace` dismiss nothing there.

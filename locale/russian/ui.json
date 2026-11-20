@@ -62,5 +62,13 @@
   "screen.in_progress": "В процессе",
   "hub.ruler": "{name}, возраст {age}",
   "hub.nothing_in_progress": "Ничего не происходит",
-  "hub.unavailable": "Недоступно"
+  "hub.unavailable": "Недоступно",
+  "alerts.offers": "Предложения",
+  "alerts.alerts": "Оповещения",
+  "alerts.tips": "Советы",
+  "alerts.none": "Нет",
+  "alerts.dismiss_all": "Скрыть все",
+  "alerts.days_left": "осталось {days} {days|день|дня|дней}",
+  "messages.none": "Нет сообщений",
+  "messages.links": "О ком"
 }

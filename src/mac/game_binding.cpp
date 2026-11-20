@@ -168,6 +168,10 @@ void bind(const Services* sv) {
   // The drawing class of a tab must exist for pressed_in() to mean anything.
   void* toggle_vtable = nullptr;
   need(toggle_vtable, "__ZTV30CPdxGuiGfxTypeTogglePushButton");
+  // OnRightClick (read whole 2026-11-20): member, x0 the button, x1 the modifiers; the button's right-click animation,
+  // (anonymous namespace)::OnMouseAction with the right-click callbacks (+0x690, +0x450: OnClick's twin, which uses
+  // +0x490 and +0x3d0), then the right-click sound at +0x8a0 when there is one. Returns nothing. Main thread.
+  maybe(gui.on_right_click, "__ZN17CPdxGuiButtonBase12OnRightClickERK13SKeyModifiers");
   maybe(gui.tooltip_helper, "__ZN12_GLOBAL__N_113TooltipHelperE");
   // The game's own keyboard shortcuts, as a key event would run them (game::run_shortcut; read whole 2026-11-20,
   // docs/game-facts.md, "Keyboard shortcuts from a key event").

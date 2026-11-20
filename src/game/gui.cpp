@@ -366,6 +366,12 @@ void click(Widget button) {
   fn.on_click(button, &no_modifiers);
 }
 
+void right_click(Widget button) {
+  if (!g_ready || !fn.on_right_click || !is_button(button)) return;
+  const uint32_t no_modifiers = 0;
+  fn.on_right_click(button, &no_modifiers);
+}
+
 namespace {
 bool can_read_tooltips() {
   return fn.tooltip_destroy && fn.tooltip_event_vptr && binding::known(at.tooltip_text) && binding::known(at.tooltip_widget) &&

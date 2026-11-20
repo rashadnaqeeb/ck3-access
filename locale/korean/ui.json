@@ -62,5 +62,13 @@
   "screen.in_progress": "진행 중",
   "hub.ruler": "{name}, {age}세",
   "hub.nothing_in_progress": "진행 중인 항목 없음",
-  "hub.unavailable": "사용할 수 없음"
+  "hub.unavailable": "사용할 수 없음",
+  "alerts.offers": "제안",
+  "alerts.alerts": "알림",
+  "alerts.tips": "팁",
+  "alerts.none": "없음",
+  "alerts.dismiss_all": "모두 닫기",
+  "alerts.days_left": "{days}일 남음",
+  "messages.none": "메시지 없음",
+  "messages.links": "관련"
 }

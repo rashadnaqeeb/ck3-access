@@ -75,7 +75,8 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - In a text field, after `Enter`: type as usual; every key goes to the game's field. What you type is left to your
   screen reader to echo; the mod says the character `Backspace` or `Delete` removed, anything pasted, and the
   character under the caret after `Left`, `Right`, `Home` or `End`. `Enter`, `Escape` or `Tab` ends typing.
-- `Backspace`: the item's second action, where it has one.
+- `Backspace` or `Delete`: the item's second action, where it has one: the game's right-click (in a game it
+  dismisses an alert, a tip or a message).
 - `Space`: open the item's tooltip as a page you can arrow through. `Space` on a line of it follows that line's
   links; `Escape` goes back one page.
 - `Escape`: back, or close the window.
@@ -103,8 +104,14 @@ Coming back to the main screen from a window says the date and the speed.
 
 These work anywhere in a game, over any window.
 
-- `Ctrl+R`: your resources, as a list of their own. `Ctrl+W`: what is in progress. `Escape` or the same key again
-  goes back to where you were.
+- `Ctrl+A`: Alerts. Offers first (proposals and replies, with the days left before they expire), then the alerts
+  (an heir unmarried, advice), then the tips; `Ctrl+Up` and `Ctrl+Down` jump between the three. A tip that stands
+  for several opens with `Right`. `Enter` does what clicking it does; `Delete` dismisses it; each group ends with
+  Dismiss all.
+- `Ctrl+M`: Messages, newest first: title, description and date. `Enter` opens the character or title the message
+  is about, or a list of them when there are several; `Delete` dismisses it; the list ends with Dismiss all.
+- `Ctrl+R`: your resources, as a list of their own. `Ctrl+W`: what is in progress.
+- `Escape`, or the same key again, closes these and goes back to where you were.
 
 - `Shift+Space`: pause or unpause.
 - `Shift+1` to `Shift+5`: game speed, slowest to fastest.
