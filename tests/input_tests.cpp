@@ -95,5 +95,10 @@ TEST_CASE("chord round-trips through serialize") {
 
 TEST_CASE("a chord displays with the locale's modifier names") {
   Chord c{0x1e, true, true, false};
+#ifdef __APPLE__
+  // the mod's Ctrl is Command on the Mac (game/keys.cpp)
+  CHECK(c.display([](int) { return std::string("A"); }) == "Command+Shift+A");
+#else
   CHECK(c.display([](int) { return std::string("A"); }) == "Ctrl+Shift+A");
+#endif
 }

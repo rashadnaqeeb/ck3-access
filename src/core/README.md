@@ -41,7 +41,9 @@ Changes from Grimdark's files are listed here as they are made.
   settings each explain themselves).
 - `controls::text_field` and the `edit` control type (wotr-access: `CharGenNodes.TextField`), and `text_entry.h`:
   what to say for a change of a field's text (wotr-access's `TextEntry.Echo`) and for a move of its caret (new).
-  The typing itself is the game layer's (`src/app/text_entry.h`).
+  The typing itself is the game layer's (`src/app/text_entry.h`). Unlike wotr-access, a character typed is NOT
+  echoed (the screen reader echoes keys itself), and a deletion says the characters alone, without "deleted" (the
+  user, 2026-11-20); a paste is still said.
 - A control's description (the `tooltip` kind) is read last, after the position ("..., 2 of 5, <description>"):
   this game's tooltips run to several sentences. wotr-access reads it before the position.
 - `GraphBuilder::empty()` (nothing declared yet), for a screen's base class to notice a model that built nothing
@@ -54,3 +56,5 @@ Changes from Grimdark's files are listed here as they are made.
   only; a game whose menu fades in after the rest of its screen needed more.
 - `GraphNavigator::dump(contexts)`: the debug dump can say what each row is under and its region; the regression
   walk (`tools/walk.py`) compares screens by it.
+- `Screen::on_focus` does not say the screen's name when focus comes back from the screen's own child (a text
+  field typed into, a dropdown's list, a tooltip page): the player never left the window (2026-11-20).

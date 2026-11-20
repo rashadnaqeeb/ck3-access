@@ -72,7 +72,9 @@ class Screen {
   bool invoke_action(std::string_view id);
 
   virtual void on_push() {}
-  virtual void on_focus();    // default: speaks screen_name() (queued, never interrupting)
+  // default: speaks screen_name() (queued, never interrupting), except when focus comes back from the screen's own
+  // child (a text field typed into, a dropdown's list, a tooltip page): the player never left the window.
+  virtual void on_focus();
   virtual void on_unfocus() {}
   virtual void on_pop() {}
   virtual void on_update() {}  // per-frame, for the ACTIVE (focused) screen only
@@ -97,6 +99,8 @@ class Screen {
   static std::function<void(Screen*)> screen_closed_;
 
  private:
+  friend class ScreenManager;
+  bool back_from_child_ = false;   // a child was removed: the next on_focus is a return, not an arrival
   static std::vector<std::unique_ptr<Screen>> retired_;
   friend class ScreenManager;
   Screen* parent_ = nullptr;

@@ -8,8 +8,9 @@
 
 namespace ck3::core::text_entry {
 
-// The field went from `before` to `after`: the run that was typed or pasted in, or "deleted <run>" for one taken
-// out; a lone space is named. Empty when nothing changed.
+// The field went from `before` to `after`: what was taken out (the character deleted, alone), or what came in at
+// once (a paste); a lone space is named. Empty when nothing changed and when one character was typed: the screen
+// reader echoes typed keys itself (the user, 2026-11-20).
 std::string change(std::string_view before, std::string_view after);
 
 // The caret moved to `caret` without the text changing: the character it now stands before, a space named, or

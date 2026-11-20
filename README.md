@@ -72,9 +72,9 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
   of Settings or of the main menu), or region of a table.
 - `Enter`: activate the item: press a button, flip a check box, open a dropdown's options, switch to a tab, start
   typing in a text field.
-- In a text field, after `Enter`: type as usual; every key goes to the game's field, and the mod says what you
-  typed, what `Backspace` or `Delete` removed, and the character under the caret after `Left`, `Right`, `Home` or
-  `End`. `Enter`, `Escape` or `Tab` ends typing.
+- In a text field, after `Enter`: type as usual; every key goes to the game's field. What you type is left to your
+  screen reader to echo; the mod says the character `Backspace` or `Delete` removed, anything pasted, and the
+  character under the caret after `Left`, `Right`, `Home` or `End`. `Enter`, `Escape` or `Tab` ends typing.
 - `Backspace`: the item's second action, where it has one.
 - `Space`: open the item's tooltip as a page you can arrow through. `Space` on a line of it follows that line's
   links; `Escape` goes back one page.

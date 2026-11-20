@@ -90,6 +90,31 @@ TEST_CASE("keyboard ownership follows the current screen; no screen = the game k
   CHECK_FALSE(sm.owns_keyboard());
 }
 
+TEST_CASE("coming back from a child screen does not say the window's name again; coming back to the window does") {
+  Log log; bool a = true;
+  std::vector<std::string> spoken;
+  Screen::set_host([&](std::string_view s) { spoken.emplace_back(s); }, {});
+  ScreenManager sm;
+  sm.register_screen(std::make_unique<TestScreen>("outer", 0, &a, &log));
+  sm.tick();
+  CHECK(spoken == std::vector<std::string>{"outer"});
+  Screen* outer = sm.current();
+  outer->push_child(std::make_unique<TestScreen>("child", 0, &a, &log));
+  sm.tick();
+  outer->remove_child();
+  sm.tick();
+  CHECK(sm.current() == outer);
+  CHECK(spoken == std::vector<std::string>{"outer", "child"});
+  outer->push_child(std::make_unique<TestScreen>("child", 0, &a, &log));
+  sm.tick();
+  a = false;   // the window closes with its child open, then opens again
+  sm.tick();
+  a = true;
+  sm.tick();
+  CHECK(spoken.back() == "outer");
+  Screen::set_host({}, {});
+}
+
 TEST_CASE("child chain: deepest child is current; removing the outer screen disposes the subtree") {
   Screen::set_host({}, {});
   Log log; bool a = true;

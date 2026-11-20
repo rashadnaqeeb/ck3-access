@@ -1,5 +1,9 @@
 # Unreleased
 
+- Typing in a text field: the mod no longer repeats each character you type (your screen reader already does), and
+  `Backspace` or `Delete` says just the character removed, without "deleted".
+- Fix: leaving a text field, a dropdown's list or a tooltip page no longer says the window's name again.
+- Fix: pressing `Enter` to finish typing no longer says "blank".
 - Achievements: the list is now a tree. Each difficulty group ("Easy - 20 / 41") is one item; `Right` opens it,
   `Left` closes it or goes back up to it. Groups start closed, and letters find a group, or an achievement in an
   open group.

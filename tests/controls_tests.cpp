@@ -207,18 +207,20 @@ TEST_CASE("a text field reads its content, or blank") {
   CHECK(edits == 1);
 }
 
-TEST_CASE("typing into a text field echoes what changed") {
+TEST_CASE("typing into a text field: silent for a typed character, the character alone for a deletion") {
   namespace entry = ck3::core::text_entry;
-  CHECK(entry::change("Har", "Hard") == "d");
-  CHECK(entry::change("Hard", "Har") == "deleted d");
-  CHECK(entry::change("Hard", "Hard ") == "space");
-  CHECK(entry::change("Hard ", "Hard") == "deleted space");
-  CHECK(entry::change("Hrd", "Hard") == "a");            // typed in the middle
-  CHECK(entry::change("Hard", "Hd") == "deleted ar");    // a selection deleted
-  CHECK(entry::change("", "Königin") == "Königin");      // pasted
-  CHECK(entry::change("Köni", "Kön") == "deleted i");
-  CHECK(entry::change("Kö", "K") == "deleted ö");        // a character of two bytes is one character
-  CHECK(entry::change("王", "王国") == "国");
+  CHECK(entry::change("Har", "Hard").empty());           // typed: the screen reader echoes it
+  CHECK(entry::change("Hard", "Har") == "d");
+  CHECK(entry::change("Hard", "Hard ").empty());
+  CHECK(entry::change("Hard ", "Hard") == "space");
+  CHECK(entry::change("Hrd", "Hard").empty());            // typed in the middle
+  CHECK(entry::change("Hxyz", "Ha").empty());             // typed over a selection
+  CHECK(entry::change("Hard", "Hd") == "ar");             // a selection deleted
+  CHECK(entry::change("", "Königin") == "Königin");       // pasted
+  CHECK(entry::change("Köni", "Kön") == "i");
+  CHECK(entry::change("Kö", "K") == "ö");                 // a character of two bytes is one character
+  CHECK(entry::change("王", "王国").empty());
+  CHECK(entry::change("王", "王国家") == "国家");
   CHECK(entry::change("same", "same").empty());
   CHECK(entry::at_caret("Kö n", 1) == "ö");
   CHECK(entry::at_caret("Kö n", 2) == "space");

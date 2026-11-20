@@ -29,6 +29,7 @@ bool Screen::invoke_action(std::string_view id) {
 // Screen-change announcement: never interrupt (carried SayTheSpire preference). The navigator separately
 // announces the focused element within the screen.
 void Screen::on_focus() {
+  if (back_from_child_) { back_from_child_ = false; return; }
   std::string n = screen_name();
   if (!n.empty() && speak_) speak_(n);
 }
@@ -54,6 +55,7 @@ void Screen::remove_child() {
   if (screen_closed_) screen_closed_(child_.get());
   child_->parent_ = nullptr;
   retired_.push_back(std::move(child_));
+  back_from_child_ = true;
 }
 
 Screen* ScreenManager::current() { return stack_.empty() ? nullptr : stack_.back()->deepest(); }
@@ -110,6 +112,7 @@ void ScreenManager::pop_tree(Screen* s) {
   for (Screen* c = s; c; c = c->active_child())
     if (c == focused_) { focused_->on_unfocus(); focused_ = nullptr; }
   s->remove_child();
+  s->back_from_child_ = false;   // closing, not returning: when it comes back it is an arrival
   s->on_pop();
   // Closing a screen clears its nav state (reopening starts fresh) unless it opts out.
   if (!s->keep_state_on_pop() && Screen::screen_closed_) Screen::screen_closed_(s);

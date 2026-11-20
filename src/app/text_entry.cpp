@@ -47,8 +47,12 @@ class TextEntryScreen : public core::Screen {
     // Say what the last keys did: the text that came or went, or where the caret now stands.
     const std::string now = game::raw_text(w);
     const int caret = game::edit_caret(w);
-    if (now != last_) speech::speak(core::text_entry::change(last_, now), true);
-    else if (caret != caret_) speech::speak(core::text_entry::at_caret(now, caret), true);
+    if (now != last_) {
+      const std::string said = core::text_entry::change(last_, now);
+      if (!said.empty()) speech::speak(said, true);
+    } else if (caret != caret_ && !ending_) {   // the field puts its caret at the end on Enter: not a move to say
+      speech::speak(core::text_entry::at_caret(now, caret), true);
+    }
     last_ = now;
     caret_ = caret;
 

@@ -35,8 +35,10 @@ std::string change(std::string_view before, std::string_view after) {
     suffix++;
   const std::string_view added = after.substr(b[prefix], b[nb - suffix] - b[prefix]);
   const std::string_view removed = before.substr(a[prefix], a[na - suffix] - a[prefix]);
-  if (!added.empty()) return spoken(added);   // typed, pasted, or typed over a selection
-  return loc::text("edit.deleted", {{"text", spoken(removed)}});
+  // One character typed (over a selection or not) is the screen reader's to echo, as it echoes every key; more at
+  // once came from the clipboard or an input method, which the reader does not hear.
+  if (!added.empty()) return nb - suffix - prefix == 1 ? std::string() : spoken(added);
+  return spoken(removed);
 }
 
 std::string at_caret(std::string_view text, int caret) {
