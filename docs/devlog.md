@@ -1454,3 +1454,20 @@ Five things that were rules without a tool behind them.
   state through `CPdxGuiWidget::TriggerAnimation` (read whole) once each time it finds them hidden. LIVE: Barbershop,
   Memories, "Lifestyle: None", Inventory read in the actions stop; Enter on Inventory opened it, Escape came back.
   The in-game walk's reading recorded again (only the four buttons differed).
+- Relationships with people in them (the user: "use the console to generate a lot of relationships"): the console
+  probe faulted again on random numbers (`COpinionManager::AddScriptedRelation` seeds a random; error.log:
+  "Calling global random function without having called ALLOW_RANDOM_IN_SCOPE"). The game's own console does not
+  run a command at once: it queues it (`CConsole::BufferCommand`, read whole) and `CIngameInterfaceIdlerGfx::
+  UpdateWithGameState` runs the queue. New probe `queue` does the same: nine friends, two rivals and a lover made
+  (ordered_courtier with set_relation_*), each with its toast; the save was not written.
+- Read then (picture beside the reading): Wards (two empty slots, one "Educate Child" row), Lovers, Friends (seven
+  shown, "+2"), Rivals. Two bugs: every person in a group read the group's first opinion (the box searched held
+  them all; now the largest box around the one portrait), and the two friends past seven were unreachable (the
+  button over a group's heading, which swaps the tab for that group alone, had no name). The user: the mod may
+  leave that button to the player if pressing it for them breaks things, which it would (the other groups vanish
+  meanwhile). So it is the group's last row, "Show all, 9" (the game's words, `MARKET_WINDOW_SHOW_ALL_GOODS`, and
+  the count beside the heading added to those shown), and "Back" (`BACK_LABEL`) in the group's view. LIVE: Show all
+  read all nine friends (Malachy and Bishop Snedgus too) and Back; focus lands on the first friend, and on "Show all,
+  9" after Back (requested in the same render: asked a frame later, the navigator's own landing on "Subjects" was
+  heard first). The in-game walk: Countess Derbforgail now reads without "+80" (the picture shows none; it was her
+  brother's), recorded again. NOT SEEN: more than seven children or siblings (the same code).

@@ -7,7 +7,9 @@
   Relationships by heading, Courtiers and Subjects as tables); and the window's buttons (customize, memories, lifestyle, inventory, pin, close; the game shows the first four
   only under the mouse). A person reads as name,
   age, relation and opinion: `Enter` opens them, `Backspace` their interactions, `Space` their tooltip. `Space` on
-  the skills lists each skill's breakdown. Opening another character from the window moves you to their name.
+  the skills lists each skill's breakdown. A group with more people than the window shows (more than seven friends
+  or children) ends with "Show all": it shows that group alone, and Back returns. Opening another character from
+  the window moves you to their name.
 - A list's Toggle Filters button opens the filters as a dialog: set what you want and press Close (or `Escape`).
 - Lists of characters are read as tables, in every window that has one (your court, a ruler's subjects, Arrange
   Marriage, Find Character and the rest): every character in the list, not only those on screen. Down the first

@@ -527,7 +527,14 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   target_character = character:2008 }` from the main thread faulted at a null in
   `NRandom::CThreadLockedRandomAccessorBase::GetInteger`, called from `CActiveScheme::ExecuteOnInvalid`; error.log
   says "Calling global random function without having called ALLOW_RANDOM_IN_SCOPE in this thread". An effect that
-  rolls dice cannot be run by the console probe as it is.
+  rolls dice cannot be run by the console probe as it is. The game's console itself QUEUES a command
+  (`CConsole::BufferCommand` on `CConsole::_pInstance`) and runs the queue in `CIngameInterfaceIdlerGfx::
+  UpdateWithGameState`, where random numbers are allowed: probe `queue` (LIVE 2026-11-20: `set_relation_friend` from
+  `ordered_courtier` worked; its answer goes to the console window).
+- **A group of people in the character window** (Family, Relationships; LIVE 2026-11-20): over each heading a
+  button (`vbox_character_row_item`'s `expand_button`), shown only when the group has more than it shows (7, or 5,
+  3, 2 for some), with "+N" beside the heading; it swaps the whole tab for that group alone (`*_expanded`), where
+  the same button goes back.
 - **Merged messages** (LIVE 2026-11-20): a message type with `combine_into_one = yes` (common/messages: diseases,
   artifacts gained, scheme agents, vassal contracts, trade, merits...) arriving while one of its type is in the feed
   is folded into that entry, with no new entry, animation or sound. The entry stays ONE `CPlayerMessageItem`: its

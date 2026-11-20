@@ -21,6 +21,7 @@
 // Backspace their interactions (the portrait's right-click), Space their tooltip.
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -126,9 +127,19 @@ class CharacterWindowScreen : public ModelledScreen {
     for (const std::string& l : all)
       if (!is_opinion(l)) lines.push_back(l);
     if (lines.empty()) return;
+    // The opinion printed by this portrait: in the largest box around it that holds no other portrait (a box that
+    // holds several people holds their opinions too).
+    Widget own = portrait;
+    for (Widget p = game::parent(portrait); p && p != around; p = game::parent(p)) {
+      std::vector<Widget> people;
+      portraits_under(p, people);
+      if (people.size() > 1) break;
+      own = p;
+    }
+    if (around && own == portrait) own = around;
     std::string opinion;
     std::vector<Widget> texts;
-    texts_under(around ? around : portrait, texts);
+    texts_under(own, texts);
     for (Widget t : texts) {
       const std::string s = game::speakable(game::raw_text(t));
       if (is_opinion(s)) { opinion = s; break; }
@@ -439,15 +450,53 @@ class CharacterWindowScreen : public ModelledScreen {
   // A tab of people under headings (Family, Relationships): each heading a context and a region, each portrait a
   // person, an empty slot's button once per heading ("Find Spouse"), a "show all" button as it is.
   void people(core::GraphBuilder& b, Widget tab) {
+    // A group of more people than it shows (Friends with "+2", Children past 7) has a button over its heading that
+    // swaps the whole tab for that group alone, all of it, with the same button to go back. The mod does not press it
+    // for the player (the tab's other groups would vanish meanwhile): it is the group's last row, "Show all, 9", or
+    // "Back" in the group's own view (its widget is named *_expanded).
+    const bool expanded = game::first_where(tab, [](Widget w) {
+      const std::string n = game::name(w);
+      return n.size() > 9 && n.compare(n.size() - 9, 9, "_expanded") == 0;
+    }) != nullptr;
     std::vector<game::Item> items = game::items(tab);
     bool in_group = false;
     std::unordered_set<std::string> slots;   // empty-slot buttons already read under this heading
+    std::optional<game::Item> show_all;      // the current group's button, read after its people
+    std::optional<game::Item> pending;       // a button seen before its group's heading
+    Widget heading_box = nullptr;            // the box of the heading's text, where "+2" (how many more) sits
+    int shown = 0, more = 0;
+    std::optional<core::ControlId> land;   // where focus goes when the view has just swapped
+    std::string heading;
+    auto finish_group = [&] {
+      if (show_all) {
+        std::string label;
+        if (expanded) label = game::speakable(game::localize("BACK_LABEL"));
+        else label = game::speakable(game::localize("MARKET_WINDOW_SHOW_ALL_GOODS")) + loc::current().punctuation().list +
+                     std::to_string(shown + more);
+        show_all->selected.reset();
+        add(b, *show_all, label);
+        if (!expanded && heading == expanded_heading_) land = ItemNodes::id(*show_all, "cw:");
+        if (expanded) expanded_heading_ = heading;
+      }
+      show_all.reset();
+      shown = more = 0;
+      if (in_group) b.pop_context();
+      in_group = false;
+    };
     for (std::size_t i = 0; i < items.size(); ++i) {
       game::Item& item = items[i];
       item.key = game::path(surface_.widget, item.widget);
       if (item.kind == game::Kind::Text) {
-        if (is_opinion(item.label)) continue;   // a portrait's opinion: read with the person
-        if (in_group) b.pop_context();
+        if (is_opinion(item.label)) {   // a portrait's opinion is read with the person; "+2" by a heading is more
+          if (heading_box && game::parent(item.widget) == heading_box) more = std::atoi(item.label.c_str() + 1);
+          continue;
+        }
+        // a heading: the group before it ends here, unless its button (which comes before the heading) ended it
+        if (!pending) finish_group();
+        show_all = pending;
+        pending.reset();
+        heading_box = game::parent(item.widget);
+        heading = item.label;
         b.set_region(core::Key("cw:heading:" + item.key));
         b.push_context(item.label);
         in_group = true;
@@ -462,15 +511,29 @@ class CharacterWindowScreen : public ModelledScreen {
           if (!is_opinion(l)) { first = l; break; }
         if (!first.empty() && !slots.insert(first).second) continue;
         add_person(b, item.widget, game::parent(game::parent(item.widget)));
+        if (expanded && shown == 0 && !land) land = ItemNodes::id(item, "cw:");
+        ++shown;
         continue;
       }
       if (!item.button) continue;
       std::string label = nodes_.label(item, frame_);
-      if (label.empty() || !slots.insert(label).second) continue;   // one "Find Spouse" per heading
+      if (label.empty()) {
+        // The button over a heading (its parent also holds the heading's text): the group's show-all, read last.
+        const Widget parent = game::parent(item.widget);
+        if (parent && game::first_where(parent, [&item](Widget w) { return w != item.widget && game::is_text(w) && !game::is_under(w, item.widget); })) {
+          finish_group();
+          pending = item;
+        }
+        continue;
+      }
+      if (!slots.insert(label).second) continue;   // one "Find Spouse" per heading
       add(b, item, label);
     }
-    if (in_group) b.pop_context();
+    finish_group();
     b.set_region(core::Key());
+    // The view swapped (Show all, or Back): focus to its first person, or back to the Show all that was pressed.
+    if (expanded != was_expanded_ && land) focus_row(*land);   // a pending request: applied to this render
+    was_expanded_ = expanded;
   }
 
   // ---- Actions ----
@@ -509,7 +572,10 @@ class CharacterWindowScreen : public ModelledScreen {
   int frame_ = 0;
   std::string shown_, said_;                  // the character shown in the last render, and the one focus went to
   std::optional<core::ControlId> main_id_;    // their row
-  bool revealing_ = false;                    // the portrait's hover state has been run and the buttons not shown yet
+  bool revealing_ = false;
+  bool was_expanded_ = false;                 // the tab showed one group alone (Show all) in the last render
+  std::string expanded_heading_;              // that group's heading
+  std::optional<core::ControlId> landing_;    // a row focus moves to on the next update                    // the portrait's hover state has been run and the buttons not shown yet
 };
 
 }  // namespace
