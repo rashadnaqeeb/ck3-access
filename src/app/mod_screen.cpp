@@ -18,7 +18,7 @@ bool ModScreen::is_active() {
 std::vector<core::ScreenAction> ModScreen::actions() {
   return {{std::string(core::action_ids::Back), [this] {
              close();
-             game::audio::play(game::audio::kWindowHide);
+             if (plays_sounds()) game::audio::play(game::audio::kWindowHide);
            }}};
 }
 
@@ -41,7 +41,7 @@ void toggle(std::string_view key) {
   const char* sound = nullptr;
   for (ModScreen* s : g_screens) {
     if (s->key() == key) {
-      sound = s->is_open() ? game::audio::kWindowHide : game::audio::kWindowShow;
+      if (s->plays_sounds()) sound = s->is_open() ? game::audio::kWindowHide : game::audio::kWindowShow;
       s->is_open() ? s->close() : s->open();
     } else {
       s->close();

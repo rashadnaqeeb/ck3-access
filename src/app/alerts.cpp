@@ -39,6 +39,8 @@ void right_click_all(const std::vector<Widget>& buttons) {
 class AlertsScreen : public ModScreen {
  public:
   AlertsScreen() : ModScreen("mod.alerts") {}
+  // The game sounds Ctrl+A itself (the user, 2026-11-20).
+  bool plays_sounds() const override { return false; }
   std::string screen_name() const override { return loc::text("screen.alerts"); }
 
   void on_push() override {

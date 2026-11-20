@@ -1516,3 +1516,5 @@ Five things that were rules without a tool behind them.
 - LIVE (the play run, muted speech): `core sound` with a made-up path logged the game's "couldn't get event info"
   line in game.log, with the window sound's path nothing was logged (FMOD found it); Ctrl+R, Escape, Ctrl+W,
   Ctrl+A, Ctrl+A ran without a fault. The walk was not run (the game is in the user's play session).
+- The user: Ctrl+A needs no sound of the mod's, the game already plays one. Alerts no longer plays the window sounds
+  (`ModScreen::plays_sounds`).

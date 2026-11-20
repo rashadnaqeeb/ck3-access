@@ -27,6 +27,8 @@ class ModScreen : public core::Screen {
   void on_pop() override { open_ = false; }
 
   bool is_open() const { return open_; }
+  // Whether opening and closing it plays the game's window sounds; not for one whose key the game sounds itself.
+  virtual bool plays_sounds() const { return true; }
   // A row whose Enter opens one of the game's windows (an alert's, a resource's): this screen closes after it, so
   // the player is in the window that opened, not still in this screen over it.
   core::NodeVtablePtr leaving(core::NodeVtablePtr vt);
