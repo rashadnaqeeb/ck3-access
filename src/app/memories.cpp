@@ -70,6 +70,7 @@ bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const st
 
   b.begin_stop(stop);
   b.set_region(core::Key());
+  b.push_level("top");   // counted among themselves: "1 of 3", as the bottom
   // The top: the text, the character, the sort order (and "this character is dead", when they are). The title's own
   // buttons wait for the bottom.
   if (const Widget info = game::find(window, "memory_info_text")) add_text(b, info);
@@ -86,6 +87,7 @@ bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const st
     else if (it.button) add(b, item, nodes_.label(item, frame_));
     else if (game::is_text(it.widget)) add_text(b, it.widget);
   }
+  b.pop_context();
 
   // The memories: a region named by the title; each "sentence, date"; the empty list's own sentence when none.
   b.set_region(core::Key("mem:list"));
@@ -118,12 +120,14 @@ bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const st
 
   // The bottom: copy, pin, close (Close is first in the title's widgets and last in the picture).
   b.set_region(core::Key());
+  b.push_level("bottom");
   std::stable_partition(last.begin(), last.end(), [](const game::Item& i) { return game::name(i.widget) != "button_close"; });
   for (const game::Item& item : last) {
     if (!item.button) continue;
     add(b, item, nodes_.label(item, frame_));
     if (game::name(item.widget) == "button_close") close_row_ = ItemNodes::id(item, "mem:");
   }
+  b.pop_context();
   land_ = false;   // a list with nothing in it has no first memory
   return true;
 }

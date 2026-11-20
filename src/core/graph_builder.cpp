@@ -47,6 +47,19 @@ GraphBuilder& GraphBuilder::set_region(Key key) {
 
 // ---- the parent stack: contexts + groups ----
 
+GraphBuilder& GraphBuilder::push_level(std::string_view key) {
+  GraphNode* parent = current_parent();
+  auto vtable = std::make_shared<NodeVtable>();
+  vtable->announcements.push_back(NodeAnnouncement([] { return std::string(); }));   // says nothing
+  std::string id = "lvl:" + stop_key_.to_string() + ":" +
+                   (parent != nullptr ? parent->id.structural_key().to_string() : std::string()) + "/" + std::string(key);
+  GraphNode* node = own(std::make_unique<GraphNode>(ControlId::structural(Key(id)), std::move(vtable)));
+  node->parent = parent;
+  node->focusable = false;
+  parents_.push_back(ParentFrame{node, suppressed()});
+  return *this;
+}
+
 GraphBuilder& GraphBuilder::push_context(std::string_view label, std::string_view role, bool positions) {
   GraphNode* parent = current_parent();
   auto vtable = std::make_shared<NodeVtable>();

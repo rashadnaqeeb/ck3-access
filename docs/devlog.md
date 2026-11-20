@@ -1594,3 +1594,8 @@ Five things that were rules without a tool behind them.
   this character"; Enter on Diarmait's memory said only his name (the character window's own move; the memories
   followed him, focus placed on his first memory without a word); Escape from another stop: the game closed the
   memories, the character window stayed.
+- The user: "4 of 6" for Copy after the memories is odd; "1 of 3 in both places". Positions are counted per parent
+  and stop, and a context is a parent, so the rows above and below the memories were one run of six. Core addition:
+  `push_level` (a silent context; unit test). LIVE: the top reads 1 to 3 of 3, the bottom Copy, Pin, Close 1 to 3 of
+  3. On the way I pressed Enter on Barbershop by mistake (focus was on it after Shift+Tab); Escape is its
+  CloseWithoutSave, nothing was changed.

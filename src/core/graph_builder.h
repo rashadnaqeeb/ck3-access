@@ -65,6 +65,11 @@ class GraphBuilder {
 
   GraphBuilder& pop_context();
 
+  /// CK3 addition: a SILENT level -- a context with no words, only so the rows under it are counted among themselves
+  /// ("1 of 3"), apart from rows of the same stop above or below another context. `key` tells two such levels of one
+  /// stop apart. Close with pop_context().
+  GraphBuilder& push_level(std::string_view key);
+
   /// Push a FOCUSABLE, expandable group header (a tree section): the header emits as a navigable node
   /// here, and the children declared before end_group() emit only while the group is expanded (a
   /// collapsed ancestor suppresses the whole subtree -- recursion just works). Expansion state:

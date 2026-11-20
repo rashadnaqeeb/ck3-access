@@ -76,6 +76,8 @@ Changes from Grimdark's files are listed here as they are made.
   (the same window opened again is heard at once).
 - `GameText::clicks` (CK3 addition, 2026-11-20): a text's `ONCLICK:` targets with their words, apart from the
   tooltips.
+- `GraphBuilder::push_level` (CK3 addition, 2026-11-20): a context with no words, so the rows under it are counted
+  among themselves (Memories: three rows above the list and three below, each "n of 3").
 - A row of several members entered from above or below lands on its selected member, else its first
   (`GraphBuilder::row_landing`, CK3 addition 2026-11-20; wotr lands on the first).
 - `Screen::before_tab` (CK3 addition, 2026-11-20): a screen can take Tab or Shift+Tab before focus moves, and move

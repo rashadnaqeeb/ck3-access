@@ -531,3 +531,35 @@ TEST_CASE("up into a tab bar lands on the chosen tab") {
   CHECK(h.act(ui_actions::Down).find("Agnes") != std::string::npos);
   CHECK(h.act(ui_actions::Up).find("Relationships") != std::string::npos);
 }
+
+namespace {
+// Memories' stop: three rows, a named list, three rows. The rows above and below are counted each among themselves.
+struct ThreeParts : Screen {
+  std::string_view key() const override { return "threeparts"; }
+  bool is_active() override { return true; }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("s");
+    b.push_level("top");
+    for (const char* n : {"Text", "Murchad", "Sort"}) b.add_label(ControlId::structural(Key(n)), [n] { return std::string(n); });
+    b.pop_context();
+    b.push_context("Your Memories");
+    for (const char* n : {"Love", "Rivals"}) b.add_label(ControlId::structural(Key(n)), [n] { return std::string(n); });
+    b.pop_context();
+    b.push_level("bottom");
+    for (const char* n : {"Copy", "Pin", "Close"}) b.add_label(ControlId::structural(Key(n)), [n] { return std::string(n); });
+    b.pop_context();
+  }
+};
+}  // namespace
+
+TEST_CASE("a silent level counts its rows among themselves and says nothing") {
+  Host h;
+  h.screens.register_screen(std::make_unique<ThreeParts>());
+  h.tick();
+  CHECK(h.act(ui_actions::Down) == "Murchad, 2 of 3");
+  h.act(ui_actions::Down);
+  CHECK(h.act(ui_actions::Down) == "Your Memories, Love, 1 of 2");
+  h.act(ui_actions::Down);
+  CHECK(h.act(ui_actions::Down) == "Copy, 1 of 3");
+  CHECK(h.act(ui_actions::Up) == "Your Memories, Rivals, 2 of 2");
+}
