@@ -84,9 +84,11 @@ class MemoriesScreen : public ModelledScreen {
       game::Item item = game::describe(sentence, game::path(window, sentence));
       RowExtras extras;
       extras.description = date;
-      add(b, item, game::speakable(game::raw_text(sentence)), extras);
+      // Whose memory it is is part of its identity: another character's first memory sits where the last one's did.
+      const std::string prefix = "mem:" + screen_name() + "/";
+      add(b, item, game::speakable(game::raw_text(sentence)), extras, prefix);
       if (land_) {
-        focus_row(ItemNodes::id(item, "mem:"));   // a pending request: applied to this render
+        focus_row(ItemNodes::id(item, prefix));   // a pending request: applied to this render
         land_ = false;
       }
     }
@@ -128,8 +130,9 @@ class MemoriesScreen : public ModelledScreen {
     return out;
   }
 
-  void add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras = {}) {
-    if (!label.empty()) b.add_item(ItemNodes::id(item, "mem:"), nodes_.node(surface_, item, label, extras));
+  void add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras = {},
+           const std::string& prefix = "mem:") {
+    if (!label.empty()) b.add_item(ItemNodes::id(item, prefix), nodes_.node(surface_, item, label, extras));
   }
   // The sort order says which way the list runs, and says it again when pressed (the user, 2026-11-20): the game shows
   // it only as the icon's frame (`MemoriesWindow.IsListOrderDescending`), read from the window itself. "Newest" and
