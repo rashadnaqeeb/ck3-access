@@ -10,6 +10,7 @@
 #include "core/controls.h"
 #include "core/game_text.h"
 #include "core/loc.h"
+#include "game/text.h"
 #include "core/overlay_screens.h"
 #include "core/typeahead.h"
 
@@ -26,14 +27,17 @@ std::shared_ptr<core::TooltipDoc> doc_of(const game::TooltipText& tip, game::Wid
 core::TooltipLink link_of(const core::TextLink& link, game::Widget near, const Answers& answers) {
   if (link.kind == core::kFormatTooltip) {
     // Asked of the text it is in, for the words' position: answered already when that text was a tooltip's (kept
-    // with it), else asked now of `near` when that is the text itself (a link read from a widget's text).
+    // with it), else asked now of `near` when that is the text itself (a link read from a widget's text). In a
+    // tooltip that is only text the game shows the words in its default tooltip window, which carries no data of
+    // the widget the tooltip came from (CPdxGuiContext::UpdateActiveTooltip only sets its text): it answers the key
+    // with the game's global data alone, and so does the text engine.
     const std::string key = link.key;
     return {link.label, [key, near, answers]() -> std::shared_ptr<core::TooltipDoc> {
       if (answers)
         for (const auto& [k, answer] : *answers)
           if (k == key) return doc_of(game::TooltipText{answer, {}}, near);
       if (game::is_widget(near) && game::is_text(near)) return doc_of(game::format_link_tooltip_with_links(near, key), near);
-      return nullptr;
+      return doc_of(game::TooltipText{game::text::evaluate(key), {}}, near);
     }};
   }
   const std::string tag = link.key.empty() ? link.kind : link.kind + "," + link.key;

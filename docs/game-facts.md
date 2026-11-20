@@ -533,4 +533,8 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   it out as drawing does (`CPdxGuiGfxTypeTextWidget::UpdateTextRenderDataIfNeeded(text data +0x250, GetText,
   size +0x128)`, read whole; the text fields call it outside drawing too) and asks while the tooltip is filled in.
   LIVE: the supply link answered "Supply Limit: 4185", "Base Supply: 2000", "Great Hall (Thomond): +200"... A
-  tooltip that is only text has no widget, and its format links stay unanswered (none in the vanilla texts).
+  tooltip that is only text has no widget: the game shows its words in its default tooltip window, and
+  `CPdxGuiContext::UpdateActiveTooltip` (read 2026-11-20) only sets that window's text, carrying no data of the
+  widget the tooltip came from, so the game answers such a link with global data alone. The mod does the same with
+  the text engine (LIVE with a throwaway test mod: "Link test", "The player is Petty King Murchad of Munster.").
+  The console's `reload localization` reloads the game's texts without a restart.

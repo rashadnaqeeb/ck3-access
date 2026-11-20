@@ -2,7 +2,7 @@
 
 - A message the game merged others into ("You, Ulf and 2 others ...") is announced again when another joins it, and
   `Space` on it offers "2 others", which lists their names. Linked words of this kind are followed in any text,
-  and in tooltips too (a holding's Supply Limit opens its breakdown).
+  and in tooltips too (a holding's Supply Limit opens its breakdown), including in a mod's texts.
 - Message pop-up windows, the tutorial and advice window, and earned achievements are read.
 - In progress names each item ("Scheme: Sway Pope Alexander II, 20%").
 - Toasts open at once as a pop-up and stay until you dismiss them (`Escape`); the game holds them meanwhile.

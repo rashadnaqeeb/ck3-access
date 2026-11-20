@@ -1380,3 +1380,9 @@ Five things that were rules without a tool behind them.
 - Seen on the way: in the Military window, Enter on a men-at-arms regiment does nothing: the fallback presses the
   row's outer button (`maa_entry`, no click of its own), while the click is an inner `button_normal`
   (`Regiment.ToggleMaaView`). For the window's model, when it comes.
+- Format links in a tooltip that is only text (the user: "apply that fix"): answered by the text engine with global
+  data, as the game's default tooltip window does. LIVE with a throwaway local mod (one localization file putting
+  `#tooltip:ck3access_linktest_tt` into "Advice: Tooltip Modes", whose target says `[GetPlayer.GetFullNameNoTooltip]`):
+  Space on the alert, Space on the line: "Link test", "The player is Petty King Murchad of Munster." The mod, its
+  .mod file and the dlc_load.json enabling it were deleted afterwards. `reload localization` in the console reloaded
+  the changed text without a restart.
