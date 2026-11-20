@@ -1357,3 +1357,13 @@ Five things that were rules without a tool behind them.
   on the Pope), reads the hub, Ctrl+A, Ctrl+M, Ctrl+R, Ctrl+W and the character window, and exits to the main menu.
   Recorded, then the same twice. The main-menu walk was recorded again: the new save is in the lists and is now
   what Continue offers.
+
+## 2026-11-20: merged messages
+
+- Three `msg_disease_contraction` messages from the console (feed filter forced) became one entry: "Falls Ill",
+  "You, You and 1 other gained the Trait ..." (ERROR text: the console gave it no disease), then "2 others" after
+  a fourth. Only the first had been announced; the announcer's key now includes the description, and the fourth
+  was announced (LIVE). Space on a message now opens its tooltip with the links in its description; the "N others"
+  link is a lower-case `tooltip:` format the mod does not follow yet (game-facts).
+- Corrected: messages do not merge "within 15 days"; a type marked `combine_into_one` merges into the entry of its
+  type while that is in the feed.

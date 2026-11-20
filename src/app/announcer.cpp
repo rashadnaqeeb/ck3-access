@@ -30,7 +30,9 @@ std::string text_of(Widget under, std::string_view name) {
   return w && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
 }
 
-// The feed's messages as "title|date", and their titles.
+// The feed's messages as "title|date|description", and their titles. The description is in the key because the
+// game merges a message of a "combine into one" type into the entry already there, rewriting its description ("You,
+// Ulf and 2 others ...") with no new entry: that is news too (the user, 2026-11-20).
 std::vector<std::pair<std::string, std::string>> feed() {
   std::vector<std::pair<std::string, std::string>> out;
   const game::Surface s = hud_rows::part("bottom", "message_feed_widget");
@@ -40,7 +42,7 @@ std::vector<std::pair<std::string, std::string>> feed() {
     const Widget header = game::find(e, "header");
     if (!header) continue;
     const std::string title = text_of(header, "title");
-    if (!title.empty()) out.emplace_back(title + "|" + text_of(header, "date"), title);
+    if (!title.empty()) out.emplace_back(title + "|" + text_of(header, "date") + "|" + text_of(e, "text"), title);
   }
   return out;
 }

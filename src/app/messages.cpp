@@ -94,6 +94,18 @@ class MessagesScreen : public ModScreen {
     if (const Widget icon = game::find(header, "message_type")) extras.tooltip_from = icon;
     core::NodeVtablePtr vt = nodes_.node(feed, item, label.build(), extras);
     MessagesScreen* screen = this;
+    // Space: the message's tooltip together with the links in its description. A message the game merged others
+    // into says "You, Ulf and 2 others ...", and the names behind "2 others" are that link's tooltip.
+    {
+      const Widget tip_from = extras.tooltip_from ? extras.tooltip_from : header;
+      const std::string key = item.key;
+      vt->on_tooltip = [screen, tip_from, key] {
+        const game::Surface f = hud_rows::part("bottom", "message_feed_widget");
+        const Widget h = game::is_widget(f.widget) ? game::resolve(f.widget, key) : nullptr;
+        if (!h || !game::is_widget(tip_from)) return;
+        ItemNodes::open_tooltip(*screen, tip_from, game::parent(h));
+      };
+    }
     auto fold = vt->on_activate;
     // Found again when pressed by the header's path: the entry's widgets of this render may be gone by then.
     const std::string key = item.key;

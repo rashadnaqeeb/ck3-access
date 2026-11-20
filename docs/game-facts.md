@@ -478,8 +478,8 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   a toast hid itself 13 s after it came, the game paused.
 - **The message feed** (LIVE): `MessageFeedHandler.GetItems` in a vbox, built whole; each entry a button "title,
   date" (click expands, right-click marks to delete), a text area with the description, dismiss and dismiss-all
-  (Ctrl+Shift+F, `dismiss_all_notifications`). Entries stay `MESSAGE_FEED_DAYS_SHOWN` (120) game days; same-type
-  messages within 15 days merge; none are added while the mouse is over the feed.
+  (Ctrl+Shift+F, `dismiss_all_notifications`). Entries stay `MESSAGE_FEED_DAYS_SHOWN` (120) game days; none are
+  added while the mouse is over the feed. Merging: see "Merged messages" below.
 - **Message popups** (LIVE): `window_message_popup` on the middle layer, a real window that stays until closed: the
   title, the arrival date, the description, Message Settings, Close and Confirm (both `MessagePopup.Close`).
   `CMessagePopupWindow` (read whole: `Close`, `Show`) keeps a queue (+0xc0 pointers, +0xcc count); Close takes the
@@ -514,3 +514,14 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   `NRandom::CThreadLockedRandomAccessorBase::GetInteger`, called from `CActiveScheme::ExecuteOnInvalid`; error.log
   says "Calling global random function without having called ALLOW_RANDOM_IN_SCOPE in this thread". An effect that
   rolls dice cannot be run by the console probe as it is.
+- **Merged messages** (LIVE 2026-11-20): a message type with `combine_into_one = yes` (common/messages: diseases,
+  artifacts gained, scheme agents, vassal contracts, trade, merits...) arriving while one of its type is in the feed
+  is folded into that entry, with no new entry, animation or sound. The entry stays ONE `CPlayerMessageItem`: its
+  description is rewritten by the type's own text, "You, You and 1 other gained the Trait ...", then "and 2 others",
+  where "N others" is a `#tooltip:message_consolidation_names` format link whose tooltip is "Others" and
+  `[PlayerMessageItem.GetConsolidationNames]` (with `GetConsolidationCount`). The parts are not kept as messages.
+- **Lower-case `tooltip:` format links** (read 2026-11-20, `CPdxGuiTextWidget::TooltipEvent`): the text widget asks
+  `CPdxGuiGfxTypeTextWidget::GetTagForPosition` for the tag under the mouse; a `TOOLTIP:` tag goes to the context's
+  tag callbacks (what `game::link_tooltip` calls), while a `tooltip:KEY` format is localized as KEY in the widget's
+  own data context. So the second kind is reachable only through a tooltip event AT THE WORD'S POSITION; the mod's
+  text reader does not see it as a link at all.

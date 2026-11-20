@@ -176,8 +176,8 @@ Added on the second pass (the user, 2026-11-20):
   Advice alerts open.
 - **An in-game walk**: `walk.py` loads a fixed test save kept on this machine, opens the hub, the Ctrl screens and a
   few windows, and compares the readings, so later changes cannot silently break the in-game screens.
-- **Still to research**: a feed entry can stand for several merged messages (same type within 15 days); how the
-  Messages screen shows them.
+- **Merged messages** (the user, 2026-11-20, after research): the game rewrites the one entry ("You, Ulf and 2
+  others ..."); the row reads what the game shows, and a merge is announced like a new message.
 
 What must be built underneath: a screen the mod opens and closes, above the game's windows; global keys (the
 `Global` input category, working during text entry too); right-click through the game's own handler; reading a
