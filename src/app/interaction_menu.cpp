@@ -10,7 +10,10 @@
 // Two Tab-stops: the interactions, where focus starts, each category a heading (a context and a region), each
 // interaction a button read with whether it can be done and its tooltip (what it does, or why not); then the
 // header's buttons. Enter does the interaction through the game's own button (the item's inner `interaction_button`;
-// the outer one is only its hover area). "N more..." opens the rest, read under it.
+// the outer one is only its hover area). "N more..." opens the rest, read under it, as soon as focus arrives on it
+// (the user, 2026-11-20): the game shows one category's rest at a time, beside the menu, so arriving on another
+// category's "N more..." closes the one before; Enter on it goes to the first of the rest.
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -49,9 +52,27 @@ class InteractionMenuScreen : public ModelledScreen {
     return {};
   }
 
+  // Focus on a "N more..." whose rest is not shown: the game's button is pressed, and focus stays on it.
+  void on_update() override {
+    const std::optional<core::ControlId> focus = focused_row();
+    if (!focus) return;
+    for (const MoreRow& m : more_rows_) {
+      if (m.id != *focus) continue;
+      if (opened_more_ != m.key && pressed_more_ != m.key && m.click) {
+        pressed_more_ = m.key;
+        opened_more_ = m.key;
+        land_more_ = false;
+        m.click();
+      }
+      return;
+    }
+    pressed_more_.clear();   // focus left them: arriving on one again presses it again if its rest is not shown
+  }
+
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     surface_ = surface;
     frame_ = current_frame();
+    more_rows_.clear();
     const Widget window = surface.widget;
     const Widget list = need(window, "category_interaction_list");
     if (!list) return;
@@ -72,8 +93,10 @@ class InteractionMenuScreen : public ModelledScreen {
           std::vector<Widget> rest;
           collect_named(more, "interaction_widget", rest);
           bool first = true;
+          first_rest_.reset();
           for (Widget r : rest) {
             const std::optional<core::ControlId> id = add_interaction_id(b, r);
+            if (first && id) first_rest_ = id;
             if (first && id && land_more_) { focus_row(*id); land_more_ = false; }
             first = false;
           }
@@ -81,7 +104,7 @@ class InteractionMenuScreen : public ModelledScreen {
       }
       b.pop_context();
     }
-    if (!more) opened_more_.clear();
+    if (!more) { opened_more_.clear(); first_rest_.reset(); }
 
     // The header's buttons: pin, customize, rename, go to location.
     b.begin_stop("header");
@@ -120,21 +143,32 @@ class InteractionMenuScreen : public ModelledScreen {
     core::NodeVtablePtr vt = nodes_.node(surface_, it, label, extras);
     // "N more..." is an entry that is no interaction of its own: no interaction icon (`IsCharacterInteraction`)
     const bool more = game::find(button, "interaction_icon") == nullptr;
+    const core::ControlId id = ItemNodes::id(it, "im:");
     if (track_more && more) {
       last_more_ = true;
       const std::string key = game::path(surface_.widget, item);
-      auto click = vt->on_activate;
+      auto click = vt->on_activate;   // the game's own press (the node's closure finds the button again)
+      more_rows_.push_back(MoreRow{id, key, click});
+      // Enter: the first of the rest (open already, as focus arrived), or open it and go there.
       vt->on_activate = [this, key, click] {
-        opened_more_ = key;
         land_more_ = true;
+        if (opened_more_ == key && first_rest_) { focus_row(*first_rest_); land_more_ = false; return; }
+        opened_more_ = key;
         if (click) click();
       };
     }
-    const core::ControlId id = ItemNodes::id(it, "im:");
     b.add_item(id, vt);
     return id;
   }
 
+  struct MoreRow {
+    core::ControlId id;
+    std::string key;
+    std::function<void()> click;
+  };
+  std::vector<MoreRow> more_rows_;            // this render's "N more..." rows
+  std::string pressed_more_;                  // the one pressed as focus arrived, while focus stays on it
+  std::optional<core::ControlId> first_rest_; // the first of the rest shown
   ItemNodes nodes_{*this};
   game::Surface surface_;
   int frame_ = 0;

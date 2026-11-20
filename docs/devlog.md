@@ -1549,3 +1549,8 @@ Five things that were rules without a tool behind them.
   container (`more_interactions_container`, `GetMoreInteractions`) with that category's rest. Opening "6 more..."
   with "35 more..." open closed the 35 (seen in the Caliph's debug categories). So the menu cannot show every
   category's rest at once; nothing built.
+- The user: "do that" (open each "N more..." as focus arrives). Built: InteractionMenuScreen::on_update presses a
+  "N more..." whose rest is not shown when focus is on it (the node's own click), focus staying on it; Enter on an
+  open one goes to the first of the rest. LIVE, the heir's menu: Down onto Personal's "2 more..." showed its rest
+  under it (4 of 8); Down into Hostile's "1 more..." closed Personal's and opened Hostile's; Up back to Personal's
+  "2 more..." opened it again; Enter there went to Befriend.
