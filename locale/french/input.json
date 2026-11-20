@@ -2,5 +2,7 @@
   "mod.ctrl": "Ctrl",
   "mod.shift": "Maj",
   "mod.alt": "Alt",
-  "mod.alt.macos": "Option"
+  "mod.alt.macos": "Option",
+  "key.comma": "Virgule",
+  "key.space": "Espace"
 }

@@ -1,0 +1,285 @@
+// The hub: the in-game main screen (the map with the HUD around it), read as four stops instead of the HUD's
+// panels: Character (the ruler, then the resources), Map (the map modes, until the map is designed), In progress,
+// and Screens (the mod's own screens with their counts, then the game's windows with their keys). Any other panel
+// the HUD shows (the outliner) follows as a stop of its own, read the fallback's way, so nothing is unreachable.
+// docs/design-notes.md, "The in-game hub". Coming back to it says the date and the speed.
+#include <cstdlib>
+
+#include "app/hud_rows.h"
+#include "app/ingame.h"
+#include "app/mod_screen.h"
+#include "app/screens.h"
+#include "app/speech.h"
+#include "app/surface_screen.h"
+#include "core/controls.h"
+#include "core/game_text.h"
+#include "core/loc.h"
+#include "core/message_builder.h"
+#include "game/hud.h"
+#include "game/keys.h"
+#include "game/text.h"
+
+namespace ck3::app {
+namespace {
+
+namespace keys = game::keys;
+
+// The HUD's parts the hub reads itself. Any other surface that is not a window is read generically after them.
+struct Part { const char* layer; const char* name; };
+constexpr Part kHubParts[] = {
+    {"bottom", "message_feed_widget"},   // the Messages screen (Ctrl+M)
+    {"bottom", "bottom_bar"},
+    {"hud_layer", "ingame_topbar"},
+    {"hud_layer", "action_items"},       // the tips: the Alerts screen (Ctrl+A)
+    {"top", "timeline_widget"},          // the date and speed: Shift+T; its buttons are shortcut holders
+};
+bool hub_part(const game::Surface& s) {
+  for (const Part& p : kHubParts)
+    if (s.layer == p.layer && s.name == p.name) return true;
+  return false;
+}
+
+// The game's windows, by the game's own name for each and the key that opens it (gui/shortcuts.shortcuts; the
+// letter ones with the mod's Ctrl, app/ingame.cpp). Enter runs that key's shortcut, with the game's own checks.
+struct GameWindow {
+  const char* name_key;   // the game's localization key for its name
+  int key;
+  bool ctrl, shift, alt;
+  int game_key;           // the key the game's shortcut has
+  unsigned game_mods;     // 1 Shift, 2 Ctrl, 4 Alt
+};
+constexpr GameWindow kWindows[] = {
+    {"game_concept_character", keys::F1, false, false, false, keys::F1, 0},
+    {"MY_REALM_BUTTON", keys::F1 + 1, false, false, false, keys::F1 + 1, 0},
+    {"MILITARY_BUTTON", keys::F1 + 2, false, false, false, keys::F1 + 2, 0},
+    {"COUNCIL_BUTTON", keys::F1 + 3, false, false, false, keys::F1 + 3, 0},
+    {"TRADE_BUTTON", keys::F1 + 4, false, false, false, keys::F1 + 4, 0},
+    {"COURT_BUTTON", keys::F1 + 5, false, false, false, keys::F1 + 5, 0},
+    {"INTRIGUE_BUTTON", keys::F1 + 6, false, false, false, keys::F1 + 6, 0},
+    {"FACTION_BUTTON", keys::F1 + 7, false, false, false, keys::F1 + 7, 0},
+    {"DECISIONS_BUTTON", keys::F1 + 8, false, false, false, keys::F1 + 8, 0},
+    {"HEADING_ENCYCLOPEDIA", keys::F1 + 9, false, false, false, keys::F1 + 9, 0},
+    {"LEDGER_WINDOW_TITLE", keys::F1, false, true, false, keys::F1, 1},
+    {"ROYAL_COURT", keys::F1 + 1, false, true, false, keys::F1 + 1, 1},
+    {"game_concept_government", keys::F1, false, false, true, keys::F1, 4},
+    {"game_concept_faith", keys::R, false, false, true, keys::R, 4},
+    {"game_concept_culture", keys::T, false, false, true, keys::T, 4},
+    {"ACTIVITY_LIST_BUTTON", keys::A, false, false, true, keys::A, 4},
+    {"game_concept_wars", keys::W, false, false, true, keys::W, 4},
+    {"game_concept_domicile", keys::A + 3, false, false, true, keys::A + 3, 4},   // D
+    {"SITUATION_LIST_WINDOW_HEADER", keys::Digit0, true, false, false, keys::Digit0, 0},
+    {"TOGGLE_OUTLINER", keys::Q, true, false, false, keys::Q, 0},
+    {"BUILD_QUEUE_WINDOW_TITLE", keys::Comma, true, false, false, keys::Comma, 0},
+    {"FIND_CHARACTER", keys::C, true, false, false, keys::C, 0},
+    {"FIND_TITLE", keys::V, true, false, false, keys::V, 0},
+    {"MESSAGE_SETTINGS_WINDOW_NAME", keys::M, true, true, false, keys::M, 0},
+};
+
+// The mod's screens, first in the Screens stop, each with how many things are in it.
+struct ModEntry { const char* screen; const char* name_key; int key; };
+constexpr ModEntry kModScreens[] = {
+    {"mod.alerts", "screen.alerts", keys::A},
+    {"mod.messages", "screen.messages", keys::M},
+    {"mod.resources", "screen.resources", keys::R},
+    {"mod.in_progress", "screen.in_progress", keys::W},
+};
+
+int shown_children_count(game::Widget under, std::string_view name) {
+  const game::Widget w = under ? game::find(under, name) : nullptr;
+  return w ? static_cast<int>(game::shown_children(w).size()) : 0;
+}
+// Every shown widget of this name under `w`.
+int count_named(game::Widget w, std::string_view name, int depth = 0) {
+  if (depth > 40 || game::hidden(w)) return 0;
+  int n = game::name(w) == name ? 1 : 0;
+  for (game::Widget k : game::children(w)) n += count_named(k, name, depth + 1);
+  return n;
+}
+// How many things each of the mod's screens holds now; -1 = it has no count.
+int count_of(std::string_view screen) {
+  if (screen == "mod.alerts") {
+    const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar");
+    int n = 0;
+    if (game::is_widget(top.widget))
+      n += shown_children_count(top.widget, "alert_items") + shown_children_count(top.widget, "diplomatic_items");
+    const game::Surface tips = hud_rows::part("hud_layer", "action_items");
+    if (game::is_widget(tips.widget))
+      for (const game::Item& item : game::items(tips.widget))
+        if (!item.label.empty()) { n += std::atoi(item.label.c_str()); break; }
+    return n;
+  }
+  if (screen == "mod.messages") {
+    const game::Surface feed = hud_rows::part("bottom", "message_feed_widget");
+    return game::is_widget(feed.widget) ? count_named(feed.widget, "header") : 0;
+  }
+  return -1;
+}
+
+class HubScreen : public core::Screen {
+ public:
+  std::string_view key() const override { return "hub"; }
+  bool is_active() override {
+    return game::hud::in_game() && game::is_widget(hud_rows::part("hud_layer", "ingame_topbar").widget);
+  }
+  int layer() const override { return 1; }   // over the fallback's base screen, under every window
+  bool wrap() const override { return true; }
+  bool keep_state_on_pop() const override { return true; }
+  // Arriving, and coming back from a window: the date and the speed.
+  std::string screen_name() const override {
+    core::MessageBuilder b;
+    b.list_item().fragment(game::hud::date());
+    b.list_item().fragment(game::hud::speed_name(game::hud::speed()));
+    if (game::hud::manually_paused().value_or(false)) b.list_item().fragment(game::hud::paused_word());
+    return b.build();
+  }
+  // Escape is the game's: the in-game menu.
+  std::vector<core::ScreenAction> actions() override {
+    return {{std::string(core::action_ids::Back), [] { keys::pass_to_game(keys::Escape); }}};
+  }
+
+  void build(core::GraphBuilder& b) override {
+    character(b);
+    map(b);
+    b.begin_stop("in_progress").push_context(loc::text("section.in_progress"));
+    hud_rows::add_in_progress(b, nodes_, "hub/in_progress/");
+    b.pop_context();
+    screens(b);
+    others(b);
+  }
+
+ private:
+  void add_items(core::GraphBuilder& b, const game::Surface& s, game::Widget under, const std::string& prefix) {
+    if (!under) return;
+    const std::vector<game::Item> items = game::items(under);
+    for (std::size_t i = 0; i < items.size(); i++) {
+      const std::string label = nodes_.label(items, i, current_frame());
+      if (label.empty() || captions::is_caption(items, i)) continue;
+      game::Item item = items[i];
+      item.key = game::path(s.widget, item.widget);
+      b.add_item(ItemNodes::id(item, prefix), nodes_.node(s, item, label));
+    }
+  }
+
+  void character(core::GraphBuilder& b) {
+    b.begin_stop("character").push_context(loc::text("section.character"));
+    const game::Surface bar = hud_rows::part("bottom", "bottom_bar");
+    if (game::is_widget(bar.widget)) {
+      // The ruler: the portrait says nothing (its tooltip is off), so the name and age come from the text engine.
+      const std::string name = hud_rows::engine("[GetPlayer.GetFullNameNoTooltip]");
+      if (!name.empty()) {
+        const std::string age = hud_rows::engine("[GetPlayer.GetAge]");
+        const std::string label = age.empty() ? name : loc::text("hub.ruler", {{"name", name}, {"age", age}});
+        if (const game::Widget portrait = game::find(bar.widget, "tutorial_highlight_bottom_left_portrait_button")) {
+          game::Item item = game::describe(portrait, game::path(bar.widget, portrait));
+          b.add_item(ItemNodes::id(item, "hub/"), nodes_.node(bar, item, label));
+        } else {
+          b.add_label(core::ControlId::structural(core::Key("hub/ruler")), [label] { return label; });
+        }
+      }
+      add_items(b, bar, game::find(bar.widget, "side_bottom_left_tabs"), "hub/");
+      if (const game::Widget left = game::find(bar.widget, "bottom_left_bar")) {
+        add_items(b, bar, left, "hub/");
+        if (const game::Widget stress = game::find(left, "stress_widget")) hud_rows::add_tip_row(b, nodes_, bar, stress, "hub/");
+      }
+    }
+    const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar");
+    if (game::is_widget(top.widget))
+      if (const game::Widget objective = game::find(top.widget, "ruler_objective_button")) {
+        game::Item item = game::describe(objective, game::path(top.widget, objective));
+        const std::string label = nodes_.label(item, current_frame());
+        if (!label.empty()) b.add_item(ItemNodes::id(item, "hub/"), nodes_.node(top, item, label));
+      }
+    hud_rows::add_resources(b, nodes_, "hub/");
+    b.pop_context();
+  }
+
+  void map(core::GraphBuilder& b) {
+    const game::Surface bar = hud_rows::part("bottom", "bottom_bar");
+    if (!game::is_widget(bar.widget)) return;
+    const game::Widget political = game::find_any(bar.widget, "political_map");
+    const game::Widget modes = political ? game::parent(political) : nullptr;
+    if (!modes) return;
+    b.begin_stop("map").push_context(loc::text("section.map"));
+    add_items(b, bar, modes, "hub/");
+    b.pop_context();
+  }
+
+  void screens(core::GraphBuilder& b) {
+    b.begin_stop("screens").push_context(loc::text("section.screens"));
+    for (const ModEntry& e : kModScreens) {
+      const std::string screen = e.screen, name_key = e.name_key;
+      const core::Chord chord{e.key, true, false, false};
+      auto label = [screen, name_key, chord] {
+        core::MessageBuilder m;
+        m.list_item().fragment(loc::text(name_key));
+        if (const int n = count_of(screen); n >= 0) m.list_item().fragment(std::to_string(n));
+        m.list_item().fragment(ingame::key_text(chord));
+        return m.build();
+      };
+      b.add_item(core::ControlId::structural(core::Key("hub/screen/" + screen)),
+                 core::controls::button(label, [screen] { mod_screens::toggle(screen); }));
+    }
+    for (const GameWindow& w : kWindows) {
+      const std::string name_key = w.name_key;
+      if (game::localize(name_key).empty()) continue;   // not in this game
+      const core::Chord chord{w.key, w.ctrl, w.shift, w.alt};
+      const int game_key = w.game_key;
+      const unsigned mods = w.game_mods;
+      auto label = [name_key, chord] {
+        core::MessageBuilder m;
+        m.list_item().fragment(hud_rows::engine(name_key));
+        m.list_item().fragment(ingame::key_text(chord));
+        return m.build();
+      };
+      auto open = [game_key, mods] {
+        if (!keys::give_shortcut(game_key, mods)) speech::speak(loc::text("hub.unavailable"), true);
+      };
+      b.add_item(core::ControlId::structural(core::Key(std::string("hub/window/") + w.name_key)),
+                 core::controls::button(label, open));
+    }
+    b.pop_context();
+  }
+
+  // Whatever else the HUD shows that is not a window (the outliner): as the fallback reads it.
+  void others(core::GraphBuilder& b) {
+    for (const game::Surface& s : surfaces_now()) {
+      if (s.window || hub_part(s) || !game::is_widget(s.widget)) continue;
+      const std::string key = "hub/other/" + s.layer + "/" + s.name;
+      b.begin_stop(core::Key(key));
+      add_items(b, s, s.widget, key + "/");
+    }
+  }
+
+  ItemNodes nodes_{*this};
+};
+
+class RowsScreen : public ModScreen {
+ public:
+  RowsScreen(std::string key, std::string name_key, bool resources)
+      : ModScreen(std::move(key)), name_key_(std::move(name_key)), resources_(resources) {}
+  std::string screen_name() const override { return loc::text(name_key_); }
+  void build(core::GraphBuilder& b) override {
+    b.begin_stop("rows");
+    const std::string prefix = std::string(key()) + "/";
+    if (resources_) hud_rows::add_resources(b, nodes_, prefix);
+    else hud_rows::add_in_progress(b, nodes_, prefix);
+  }
+ private:
+  std::string name_key_;
+  bool resources_;
+  ItemNodes nodes_{*this};
+};
+
+}  // namespace
+
+void register_hub(core::ScreenManager& screens) {
+  screens.register_screen(std::make_unique<HubScreen>());
+  auto resources = std::make_unique<RowsScreen>("mod.resources", "screen.resources", true);
+  auto in_progress = std::make_unique<RowsScreen>("mod.in_progress", "screen.in_progress", false);
+  mod_screens::add(resources.get());
+  mod_screens::add(in_progress.get());
+  screens.register_screen(std::move(resources));
+  screens.register_screen(std::move(in_progress));
+}
+
+}  // namespace ck3::app

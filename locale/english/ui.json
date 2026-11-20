@@ -51,5 +51,16 @@
   "sort.ascending": "sorted ascending",
   "sort.descending": "sorted descending",
   "fallback.unlabelled": "unlabelled",
-  "time.unpaused": "Unpaused"
+  "time.unpaused": "Unpaused",
+  "section.character": "Character",
+  "section.map": "Map",
+  "section.in_progress": "In progress",
+  "section.screens": "Screens",
+  "screen.alerts": "Alerts",
+  "screen.messages": "Messages",
+  "screen.resources": "Resources",
+  "screen.in_progress": "In progress",
+  "hub.ruler": "{name}, age {age}",
+  "hub.nothing_in_progress": "Nothing in progress",
+  "hub.unavailable": "Not available"
 }

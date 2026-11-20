@@ -3,6 +3,8 @@
 // (docs/design-notes.md, "The in-game hub"; README.md lists them): the mod's own screens (Ctrl+A, Ctrl+M, Ctrl+R,
 // Ctrl+W), the time (Shift+Space, Shift+1 to Shift+5, Shift+T), and Ctrl versions of the game's window keys that
 // are bare letters (bare letters are the type-ahead's). Outside a game they do nothing and take nothing.
+#include <string>
+
 #include "core/input.h"
 
 namespace ck3::app::ingame {
@@ -13,6 +15,8 @@ void register_actions(core::InputManager& m);
 void update_keys(core::InputManager& m, bool in_game, bool typing);
 // Once per tick, after the input layer's: says what a time key changed once the game has done it.
 void tick();
+// A chord as the player reads it ("Ctrl+Shift+M", "F1", "Alt+R"), in the game's language.
+std::string key_text(const core::Chord& chord);
 // Forget everything (the core is stopping).
 void reset();
 

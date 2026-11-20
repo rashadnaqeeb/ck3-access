@@ -54,6 +54,8 @@ bool surfaces_stale();
 // The surface with this layer and name as last read; its widget is null when it is not showing.
 game::Surface showing(const std::string& layer, const std::string& name);
 int current_frame();
+// Every surface as last read, bottom to top.
+const std::vector<game::Surface>& surfaces_now();
 // The game is building its front end (at start-up, from before it has an interface; on leaving a game): no surface
 // is read meanwhile (update_surfaces), and the loading screen of loading.cpp says so.
 bool front_end_building();

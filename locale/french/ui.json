@@ -51,5 +51,16 @@
   "sort.ascending": "tri croissant",
   "sort.descending": "tri décroissant",
   "fallback.unlabelled": "sans étiquette",
-  "time.unpaused": "Reprise"
+  "time.unpaused": "Reprise",
+  "section.character": "Personnage",
+  "section.map": "Carte",
+  "section.in_progress": "En cours",
+  "section.screens": "Écrans",
+  "screen.alerts": "Alertes",
+  "screen.messages": "Messages",
+  "screen.resources": "Ressources",
+  "screen.in_progress": "En cours",
+  "hub.ruler": "{name}, {age} ans",
+  "hub.nothing_in_progress": "Rien en cours",
+  "hub.unavailable": "Indisponible"
 }

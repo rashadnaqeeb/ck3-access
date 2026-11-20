@@ -1,0 +1,119 @@
+#include "app/hud_rows.h"
+
+#include <chrono>
+#include <unordered_map>
+
+#include "app/surface_screen.h"
+#include "core/controls.h"
+#include "core/game_text.h"
+#include "core/loc.h"
+#include "core/message_builder.h"
+#include "game/text.h"
+
+namespace ck3::app::hud_rows {
+namespace {
+
+bool is_layout(game::Widget w) {
+  const std::string c = game::class_name(w);
+  return c == "CPdxGuiHBoxLayout" || c == "CPdxGuiVBoxLayout" || c == "CPdxGuiFlowContainer" ||
+         c == "CPdxGuiContainer";
+}
+
+bool has_text(game::Widget w) {
+  return game::first_where(w, [](game::Widget x) { return game::is_text(x) && !game::raw_text(x).empty(); }) != nullptr;
+}
+
+// The resources: the outermost widgets under `resources` that are not layouts and show a text.
+void collect(game::Widget w, std::vector<game::Widget>& out, int depth = 0) {
+  if (depth > 12) return;
+  for (game::Widget k : game::shown_children(w)) {
+    if (is_layout(k)) collect(k, out, depth + 1);
+    else if (has_text(k)) out.push_back(k);
+  }
+}
+
+// Up to the first colon (either width), trimmed: "Total Soldiers: 684/684" -> "Total Soldiers".
+std::string before_colon(const std::string& line) {
+  std::size_t at = line.find(':');
+  const std::size_t wide = line.find("\xEF\xBC\x9A");   // U+FF1A
+  if (wide != std::string::npos && (at == std::string::npos || wide < at)) at = wide;
+  std::string s = at == std::string::npos ? line : line.substr(0, at);
+  while (!s.empty() && s.back() == ' ') s.pop_back();
+  return s;
+}
+
+}  // namespace
+
+std::string engine(const std::string& expression) {
+  struct Entry { std::string text; std::chrono::steady_clock::time_point at; };
+  static std::unordered_map<std::string, Entry> cache;
+  const auto now = std::chrono::steady_clock::now();
+  auto it = cache.find(expression);
+  if (it != cache.end() && now - it->second.at < std::chrono::seconds(1)) return it->second.text;
+  std::string text = core::plain_game_text(game::text::evaluate(expression));
+  cache[expression] = {text, now};
+  return text;
+}
+
+game::Surface part(const char* layer, const char* name) { return showing(layer, name); }
+
+void add_tip_row(core::GraphBuilder& b, ItemNodes& nodes, const game::Surface& surface, game::Widget w,
+                 const std::string& prefix) {
+  // What carries the tooltip: the first shown child that is no layout and no text (a button, or the widget a
+  // `tooltipwidget` hangs on), else the widget itself.
+  game::Widget holder = w;
+  for (game::Widget k : game::shown_children(w))
+    if (!is_layout(k) && !game::is_text(k)) { holder = k; break; }
+  const std::string key = game::path(surface.widget, holder);
+  const std::string first = nodes.tip_line(key, holder, current_frame());
+  std::string name;
+  if (const std::string n = game::name(w); !n.empty()) name = engine("game_concept_" + n);
+  if (name.empty()) name = before_colon(first);
+  core::MessageBuilder label;
+  label.list_item().fragment(name);
+  for (const game::Item& t : game::items(w))
+    if (!t.button && !t.label.empty() && t.label != name) label.list_item().fragment(t.label);
+  game::Item item;
+  item.widget = holder;
+  item.button = game::is_button(holder);
+  item.kind = item.button ? game::Kind::Button : game::Kind::Text;
+  item.disabled = item.button && game::disabled(holder);
+  item.key = key;
+  RowExtras extras;
+  extras.tooltip_from = holder;
+  extras.named_from = first;
+  const std::string spoken = label.build();
+  if (spoken.empty()) return;
+  b.add_item(ItemNodes::id(item, prefix), nodes.node(surface, item, spoken, extras));
+}
+
+bool add_resources(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix) {
+  const game::Surface top = part("hud_layer", "ingame_topbar");
+  if (!game::is_widget(top.widget)) return false;
+  const game::Widget resources = game::find(top.widget, "resources");
+  if (!resources) return false;
+  std::vector<game::Widget> found;
+  collect(resources, found);
+  for (game::Widget r : found) add_tip_row(b, nodes, top, r, prefix);
+  return true;
+}
+
+void add_in_progress(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix) {
+  const game::Surface bar = part("bottom", "bottom_bar");
+  const game::Widget systems = game::is_widget(bar.widget) ? game::find(bar.widget, "in_progress_systems") : nullptr;
+  bool any = false;
+  if (systems) {
+    const std::vector<game::Item> items = game::items(systems);
+    for (std::size_t i = 0; i < items.size(); i++) {
+      const std::string label = nodes.label(items, i, current_frame());
+      if (label.empty() || captions::is_caption(items, i)) continue;
+      game::Item item = items[i];
+      item.key = game::path(bar.widget, item.widget);
+      b.add_item(ItemNodes::id(item, prefix), nodes.node(bar, item, label));
+      any = true;
+    }
+  }
+  if (!any) b.add_label(core::ControlId::structural(core::Key(prefix + "nothing")), [] { return loc::text("hub.nothing_in_progress"); });
+}
+
+}  // namespace ck3::app::hud_rows

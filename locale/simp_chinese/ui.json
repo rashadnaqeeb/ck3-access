@@ -51,5 +51,16 @@
   "sort.ascending": "升序排列",
   "sort.descending": "降序排列",
   "fallback.unlabelled": "无标签",
-  "time.unpaused": "已继续"
+  "time.unpaused": "已继续",
+  "section.character": "角色",
+  "section.map": "地图",
+  "section.in_progress": "进行中",
+  "section.screens": "界面",
+  "screen.alerts": "提醒",
+  "screen.messages": "消息",
+  "screen.resources": "资源",
+  "screen.in_progress": "进行中",
+  "hub.ruler": "{name}，{age}岁",
+  "hub.nothing_in_progress": "没有进行中的事项",
+  "hub.unavailable": "不可用"
 }

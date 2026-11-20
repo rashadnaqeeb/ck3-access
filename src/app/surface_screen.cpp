@@ -152,6 +152,8 @@ game::Surface showing(const std::string& layer, const std::string& name) {
 
 int current_frame() { return g_frame; }
 
+const std::vector<game::Surface>& surfaces_now() { return g_surfaces; }
+
 bool front_end_building() { return g_building; }
 
 void reset_surfaces() {

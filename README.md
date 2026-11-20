@@ -88,7 +88,23 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 
 ### In a game
 
+The main game screen has four sections, `Tab` between them:
+
+- Character: your ruler (name and age; `Enter` opens the character), faith, culture, house, realm, legitimacy,
+  lifestyle, inventory, stress, your objective when you have one, then each resource the game shows you (gold with
+  its monthly change, prestige, piety, renown, soldiers, domain, and whatever your government adds). The tooltip of
+  each is read after it; `Space` opens it as a page.
+- Map: the map modes.
+- In progress: your wars, schemes, raids, situations and the rest, one item each; `Enter` opens it.
+- Screens: the mod's screens with how many things are in each, then the game's windows with their keys; `Enter`
+  opens one.
+
+Coming back to the main screen from a window says the date and the speed.
+
 These work anywhere in a game, over any window.
+
+- `Ctrl+R`: your resources, as a list of their own. `Ctrl+W`: what is in progress. `Escape` or the same key again
+  goes back to where you were.
 
 - `Shift+Space`: pause or unpause.
 - `Shift+1` to `Shift+5`: game speed, slowest to fastest.

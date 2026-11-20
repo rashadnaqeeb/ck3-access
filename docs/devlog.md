@@ -1276,3 +1276,17 @@ Five things that were rules without a tool behind them.
   opened the character window over Find Character (passed to the game). The first Escape in Find Character took
   the game's focus off its search field and did not close it; a second did.
 - Not driven yet: typing in a field with the reserved keys; leaving the game (the keys must stop).
+
+## 2026-11-20: the hub
+
+- The main game screen is the hub (`src/app/hub.cpp`): Character, Map, In progress, Screens, then any other
+  HUD panel read generically. LIVE in Murchad's save: "Petty King Murchad of Munster, age 40" (the text engine:
+  `[GetPlayer.GetFullNameNoTooltip]`, `[GetPlayer.GetAge]`; the portrait's own tooltip is off in the .gui), faith,
+  culture, house, realm, legitimacy, lifestyle, inventory, "Stress Level" (its tooltip's first line), then "Gold,
+  122, +1.9", "Prestige, 1309, +2.4", "Piety", "Renown" (game_concept_dynasty_prestige through the text engine:
+  the plain localizer gives `$...$`), "Total Soldiers, 684", "Domain Limit, 2/5". Screens: "Alerts, 14, Ctrl+A",
+  "Messages, 1, Ctrl+M", then 24 windows by the game's names and keys. Ctrl+R and Ctrl+W open the same rows;
+  Escape back to the hub says "22nd of January, 1067 AD, Normal, Paused".
+- A localization key with a `$ref$` or a `[data]` in it (COUNCIL_BUTTON, DECISIONS_BUTTON) needs the text engine,
+  not `LocalizeStringView`.
+- Not seen yet: a war, a scheme or anything else in progress (this save has none); the ruler objective.

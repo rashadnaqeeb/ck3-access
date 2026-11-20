@@ -23,6 +23,7 @@ void register_join_game(core::ScreenManager& screens);      // join_game.cpp
 void register_loading(core::ScreenManager& screens);        // loading.cpp
 void register_pause_menu(core::ScreenManager& screens);     // pause_menu.cpp
 void register_lobby(core::ScreenManager& screens);          // lobby.cpp
+void register_hub(core::ScreenManager& screens);          // hub.cpp: the hub, Ctrl+R and Ctrl+W
 
 // Focus moved to a row that has no widget behind it (a row read from the game's data, not from the screen): the
 // screen that made the row scrolls the game's own list to it, so what is on screen is what is being read.

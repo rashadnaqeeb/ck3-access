@@ -97,6 +97,17 @@ struct Session {
   int (*game_speed)() = nullptr;          // GetCurrentGameSpeed(): 1 (slowest) to 5, 0 with no game
 };
 
+// The game's text engine (the .gui language: "[GetPlayer.GetFullNameNoTooltip]"), run under the game-state lock.
+// All three or game/text.h answers nothing.
+struct TextEngine {
+  void (*lock)(void* self, int access, const char* label) = nullptr;   // CScopedGameStateLock C1(EGameStateAccess, char const*)
+  void (*unlock)(void* self) = nullptr;                                // CScopedGameStateLock D1
+  // PdxDataLocalizeEx<char const(&)[10], CCharacter const*&>: `text` evaluated with CHARACTER bound to *character
+  GameString (*localize_character)(const StringView* text, void* callback, const char* scope,
+                                   const void* const* character) = nullptr;
+};
+inline constexpr size_t kGameStateLockRoom = 0x48;
+
 // SDL, which the game links statically. All but `ticks` or the keyboard layer is off.
 struct Sdl {
   int (*get_event_filter)(int (**filter)(void*, void*), void** userdata) = nullptr;
@@ -162,12 +173,13 @@ struct Table {
   Gui gui;
   Rules rules;
   Session session;
+  TextEngine text;
   Sdl sdl;
   Layout at;
   // The game's current language as a C string, or null before its localization exists; null when not found.
   const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
   // What bind() could not find, by group; empty = that group is whole.
-  std::string gui_missing, rules_missing, sdl_missing;
+  std::string gui_missing, rules_missing, sdl_missing, text_missing;
   // What the GUI layer runs WITHOUT on this platform and build: abilities not found yet. For the log.
   std::string gui_unavailable;
 };

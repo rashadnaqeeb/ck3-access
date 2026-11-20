@@ -51,5 +51,16 @@
   "sort.ascending": "сортировка по возрастанию",
   "sort.descending": "сортировка по убыванию",
   "fallback.unlabelled": "без названия",
-  "time.unpaused": "Продолжено"
+  "time.unpaused": "Продолжено",
+  "section.character": "Персонаж",
+  "section.map": "Карта",
+  "section.in_progress": "В процессе",
+  "section.screens": "Экраны",
+  "screen.alerts": "Оповещения",
+  "screen.messages": "Сообщения",
+  "screen.resources": "Ресурсы",
+  "screen.in_progress": "В процессе",
+  "hub.ruler": "{name}, возраст {age}",
+  "hub.nothing_in_progress": "Ничего не происходит",
+  "hub.unavailable": "Недоступно"
 }

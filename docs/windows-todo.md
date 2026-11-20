@@ -63,3 +63,5 @@ worked through only when the user calls for Windows to be brought level.
 - **The game session (2026-11-20)**: `binding::Session` (`IsManuallyPaused`, `IsPausedByEvent`,
   `GetCurrentGameSpeed`) has no Windows rows: `Shift+T` there says the date only, and the pause and speed keys
   work but say nothing after.
+- **The text engine (2026-11-20)**: `binding::TextEngine` (`CScopedGameStateLock` C1/D1, `PdxDataLocalizeEx` with a
+  `CCharacter`) has no Windows rows: the hub there has no ruler row and names some windows and resources by nothing.

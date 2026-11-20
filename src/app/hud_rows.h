@@ -1,0 +1,30 @@
+#pragma once
+// Rows read from the in-game HUD, shared by the hub (hub.cpp) and the mod's screens that show the same rows on their
+// own (Ctrl+R Resources, Ctrl+W In progress). Nothing here is a fixed list: what the game shows for this ruler's
+// government, DLC and mods is what is read (docs/design-notes.md, "The in-game hub").
+#include <string>
+
+#include "app/item_nodes.h"
+#include "core/graph_builder.h"
+#include "game/scan.h"
+
+namespace ck3::app::hud_rows {
+
+// CALLS THE ENGINE (game/text.h): an expression of the game's text engine, or a localization key, as the game makes
+// it, cleaned ("[GetPlayer.GetAge]" -> "40", "COUNCIL_BUTTON" -> "Council"). Kept for a second: it takes the
+// game-state lock, and screens are built every frame.
+std::string engine(const std::string& expression);
+// One of the HUD's parts by layer and name ("hud_layer", "ingame_topbar"), if it is showing.
+game::Surface part(const char* layer, const char* name);
+// The resources the top bar shows ("Gold, 122, +1.9"), in its order. Enter does the game's click where the
+// resource is a button; Space opens its tooltip (the breakdown). False when the top bar is not there.
+bool add_resources(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix);
+// The things in progress the bottom bar shows (wars with their war score, schemes, raids, situations ...), one row
+// each, Enter opens it; a line saying there is nothing when there is nothing.
+void add_in_progress(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix);
+// A row for a widget whose words are in its tooltip and the texts under it (a resource, the stress bar): named by
+// `concept`'s game concept when the game has one, else by its tooltip's first line up to a colon.
+void add_tip_row(core::GraphBuilder& b, ItemNodes& nodes, const game::Surface& surface, game::Widget w,
+                 const std::string& prefix);
+
+}  // namespace ck3::app::hud_rows

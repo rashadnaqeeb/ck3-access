@@ -51,5 +51,16 @@
   "sort.ascending": "sortowanie rosnąco",
   "sort.descending": "sortowanie malejąco",
   "fallback.unlabelled": "bez etykiety",
-  "time.unpaused": "Wznowiono"
+  "time.unpaused": "Wznowiono",
+  "section.character": "Postać",
+  "section.map": "Mapa",
+  "section.in_progress": "W toku",
+  "section.screens": "Ekrany",
+  "screen.alerts": "Alerty",
+  "screen.messages": "Wiadomości",
+  "screen.resources": "Zasoby",
+  "screen.in_progress": "W toku",
+  "hub.ruler": "{name}, wiek {age}",
+  "hub.nothing_in_progress": "Nic w toku",
+  "hub.unavailable": "Niedostępne"
 }

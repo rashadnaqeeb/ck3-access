@@ -51,5 +51,16 @@
   "sort.ascending": "昇順で並べ替え",
   "sort.descending": "降順で並べ替え",
   "fallback.unlabelled": "ラベルなし",
-  "time.unpaused": "再開"
+  "time.unpaused": "再開",
+  "section.character": "キャラクター",
+  "section.map": "マップ",
+  "section.in_progress": "進行中",
+  "section.screens": "画面",
+  "screen.alerts": "アラート",
+  "screen.messages": "メッセージ",
+  "screen.resources": "資源",
+  "screen.in_progress": "進行中",
+  "hub.ruler": "{name}、{age}歳",
+  "hub.nothing_in_progress": "進行中のものはありません",
+  "hub.unavailable": "利用できません"
 }

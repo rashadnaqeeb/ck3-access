@@ -2,5 +2,7 @@
   "mod.ctrl": "Strg",
   "mod.shift": "Umschalt",
   "mod.alt": "Alt",
-  "mod.alt.macos": "Wahl"
+  "mod.alt.macos": "Wahl",
+  "key.comma": "Komma",
+  "key.space": "Leertaste"
 }

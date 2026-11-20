@@ -51,5 +51,16 @@
   "sort.ascending": "aufsteigend sortiert",
   "sort.descending": "absteigend sortiert",
   "fallback.unlabelled": "unbeschriftet",
-  "time.unpaused": "Fortgesetzt"
+  "time.unpaused": "Fortgesetzt",
+  "section.character": "Charakter",
+  "section.map": "Karte",
+  "section.in_progress": "Im Gange",
+  "section.screens": "Bildschirme",
+  "screen.alerts": "Hinweise",
+  "screen.messages": "Nachrichten",
+  "screen.resources": "Ressourcen",
+  "screen.in_progress": "Im Gange",
+  "hub.ruler": "{name}, {age} Jahre",
+  "hub.nothing_in_progress": "Nichts im Gange",
+  "hub.unavailable": "Nicht verfügbar"
 }

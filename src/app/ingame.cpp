@@ -125,6 +125,18 @@ void tick() {
   }
 }
 
+std::string key_text(const core::Chord& chord) {
+  return chord.display([](int code) -> std::string {
+    if (code >= keys::A && code <= keys::Z) return std::string(1, static_cast<char>('A' + (code - keys::A)));
+    if (code >= keys::Digit1 && code < keys::Digit0) return std::string(1, static_cast<char>('1' + (code - keys::Digit1)));
+    if (code == keys::Digit0) return "0";
+    if (code >= keys::F1 && code < keys::F1 + 12) return "F" + std::to_string(code - keys::F1 + 1);
+    if (code == keys::Comma) return loc::current().get("input", "key.comma");
+    if (code == keys::Space) return loc::current().get("input", "key.space");
+    return std::to_string(code);
+  });
+}
+
 void reset() {
   g_pending = {};
   g_reserved.clear();

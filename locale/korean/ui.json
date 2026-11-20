@@ -51,5 +51,16 @@
   "sort.ascending": "오름차순 정렬",
   "sort.descending": "내림차순 정렬",
   "fallback.unlabelled": "레이블 없음",
-  "time.unpaused": "재개됨"
+  "time.unpaused": "재개됨",
+  "section.character": "캐릭터",
+  "section.map": "지도",
+  "section.in_progress": "진행 중",
+  "section.screens": "화면",
+  "screen.alerts": "알림",
+  "screen.messages": "메시지",
+  "screen.resources": "자원",
+  "screen.in_progress": "진행 중",
+  "hub.ruler": "{name}, {age}세",
+  "hub.nothing_in_progress": "진행 중인 항목 없음",
+  "hub.unavailable": "사용할 수 없음"
 }

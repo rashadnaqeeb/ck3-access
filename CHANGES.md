@@ -1,5 +1,9 @@
 # Unreleased
 
+- The main game screen is read as four sections: Character (your ruler, then your resources with their monthly
+  change), Map (the map modes), In progress (wars, schemes and the like) and Screens (every window with its key).
+  Coming back to it says the date and the speed.
+- `Ctrl+R` lists your resources and `Ctrl+W` what is in progress, from anywhere in a game.
 - In a game, from anywhere: `Shift+Space` pauses and unpauses, `Shift+1` to `Shift+5` set the speed, and `Shift+T`
   says the date, the speed and why the game is paused.
 - In a game, the game's own `F` and `Alt` keys for its windows work (`F1` your character, `Alt+R` faith...), and its

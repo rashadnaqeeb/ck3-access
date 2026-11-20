@@ -51,5 +51,16 @@
   "sort.ascending": "orden ascendente",
   "sort.descending": "orden descendente",
   "fallback.unlabelled": "sin etiqueta",
-  "time.unpaused": "Reanudado"
+  "time.unpaused": "Reanudado",
+  "section.character": "Personaje",
+  "section.map": "Mapa",
+  "section.in_progress": "En curso",
+  "section.screens": "Pantallas",
+  "screen.alerts": "Alertas",
+  "screen.messages": "Mensajes",
+  "screen.resources": "Recursos",
+  "screen.in_progress": "En curso",
+  "hub.ruler": "{name}, {age} años",
+  "hub.nothing_in_progress": "Nada en curso",
+  "hub.unavailable": "No disponible"
 }

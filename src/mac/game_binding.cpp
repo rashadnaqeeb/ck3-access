@@ -208,6 +208,21 @@ void bind(const Services* sv) {
   maybe(session.paused_by_event, "__Z15IsPausedByEventv");
   maybe(session.game_speed, "__Z19GetCurrentGameSpeedv");
 
+  // The text engine (read whole 2026-11-19 for the map probes and again 2026-11-20; docs/game-facts.md, "The map,
+  // driven live"): CScopedGameStateLock C1 is a member on a 0x48-byte buffer (x0), w1 the access (1 = read only), x2
+  //   a label; it tail-calls the three-argument form with "sync status = access is 2"; D1 tail-calls D2, which
+  //   releases. Main thread; nests on a thread that has the lock.
+  // PdxDataLocalizeEx<char const(&)[10], CCharacter const*&>: static (folded with the [6] form), x0 the text as a
+  //   CPdxStringView, x1 a callback (null), x2 the scope's name (strlen), x3 a pointer to the character pointer (read
+  //   once, stored in a data container: never dereferenced for an expression that does not use the scope); returns a
+  //   CString through x8; writes only its own stack.
+  TextEngine& text = g_table.text;
+  const Lookup words{sv, &g_table.text_missing};
+  words(text.lock, "__ZN20CScopedGameStateLockC1E16EGameStateAccessPKc");
+  words(text.unlock, "__ZN20CScopedGameStateLockD1Ev");
+  words(text.localize_character,
+        "__Z17PdxDataLocalizeExIJRA10_KcRPK10CCharacterEE7CStringRK14CPdxStringViewP39CPdxDataFactoryMissingStatementCallbackDpOT_");
+
   Sdl& sdl = g_table.sdl;
   const Lookup key{sv, &g_table.sdl_missing};
   key(sdl.get_event_filter, "_SDL_GetEventFilter");
