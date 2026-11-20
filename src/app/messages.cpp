@@ -107,8 +107,12 @@ class MessagesScreen : public ModScreen {
       if (links.size() == 1) { game::click(links[0]); screen->close(); return; }
       std::vector<std::string> names, paths;
       for (Widget l : links) {
+        // A portrait's tooltip begins with the character's opinion of you ("+100") and names them after it.
         const core::GameText tip = core::clean_game_text(game::tooltip(l));
-        names.push_back(tip.lines.empty() ? loc::text("fallback.unlabelled") : tip.lines.front().text);
+        std::string name;
+        for (const core::TextLine& line : tip.lines)
+          if (line.text.find_first_not_of("+-0123456789. ") != std::string::npos) { name = line.text; break; }
+        names.push_back(name.empty() ? loc::text("fallback.unlabelled") : name);
         paths.push_back(game::path(f.widget, l));
       }
       core::ChoiceScreen::open(*screen, loc::text("messages.links"), names, -1, [screen, paths](int i) {

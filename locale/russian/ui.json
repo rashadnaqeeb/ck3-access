@@ -70,5 +70,11 @@
   "alerts.dismiss_all": "Скрыть все",
   "alerts.days_left": "осталось {days} {days|день|дня|дней}",
   "messages.none": "Нет сообщений",
-  "messages.links": "О ком"
+  "messages.links": "О ком",
+  "toast.name": "Уведомление",
+  "toast.dismiss": "Закрыть",
+  "announce.message": "Сообщение: {title}",
+  "announce.offer": "Предложение: {title}",
+  "announce.alert": "Оповещение: {title}",
+  "event.options": "Варианты"
 }

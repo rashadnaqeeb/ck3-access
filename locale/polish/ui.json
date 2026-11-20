@@ -70,5 +70,11 @@
   "alerts.dismiss_all": "Odrzuć wszystkie",
   "alerts.days_left": "pozostało {days} {days|dzień|dni|dni}",
   "messages.none": "Brak wiadomości",
-  "messages.links": "Dotyczy"
+  "messages.links": "Dotyczy",
+  "toast.name": "Powiadomienie",
+  "toast.dismiss": "Odrzuć",
+  "announce.message": "Wiadomość: {title}",
+  "announce.offer": "Oferta: {title}",
+  "announce.alert": "Alert: {title}",
+  "event.options": "Opcje"
 }

@@ -4,6 +4,7 @@
 #include <memory>
 #include <optional>
 
+#include "app/announcer.h"
 #include "app/dropdown_list.h"
 #include "app/ingame.h"
 #include "app/mod_screen.h"
@@ -92,6 +93,7 @@ void start(const Services* sv) {
   g->screens.set_navigator([](core::Screen* s) { if (g) g->nav->attach(s); }, [] { if (g) g->nav->ensure_focus(); });
   register_actions(g->input);
   ingame::register_actions(g->input);
+  register_event_keys(g->input);
   register_screens(g->screens);
   std::string error;
   g->keys_installed = keys::install(sv, &error);
@@ -121,6 +123,7 @@ void tick() {
   const bool typing = keys_spent || (current && current->captures_raw_input());
   const bool in_game = game::hud::in_game();
   ingame::update_keys(g->input, in_game, typing);
+  announcer::tick(in_game && game::is_widget(game::find_surface("top", "timeline_widget").widget));
   if (typing) {   // the navigation stands down; the keys that work everywhere (the mod's screens) still do
     g->input.set_live_categories({});
     g->input.tick(seconds, keys::source(), {});
@@ -151,11 +154,16 @@ void stop() {
   dropdown_list::reset();
   text_entry::reset();
   ingame::reset();
+  announcer::reset();
   mod_screens::reset();
   reset_surfaces();
   core::Screen::set_host({}, {});
   g.reset();
   core::Screen::drain_retired();
+}
+
+void focus_row(const core::ControlId& id) {
+  if (g && g->nav) g->nav->focus_node(id, true);
 }
 
 void log_line(const std::string& line) {

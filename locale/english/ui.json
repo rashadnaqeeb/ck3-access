@@ -70,5 +70,11 @@
   "alerts.dismiss_all": "Dismiss all",
   "alerts.days_left": "{days} {days|day|days} left",
   "messages.none": "No messages",
-  "messages.links": "About"
+  "messages.links": "About",
+  "toast.name": "Notification",
+  "toast.dismiss": "Dismiss",
+  "announce.message": "Message: {title}",
+  "announce.offer": "Offer: {title}",
+  "announce.alert": "Alert: {title}",
+  "event.options": "Options"
 }

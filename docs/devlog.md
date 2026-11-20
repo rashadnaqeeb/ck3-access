@@ -1310,3 +1310,18 @@ Five things that were rules without a tool behind them.
   game showed "(Modified)" checksums: that byte is not the debug flag (to look at again).
 - The walk recorded again in debug mode: every save reads "Different version" and the checksum "(Modified)".
 - The hub waits for the HUD's date before it is read: on loading it had said "Fastest, Paused" with no date.
+
+## 2026-11-20: toasts, announcements, events
+
+- Toasts (LIVE): the toast handler is the in-game interface's view 0x7d (`GetCurrentIngameInterfaceHandlerIfIngame`,
+  +0x90 + view*8, checked to be a `CToastMessageHandler` by its class before use). The pop-up holds the toast with
+  `StartDelayingMessage` every frame it shows: two console toasts stayed past 15 s; Escape (`DismissMessage`) brought
+  the second into the pop-up, and the second Escape closed it back to the hub. With the game running a real toast
+  came: "Rite Changed", "Catholicism adopted Purgatorium as Permitted", Message Settings, Dismiss.
+- Announcements (LIVE): "Message: news_one" for a feed message made from the console. Alerts and offers are
+  announced by their tooltip's first line when a grid's count changes (not seen arrive yet).
+- Events (LIVE, a letter from the Pope that paused the game): the letter's text, its sender's portrait named by its
+  tooltip ("Pope Alexander II of the Papacy, 57": a portrait's tooltip begins with the opinion, "-12", and names
+  the character on its next line; the same held the heir's "+100" in a message), then "Options, So be it."; `1`
+  moved there, Enter picked it. `Shift+T` said "Paused by Event" (the game's reason has no title for a letter).
+- Not seen yet: a character event, a full-screen event, an event with several options.

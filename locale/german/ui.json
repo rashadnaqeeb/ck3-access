@@ -70,5 +70,11 @@
   "alerts.dismiss_all": "Alle verwerfen",
   "alerts.days_left": "noch {days} {days|Tag|Tage}",
   "messages.none": "Keine Nachrichten",
-  "messages.links": "Betrifft"
+  "messages.links": "Betrifft",
+  "toast.name": "Benachrichtigung",
+  "toast.dismiss": "Verwerfen",
+  "announce.message": "Nachricht: {title}",
+  "announce.offer": "Angebot: {title}",
+  "announce.alert": "Hinweis: {title}",
+  "event.options": "Optionen"
 }

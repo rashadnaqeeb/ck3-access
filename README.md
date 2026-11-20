@@ -112,6 +112,12 @@ These work anywhere in a game, over any window.
   is about, or a list of them when there are several; `Delete` dismisses it; the list ends with Dismiss all.
 - `Ctrl+R`: your resources, as a list of their own. `Ctrl+W`: what is in progress.
 - `Escape`, or the same key again, closes these and goes back to where you were.
+- A toast (the game's short notices) opens at once as a pop-up over everything and stays until you dismiss it:
+  its title, its description, who or what it is about (`Enter` opens it), Message Settings and Dismiss. `Escape`
+  dismisses it; the next one, if any, comes into the same pop-up.
+- New messages, alerts and offers are announced as they arrive ("Message: ...", "Alert: ...", "Offer: ...").
+- Events: the text first (the people in it are items: `Enter` opens one), then the options. `1` to `9` move to that
+  option without picking it; `Enter` picks. (The game's own `Shift+1` and so on are the speed keys here.)
 
 - `Shift+Space`: pause or unpause.
 - `Shift+1` to `Shift+5`: game speed, slowest to fastest.

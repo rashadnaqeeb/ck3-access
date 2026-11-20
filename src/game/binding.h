@@ -99,6 +99,15 @@ struct Session {
   int (*game_speed)() = nullptr;          // GetCurrentGameSpeed(): 1 (slowest) to 5, 0 with no game
 };
 
+// The toasts: the in-game interface's toast handler, held and dismissed the way its own toast does. All of these or
+// game/toasts.h is off (the toast then hides itself after the game's 11 seconds).
+struct Toasts {
+  void* (*ingame_handler)() = nullptr;          // GetCurrentIngameInterfaceHandlerIfIngame()
+  void (*start_delaying)(void* toasts) = nullptr;   // CToastMessageHandler::StartDelayingMessage()
+  void (*stop_delaying)(void* toasts) = nullptr;    // CToastMessageHandler::StopDelayingMessage()
+  void (*dismiss)(void* toasts) = nullptr;          // CToastMessageHandler::DismissMessage()
+};
+
 // The game's text engine (the .gui language: "[GetPlayer.GetFullNameNoTooltip]"), run under the game-state lock.
 // All three or game/text.h answers nothing.
 struct TextEngine {
@@ -169,6 +178,10 @@ struct Layout {
   size_t idler_gfx_handler = kUnknown;     // CFrontEndInterfaceHandler*, CFrontendInterfaceIdlerGfx
   size_t handler_load_view = kUnknown;     // CFrontEndLoadView*, CFrontEndInterfaceHandler
   size_t load_view_listed = kUnknown;      // bool, CFrontEndLoadView: the list of saves has been read
+  // The in-game interface (CIngameInterfaceHandler) and its toasts
+  size_t ingame_views = kUnknown;          // its views by EIngameView, an array of pointers
+  int toast_view = -1;                     // the EIngameView of the toasts (CToastMessageHandler)
+  size_t toast_count = kUnknown;           // int, CToastMessageHandler: the toasts queued, the one shown first
 };
 
 struct Table {
@@ -176,12 +189,13 @@ struct Table {
   Rules rules;
   Session session;
   TextEngine text;
+  Toasts toasts;
   Sdl sdl;
   Layout at;
   // The game's current language as a C string, or null before its localization exists; null when not found.
   const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
   // What bind() could not find, by group; empty = that group is whole.
-  std::string gui_missing, rules_missing, sdl_missing, text_missing;
+  std::string gui_missing, rules_missing, sdl_missing, text_missing, toasts_missing;
   // What the GUI layer runs WITHOUT on this platform and build: abilities not found yet. For the log.
   std::string gui_unavailable;
 };

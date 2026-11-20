@@ -70,5 +70,11 @@
   "alerts.dismiss_all": "Tout ignorer",
   "alerts.days_left": "encore {days} {days|jour|jours}",
   "messages.none": "Aucun message",
-  "messages.links": "Concerne"
+  "messages.links": "Concerne",
+  "toast.name": "Notification",
+  "toast.dismiss": "Ignorer",
+  "announce.message": "Message : {title}",
+  "announce.offer": "Offre : {title}",
+  "announce.alert": "Alerte : {title}",
+  "event.options": "Options"
 }

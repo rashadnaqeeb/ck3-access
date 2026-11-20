@@ -67,3 +67,5 @@ worked through only when the user calls for Windows to be brought level.
   `CCharacter`) has no Windows rows: the hub there has no ruler row and names some windows and resources by nothing.
 - **The right-click (2026-11-20)**: `Gui::on_right_click` (`CPdxGuiButtonBase::OnRightClick`) has no Windows row:
   `Delete` and `Backspace` dismiss nothing there.
+- **The toasts (2026-11-20)**: `binding::Toasts` and the layout's `ingame_views`, `toast_view`, `toast_count` have no
+  Windows rows: toasts there are not opened as a pop-up and hide themselves after the game's 11 seconds.

@@ -70,5 +70,11 @@
   "alerts.dismiss_all": "すべて閉じる",
   "alerts.days_left": "残り{days}日",
   "messages.none": "メッセージはありません",
-  "messages.links": "関連"
+  "messages.links": "関連",
+  "toast.name": "通知",
+  "toast.dismiss": "閉じる",
+  "announce.message": "メッセージ: {title}",
+  "announce.offer": "提案: {title}",
+  "announce.alert": "アラート: {title}",
+  "event.options": "選択肢"
 }

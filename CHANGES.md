@@ -1,5 +1,8 @@
 # Unreleased
 
+- Toasts open at once as a pop-up and stay until you dismiss them (`Escape`); the game holds them meanwhile.
+- New messages, alerts and offers are announced as they come.
+- Events are read as their text, then their options; `1` to `9` move to an option, `Enter` picks it.
 - `Ctrl+A` opens Alerts from anywhere in a game: offers (with the days left), alerts and tips, each group ending
   with Dismiss all. `Ctrl+M` opens Messages: the message feed, newest first; `Enter` opens what a message is about.
 - `Delete`, like `Backspace`, does an item's second action: the game's right-click, which dismisses an alert, a tip

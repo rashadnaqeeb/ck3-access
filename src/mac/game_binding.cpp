@@ -86,6 +86,12 @@ void layout(Layout& at) {
   at.idler_gfx_handler = 0x8;        // [CFrontendInterfaceIdler::HandleMessage(int, unsigned int, void const*); CFrontendInterfaceIdlerGfx::UpdateOneFrame()]
   at.handler_load_view = 0x28;       // [CFrontEndMainView::AccessLoadView()]
   at.load_view_listed = 0xb0;        // [CFrontEndLoadView::CanDoContinue() const]
+  // The in-game interface's views (read whole 2026-11-20): StoreManageableView<T>(EIngameView v) stores the new view
+  // at +0x90 + v*8 of the CIngameInterfaceHandler; Setup stores the toasts with v = 0x7d. CToastMessageHandler
+  // keeps its queue at +0xc0 (items of 0xfb8 bytes) and its count at +0xcc.
+  at.ingame_views = 0x90;            // [void CIngameInterfaceHandler::StoreManageableView<CToastMessageHandler>(EIngameView)]
+  at.toast_view = 0x7d;              // [CIngameInterfaceHandler::Setup()]
+  at.toast_count = 0xcc;             // [CToastMessageHandler::HasMessage() const; CToastMessageHandler::DismissMessage()]
   // CPdxGuiTooltip
   at.tooltip_size = 0x100;           // [-: room given on the stack, more than CPdxGuiTooltipHandler::GetNextToolTip uses]
   at.tooltip_text = 0x0;             // [-: the first member; CPdxGuiTooltipHandler::GetNextToolTip]
@@ -220,6 +226,20 @@ void bind(const Services* sv) {
   //   CPdxStringView, x1 a callback (null), x2 the scope's name (strlen), x3 a pointer to the character pointer (read
   //   once, stored in a data container: never dereferenced for an expression that does not use the scope); returns a
   //   CString through x8; writes only its own stack.
+  // The toasts (read whole 2026-11-20): GetCurrentIngameInterfaceHandlerIfIngame() is static, no argument, returns
+  //   the CIngameInterfaceHandler* (null outside a game: the application's state is not 4, or the idler's gfx is not
+  //   a CIngameInterfaceIdlerGfx). StartDelayingMessage: member, sets the byte +0xe0 (UpdateMessages then does not
+  //   count down). StopDelayingMessage: member, clears it and gives the toast shown at least
+  //   TOAST_MESSAGE_POST_HOVER_DELAY more. DismissMessage: member; when the count is not zero it destroys the front
+  //   item, moves the rest up, OnShowNextMessage, and hides the view when none is left. None returns anything. Main
+  //   thread.
+  Toasts& toasts = g_table.toasts;
+  const Lookup toast{sv, &g_table.toasts_missing};
+  toast(toasts.ingame_handler, "__Z40GetCurrentIngameInterfaceHandlerIfIngamev");
+  toast(toasts.start_delaying, "__ZN20CToastMessageHandler20StartDelayingMessageEv");
+  toast(toasts.stop_delaying, "__ZN20CToastMessageHandler19StopDelayingMessageEv");
+  toast(toasts.dismiss, "__ZN20CToastMessageHandler14DismissMessageEv");
+
   TextEngine& text = g_table.text;
   const Lookup words{sv, &g_table.text_missing};
   words(text.lock, "__ZN20CScopedGameStateLockC1E16EGameStateAccessPKc");

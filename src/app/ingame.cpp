@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "app/item_nodes.h"
 #include "app/mod_screen.h"
 #include "app/speech.h"
 #include "core/loc.h"
@@ -36,7 +37,9 @@ void read_time() {
   core::MessageBuilder b;
   b.list_item().fragment(game::hud::date());
   b.list_item().fragment(game::hud::speed_name(game::hud::speed()));
-  if (game::hud::paused_by_event().value_or(false)) b.list_item().fragment(game::hud::event_pause_reason());
+  // "Paused by Event: " with nothing after it for an event with no title (a letter): the colon goes.
+  if (game::hud::paused_by_event().value_or(false))
+    b.list_item().fragment(captions::without_colon(game::hud::event_pause_reason()));
   else if (paused()) b.list_item().fragment(game::hud::paused_word());
   say(b.build());
 }

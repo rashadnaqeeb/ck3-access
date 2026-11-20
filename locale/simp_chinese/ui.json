@@ -70,5 +70,11 @@
   "alerts.dismiss_all": "全部忽略",
   "alerts.days_left": "剩余{days}天",
   "messages.none": "没有消息",
-  "messages.links": "相关"
+  "messages.links": "相关",
+  "toast.name": "通知",
+  "toast.dismiss": "忽略",
+  "announce.message": "消息：{title}",
+  "announce.offer": "提议：{title}",
+  "announce.alert": "提醒：{title}",
+  "event.options": "选项"
 }

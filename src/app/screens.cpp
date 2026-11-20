@@ -22,6 +22,8 @@ void register_screens(core::ScreenManager& screens) {
   register_hub(screens);
   register_alerts(screens);
   register_messages(screens);
+  register_toast(screens);
+  register_events(screens);
 }
 
 }  // namespace ck3::app

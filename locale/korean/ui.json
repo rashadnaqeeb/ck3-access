@@ -70,5 +70,11 @@
   "alerts.dismiss_all": "모두 닫기",
   "alerts.days_left": "{days}일 남음",
   "messages.none": "메시지 없음",
-  "messages.links": "관련"
+  "messages.links": "관련",
+  "toast.name": "알림",
+  "toast.dismiss": "닫기",
+  "announce.message": "메시지: {title}",
+  "announce.offer": "제안: {title}",
+  "announce.alert": "알림: {title}",
+  "event.options": "선택지"
 }
