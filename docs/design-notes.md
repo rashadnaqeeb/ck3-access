@@ -158,6 +158,27 @@ Messages, the same everywhere:
 - **Events**: the number keys move the mod's cursor to that option (as in wotr), never pick it; Shift+numbers stay
   the speed keys.
 
+Added on the second pass (the user, 2026-11-20):
+
+- **The game's own window keys**: those that are not bare letters pass through to the game as the game has them
+  (F1 to F10, Shift+F1, Shift+F2, Alt+F1, Alt+R, Alt+T, Alt+A, Alt+W, Alt+D). Those that are bare letters get Ctrl
+  versions (Ctrl+C find character, Ctrl+V find title, Ctrl+Q outliner, and the same for message settings,
+  situations, constructions); the screens list shows whichever key actually works. The 40 unlabelled buttons beside
+  the date are invisible holders of shortcuts (faith, culture, ledger, capital, message settings, map modes): never
+  rows, but a list of the game's shortcuts.
+- **While typing** in a game text field: Shift+T, Shift+1 to Shift+5 and Shift+Space type; Ctrl+A/M/R/W still open
+  the mod's screens; Ctrl+C and Ctrl+V copy and paste; toasts still open at once.
+- **Outside a game** the in-game keys do nothing.
+- **Shift+T** says why the game is paused when it is (by the player, or by an event: `IsManuallyPaused`,
+  `IsPausedByEvent`).
+- **Also in this piece**: achievement popups announced; the ruler objective (a top-bar button) in the Character
+  stop; events modelled (the number keys move to an option, Enter opens links); the tutorial and advice windows the
+  Advice alerts open.
+- **An in-game walk**: `walk.py` loads a fixed test save kept on this machine, opens the hub, the Ctrl screens and a
+  few windows, and compares the readings, so later changes cannot silently break the in-game screens.
+- **Still to research**: a feed entry can stand for several merged messages (same type within 15 days); how the
+  Messages screen shows them.
+
 What must be built underneath: a screen the mod opens and closes, above the game's windows; global keys (the
 `Global` input category, working during text entry too); right-click through the game's own handler; reading a
 tooltipwidget (resources, several in-progress items); the toast hold.
