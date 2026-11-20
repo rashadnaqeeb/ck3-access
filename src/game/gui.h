@@ -129,6 +129,10 @@ void click(Widget button);
 // interaction menu), its callbacks and its sound. Does nothing where the binding lacks it. The caller checks the
 // disabled flag.
 void right_click(Widget button);
+// CALLS THE ENGINE: what a click on a text's linked words does, as the game's own click on them: `tag` is what the
+// text carries after `ONCLICK:` ("CHARACTER,32650": that character's window opens). In a game only. False when the
+// game took no such tag or the binding lacks it.
+bool click_tag(Widget text, std::string_view tag);
 // CALLS THE ENGINE: runs the widget's state of that name as the game would (a hover state's on_finish, which shows a
 // part the game shows only under the mouse). False when the widget has no such state or the binding lacks it.
 bool trigger_state(Widget w, std::string_view name);

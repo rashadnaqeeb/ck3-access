@@ -218,6 +218,15 @@ void bind(const Services* sv) {
   // runtime state (the state's on_finish callbacks run when it ends, a frame or so later). Returns in w0 whether
   // anything was queued. Main thread.
   maybe(gui.trigger_state, "__ZN13CPdxGuiWidget16TriggerAnimationERK14CPdxStringView");
+  // A text's clickable words (read whole 2026-11-20): CPdxGuiTextWidget::MouseButtonReleaseEvent finds the `ONCLICK:`
+  //   tag under the pointer and hands it to CPdxGuiContext::CallTagOnClickCallbacks, whose one callback (registered
+  //   by CIngameInterfaceHandler::Setup) is NClickableTag::ClickableTagCallback: static; x0 the text widget, x1 the
+  //   mouse event (both only passed on), x2/x3 a CPdxStringView by value (data; size in the low 32 bits, its flag
+  //   byte above). It returns false outside a game (the in-game handler's +0x58 below 2) or for a tag no entry of
+  //   its table (`TooltipCallbacks`, 20: CHARACTER, TITLE, FAITH, CULTURE, PROVINCE...) starts, else calls that
+  //   entry's handler with the rest of the tag and returns true. Every handler reads only the tag (x2/x3): it finds
+  //   the object, opens its view (CIngameInterfaceHandler::OpenViewData) and plays the link's sound. Main thread.
+  maybe(gui.click_tag, "__ZN13NClickableTag20ClickableTagCallbackEP17CPdxGuiTextWidgetP17CPdxGuiMouseEvent14CPdxStringView");
   // A text's format links (read whole 2026-11-20; docs/game-facts.md, "Lower-case tooltip: format links"):
   // CPdxGuiTextWidget::TooltipEvent maps the event's screen position (+0x14) to the widget's local position and asks
   //   its drawing object's GetTagForPosition(local, TooltipTag, out): member of the CPdxGuiGfxTypeTextWidget, x1 the

@@ -420,6 +420,12 @@ bool trigger_state(Widget w, std::string_view name) {
   return fn.trigger_state(w, &view);
 }
 
+bool click_tag(Widget text, std::string_view tag) {
+  if (!g_ready || !fn.click_tag || !text || !is_text(text) || tag.empty()) return false;
+  const binding::StringView view{tag.data(), static_cast<int32_t>(tag.size()), 0, {0, 0, 0}};
+  return fn.click_tag(text, nullptr, view);   // no handler reads the event
+}
+
 void right_click(Widget button) {
   if (!g_ready || !fn.on_right_click || !is_button(button)) return;
   const uint32_t no_modifiers = 0;

@@ -88,6 +88,9 @@ struct Gui {
   // A widget's named state run as the game runs it (`state = { name = _mouse_hierarchy_enter ... }`), its on_finish
   // included: what the mouse does to a part the game shows only on hover. May be null: such parts stay hidden.
   bool (*trigger_state)(void* widget, const StringView* name) = nullptr;   // CPdxGuiWidget::TriggerAnimation
+  // NClickableTag::ClickableTagCallback(CPdxGuiTextWidget*, CPdxGuiMouseEvent*, CPdxStringView): what a click on a
+  // text's `ONCLICK:` words does (in a game only); the view passed by value
+  bool (*click_tag)(void* text, void* mouse_event, StringView tag) = nullptr;
   void* game_atexit = nullptr;       // Windows: the game's own `atexit` (host.h, zero_at_exit); null on the Mac
   // Dev only, may be null: the game's own screenshot.
   TaskPtr (*queue_render_task)(const std::function<void()>* task) = nullptr;   // CGfxMasterContext::QueueRenderTask

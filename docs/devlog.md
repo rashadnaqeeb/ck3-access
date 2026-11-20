@@ -1576,3 +1576,11 @@ Five things that were rules without a tool behind them.
   "Newest", and the list reversed. Escape from Memories lands back on the Memories button.
 - Not done: Enter on a memory does nothing (the mod has no way yet to press a text's ONCLICK link). `walk.py` has a
   line for it (keys F1, Shift+Tab, Down, Enter) and was not run (the game is in the user's session).
+- Enter on a memory (the user: "fix that enter bug"): read statically how a click on a text's ONCLICK words works
+  (game-facts, "Clickable words in a text"); built `GameText::clicks` (unit test), `game::click_tag`, and Enter on any
+  text row that has clickable words (ItemNodes): one opens at once, several offer a list (ChoiceScreen; not driven,
+  no memory had two names). LIVE: Enter on "Diarmait Briain and I became rivals." opened his character window; the
+  unpinned memories window showed his memories, the mod said "Diarmait Briain's Memories" and his first memory; Enter
+  on "Petty King Murchad ... and I became rivals." came back to "Your Memories". Also fixed on the way: a list of one
+  memory read its date as a row of its own (entries are now the boxes holding the sentence and date); the character's
+  portrait read "-11" as its name (now the name, then the opinion).

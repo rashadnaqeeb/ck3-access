@@ -44,6 +44,9 @@ struct GameText {
   std::vector<TextLink> links;     // in order of appearance
   std::vector<std::string> icons;  // every icon name met, in order (for finding the ones that need a word)
   std::vector<TextLine> lines;     // the same text line by line, empty lines dropped
+  // What a click on words does (`ONCLICK:CHARACTER,32650` around a name: the game opens that character), in order
+  // of appearance: kind "CHARACTER", key "32650", label the words. Not tooltips: `links` has those.
+  std::vector<TextLink> clicks;
 };
 
 // `icon_word`, if set, gives the spoken word for an icon name (empty = say nothing). Never the icon's own name:

@@ -204,9 +204,30 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
   core::NodeVtablePtr vt;
 
   switch (item.kind) {
-    case game::Kind::Text:
+    case game::Kind::Text: {
       vt = controls::text(name, tooltip);
+      // Words the game makes clickable (`ONCLICK:`: a memory's "Bébinn Briain" opens her): Enter does what a click on
+      // them does (the user, 2026-11-20); with several, a list of them to pick from.
+      if (game::is_text(w)) {
+        std::vector<core::TextLink> clicks = core::clean_game_text(game::raw_text(w)).clicks;
+        if (!clicks.empty()) {
+          const std::string key = surface.widget ? game::path(surface.widget, w) : std::string();
+          const game::Surface surf = surface;
+          vt->on_activate = [screen, key, surf, spoken, clicks] {
+            auto click = [key, surf, clicks](int i) {
+              game::Widget t = surf.widget && game::is_widget(surf.widget) ? game::resolve(surf.widget, key) : nullptr;
+              if (t && i >= 0 && i < static_cast<int>(clicks.size()))
+                game::click_tag(t, clicks[static_cast<std::size_t>(i)].kind + "," + clicks[static_cast<std::size_t>(i)].key);
+            };
+            if (clicks.size() == 1) { click(0); return; }
+            std::vector<std::string> labels;
+            for (const core::TextLink& c : clicks) labels.push_back(c.label);
+            core::ChoiceScreen::open(*screen, spoken, labels, -1, click);
+          };
+        }
+      }
       break;
+    }
     case game::Kind::Button: {
       // A button named by its tooltip ("Sort Order: Ascending") says its new state once pressed: its tooltip is
       // asked again after the game's next frame (the user, 2026-11-20: "the mod should read descending").

@@ -136,6 +136,8 @@ These work anywhere in a game, over any window.
   `F3` military, `F4` council, `F5` trade, `F6` court, `F7` intrigue, `F8` factions, `F9` decisions, `F10`
   encyclopedia, `Shift+F1` ledger, `Shift+F2` royal court, `Alt+F1` government, `Alt+R` faith, `Alt+T` culture,
   `Alt+A` activities, `Alt+W` wars, `Alt+D` domicile, and the rest of the game's `Alt` keys.
+- `Enter` on a line of text with a clickable name in it (a memory) opens what clicking the name opens; with several
+  names, pick one from a list.
 - In the character window (`F1`): `Tab` moves between the character, the realm, the tabs and the window's buttons.
   On a person, `Enter` opens their character, `Backspace` their interactions, `Space` their tooltip. In the
   interactions, `Enter` on "2 more..." shows the rest of that group under it; `Tab` reaches pin and go to location. `Right` opens

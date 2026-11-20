@@ -85,3 +85,5 @@ worked through only when the user calls for Windows to be brought level.
   mod's own screens (Alerts, Messages, Resources, In progress) open and close silently there.
 - **Memories' sort order (2026-11-20)**: the layout's `memories_view` and `memories_descending` have no Windows rows:
   the sort-order button there says no order.
+- **Clickable words (2026-11-20)**: `Gui::click_tag` (NClickableTag::ClickableTagCallback) has no Windows row:
+  Enter on a text with a clickable name does nothing there.

@@ -9,6 +9,8 @@ struct OpenTag {
   int heading = 0;  // 0 = not a heading style
   bool link = false;
   std::size_t line = 0, link_index = 0;  // where its TextLink lives
+  bool click = false;
+  std::size_t click_index = 0;           // where its click lives (GameText::clicks)
 };
 
 // Collapses runs of spaces and tabs and trims both ends. A no-break space (U+00A0) counts as a space: the game
@@ -72,8 +74,10 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
   auto put = [&](char c) {
     Line& line = lines.back();
     line.text += c;
-    for (const OpenTag& t : open)
+    for (const OpenTag& t : open) {
       if (t.link) lines[t.line].links[t.link_index].label += c;
+      if (t.click) result.clicks[t.click_index].label += c;
+    }
     if (c == ' ' || c == '\t' || c == '\r') return;
     const int level = heading_now();
     if (level == 0) line.any_plain = true;
@@ -96,8 +100,17 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
       const std::string_view tag = raw.substr(i + 1, end - i - 1);
       OpenTag entry;
       entry.heading = heading_of(tag);
-      static constexpr std::string_view kTooltip = "TOOLTIP:", kFormat = "tooltip:";
-      if (tag.substr(0, kFormat.size()) == kFormat) {   // the format's own: `#tooltip:message_consolidation_names`
+      static constexpr std::string_view kTooltip = "TOOLTIP:", kFormat = "tooltip:", kOnClick = "ONCLICK:";
+      if (tag.substr(0, kOnClick.size()) == kOnClick) {   // a click's target: `ONCLICK:CHARACTER,32650`
+        const std::string_view args = tag.substr(kOnClick.size());
+        const std::size_t comma = args.find(',');
+        TextLink click;
+        click.kind = std::string(args.substr(0, comma));
+        if (comma != std::string_view::npos) click.key = std::string(args.substr(comma + 1));
+        entry.click = true;
+        entry.click_index = result.clicks.size();
+        result.clicks.push_back(std::move(click));
+      } else if (tag.substr(0, kFormat.size()) == kFormat) {   // the format's own: `#tooltip:message_consolidation_names`
         TextLink link;
         link.kind = std::string(kFormatTooltip);
         link.key = std::string(tag.substr(kFormat.size()));
@@ -135,8 +148,10 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
       continue;
     }
     if (c == '\n') {
-      for (const OpenTag& t : open)
+      for (const OpenTag& t : open) {
         if (t.link) lines[t.line].links[t.link_index].label += ' ';
+        if (t.click) result.clicks[t.click_index].label += ' ';
+      }
       lines.emplace_back();
     } else {
       put(c);
@@ -144,6 +159,7 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
     i++;
   }
 
+  for (TextLink& click : result.clicks) click.label = tidy(click.label);
   for (Line& line : lines) {
     for (TextLink& link : line.links) link.label = tidy(link.label);
     TextLine out;

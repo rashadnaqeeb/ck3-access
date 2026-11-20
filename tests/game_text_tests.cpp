@@ -150,3 +150,16 @@ TEST_CASE("the format's own tooltip: tag is a link to a localization key (a merg
   CHECK(t.links[0].label == "2 others");
 }
 
+
+TEST_CASE("a click's target is kept with its words, apart from the tooltips") {
+  // A memory, as the memories window shows it (2026-11-20).
+  const std::string raw = "I fell in love with \x15ONCLICK:CHARACTER,32650 \x15TOOLTIP:CHARACTER,32650 \x15L Bébinn Briain\x15!\x15!\x15!.";
+  const GameText t = clean_game_text(raw);
+  CHECK(t.text == "I fell in love with Bébinn Briain.");
+  REQUIRE(t.clicks.size() == 1);
+  CHECK(t.clicks[0].kind == "CHARACTER");
+  CHECK(t.clicks[0].key == "32650");
+  CHECK(t.clicks[0].label == "Bébinn Briain");
+  REQUIRE(t.links.size() == 1);   // the tooltip, once
+  CHECK(t.links[0].kind == "CHARACTER");
+}

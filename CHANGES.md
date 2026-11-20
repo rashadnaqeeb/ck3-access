@@ -1,7 +1,9 @@
 # Unreleased
 
+- `Enter` on a line of the game's text with a clickable name in it opens what a click on the name opens; with
+  several names, a list of them to pick from.
 - Memories (the character window's Memories button) is read as its own screen: each memory one line with its date,
-  `Space` for the people in it; `Tab` reaches the character, the sort order (which says "Newest" or "Oldest", and
+  `Enter` opens the person in it (the window then shows their memories, and says whose), `Space` their tooltip; `Tab` reaches the character, the sort order (which says "Newest" or "Oldest", and
   says the new one when pressed), copy, pin and close.
 - Fix: the character window's customize, memories and lifestyle buttons now open what they say; `Enter` on them did
   nothing.

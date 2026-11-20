@@ -14,6 +14,7 @@
 #include "app/app.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
+#include "app/speech.h"
 #include "core/graph_builder.h"
 #include "game/memories.h"
 
@@ -41,6 +42,24 @@ class MemoriesScreen : public ModelledScreen {
     return t && game::is_text(t) ? game::speakable(game::raw_text(t)) : std::string();
   }
 
+  void on_pop() override {
+    ModelledScreen::on_pop();
+    shown_.clear();
+    land_ = false;
+  }
+
+  // Another character's memories in the same window (a name in a memory followed, the window not pinned): their
+  // title is said, and focus goes to their first memory.
+  void on_update() override {
+    const std::string title = screen_name();
+    if (title.empty()) return;
+    if (!shown_.empty() && title != shown_) {
+      speech::speak(title, true);
+      land_ = true;   // the next model lands on the first memory
+    }
+    shown_ = title;
+  }
+
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     surface_ = surface;
     frame_ = current_frame();
@@ -66,6 +85,10 @@ class MemoriesScreen : public ModelledScreen {
       RowExtras extras;
       extras.description = date;
       add(b, item, game::speakable(game::raw_text(sentence)), extras);
+      if (land_) {
+        focus_row(ItemNodes::id(item, "mem:"));   // a pending request: applied to this render
+        land_ = false;
+      }
     }
 
     // The rest, in the picture's order: the text, the character, the sort order; then the title's copy, pin, close.
@@ -80,6 +103,7 @@ class MemoriesScreen : public ModelledScreen {
       item.key = game::path(window, it.widget);
       if (header && game::is_under(it.widget, header)) { last.push_back(item); continue; }
       if (it.button && game::name(it.widget) == "sort_order") add_sort(b, item);
+      else if (it.button && game::class_name(it.widget) == "CGuiPortraitButton") add_portrait(b, item);
       else if (it.button) add(b, item, nodes_.label(item, frame_));
       else if (game::is_text(it.widget)) add_text(b, it.widget);   // "this character is dead", when they are
     }
@@ -90,23 +114,17 @@ class MemoriesScreen : public ModelledScreen {
   }
 
  private:
-  // The list's entries: the children of the box in the paper with the most shown children.
+  // The list's entries: each memory is a box with its sentence and its date as texts of its own (and its icon in a box
+  // beside them); the outermost such boxes under the paper, in order.
+  static void entries_under(Widget w, std::vector<Widget>& out, int depth = 0) {
+    if (depth > 20 || game::hidden(w)) return;
+    for (Widget k : game::shown_children(w))
+      if (game::is_text(k)) { out.push_back(w); return; }
+    for (Widget k : game::shown_children(w)) entries_under(k, out, depth + 1);
+  }
   static std::vector<Widget> entries(Widget paper) {
-    std::vector<Widget> best;
-    std::vector<std::pair<Widget, int>> look{{paper, 0}};
-    for (std::size_t i = 0; i < look.size() && i < 400; ++i) {
-      std::vector<Widget> kids = game::shown_children(look[i].first);
-      if (kids.size() > best.size()) best = kids;
-      if (look[i].second < 12)
-        for (Widget k : kids) look.emplace_back(k, look[i].second + 1);
-    }
-    // One entry is a lone box too (a single memory): an entry has a text in it.
     std::vector<Widget> out;
-    for (Widget e : best) {
-      std::vector<Widget> texts;
-      texts_under(e, texts);
-      if (!texts.empty()) out.push_back(e);
-    }
+    for (Widget k : game::shown_children(paper)) entries_under(k, out);
     return out;
   }
 
@@ -130,12 +148,31 @@ class MemoriesScreen : public ModelledScreen {
     b.add_item(ItemNodes::id(item, "mem:"), vt);
   }
 
+  // The character: a portrait whose tooltip may start with their opinion of you ("-11"): named by the first other
+  // line, the opinion read after it.
+  void add_portrait(core::GraphBuilder& b, const game::Item& item) {
+    std::string name, opinion;
+    for (const std::string& line : nodes_.tip_lines(item.key, item.widget, frame_)) {
+      const bool is_opinion = line.size() > 1 && (line[0] == '+' || line[0] == '-') &&
+                              line.find_first_not_of("0123456789", 1) == std::string::npos;
+      if (is_opinion && opinion.empty() && name.empty()) opinion = line;
+      else if (name.empty()) name = line;
+    }
+    if (name.empty()) return;
+    RowExtras extras;
+    extras.description = opinion;
+    extras.named_from = opinion;   // the name line is the label; the opinion line is said already
+    add(b, item, name, extras);
+  }
+
   void add_text(core::GraphBuilder& b, Widget t) {
     game::Item item = game::describe(t, game::path(surface_.widget, t));
     add(b, item, game::speakable(game::raw_text(t)));
   }
 
   ItemNodes nodes_{*this};
+  std::string shown_;   // the title last seen: whose memories these are
+  bool land_ = false;   // they changed: focus goes to the first memory
   game::Surface surface_;
   int frame_ = 0;
 };

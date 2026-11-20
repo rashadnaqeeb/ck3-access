@@ -591,6 +591,16 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   (`more_interactions_container`) with that category's rest, replacing another category's. LIVE: opening "6 more..."
   closed "35 more...".
 
+## Clickable words in a text (read statically 2026-11-20; LIVE the same day, Mac)
+
+- A text's `ONCLICK:CHARACTER,32650` tag around words makes them clickable (beside the `TOOLTIP:` tag that gives
+  their tooltip). CPdxGuiTextWidget::MouseButtonReleaseEvent finds the tag under the pointer (GetTagForPosition with
+  `OnClickTag`) and calls CPdxGuiContext::CallTagOnClickCallbacks, whose one callback in a game
+  (CIngameInterfaceHandler::Setup) is NClickableTag::ClickableTagCallback: a table of 20 prefixes (CHARACTER, TITLE,
+  FAITH, RITE, CULTURE, PROVINCE, DYNASTY, DECISION...) each with a handler that reads only the rest of the tag, opens
+  its view and plays the link's sound. The mod calls ClickableTagCallback with the tag (`game::click_tag`). LIVE: a
+  memory's "Diarmait Briain" opened his character window, and the unpinned memories window followed him.
+
 ## Memories (read statically 2026-11-20; LIVE the same day, Mac)
 
 - `memories_window` (top layer, gui/window_memories.gui), opened by `ToggleGameViewData('memories', id)`. That
