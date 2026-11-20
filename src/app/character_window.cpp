@@ -267,6 +267,12 @@ class CharacterWindowScreen : public ModelledScreen {
       b.add_item(ItemNodes::id(item, "cw:"), vt);
       main_id_ = ItemNodes::id(item, "cw:");
       shown_ = said;
+      // Another character in the same window: focus goes to their name in this very render (a pending request), so
+      // the rows that went with the last one (an open group's, a diplomacy entry pressed) are not read on the way.
+      if (!said_.empty() && shown_ != said_) {
+        focus_row(*main_id_);
+        said_ = shown_;
+      }
     }
     // The people around them: every other portrait at the top (spouse, heir, liege, superior, host...), and the
     // empty spouse slot ("Find Spouse").

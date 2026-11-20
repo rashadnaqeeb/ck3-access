@@ -1629,3 +1629,11 @@ Five things that were rules without a tool behind them.
   tooltip; Tab from inside closed the list and landed on "Family, 27, selected". Not pressed: Enter on an entry
   (opens the war or the ally).
 - Seen and fixed on the way: a vassal whose opinion is 0 was named "0" (an opinion without a sign).
+- Enter on Diplomacy's entries (the user: "it should, check it"). LIVE: the war opened the war overview
+  (`war_overview_window`, "Seljuk Invasion of Armenia": attackers and defenders, war score, Surrender, White Peace,
+  Enforce Demands; read by the fallback, its first row "unlabelled, button"); it moved the camera (put back on
+  Thomond, closest zoom). An alliance opened the ally's character window. Seen: the ally's window said a realm row
+  ("Khanate of Transoxiana, Clan Realm, 6 of 10") before the ally's name: the diplomacy rows went with the old
+  character and focus slid before the screen moved it. Fixed: the window moves focus to the new character's name in
+  the render that first shows them. LIVE: Enter on Shirvan's alliance said only "Shirvanshah Fariburz Salarzade of
+  Shirvan, 36, button, Foreign Ruler, 1 of 8".
