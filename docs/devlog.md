@@ -1599,3 +1599,12 @@ Five things that were rules without a tool behind them.
   `push_level` (a silent context; unit test). LIVE: the top reads 1 to 3 of 3, the bottom Copy, Pin, Close 1 to 3 of
   3. On the way I pressed Enter on Barbershop by mistake (focus was on it after Shift+Tab); Escape is its
   CloseWithoutSave, nothing was changed.
+
+## 2026-11-20: Alerts fixes (the user)
+
+- Left on an open tip group closed it in the game but the tree stayed open until a second Left: the game folds the
+  group a frame after the click, and the render in between saw it shown and took it as open again. A group the
+  player closed is no longer taken as open while the game still shows it (`closing_`). LIVE: Right, Left on "You
+  could declare Wars" closed it on the first press.
+- Empty kinds are left out (no "Offers, None"); with no offers, alerts or tips, one row "None"; nothing is said
+  before the Tips panel the screen opens has shown. LIVE: Ctrl+A with no offers starts at the alerts.

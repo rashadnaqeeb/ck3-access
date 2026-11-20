@@ -1,5 +1,7 @@
 # Unreleased
 
+- Alerts (`Ctrl+A`) leaves out Offers, Alerts or Tips when there are none; with nothing at all it says "None".
+- Fix: closing a group of tips with `Left` closes it at once; it took a second press.
 - `Enter` on a line of the game's text with a clickable name in it opens what a click on the name opens; with
   several names, a list of them to pick from.
 - Memories: the character window's Memories button opens them as the window's last section, and focus goes to the

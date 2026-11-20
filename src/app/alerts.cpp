@@ -48,6 +48,7 @@ class AlertsScreen : public ModScreen {
     const Widget container = tips_container();
     opened_tips_ = false;
     open_.clear();   // the game's groups are as the game has them now
+    closing_.clear();
     if (container && game::hidden(container)) {
       if (const Widget button = tips_button()) { game::click(button); opened_tips_ = true; }
     }
@@ -70,9 +71,19 @@ class AlertsScreen : public ModScreen {
     const std::size_t count = offers.size() * 1000 + alerts.size() * 100 + tip_entries().size();
     if (count != last_count_) nodes_.forget_tips();
     last_count_ = count;
-    region(b, "offers", loc::text("alerts.offers"), top, offers, true);
-    region(b, "alerts", loc::text("alerts.alerts"), top, alerts, false);
-    tips(b);
+    // An empty kind is left out (the user, 2026-11-20); with nothing at all, one row says so.
+    const std::vector<Widget> tips = game::is_widget(hud_rows::part("hud_layer", "action_items").widget) ? tip_entries()
+                                                                                                       : std::vector<Widget>{};
+    if (offers.empty() && alerts.empty() && tips.empty()) {
+      // The Tips panel opened by on_push shows from the game's next frame: nothing is said until it has.
+      const Widget container = tips_container();
+      if (opened_tips_ && container && game::hidden(container)) return;
+      b.add_label(core::ControlId::structural(core::Key("alerts/none")), [] { return loc::text("alerts.none"); });
+      return;
+    }
+    if (!offers.empty()) region(b, "offers", loc::text("alerts.offers"), top, offers, true);
+    if (!alerts.empty()) region(b, "alerts", loc::text("alerts.alerts"), top, alerts, false);
+    if (!tips.empty()) this->tips(b);
   }
 
  private:
@@ -111,9 +122,7 @@ class AlertsScreen : public ModScreen {
               const std::vector<Widget>& buttons, bool days) {
     b.set_region(core::Key("alerts/" + key));
     b.push_context(title);
-    if (buttons.empty()) {
-      b.add_label(core::ControlId::structural(core::Key("alerts/" + key + "/none")), [] { return loc::text("alerts.none"); });
-    } else {
+    {
       for (Widget w : buttons) add_button_row(b, top, w, days);
       // Found again when pressed: the buttons of this render may be gone by then.
       const std::string grid = key == "offers" ? "diplomatic_items" : "alert_items";
@@ -142,11 +151,6 @@ class AlertsScreen : public ModScreen {
     b.set_region(core::Key("alerts/tips"));
     b.push_context(loc::text("alerts.tips"));
     const std::vector<Widget> entries = game::is_widget(s.widget) ? tip_entries() : std::vector<Widget>{};
-    if (entries.empty()) {
-      b.add_label(core::ControlId::structural(core::Key("alerts/tips/none")), [] { return loc::text("alerts.none"); });
-      b.pop_context();
-      return;
-    }
     for (Widget entry : entries) {
       const Widget head = game::first_where(entry, [](Widget w) { return game::is_button(w); });
       // A single tip's button has a dismiss button in it (button_current_situation_item); a group's has its count
@@ -163,13 +167,18 @@ class AlertsScreen : public ModScreen {
       // state says open at once, and a placeholder stands in for the list until the game has made it.
       const std::string key = item.key;
       const bool shown = !game::hidden(expanded);
-      if (shown) open_.insert(key);
+      // Closed by the player: the game folds it a frame after the click, and until then it is not taken as open.
+      if (!shown) closing_.erase(key);
+      if (shown && !closing_.count(key)) open_.insert(key);
       auto header = controls::group([label] { return label; });
       header->on_tooltip = head_node->on_tooltip;
       header->on_secondary = head_node->on_secondary;
       auto toggle = head_node->on_activate;
       header->on_expand = [this, key, toggle, shown] { open_.insert(key); if (!shown && toggle) toggle(); };
-      header->on_collapse = [this, key, toggle, shown] { open_.erase(key); if (shown && toggle) toggle(); };
+      header->on_collapse = [this, key, toggle, shown] {
+        open_.erase(key);
+        if (shown && toggle) { closing_.insert(key); toggle(); }
+      };
       const bool open = open_.count(key) != 0;
       b.begin_group(ItemNodes::id(item, "alerts/tips/"), header, open);
       if (open && !shown)
@@ -196,7 +205,8 @@ class AlertsScreen : public ModScreen {
   ItemNodes nodes_{*this};
   bool opened_tips_ = false;
   std::size_t last_count_ = 0;
-  std::set<std::string> open_;   // the tip groups open in the tree, by their path
+  std::set<std::string> open_;      // the tip groups open in the tree, by their path
+  std::set<std::string> closing_;   // closed by the player, still shown until the game's next frame
 };
 
 }  // namespace
