@@ -1201,3 +1201,11 @@ Five things that were rules without a tool behind them.
   code; the war window and the messages not yet checked.
 - The user recalled the hint being in the outliner: it is. Pinned holdings use the same rows as the player's own,
   and their siege and raid icons have no fog condition (game-facts, the fog bullet). Static reading only.
+
+## 2026-11-20: 1.21.0.3 carried over on the Mac
+
+- LIVE: launched with `CK3ACCESS_ANY_BUILD=1`, the walk: 10 of 16 as recorded; the six that differ are the game's
+  own changes (its version string "1.21.0.3"; the two older saves now "Different version" in Load Game and left out
+  of Host Game's list; a new Character of the Week). Recorded, and the UUID added to `kVerified`. The seven
+  functions `layout_check.py` flagged differ only in the page offsets of constant strings (`adrp`/`add` and
+  `adrp`/`ldr` pairs); the older build's record moved to `build/mac-builds/26757580/`.

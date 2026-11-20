@@ -5,10 +5,10 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 
 ## The game build
 
-- **The game was patched on 2026-11-19** (Steam build 26622941 to 26757580, both still "1.21.0"; new source
-  revisions), and the mod was carried to the new build on both machines the same day: the regression walk
-  matches the old build's readings on each, but for what the patch itself changed (the multiplayer checksum,
-  one Encyclopedia entry). The Mac verifies both builds; the Windows rows are the new build's only.
+- **The game was patched twice on 2026-11-19** (Steam build 26622941 to 26757580, both "1.21.0", then to 26785313,
+  "1.21.0.3"). The Mac verifies all three builds; 1.21.0.3 was carried over on 2026-11-20 (the static checks, then
+  the walk: only the game's own changes, its version string and older saves marked "Different version"). The
+  Windows rows are 26757580's; Windows has not been carried to 1.21.0.3 (`docs/windows-todo.md`).
 
 ## What works
 
