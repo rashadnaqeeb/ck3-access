@@ -1661,3 +1661,16 @@ Five things that were rules without a tool behind them.
   ("Unlanded", "In ..."); the treasury and a trading realm's expertise and trade posts were not read; the liege's
   and host's `liege_opinion` (the window's character's opinion of them) was not read; a co-ruler's opinion sits in
   `secondary_widget` beside the portrait; Diplomacy's "+23".
+
+## 2026-11-21: the camera wandering off the map
+
+- The user's own screenshots of the game window looked "glitched": a macOS capture of the window (screencapture -l)
+  showed only dark cloud. The camera (probe `cam`) had slid to the map's west edge, (0, 0, 3950), twice within a
+  minute of being put on Thomond: the game's edge scrolling (setting `screen_edge_scroll_mode`, shown as Map
+  Controls > Mouse Pan: Free, 8 directions, Disabled) pans while the macOS pointer sits off the game window's edge,
+  even with the game in the background. With the user's yes, set to Disabled through the game's Settings and OK
+  (pdx_settings.txt now `screen_edge_scroll_mode_disabled`); the camera then stayed on Thomond for a minute, and the
+  window capture showed Luimneach, Inis and the coast.
+- Idea, not built: the mod could turn edge scrolling off for every player (a blind player only ever moves the map
+  by it by accident); it would change the player's own setting.
+- Seen: Settings' bottom row (the restart notice, Discard Changes, OK) is three Tab-stops of one row each, unnamed.
