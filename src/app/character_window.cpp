@@ -1,0 +1,509 @@
+// The character window (`character_window` in the `middle` layer; game/gui/window_character.gui), F1 for the
+// player's own character and the window every character opens in.
+//
+// From the picture (2026-11-20, the player's ruler, Family tab): at the top the portrait, with the spouse (or "Find
+// Spouse") beside it and the heir in a small portrait at the right; under it the name with the age and "This is you";
+// a row of trait icons; the skills as numbers under small icons (diplomacy, martial, stewardship, intrigue, learning,
+// then prowess and dread), the faith and the culture; the house's coat of arms. Then the realm: gold, prestige,
+// piety, domain, soldiers; the primary title's coat of arms with its name and "Feudal Realm"; "3 Titles" and "1
+// Claim" with small coats of arms. Then four tabs (Family 7, Relationships 0, Courtiers 18, Subjects 4) and the
+// chosen tab: portraits under headings (Parents, Grandparents, Secondary Spouses, Children, Siblings), or the
+// courtiers' list.
+//
+// Four Tab-stops (the user, 2026-11-20):
+//  - Character: the character (name and age, then how they relate to you), the people around them (spouse, heir,
+//    liege...), the traits (a closed group), the skills on one row, faith, culture, house, the modifiers (a group).
+//  - Realm: the resources, the primary title and government, the titles and the claims (closed groups).
+//  - The tabs: the tab buttons, then the chosen tab: people under their headings (each a region), or a list of
+//    characters as a table (app/character_table.h).
+//  - Actions: the window's own buttons (customize, memories, lifestyle, inventory, kill list, pin, close...).
+// A person reads "name, age", then how they relate to you, then their opinion: Enter opens their character,
+// Backspace their interactions (the portrait's right-click), Space their tooltip.
+#include <algorithm>
+#include <cctype>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <unordered_set>
+
+#include "app/app.h"
+#include "app/character_table.h"
+#include "app/modelled_screen.h"
+#include "app/screens.h"
+#include "core/controls.h"
+#include "core/graph_builder.h"
+#include "core/loc.h"
+#include "core/message_builder.h"
+
+namespace ck3::app {
+namespace {
+
+using game::Widget;
+namespace controls = core::controls;
+
+constexpr const char* kLayer = "middle";
+constexpr const char* kSurface = "character_window";
+
+bool is_portrait(Widget w) { return game::class_name(w) == "CGuiPortraitButton"; }
+
+// "+100", "-8": an opinion as the game prints it beside a portrait.
+bool is_opinion(const std::string& s) {
+  if (s.size() < 2 || (s[0] != '+' && s[0] != '-')) return false;
+  for (std::size_t i = 1; i < s.size(); ++i)
+    if (!std::isdigit(static_cast<unsigned char>(s[i]))) return false;
+  return true;
+}
+
+void texts_under(Widget w, std::vector<Widget>& out, int depth = 0) {
+  if (depth > 12 || game::hidden(w)) return;
+  if (game::is_text(w)) { out.push_back(w); return; }
+  for (Widget k : game::children(w)) texts_under(k, out, depth + 1);
+}
+
+void portraits_under(Widget w, std::vector<Widget>& out, int depth = 0) {
+  if (depth > 20 || game::hidden(w)) return;
+  if (is_portrait(w)) { out.push_back(w); return; }
+  for (Widget k : game::children(w)) portraits_under(k, out, depth + 1);
+}
+
+class CharacterWindowScreen : public ModelledScreen {
+ public:
+  CharacterWindowScreen() : ModelledScreen("character_window", kLayer, kSurface) {}
+  core::Key initial_focus_stop() const override { return core::Key("character"); }
+  // The window has no title of its own: it is the character's, whose name is its first row.
+  std::string screen_name() const override { return game::speakable(game::localize("game_concept_character")); }
+  void on_update() override {
+    table_.update();
+    // Another character in the same window (a courtier opened, a parent's portrait clicked): focus goes to their
+    // name, as if the window had just opened.
+    if (!shown_.empty() && shown_ != said_) {
+      if (!said_.empty() && main_id_) focus_row(*main_id_);
+      said_ = shown_;
+    }
+  }
+
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    surface_ = surface;
+    frame_ = current_frame();
+    const Widget window = surface.widget;
+    const Widget main = need(window, "main_characters");
+    const Widget info = need(window, "character_info");
+    if (!main || !info) return;
+    character_stop(b, window, main, info);
+    realm_stop(b, window);
+    tabs_stop(b, window);
+    actions_stop(b, window, main);
+  }
+
+ private:
+  // ---- rows ----
+
+  core::NodeVtablePtr row(const game::Item& item, const std::string& label, const RowExtras& extras = {}) {
+    return nodes_.node(surface_, item, label, extras);
+  }
+  game::Item item_of(Widget w) { return game::describe(w, game::path(surface_.widget, w)); }
+  void add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras = {}) {
+    if (!label.empty()) b.add_item(ItemNodes::id(item, "cw:"), row(item, label, extras));
+  }
+  // A widget whose words are its tooltip's first line (an icon, a coat of arms).
+  void add_tip(core::GraphBuilder& b, Widget w) {
+    game::Item item = item_of(w);
+    const std::string first = nodes_.tip_line(item.key, w, frame_);
+    RowExtras extras;
+    extras.named_from = first;
+    add(b, item, first, extras);
+  }
+
+  // A person: "name, age", how they relate to you, their opinion. The portrait's tooltip has the name and age on its
+  // first line and the relation on its second; the opinion is a number printed near the portrait.
+  void add_person(core::GraphBuilder& b, Widget portrait, Widget around, const std::string& caption = {}) {
+    game::Item item = item_of(portrait);
+    item.kind = game::Kind::Button;
+    item.button = true;
+    const std::vector<std::string>& all = nodes_.tip_lines(item.key, portrait, frame_);
+    // Some portraits' tooltips start with the opinion ("+100", then the name): the name is the first other line.
+    std::vector<std::string> lines;
+    for (const std::string& l : all)
+      if (!is_opinion(l)) lines.push_back(l);
+    if (lines.empty()) return;
+    std::string opinion;
+    std::vector<Widget> texts;
+    texts_under(around ? around : portrait, texts);
+    for (Widget t : texts) {
+      const std::string s = game::speakable(game::raw_text(t));
+      if (is_opinion(s)) { opinion = s; break; }
+    }
+    core::NodeVtablePtr vt = row(item, lines[0]);
+    vt->announcements.pop_back();   // not the whole tooltip: Space reads it
+    vt->announcements[0].live = false;
+    const std::string relation = lines.size() > 1 ? lines[1] : std::string();
+    if (!relation.empty()) vt->announcements.push_back(core::NodeAnnouncement{[relation] { return relation; }});
+    if (!caption.empty() && relation.find(caption) == std::string::npos)
+      vt->announcements.push_back(core::NodeAnnouncement{[caption] { return caption; }});
+    if (!opinion.empty()) vt->announcements.push_back(core::NodeAnnouncement{[opinion] { return opinion; }});
+    b.add_item(ItemNodes::id(item, "cw:"), vt);
+  }
+
+  // A closed group of things the window shows as icons ("Traits, 6"), each read by its tooltip's first line.
+  void add_icon_group(core::GraphBuilder& b, const std::string& key, const std::string& title,
+                      const std::vector<Widget>& icons) {
+    if (icons.empty()) return;
+    const std::string label = title + loc::current().punctuation().list + std::to_string(icons.size());
+    auto header = controls::group([label] { return label; });
+    header->on_expand = [this, key] { open_.insert(key); };
+    header->on_collapse = [this, key] { open_.erase(key); };
+    b.begin_group(core::ControlId::structural(core::Key("cw:group:" + key)), header, open_.count(key) != 0);
+    for (Widget w : icons) add_tip(b, w);
+    b.end_group();
+  }
+
+  // ---- Character ----
+
+  void character_stop(core::GraphBuilder& b, Widget window, Widget main, Widget info) {
+    b.begin_stop("character");
+    // The character: the main portrait, named by the name and age above the traits; how they relate to you after.
+    const Widget name = game::find(info, "character_name");
+    const Widget age = game::find(info, "character_age");
+    const Widget relation = game::find(info, "character_relation_to_you");
+    std::vector<Widget> portraits;
+    portraits_under(game::find(main, "tutorial_highlight_main_character_button"), portraits);
+    if (!portraits.empty() && name) {
+      game::Item item = item_of(portraits.front());
+      item.kind = game::Kind::Button;
+      item.button = true;
+      std::string said = game::speakable(game::raw_text(name));
+      while (!said.empty() && (said.back() == ',' || said.back() == ' ')) said.pop_back();
+      if (age) said += loc::current().punctuation().list + game::speakable(game::raw_text(age));
+      core::NodeVtablePtr vt = row(item, said);
+      vt->announcements.pop_back();
+      if (relation) {
+        const std::string r = game::speakable(game::raw_text(relation));
+        vt->announcements.push_back(core::NodeAnnouncement{[r] { return r; }});
+      }
+      b.add_item(ItemNodes::id(item, "cw:"), vt);
+      main_id_ = ItemNodes::id(item, "cw:");
+      shown_ = said;
+    }
+    // The people around them: every other portrait at the top (spouse, heir, liege, superior, host...), and the
+    // empty spouse slot ("Find Spouse").
+    for (std::size_t i = 1; i < portraits.size(); ++i) add_person(b, portraits[i], game::parent(portraits[i]));
+    std::vector<Widget> others;
+    portraits_under(main, others);
+    if (const Widget top = game::find(window, "main_content")) {
+      for (Widget k : game::shown_children(top))
+        if (k != main && k != info && game::find(k, "liege_etc_area")) portraits_under(k, others);
+    }
+    for (Widget w : others) {
+      if (std::find(portraits.begin(), portraits.end(), w) != portraits.end()) continue;
+      // The portrait's caption ("Host", "Liege", "Player Heir"): the first words in the nearest box around it that
+      // has any besides an opinion.
+      std::string caption;
+      Widget around = game::parent(w);
+      for (int up = 0; up < 4 && around && caption.empty(); ++up, around = game::parent(around)) {
+        std::vector<Widget> texts;
+        texts_under(around, texts);
+        for (Widget t : texts) {
+          const std::string said = game::speakable(game::raw_text(t));
+          if (!said.empty() && !is_opinion(said)) { caption = said; break; }
+        }
+        if (!caption.empty()) break;
+      }
+      add_person(b, w, around ? around : game::parent(w), caption);
+    }
+    if (const Widget find_spouse = game::find(main, "marry_off_button")) {
+      game::Item item = item_of(find_spouse);
+      add(b, item, nodes_.label(item, frame_));
+    }
+    // Traits: every trait icon shown, in the window's order.
+    std::vector<Widget> traits;
+    if (const Widget box = game::find(info, "tutorial_highlight_traits"))
+      collect_named(box, "trait_icon", traits, true);
+    add_icon_group(b, "traits", game::speakable(game::localize("game_concept_traits")), traits);
+    // Skills on one row: each skill's name (its icon's tooltip, up to a colon) and number.
+    skills_row(b, info);
+    // Faith and culture: the buttons beside the faith's icon.
+    if (const Widget fc = game::find(info, "faith_and_culture")) {
+      std::vector<game::Item> items = game::items(fc);
+      for (std::size_t i = 0; i < items.size(); ++i) {
+        game::Item& it = items[i];
+        it.key = game::path(surface_.widget, it.widget);
+        if (!it.button || it.label.empty()) continue;   // the faith icon repeats the faith's button
+        add(b, it, nodes_.label(items, i, frame_));
+      }
+    }
+    // The house: its coat of arms, whose tooltip is on the button group around the frame.
+    if (Widget house = game::find(window, "house_frame")) {
+      for (Widget p = game::parent(house); p && p != window; p = game::parent(p))
+        if (game::class_name(p) == "CPdxGuiButtonGroup") { house = p; break; }
+      add_tip(b, house);
+    }
+    // Modifiers: the small icons beside the skills.
+    std::vector<Widget> modifiers;
+    if (const Widget grid = game::find(info, "modifiers_grid"))
+      for (Widget k : game::shown_children(grid)) {
+        std::vector<Widget> icons;
+        collect_class(k, "CPdxGuiIcon", icons);
+        if (!icons.empty()) modifiers.push_back(k);
+      }
+    add_icon_group(b, "modifiers", game::speakable(game::localize("game_concept_modifiers")), modifiers);
+  }
+
+  static void collect_named(Widget w, std::string_view name, std::vector<Widget>& out, bool parent_of = false,
+                            int depth = 0) {
+    if (depth > 20 || game::hidden(w)) return;
+    if (game::name(w) == name) { out.push_back(parent_of ? game::parent(w) : w); return; }
+    for (Widget k : game::children(w)) collect_named(k, name, out, parent_of, depth + 1);
+  }
+  static void collect_class(Widget w, std::string_view cls, std::vector<Widget>& out, int depth = 0) {
+    if (depth > 20 || game::hidden(w)) return;
+    if (game::class_name(w) == cls) out.push_back(w);
+    for (Widget k : game::children(w)) collect_class(k, cls, out, depth + 1);
+  }
+
+  void skills_row(core::GraphBuilder& b, Widget info) {
+    const Widget box = game::find(info, "skills_culture_religion");
+    if (!box) return;
+    // Each skill is a box of an icon (named *_icon) and a number.
+    std::vector<std::pair<Widget, Widget>> skills;   // icon, number
+    std::function<void(Widget, int)> walk = [&](Widget w, int depth) {
+      if (depth > 12 || game::hidden(w) || w == game::find(info, "faith_and_culture")) return;
+      Widget icon = nullptr, value = nullptr;
+      for (Widget k : game::shown_children(w)) {
+        const std::string n = game::name(k);
+        if (!icon && n.size() > 5 && n.compare(n.size() - 5, 5, "_icon") == 0) icon = k;
+        if (!value && game::is_text(k)) value = k;
+      }
+      if (icon && value) { skills.push_back({icon, value}); return; }
+      for (Widget k : game::shown_children(w)) walk(k, depth + 1);
+    };
+    walk(box, 0);
+    if (skills.empty()) return;
+    std::vector<std::string> names;
+    for (std::size_t i = 0; i < skills.size(); ++i) {
+      // the tooltip is on the box of the icon and the number
+      std::string n = nodes_.tip_line("cw:skill:" + std::to_string(i), game::parent(skills[i].first), frame_);
+      const std::size_t colon = n.find(':');
+      if (colon != std::string::npos) n = n.substr(0, colon);
+      names.push_back(n);
+    }
+    core::MessageBuilder m;
+    for (std::size_t i = 0; i < skills.size(); ++i)
+      m.list_item().fragment(names[i] + " " + game::speakable(game::raw_text(skills[i].second)));
+    const std::string said = m.build();
+    core::Screen* screen = this;
+    std::vector<std::pair<std::string, Widget>> tips;
+    for (std::size_t i = 0; i < skills.size(); ++i) tips.push_back({names[i], game::parent(skills[i].first)});
+    auto vt = controls::text([said] { return said; }, [screen, tips] {
+      std::vector<core::TooltipLink> links;
+      for (const auto& [n, w] : tips) links.push_back(ItemNodes::tooltip_link(n, w));
+      core::TooltipScreen::follow(*screen, nullptr, std::move(links));
+    });
+    b.add_item(core::ControlId::structural(core::Key("cw:skills")), vt);
+  }
+
+  // ---- Realm ----
+
+  void realm_stop(core::GraphBuilder& b, Widget window) {
+    const Widget realm = game::find(window, "realm_info");
+    if (!realm) return;
+    b.begin_stop("realm");
+    b.push_context(game::speakable(game::localize("game_concept_realm")));
+    if (const Widget stats = game::find(realm, "character_view_secondary_stats_bar"))
+      for (Widget k : game::shown_children(stats)) resource_row(b, k);
+    // The primary title: its coat of arms, named by the title and the government beside it.
+    if (const Widget shield = game::find(realm, "realm_shield")) {
+      const Widget button = game::is_button(shield) ? shield : game::first_where(shield, [](Widget w) { return game::is_button(w); });
+      if (button) {
+        game::Item item = item_of(button);
+        core::MessageBuilder m;
+        if (const Widget t = game::find(realm, "character_title")) m.list_item().fragment(game::speakable(game::raw_text(t)));
+        if (const Widget g = game::find(realm, "government_type")) m.list_item().fragment(game::speakable(game::raw_text(g)));
+        add(b, item, m.build());
+      }
+      if (const Widget domain = game::find(realm, "domain_limit")) {
+        const Widget icon = game::find(realm, "domain_icon");
+        const Widget box = icon ? game::parent(icon) : nullptr;
+        const std::string name = box ? nodes_.tip_line("cw:domain", box, frame_) : std::string();
+        game::Item item = item_of(domain);
+        RowExtras extras;
+        extras.tooltip_from = box;
+        add(b, item, (name.empty() ? std::string() : name.substr(0, name.find(':')) + loc::current().punctuation().list) +
+                         game::speakable(game::raw_text(domain)), extras);
+      }
+    }
+    // Titles and claims: their coats of arms, each named by its tooltip.
+    titles_group(b, game::find(realm, "char_view_titles"), "titles", "coa_title_frame");
+    titles_group(b, game::find(realm, "claims"), "claims", "claim");
+    if (const Widget diplomacy = game::find(realm, "diplomacy_items")) {
+      std::vector<game::Item> items = game::items(diplomacy);
+      for (std::size_t i = 0; i < items.size(); ++i) {
+        items[i].key = game::path(surface_.widget, items[i].widget);
+        if (!captions::is_caption(items, i)) add(b, items[i], nodes_.label(items, i, frame_));
+      }
+    }
+    b.pop_context();
+  }
+
+  // A resource of the bar under the character (gold, prestige, piety, legitimacy, soldiers...): named by its icon's
+  // game concept (`icon_gold`: "Gold"), else by its tooltip's first line up to a colon; the number after. The
+  // tooltip sits on the box around the icon and the number (`hbox = { tooltip = ... }`).
+  void resource_row(core::GraphBuilder& b, Widget entry) {
+    std::vector<Widget> texts;
+    texts_under(entry, texts);
+    if (texts.empty()) return;
+    Widget holder = nullptr;
+    std::vector<Widget> look{entry};
+    for (std::size_t i = 0; i < look.size() && i < 12 && !holder; ++i) {
+      if (!nodes_.tip_line(game::path(surface_.widget, look[i]), look[i], frame_).empty()) holder = look[i];
+      for (Widget k : game::shown_children(look[i])) look.push_back(k);
+    }
+    std::string name;
+    if (const Widget icon = game::first_where(entry, [](Widget w) { return game::class_name(w) == "CPdxGuiIcon" && !game::name(w).empty(); })) {
+      std::string n = game::name(icon);
+      for (const char* cut : {"icon_", "_icon"}) {
+        const std::size_t at = n.find(cut);
+        if (at != std::string::npos) n.erase(at, 5);
+      }
+      name = game::speakable(game::localize("game_concept_" + n));
+    }
+    const std::string first = holder ? nodes_.tip_line(game::path(surface_.widget, holder), holder, frame_) : std::string();
+    if (name.empty()) name = first.substr(0, first.find(':'));
+    core::MessageBuilder m;
+    m.list_item().fragment(name);
+    for (Widget t : texts) m.list_item().fragment(game::speakable(game::raw_text(t)));
+    game::Item item = item_of(holder ? holder : texts.front());
+    item.kind = game::is_button(item.widget) ? game::Kind::Button : game::Kind::Text;
+    RowExtras extras;
+    extras.named_from = first;
+    add(b, item, m.build(), extras);
+  }
+
+  // "3 Titles" or "1 Claim": its count text names the group; each coat of arms is a row.
+  void titles_group(core::GraphBuilder& b, Widget box, const std::string& key, std::string_view coat) {
+    if (!box) return;
+    std::vector<Widget> coats;
+    collect_named(box, coat, coats);
+    if (coats.empty()) return;
+    std::vector<Widget> texts;
+    texts_under(box, texts);
+    std::string title;
+    for (Widget t : texts) {
+      const std::string s = game::speakable(game::raw_text(t));
+      if (!s.empty() && s != "+") { title = s; break; }
+    }
+    auto header = controls::group([title] { return title; });
+    header->on_expand = [this, key] { open_.insert(key); };
+    header->on_collapse = [this, key] { open_.erase(key); };
+    b.begin_group(core::ControlId::structural(core::Key("cw:group:" + key)), header, open_.count(key) != 0);
+    // A coat of arms is a button group around the frame; its tooltip names the title.
+    for (Widget w : coats) {
+      Widget button = w;
+      for (Widget p = w; p && p != box; p = game::parent(p))
+        if (game::class_name(p) == "CPdxGuiButtonGroup") { button = p; break; }
+      add_tip(b, button);
+    }
+    b.end_group();
+  }
+
+  // ---- The tabs ----
+
+  void tabs_stop(core::GraphBuilder& b, Widget window) {
+    const Widget tabs = game::find(window, "tabs");
+    if (!tabs) return;
+    b.begin_stop("tabs");
+    b.start_row(core::Key("cw:tabs"));
+    std::string chosen;
+    for (Widget t : game::shown_children(tabs)) {
+      if (!game::is_button(t)) continue;
+      game::Item item = item_of(t);
+      item.selected = game::pressed_in(t);
+      if (item.selected.value_or(false)) chosen = item.label;
+      add(b, item, item.label);
+    }
+    b.end_row();
+    // The chosen tab's content: the shown sibling after the tab row that holds anything.
+    const Widget content = game::parent(tabs);
+    bool after = false;
+    for (Widget k : game::shown_children(content)) {
+      if (k == tabs) { after = true; continue; }
+      if (!after) continue;
+      const std::vector<CharacterTable::Found> lists = CharacterTable::find(k);
+      if (!lists.empty()) {
+        table_.emit(b, surface_, lists.front(), "cw:list", chosen);
+        continue;
+      }
+      people(b, k);
+    }
+  }
+
+  // A tab of people under headings (Family, Relationships): each heading a context and a region, each portrait a
+  // person, an empty slot's button once per heading ("Find Spouse"), a "show all" button as it is.
+  void people(core::GraphBuilder& b, Widget tab) {
+    std::vector<game::Item> items = game::items(tab);
+    bool in_group = false;
+    std::unordered_set<std::string> slots;   // empty-slot buttons already read under this heading
+    for (std::size_t i = 0; i < items.size(); ++i) {
+      game::Item& item = items[i];
+      item.key = game::path(surface_.widget, item.widget);
+      if (item.kind == game::Kind::Text) {
+        if (is_opinion(item.label)) continue;   // a portrait's opinion: read with the person
+        if (in_group) b.pop_context();
+        b.set_region(core::Key("cw:heading:" + item.key));
+        b.push_context(item.label);
+        in_group = true;
+        slots.clear();
+        continue;
+      }
+      if (is_portrait(item.widget)) {
+        // An empty slot is a portrait too, whose tooltip says what clicking it does ("Find Spouse"): read once
+        // under its heading. People have names of their own.
+        std::string first;
+        for (const std::string& l : nodes_.tip_lines(item.key, item.widget, frame_))
+          if (!is_opinion(l)) { first = l; break; }
+        if (!first.empty() && !slots.insert(first).second) continue;
+        add_person(b, item.widget, game::parent(game::parent(item.widget)));
+        continue;
+      }
+      if (!item.button) continue;
+      std::string label = nodes_.label(item, frame_);
+      if (label.empty() || !slots.insert(label).second) continue;   // one "Find Spouse" per heading
+      add(b, item, label);
+    }
+    if (in_group) b.pop_context();
+    b.set_region(core::Key());
+  }
+
+  // ---- Actions ----
+
+  void actions_stop(core::GraphBuilder& b, Widget window, Widget main) {
+    b.begin_stop("actions");
+    // The character's own buttons (customize, memories, lifestyle, inventory), the kill list, then the window's
+    // (pin, back, me, close). The debug mode's buttons there have no names and are left out.
+    std::vector<Widget> buttons;
+    if (const Widget own = game::find(main, "character_buttons"))
+      for (const game::Item& it : game::items(own)) if (it.button) buttons.push_back(it.widget);
+    for (const char* n : {"open_kill_list", "open_royal_court", "button_pin", "button_back", "button_me", "button_close"})
+      if (const Widget w = game::find(window, n)) buttons.push_back(game::is_button(w) ? w : game::first_where(w, [](Widget x) { return game::is_button(x); }));
+    for (Widget w : buttons) {
+      if (!w) continue;
+      game::Item item = item_of(w);
+      add(b, item, nodes_.label(item, frame_));
+    }
+  }
+
+  ItemNodes nodes_{*this};
+  CharacterTable table_{*this};
+  std::unordered_set<std::string> open_;   // the groups opened (traits, modifiers, titles, claims)
+  game::Surface surface_;
+  int frame_ = 0;
+  std::string shown_, said_;                  // the character shown in the last render, and the one focus went to
+  std::optional<core::ControlId> main_id_;    // their row
+};
+
+}  // namespace
+
+void register_character_window(core::ScreenManager& screens) {
+  screens.register_screen(std::make_unique<CharacterWindowScreen>());
+}
+
+}  // namespace ck3::app

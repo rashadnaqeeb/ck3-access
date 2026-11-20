@@ -64,14 +64,22 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   tutorial window, announcements of new messages, alerts and offers. Driven in one save; `walk.py ingame` reads it.
   NOT SEEN: a war, a raid or a situation in progress, a character or full-screen event, an alert arriving, the
   ruler objective, an achievement pop-up (off in debug mode), typing in a field with the in-game keys.
+- Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
+  character of the list from the game's data, sortable from the headings, type-ahead by name, the game's list
+  scrolled to follow, the filter window as a dialog. Driven in Arrange Marriage and the character window's Courtiers
+  and Subjects. NOT YET: traits as a column.
+- The character window (Mac, 2026-11-20, `app/character_window.cpp`): four stops (character, realm, tabs, actions);
+  driven for the player's ruler and a courtier (Dúnacán), Family, Courtiers and Subjects; `walk.py ingame` reads it.
+  NOT SEEN: a liege, a religious superior, an imprisoned or hostage character, the Relationships tab with people in
+  it, a "show all" view (more than 7 children or siblings), the game's own expanded panels (traits, titles), the
+  character buttons (customize, memories, lifestyle, inventory), a clergy ruler's Subordinates tab.
 - Windows: runs in the VM, main menu read and operated, gets in as a stand-in winmm.dll, no installer yet
   (`docs/windows-todo.md`).
 
 ## Not done
 
 - Key rebinding and its labels; the mod's own settings; the map (the hub's Map stop is only the map modes); most of
-  the game's windows (the character window and the rest are read by the fallback).
-- Merged feed messages (one entry for several of a type within 15 days): how the Messages screen shows them.
+  the game's windows (all but the character window are read by the fallback).
 - Open research: the engine's own controller navigation.
 - `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
 

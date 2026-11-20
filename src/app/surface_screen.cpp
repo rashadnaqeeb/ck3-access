@@ -67,9 +67,23 @@ std::vector<core::ScreenAction> escape_to_game() {
   return {{std::string(core::action_ids::Back), [] { game::keys::pass_to_game(game::keys::Escape); }}};
 }
 
-void add_rows(core::GraphBuilder& b, ItemNodes& nodes, const game::Surface& surface, const std::string& prefix) {
-  for (const game::Item& item : game::items(surface.widget))
+// The rows of a surface, in the game's order; a list of characters in it is read as a table (character_table.h) where
+// its first row would be.
+void add_rows(core::GraphBuilder& b, ItemNodes& nodes, CharacterTable* table, const game::Surface& surface,
+              const std::string& prefix) {
+  const std::vector<CharacterTable::Found> lists = table ? CharacterTable::find(surface.widget) : std::vector<CharacterTable::Found>{};
+  // One table per screen: a window with two lists reads the second as plain rows.
+  const CharacterTable::Found* list = lists.empty() ? nullptr : &lists.front();
+  bool emitted = false;
+  for (const game::Item& item : game::items(surface.widget)) {
+    if (list && CharacterTable::under(*list, item.widget)) {
+      if (!emitted) table->emit(b, surface, *list, prefix + ":characters");
+      emitted = true;
+      continue;
+    }
     b.add_item(ItemNodes::id(item, prefix), nodes.node(surface, item, nodes.label(item, g_frame)));
+  }
+  if (list && !emitted) table->emit(b, surface, *list, prefix + ":characters");
 }
 
 }  // namespace
@@ -96,7 +110,7 @@ void WindowScreen::build(core::GraphBuilder& b) {
   const game::Surface s = showing(layer_name_, name_);
   if (!game::is_widget(s.widget)) return;
   b.begin_stop("rows");
-  add_rows(b, nodes_, s, key_);
+  add_rows(b, nodes_, &table_, s, key_);
 }
 
 bool BaseScreen::is_active() {
@@ -112,7 +126,7 @@ void BaseScreen::build(core::GraphBuilder& b) {
     if (s.window || claimed(s) || !game::is_widget(s.widget)) continue;
     const std::string key = surface_key(s.layer, s.name);
     b.begin_stop(core::Key(key));
-    add_rows(b, nodes_, s, key);
+    add_rows(b, nodes_, nullptr, s, key);
   }
 }
 

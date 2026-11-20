@@ -41,6 +41,11 @@ class GraphSheet {
   GraphSheet& row(NodeVtablePtr primary, const void* row_ref, std::vector<Text> cells = {});
   // A row whose cells are ready-made vtables at explicit logical columns (1-based; 0 is the primary).
   GraphSheet& row_at(NodeVtablePtr primary, const void* row_ref, std::vector<std::pair<int, NodeVtablePtr>> cells);
+  // The row of column headings, above the region's data rows (CK3 addition, after Civ V Access's BaseTable: Up from
+  // the first row reaches it, and Enter on a heading sorts by it). `cells[i]` is the heading at column i, 0 over the
+  // primary; a null one leaves a gap. Each says its own name, so moving along it carries no header labels; it is
+  // left out of the type-ahead (which matches row names), and a heading without an action of its own does nothing.
+  GraphSheet& headings(std::vector<NodeVtablePtr> cells);
   // A single full-width line (a lead line, a note).
   GraphSheet& line(NodeVtablePtr vt);
   // Closes the last region. Once, after the last row.
@@ -59,6 +64,7 @@ class GraphSheet {
   std::string key_;
   int region_index_ = -1;
   bool context_open_ = false;
+  bool in_headings_ = false;
   std::vector<std::string> columns_;
   int row_ = -1;
   std::vector<CellRef> prev_row_, row_cells_;

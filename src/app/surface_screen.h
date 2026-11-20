@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "app/character_table.h"
 #include "app/item_nodes.h"
 #include "core/screen.h"
 #include "game/scan.h"
@@ -22,11 +23,13 @@ class WindowScreen : public core::Screen {
   int layer() const override { return order_; }
   void build(core::GraphBuilder& b) override;
   std::vector<core::ScreenAction> actions() override;
+  void on_update() override { table_.update(); }
 
  private:
   std::string layer_name_, name_, key_;
   int order_ = 0;
   ItemNodes nodes_{*this};
+  CharacterTable table_{*this};
 };
 
 class BaseScreen : public core::Screen {

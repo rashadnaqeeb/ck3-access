@@ -14,5 +14,20 @@ bool available();
 // text carries (`ONCLICK:CHARACTER,38838`). Empty when the engine is not there or the expression names nothing
 // (a wrong function name gives an empty string).
 std::string evaluate(std::string_view expression);
+// The same with CHARACTER bound to `character` (a live CCharacter, found under the lock by the caller's own means:
+// game/character_list.h): "[CHARACTER.GetUINameNoTooltip]". Null = the same as evaluate().
+std::string evaluate_for(const void* character, std::string_view expression);
+// For a caller that evaluates many expressions in one go: the lock taken once around all of them. The calls above
+// nest inside it (the lock nests on the thread that holds it).
+class Locked {
+ public:
+  Locked();
+  ~Locked();
+  Locked(const Locked&) = delete;
+  Locked& operator=(const Locked&) = delete;
+ private:
+  alignas(16) unsigned char room_[0x48] = {};
+  bool held_ = false;
+};
 
 }  // namespace ck3::game::text

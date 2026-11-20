@@ -9,16 +9,30 @@ bool available() {
   return t.text_missing.empty() && t.text.lock && t.text.unlock && t.text.localize_character;
 }
 
-std::string evaluate(std::string_view expression) {
+std::string evaluate(std::string_view expression) { return evaluate_for(nullptr, expression); }
+
+std::string evaluate_for(const void* character, std::string_view expression) {
   if (!available() || expression.empty()) return {};
   const binding::TextEngine& e = binding::table().text;
   alignas(16) unsigned char lock[binding::kGameStateLockRoom] = {};
   e.lock(lock, 1, "ck3access text");
   const binding::StringView view{expression.data(), static_cast<int32_t>(expression.size()), 0, {}};
-  const void* const nobody = nullptr;   // CHARACTER is bound to nothing: the mod's expressions start from GetPlayer
-  std::string out = e.localize_character(&view, nullptr, "CHARACTER", &nobody);
+  // CHARACTER bound to `character`; null binds it to nothing (expressions that start from GetPlayer)
+  std::string out = e.localize_character(&view, nullptr, "CHARACTER", &character);
   e.unlock(lock);
   return out;
+}
+
+static_assert(binding::kGameStateLockRoom <= 0x48, "Locked's room");
+
+Locked::Locked() {
+  if (!available()) return;
+  binding::table().text.lock(room_, 1, "ck3access text");
+  held_ = true;
+}
+
+Locked::~Locked() {
+  if (held_) binding::table().text.unlock(room_);
 }
 
 }  // namespace ck3::game::text

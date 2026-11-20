@@ -166,7 +166,17 @@ GraphBuilder& GraphBuilder::add_node(ControlId id, NodeVtablePtr vtable) {
 }
 
 GraphBuilder& GraphBuilder::connect(ControlId from, GraphDir dir, ControlId to, std::string label) {
-  raw_edges_.push_back(RawEdge{std::move(from), dir, std::move(to), std::move(label)});
+  raw_edges_.push_back(RawEdge{std::move(from), dir, std::move(to), std::move(label), {}});
+  return *this;
+}
+
+GraphBuilder& GraphBuilder::copy_edge(ControlId from, GraphDir dir, ControlId like) {
+  copied_edges_.push_back(CopiedEdge{std::move(from), dir, std::move(like)});
+  return *this;
+}
+
+GraphBuilder& GraphBuilder::connect_lazy(ControlId from, GraphDir dir, ControlId to, std::function<std::string()> label) {
+  raw_edges_.push_back(RawEdge{std::move(from), dir, std::move(to), {}, std::move(label)});
   return *this;
 }
 
@@ -216,9 +226,15 @@ GraphRenderPtr GraphBuilder::build() {
   wire_menu_edges();
   for (const RawEdge& e : raw_edges_) {
     GraphNode* from = render->node_at(e.from);
-    if (from != nullptr && render->contains(e.to)) from->set_transition(e.dir, Transition(e.to, e.label));
+    if (from != nullptr && render->contains(e.to)) from->set_transition(e.dir, Transition(e.to, e.label, e.label_fn));
   }
   stitch_mode_boundaries();
+  for (const CopiedEdge& c : copied_edges_) {
+    GraphNode* from = render->node_at(c.from);
+    const GraphNode* like = render->node_at(c.like);
+    if (from == nullptr || like == nullptr || from->has_transition(c.dir)) continue;
+    if (const Transition* t = like->transition(c.dir)) from->set_transition(c.dir, *t);
+  }
 
   render->start_key = (start_ && render->contains(*start_)) ? *start_ : render->order()[0]->id;
   stamp_positions();

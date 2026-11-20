@@ -90,6 +90,10 @@ bool run_shortcut(int key_code, unsigned modifiers);
 // read from widgets at all; a screen over such a list reads the game's data instead (game/rules.h is the first).
 bool is_grid(Widget w);
 int grid_columns(Widget w);         // how many entries it puts side by side; 0 = no limit set
+// The entries a grid has built a widget for, as (slot, widget): the slot's column and row as the grid places it
+// (its data model's entry is row * columns + column for a grid filled row by row). Only the entries in view.
+struct GridItem { int column = 0, row = 0; Widget widget = nullptr; };
+std::vector<GridItem> grid_items(Widget grid);
 // A button drawn as pressed in or not (a tab, a toggle the .gui file gives `down = ...`): true while it is in.
 // Empty for a button whose drawing class has no such state. An ordinary button's class has one whether or not the
 // .gui file uses it (then it is always false), so a value here does not make a button a tab. Follows the game's data a frame after a click.

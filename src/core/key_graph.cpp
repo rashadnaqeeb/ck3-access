@@ -223,7 +223,7 @@ MoveResult KeyGraph::move(GraphDir dir) {
   set_current(dest);
   result.to = dest;
   result.moved = true;
-  result.transition_label = t->label;
+  result.transition_label = t->spoken_label();
   return result;
 }
 

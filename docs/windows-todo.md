@@ -74,3 +74,6 @@ worked through only when the user calls for Windows to be brought level.
 - **Format links (2026-11-20)**: `Gui::text_tag_at`, `local_to_screen`, `tooltip_tag_kind`, `text_layout`, `is_text_gfx`,
   the layout's `widget_size`, `text_gfx_data` and the tooltip event's position have no Windows rows: `tooltip:` links (a merged message's "2
   others") are not followed there.
+- **Lists of characters (2026-11-20)**: `binding::CharacterLists` and the layout's `grid_model`, `collection_array`,
+  `list_item_*`, `database_*`, `character_id`, and `grid_items`, `grid_item_count`, `grid_flip` have no Windows rows:
+  a list of characters there is read as the plain rows of its built entries (`game/character_list.h` answers nothing).

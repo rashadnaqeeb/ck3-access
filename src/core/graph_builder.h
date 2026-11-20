@@ -108,6 +108,11 @@ class GraphBuilder {
   /// Directed edge from -> to, with an optional spoken transition line ("lane change"). Edges to/from
   /// undeclared nodes are dropped at build.
   GraphBuilder& connect(ControlId from, GraphDir dir, ControlId to, std::string label = {});
+  /// CK3 addition: when the build is done (menu rows wired, boundaries stitched), `from` gets `like`'s edge in that
+  /// direction if it has none of its own: a table's headings leave upward where its first heading does.
+  GraphBuilder& copy_edge(ControlId from, GraphDir dir, ControlId like);
+  /// The same with a label read only when the edge is crossed (CK3 addition: Transition::label_fn).
+  GraphBuilder& connect_lazy(ControlId from, GraphDir dir, ControlId to, std::function<std::string()> label);
 
   // ---- build ----
 
@@ -137,6 +142,7 @@ class GraphBuilder {
     GraphDir dir;
     ControlId to;
     std::string label;
+    std::function<std::string()> label_fn;
   };
 
   // The parent stack: structural levels (push_context) and group headers (begin_group). A frame whose
@@ -171,6 +177,8 @@ class GraphBuilder {
   // Raw mode.
   std::vector<GraphNode*> raw_nodes_;
   std::vector<RawEdge> raw_edges_;
+  struct CopiedEdge { ControlId from; GraphDir dir; ControlId like; };
+  std::vector<CopiedEdge> copied_edges_;
 
   // Every node in DECLARATION order regardless of mode -- the render's node order (and so the Tab-stop
   // cycle) must interleave menu rows and raw nodes as the screen declared them, not rows-then-raw

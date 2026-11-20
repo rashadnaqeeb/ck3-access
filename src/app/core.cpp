@@ -17,6 +17,8 @@
 #include "core/loc.h"
 #include "game/binding.h"
 #include "game/build.h"
+#include "game/character_list.h"
+#include "game/text.h"
 #include "game/gui.h"
 #include "game/frontend.h"
 #include "game/rules.h"
@@ -223,6 +225,27 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
     if (!w || !game::is_button(w)) g_sv->out(sink, "no visible button named '%s'\n", arg ? arg : "");
     else if (game::disabled(w)) g_sv->out(sink, "'%s' is disabled: not clicked\n", arg);
     else { game::click(w); g_sv->out(sink, "clicked %s '%s'\n", game::class_name(w).c_str(), arg); }
+  } else if (cmd == "charlist") {
+    // Dev: the entries behind the first shown grid of that name (game/character_list.h), each with an expression
+    // evaluated for its character: `characters_grid|[CHARACTER.GetUINameNoTooltip]`.
+    const std::string a = arg ? arg : "";
+    const std::size_t bar = a.find('|');
+    const game::Widget root = game::ready() ? game::root() : nullptr;
+    const game::Widget grid = root ? game::find(root, a.substr(0, bar)) : nullptr;
+    if (!grid) { g_sv->out(sink, "no shown widget named '%s'\n", a.substr(0, bar).c_str()); return; }
+    if (!game::character_list::is_character_grid(grid)) { g_sv->out(sink, "not a list of characters\n"); return; }
+    for (const game::GridItem& gi : game::grid_items(grid))
+      g_sv->out(sink, "built: column %d row %d, %s\n", gi.column, gi.row, game::class_name(gi.widget).c_str());
+    const std::string expr = bar == std::string::npos ? "[CHARACTER.GetUINameNoTooltip]" : a.substr(bar + 1);
+    for (const game::character_list::Entry& e : game::character_list::entries(grid)) {
+      std::string said;
+      {
+        game::text::Locked lock;
+        said = game::text::evaluate_for(game::character_list::character(e.id), expr);
+      }
+      const std::optional<int> op = game::character_list::opinion(grid, e.id);
+      g_sv->out(sink, "%d %u: %s%s\n", e.index, e.id, said.c_str(), op ? (" (opinion " + std::to_string(*op) + ")").c_str() : "");
+    }
   } else if (cmd == "shot") {
     g_sv->out(sink, "%s\n", game::screenshot(arg ? arg : "") ? "queued" : "the game's screenshot functions were not found");
   } else if (cmd == "fail") {

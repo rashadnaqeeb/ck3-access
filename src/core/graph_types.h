@@ -164,9 +164,14 @@ using NodeVtablePtr = std::shared_ptr<NodeVtable>;
 struct Transition {
   ControlId destination;
   std::string label;  // spoken only while crossing this edge; empty = silent edge
+  // CK3 addition: a label read when the edge is crossed, not when the graph is built (a table's row name that costs
+  // a call into the game: hundreds of rows are wired on every render, and only the crossed edge is ever spoken).
+  // Takes the place of `label` when set.
+  std::function<std::string()> label_fn;
 
-  explicit Transition(ControlId dest, std::string edge_label = {})
-      : destination(std::move(dest)), label(std::move(edge_label)) {}
+  explicit Transition(ControlId dest, std::string edge_label = {}, std::function<std::string()> fn = {})
+      : destination(std::move(dest)), label(std::move(edge_label)), label_fn(std::move(fn)) {}
+  std::string spoken_label() const { return label_fn ? label_fn() : label; }
 };
 
 /// A control: identity, behaviors, directional transitions, and structural metadata (its parent chain,

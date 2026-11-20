@@ -1,5 +1,20 @@
 # Unreleased
 
+- The character window (`F1`, or any character you open) is read in four sections, `Tab` between them: the character
+  (name and age, how they relate to you, the people around them such as spouse, heir, liege or host, the traits as
+  a list you open with `Right`, the skills on one line, faith, culture, house, modifiers); the realm (gold,
+  prestige, piety, legitimacy, soldiers, the primary title, domain, titles and claims); the tabs (Family and
+  Relationships by heading, Courtiers and Subjects as tables); and the window's buttons. A person reads as name,
+  age, relation and opinion: `Enter` opens them, `Backspace` their interactions, `Space` their tooltip. `Space` on
+  the skills lists each skill's breakdown. Opening another character from the window moves you to their name.
+- A list's Toggle Filters button opens the filters as a dialog: set what you want and press Close (or `Escape`).
+- Lists of characters are read as tables, in every window that has one (your court, a ruler's subjects, Arrange
+  Marriage, Find Character and the rest): every character in the list, not only those on screen. Down the first
+  column reads each one (name, age, relation, opinion); `Left` and `Right` go through the columns (age, relation,
+  opinion, the five skills, prowess, faith, culture, house). `Up` from the first row reaches the column headings,
+  where `Enter` on a skill sorts the list by it (again for the other order). Typing a name jumps among the rows.
+  `Enter` on a row does what clicking it does, `Backspace` opens its interactions, `Space` its tooltip. The list's
+  sort and filter buttons come before the table.
 - The outliner (`Ctrl+Q`), the ruler objective panel and the panels that ask you to pick a place on the map now open
   like windows: focus goes to them, and `Escape` closes them. The main screen no longer reads the map's coats of
   arms or the Raise All Armies button at its end (the Military window, `F3`, has it).

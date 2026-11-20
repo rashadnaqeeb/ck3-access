@@ -1398,3 +1398,48 @@ Five things that were rules without a tool behind them.
   screenshot tools. Decided (the user): the outliner, the objective and the six pickers are treated as windows
   (the outliner closes with its own `q`); the rest are not read. NOT DRIVEN: written while the user was playing;
   only the build and the unit tests ran.
+
+## 2026-11-20: lists of characters as tables
+
+- The user asked for the character window (F1), then for its Courtiers and Subjects lists to be real tables with
+  sorting and filters, wotr style, with type-ahead by name as in Civ V Access's BaseTable, and for the table to be
+  proved in other windows (Find Spouse). Research (probe `grid`, LIVE): the court grid's data model is a
+  `CPdxGuiDataModelCollection<CPdxArray<SCharacterListItem*, int>&, SCharacterListItem*>` behind the grid's holder at
+  +0x410, its array reference at +0x78; all 18 courtiers came back (the grid had built 4), each entry's list a
+  `CCourtierCharacterList`. Characters by id through `TPdxRef<CCharacter>`'s database, read under the game-state
+  lock; cells through the text engine with CHARACTER bound (`[CHARACTER.GetSkill( 'diplomacy' )]`, `GetAge`,
+  `GetRelationToString( GetPlayer )`, `GetFaith.GetNameNoTooltip`...), the opinion through the entry's own
+  `GetOpinionOfOtherCharacter`. The grid's built entries are its array at +0x3d0 of {slot, widget}.
+- `app/character_table`: used by the fallback for any window with such a list. LIVE in Arrange Marriage (468 of
+  521 candidates): the table named by the game's count; headings; Down the first column ("Eadhild Onlafsdohtor of
+  Worcester, button, 24, Granddaughter of Earl Wulfstan, -8"), Right through the columns, Down in a column naming
+  the row; End then Up scrolled the game's list to Urraca Gonzalez de Aranga (picture); type-ahead "cha" from a row
+  found Chamoa (after a fix, rows only: it first landed on Close and "Choose someone..."); Enter on the Diplomacy
+  heading sorted (Alisia, 23, first) and said "Sort Order: Descending", again "Ascending"; Enter on the last row
+  chose Alisia (the window went to its proposal view; Clear Character undid it). Two bugs on the way: the row key's
+  hex ran into its "c" column suffix (scrolling followed the wrong id), and every skill heading claimed the sort
+  (the sort arrow is the button's last icon child). Traits are not a column yet (no text-engine function lists
+  them). The filter window is not modelled yet.
+- The filter window (the user: "a combo box type thing, like a separate window rather than a stop... you click it,
+  set it, hit close, like a dialogue on a web page"): a child screen ("Filters") that opens when the game shows the
+  list's `window_character_filter` and closes when the game hides it; presets, "Text search" (its tooltip names it),
+  the groups (Age, Personal, Politics) as contexts, Reset to Defaults, Close. LIVE in Arrange Marriage: Adult set to
+  Adult from its option list, Close: the table said "347 of 521 Characters"; Reset to Defaults and Escape: 468 again.
+  On the way: the filters' option lists read a blank option before each (an entry holds an empty highlight button
+  beside the named one); a dropdown's open rows are now one per entry of its grid, the first button that says
+  something (the main-menu walk is unchanged).
+- The character window modelled (`app/character_window.cpp`), compared with the picture of the Family tab: every
+  part read (portrait, heir, Find Spouse, name and age with "This is you", six traits, the seven skills, faith,
+  culture, house, one modifier; gold, prestige, piety, legitimacy, soldiers, the primary title with Feudal Realm,
+  domain, three titles, one claim; the tabs; Parents, Grandparents with a title, Secondary Spouses' empty slots read
+  once, Children, Siblings) except the debug mode's buttons (AI values, Copy DNA), which are left out. LIVE: Traits
+  opened (Gregarious... Rough Terrain Expert, each with its effects); Space on the skills offered each skill, Enter
+  on Diplomacy read "Diplomacy: 18 (Excellent)"; Courtiers as the table "Courtiers"; Enter on Dúnacán opened his
+  window and focus moved to "Dúnacán, 30, button, Your Guest", his host read "..., This is you, Host, +35"; Show
+  previous view came back to the player's name; Subjects as a table with Toggle compact list; Backspace on a
+  subject opened the game's interaction menu (still the fallback's). Bugs on the way: Enter on a courtier first
+  opened the Faith window (the row's first button was the faith's; Enter now presses the button around the name,
+  else the portrait), some portraits' tooltips start with the opinion, and the titles' and house's tooltips are on
+  the button group around their frame. Tick cost 0.21 ms. Both walks pass; the in-game walk's reading recorded
+  afresh. The main-menu walk's Settings had Music at 50% (recorded at 100%): the game's setting, not the mod's; the
+  reading was recorded again.

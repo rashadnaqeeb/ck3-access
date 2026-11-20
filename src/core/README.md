@@ -61,3 +61,9 @@ Changes from Grimdark's files are listed here as they are made.
 - `KeySource::other()` (2026-11-20): a modifier the mod binds nothing to is down (Command on the Mac with a key that
   is not an arrow); no chord matches then. `Chord::display` no longer calls Ctrl "Command" on the Mac.
 - `TextLink` kind `kFormatTooltip` (2026-11-20): the text format's own `tooltip:KEY` tag is a link too.
+- Tables (2026-11-20): `GraphSheet::headings` (a row of column headings above the data rows, after Civ V Access's
+  BaseTable: Up from the first row reaches it, Enter on a heading sorts by it, no header labels along it, left out of
+  the type-ahead); `GraphBuilder::connect_lazy` and `Transition::label_fn` (an edge label read when the edge is
+  crossed: a sheet's row names, which can cost a call into the game, are no longer read for every row on every
+  render); `GraphBuilder::copy_edge` (a heading leaves the table upward where the first heading does); the
+  type-ahead's scope from a table's row is that table's rows alone (its landing group).

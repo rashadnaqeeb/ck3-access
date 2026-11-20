@@ -231,13 +231,19 @@ namespace {
 struct Claims : Screen {
   struct Claim { std::string who, title, strength; };
   std::vector<Claim> claims{{"Matilda", "Tuscany", "strong"}, {"Robert", "Apulia", ""}, {"Sancho", "Navarre", "weak"}};
-  std::string picked;
+  std::string picked, sorted;
+  bool with_headings = false;
   std::string_view key() const override { return "claims"; }
   bool is_active() override { return true; }
   void build(GraphBuilder& b) override {
     b.begin_stop("table");
+    if (with_headings) b.add_item(ControlId::structural(Key("filter")), controls::button([] { return std::string("Filters"); }, [] {}));
     GraphSheet sheet(b, "claims:");
     sheet.region("Claimants", {"Title", "Strength"});
+    if (with_headings)
+      sheet.headings({controls::button([] { return std::string("Claimant"); }, [this] { sorted = "Claimant"; }),
+                      controls::button([] { return std::string("Title"); }, [this] { sorted = "Title"; }),
+                      controls::text([] { return std::string("Strength"); })});
     for (Claim& c : claims) {
       Claim* p = &c;
       sheet.row(controls::button([p] { return p->who; }, [this, p] { picked = p->who; }), p,
@@ -269,6 +275,58 @@ TEST_CASE("a table: rows down the first column, cells across with their header, 
   h.tick();
   REQUIRE(!h.spoken.empty());
   CHECK(h.spoken.back() == "Robert, button");
+}
+
+TEST_CASE("a table's headings: Up from the first row, Enter sorts, no header labels along them, not searched") {
+  Host h;
+  auto* claims = new Claims;
+  claims->with_headings = true;
+  h.screens.register_screen(std::unique_ptr<Screen>(claims));
+  h.tick();
+  CHECK(h.spoken.back() == "Filters, button");
+  CHECK(h.act(ui_actions::Down) == "Claimants, table, Claimant, button");   // the headings come first
+  CHECK(h.act(ui_actions::Right) == "Title, button");                 // the heading says itself, no label
+  CHECK(h.act(ui_actions::Up) == "Filters, button");                  // out of the table from any heading
+  CHECK(h.act(ui_actions::Down) == "Claimants, table, Claimant, button");
+  h.act(ui_actions::Right);
+  h.act(ui_actions::Activate);
+  CHECK(claims->sorted == "Title");
+  CHECK(h.act(ui_actions::Right) == "Strength");
+  h.act(ui_actions::Activate);                                         // a heading without a sort does nothing
+  CHECK(claims->sorted == "Title");
+  CHECK(claims->picked.empty());
+  CHECK(h.act(ui_actions::Down) == "Matilda, strong");                // into the rows, the column kept
+  CHECK(h.act(ui_actions::Up) == "Strength");                          // back up: the heading alone
+  h.act(ui_actions::Left);
+  h.act(ui_actions::Left);
+  CHECK(h.act(ui_actions::Down) == "Matilda, button");
+}
+
+TEST_CASE("type-ahead from a table's row finds rows only, not the controls above the table") {
+  Host h;
+  auto* claims = new Claims;
+  claims->with_headings = true;
+  h.screens.register_screen(std::unique_ptr<Screen>(claims));
+  h.tick();
+  h.act(ui_actions::Down);
+  h.act(ui_actions::Down);   // Matilda
+  TypeaheadInput in;
+  in.dt = 0.016;
+  h.nav.tick_typeahead(in);
+  in.typed = u"r";           // a row's name
+  h.spoken.clear();
+  h.nav.tick_typeahead(in);
+  REQUIRE(!h.spoken.empty());
+  CHECK(h.spoken.back().find("Robert") != std::string::npos);
+  in.typed = u"";
+  in.escape_pressed = true;  // clears the search
+  h.nav.tick_typeahead(in);
+  in.escape_pressed = false;
+  in.typed = u"f";           // "Filters" is above the table: no match from a row
+  h.spoken.clear();
+  h.nav.tick_typeahead(in);
+  REQUIRE(!h.spoken.empty());
+  CHECK(h.spoken.back().find("Filters") == std::string::npos);
 }
 
 namespace {

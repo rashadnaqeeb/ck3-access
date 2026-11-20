@@ -61,10 +61,28 @@ void list_buttons(Widget w, int depth, std::vector<Widget>& out) {
   if (is_button(w)) { out.push_back(w); return; }
   for (Widget k : children(w)) list_buttons(k, depth + 1, out);
 }
+// A dropdown's open rows, one per entry of its list: the entries are the children of the grid in its scrolling area,
+// and an entry may hold more than one button (the character lists' filters draw an empty highlight button beside the
+// one with the option's name, LIVE 2026-11-20), so an entry is the first of its buttons that says something.
 std::vector<Widget> dropdown_rows(Widget dropdown) {
   std::vector<Widget> out;
-  for (Widget k : children(dropdown))
-    if (is_scroll_area(k)) list_buttons(k, 0, out);
+  for (Widget k : children(dropdown)) {
+    if (!is_scroll_area(k)) continue;
+    Widget grid = nullptr;
+    for (Widget c : children(k))
+      if (!hidden(c) && is_grid(c)) { grid = c; break; }
+    if (!grid) { list_buttons(k, 0, out); continue; }
+    for (Widget entry : children(grid)) {
+      if (hidden(entry)) continue;
+      std::vector<Widget> buttons;
+      list_buttons(entry, 0, buttons);
+      if (buttons.empty()) continue;
+      Widget pick = buttons.front();
+      for (Widget b : buttons)
+        if (!label_of(b).empty()) { pick = b; break; }
+      out.push_back(pick);
+    }
+  }
   return out;
 }
 

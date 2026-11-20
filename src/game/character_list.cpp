@@ -1,0 +1,105 @@
+// character_list.h: the data behind a grid that shows a list of characters, through the game binding
+// (game/binding.h; probes/grid.cpp was the research).
+#include "game/character_list.h"
+
+#include <cstring>
+
+#include "game/binding.h"
+#include "game/text.h"
+
+namespace ck3::game::character_list {
+namespace {
+
+const binding::Table& t() { return binding::table(); }
+
+template <class T>
+T at(const void* object, size_t offset) {
+  T v{};
+  std::memcpy(&v, static_cast<const unsigned char*>(object) + offset, sizeof v);
+  return v;
+}
+
+// The grid's list, as the array of its entries (SCharacterListItem*), when its data model is the one collection
+// this reads (checked by its vtable before anything is read through it).
+struct Array { const void* const* data = nullptr; int count = 0; };
+std::optional<Array> array_of(Widget grid) {
+  if (!available() || !grid || !is_grid(grid)) return std::nullopt;
+  const binding::Layout& l = t().at;
+  const void* holder = at<const void*>(grid, l.grid_model);
+  if (!holder) return std::nullopt;
+  const void* model = at<const void*>(holder, 0);
+  if (!model || at<const void*>(model, 0) != t().lists.collection_vtable) return std::nullopt;
+  const void* array = at<const void*>(model, l.collection_array);
+  if (!array) return std::nullopt;
+  Array a;
+  a.data = at<const void* const*>(array, 0);
+  a.count = at<int>(array, l.array_count);
+  if (a.count < 0 || a.count > 100000 || (a.count > 0 && !a.data)) return std::nullopt;
+  return a;
+}
+
+const void* item(const Array& a, int i) { return a.data[i]; }
+
+}  // namespace
+
+bool available() {
+  const binding::Table& b = t();
+  const binding::Layout& l = b.at;
+  return b.lists_missing.empty() && b.lists.collection_vtable && b.lists.database && b.lists.is_building &&
+         b.lists.opinion && b.lists.has_opinion && binding::known(l.grid_model) && binding::known(l.collection_array) &&
+         binding::known(l.list_item_list) && binding::known(l.list_item_character) &&
+         binding::known(l.database_entries) && binding::known(l.database_count) &&
+         binding::known(l.database_entry_object) && binding::known(l.character_id) && l.database_entry_size != 0 &&
+         l.array_count != 0 &&
+         text::available();
+}
+
+bool is_character_grid(Widget grid) { return array_of(grid).has_value(); }
+
+std::vector<Entry> entries(Widget grid) {
+  std::vector<Entry> out;
+  const std::optional<Array> a = array_of(grid);
+  if (!a || a->count == 0) return out;
+  const binding::Layout& l = t().at;
+  text::Locked lock;
+  const void* list = at<const void*>(item(*a, 0), l.list_item_list);
+  if (!list || t().lists.is_building(list)) return out;
+  out.reserve(static_cast<size_t>(a->count));
+  for (int i = 0; i < a->count; ++i) {
+    const void* entry = item(*a, i);
+    if (!entry) continue;
+    const std::uint32_t id = at<std::uint32_t>(entry, l.list_item_character);
+    if (character(id)) out.push_back({id, i});
+  }
+  return out;
+}
+
+const void* character(std::uint32_t id) {
+  if (!available()) return nullptr;
+  const binding::Layout& l = t().at;
+  const void* db = *t().lists.database;
+  if (!db) return nullptr;
+  const std::uint32_t slot = id & 0xffffff;
+  if (slot >= at<std::uint32_t>(db, l.database_count)) return nullptr;
+  const unsigned char* entries = at<const unsigned char*>(db, l.database_entries);
+  if (!entries) return nullptr;
+  const void* object = at<const void*>(entries + slot * l.database_entry_size, l.database_entry_object);
+  if (!object || at<std::uint32_t>(object, l.character_id) != id) return nullptr;
+  return object;
+}
+
+std::optional<int> opinion(Widget grid, std::uint32_t id) {
+  const std::optional<Array> a = array_of(grid);
+  if (!a) return std::nullopt;
+  const binding::Layout& l = t().at;
+  text::Locked lock;
+  for (int i = 0; i < a->count; ++i) {
+    const void* entry = item(*a, i);
+    if (!entry || at<std::uint32_t>(entry, l.list_item_character) != id) continue;
+    if (!t().lists.has_opinion(entry)) return std::nullopt;
+    return t().lists.opinion(entry);
+  }
+  return std::nullopt;
+}
+
+}  // namespace ck3::game::character_list

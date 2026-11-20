@@ -11,6 +11,7 @@ void register_screens(core::ScreenManager& screens) {
   register_new_game(screens);
   register_dlc_list(screens);
   register_achievements(screens);
+  register_character_window(screens);
   register_encyclopedia(screens);
   register_credits(screens);
   register_account(screens);

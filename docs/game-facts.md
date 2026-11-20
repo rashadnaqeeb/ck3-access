@@ -95,6 +95,17 @@ file it was read from and whether it was seen live.
   not exist as widgets, so a long list is read from the game's data, not from the screen, and the game's list is
   scrolled to follow focus (`game::scroll_grid_to`). Expect this in every long list of the game (characters,
   titles). Game Rules is the model: `src/game/rules.h`.
+- **The data behind a grid** (LIVE 2026-11-20, probe `grid`): `CPdxGuiGridBox::GetDataModel` is the first member of
+  a holder at +0x410. A list of characters (about fifty windows: `CharacterSelectionList.GetList`, lists.gui) is a
+  `CPdxGuiDataModelCollection<CPdxArray<SCharacterListItem*, int>&, SCharacterListItem*>` (checked by its vtable),
+  whose +0x78 is the list's sorted, filtered array (`CCharacterSelectionList`+0x48; data pointer, count +0xc). An
+  entry (`SCharacterListItem`) holds its list at +0 and its character's id at +8; the id leads to the character
+  through `TPdxRef<CCharacter>::_pDatabase` (entries of 16 bytes at +0x20, count +0x2c, the object at +8, its id
+  at +0x18). The list is built on a task (`IsBuildingList`; the grid is hidden meanwhile). The grid's BUILT entries
+  are its array at +0x3d0 (count +0x3dc) of {slot (column, row; swapped when +0x3f1 is set), widget}. The text
+  engine reads any character with CHARACTER bound: `[CHARACTER.GetSkill( 'diplomacy' )]`, `GetAge`,
+  `GetRelationToString( GetPlayer )` ("Your Aunt"), `GetUINameNoTooltip`, `GetFaith.GetNameNoTooltip`; it has no
+  function that lists a character's traits. A list's skill sort button shows its sort arrow as its last icon child.
 - A `dynamicgridbox` (`CPdxGuiDynamicGridBox`) is the opposite (LIVE): it builds a widget for every entry. The
   Encyclopedia's All Pages list has 5,801 children, and a sanity cap of 5,000 in `game::children` once made that
   list silently empty: a cap against garbage must sit far above anything the game does.

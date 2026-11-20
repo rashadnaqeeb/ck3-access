@@ -51,6 +51,24 @@ GraphSheet& GraphSheet::row_at(NodeVtablePtr primary, const void* row_ref, std::
   return *this;
 }
 
+GraphSheet& GraphSheet::headings(std::vector<NodeVtablePtr> cells) {
+  if (cells.empty() || !cells[0]) return *this;
+  in_headings_ = true;
+  for (const NodeVtablePtr& vt : cells)
+    if (vt) vt->exclude_from_search = true;
+  begin_row(cells[0], nullptr);
+  row_name_ = {};            // landing on a heading from a row says the heading alone
+  row_activate_ = nullptr;   // a heading does only what it does itself
+  row_secondary_ = nullptr;
+  for (std::size_t i = 1; i < cells.size(); i++)
+    if (cells[i]) emit_cell(cells[i], static_cast<int>(i));
+  // Up from any heading leaves the table where Up from the first one does (to what stands above it).
+  for (std::size_t i = 1; i < row_cells_.size(); i++) b_.copy_edge(row_cells_[i].id, GraphDir::Up, row_cells_.front().id);
+  wire_vertical();
+  in_headings_ = false;
+  return *this;
+}
+
 GraphSheet& GraphSheet::line(NodeVtablePtr vt) {
   begin_row(vt, nullptr);
   wire_vertical();
@@ -100,8 +118,8 @@ void GraphSheet::emit_cell(const NodeVtablePtr& vt, int col) {
   // whose full readout identifies it).
   if (!row_cells_.empty()) {
     const CellRef& left = row_cells_.back();
-    b_.connect(id, GraphDir::Left, left.id, left.col == 0 ? std::string() : header(left.col));
-    b_.connect(left.id, GraphDir::Right, id, header(col));
+    b_.connect(id, GraphDir::Left, left.id, left.col == 0 || in_headings_ ? std::string() : header(left.col));
+    b_.connect(left.id, GraphDir::Right, id, in_headings_ ? std::string() : header(col));
   }
   row_cells_.push_back({col, id});
 }
@@ -109,18 +127,21 @@ void GraphSheet::emit_cell(const NodeVtablePtr& vt, int col) {
 // Vertical edges between the finished row and the one before: the same LOGICAL column where both have it, else the
 // other row's primary (a ragged row never dead-ends). A label names the destination ROW when landing off the
 // primary; a landing on column 0 stays unlabelled, since the primary's parts read the row.
+// The row names are read when an edge is crossed, not here: a row's name may cost a call into the game, and
+// every row is wired on every render.
 void GraphSheet::wire_vertical() {
   if (prev_row_.empty()) return;
-  auto name = [](const Text& t) { return t ? t() : std::string(); };
   for (const CellRef& cell : row_cells_) {
     const CellRef* match = find_at(prev_row_, cell.col);
-    b_.connect(cell.id, GraphDir::Up, (match ? *match : prev_row_.front()).id,
-               match && cell.col > 0 ? name(prev_row_name_) : std::string());
+    const ControlId& to = (match ? *match : prev_row_.front()).id;
+    if (match && cell.col > 0 && prev_row_name_) b_.connect_lazy(cell.id, GraphDir::Up, to, prev_row_name_);
+    else b_.connect(cell.id, GraphDir::Up, to);
   }
   for (const CellRef& cell : prev_row_) {
     const CellRef* match = find_at(row_cells_, cell.col);
-    b_.connect(cell.id, GraphDir::Down, (match ? *match : row_cells_.front()).id,
-               match && cell.col > 0 ? name(row_name_) : std::string());
+    const ControlId& to = (match ? *match : row_cells_.front()).id;
+    if (match && cell.col > 0 && row_name_) b_.connect_lazy(cell.id, GraphDir::Down, to, row_name_);
+    else b_.connect(cell.id, GraphDir::Down, to);
   }
 }
 

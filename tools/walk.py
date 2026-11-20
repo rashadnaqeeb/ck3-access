@@ -51,7 +51,7 @@ INGAME = [
     ("game.messages", "ctrl+m", "mod.messages"),
     ("game.resources", "ctrl+r", "mod.resources"),
     ("game.in_progress", "ctrl+w", "mod.in_progress"),
-    ("game.character_window", "f1", "surface:middle/character_window"),
+    ("game.character_window", "f1", "character_window"),
 ]
 
 

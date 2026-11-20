@@ -457,13 +457,18 @@ std::string GraphNavigator::search_text_of(const GraphNode* n) const {
   return host_.plain_text ? host_.plain_text(t) : t;
 }
 
-// The searchable scope is the focused node's Tab-stop. Tabular rows contribute ONE result (the primary).
+// The searchable scope is the focused node's Tab-stop. Tabular rows contribute ONE result (the primary). CK3
+// addition: from a table's row the scope is that table's rows alone (its landing group), as in Civ V Access's
+// tables, so a name typed in a list of characters never lands on a button above the list.
 void GraphNavigator::rebuild_search_scope() {
   search_nodes_.clear();
   const GraphNode* node = graph_ ? graph_->current_node() : nullptr;
   if (!node || !graph_->current()) return;
+  const std::string group = node->vtable ? node->vtable->land_group : std::string();
   for (GraphNode* n : graph_->current()->order())
-    if (n->stop_key == node->stop_key && n->vtable && !n->vtable->exclude_from_search && n->vtable->column <= 0) search_nodes_.push_back({n->id, search_text_of(n)});
+    if (n->stop_key == node->stop_key && n->vtable && !n->vtable->exclude_from_search && n->vtable->column <= 0 &&
+        (group.empty() || n->vtable->land_group == group))
+      search_nodes_.push_back({n->id, search_text_of(n)});
 }
 
 void GraphNavigator::search_focus_result(int index) {

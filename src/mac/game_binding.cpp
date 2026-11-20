@@ -79,6 +79,11 @@ void layout(Layout& at) {
   at.dropdown_selected = 0x404;      // [CPdxGuiDropdown::GetSelectedIndex]
   at.edit_caret = 0x418;             // [CPdxGuiEditbox::SetCursorIndex]
   at.grid_columns = 0x3fc;           // [CPdxGuiGridBox::SetMaxHorizontalSlots]
+  // GetItem / ItemAtSlot (read whole 2026-11-20): walk the array at +0x3d0 (count +0x3dc) of {CVector<int, 2> slot,
+  // CPdxGuiWidget*} from the end for the slot asked, its two numbers swapped first when the byte +0x3f1 is set.
+  at.grid_items = 0x3d0;             // [CPdxGuiGridBox::GetItem(CVector<int, 2> const&) const]
+  at.grid_item_count = 0x3dc;        // [CPdxGuiGridBox::GetItem(CVector<int, 2> const&) const]
+  at.grid_flip = 0x3f1;              // [CPdxGuiGridBox::ItemAtSlot(CVector<int, 2> const&) const]
   // The front end, read whole 2026-11-19. Nothing here is called: five members read through the fault guard, the
   // idler's class checked by its type information before anything is read through it. The current idler: the one
   // UpdateOneFrame updates each frame, and the queued one (+0x68, SetIdler) moves here; CInterfaceApplication hands
@@ -96,6 +101,20 @@ void layout(Layout& at) {
   at.ingame_views = 0x90;            // [void CIngameInterfaceHandler::StoreManageableView<CToastMessageHandler>(EIngameView)]
   at.toast_view = 0x7d;              // [CIngameInterfaceHandler::Setup()]
   at.toast_count = 0xcc;             // [CToastMessageHandler::HasMessage() const; CToastMessageHandler::DismissMessage()]
+  // The data behind a grid (read whole 2026-11-20, probe `grid`): CPdxGuiGridBox::GetDataModel returns the first member
+  // of the holder at +0x410; the collection's constructor and its two lambdas keep the CPdxArray& at +0x78 (the
+  // count lambda reads its +0xc). SCharacterListItem::GetCharacter looks its id (+8) up in TPdxRef<CCharacter>'s
+  // database: entries at +0x20, count +0x2c, 16 bytes each, the object at +8, its id at +0x18 compared;
+  // HasOpinionCharacter reads the list (+0) and its opinion character there.
+  at.grid_model = 0x410;             // [CPdxGuiGridBox::GetDataModel()]
+  at.collection_array = 0x78;        // [std::__1::__function::__func<CPdxGuiDataModelCollection<CPdxArray<SCharacterListItem*, int>&, SCharacterListItem*>::CPdxGuiDataModelCollection(CPdxArray<SCharacterListItem*, int>&, bool)::'lambda'(), std::__1::allocator<CPdxGuiDataModelCollection<CPdxArray<SCharacterListItem*, int>&, SCharacterListItem*>::CPdxGuiDataModelCollection(CPdxArray<SCharacterListItem*, int>&, bool)::'lambda'()>, CVector<int, 2> ()>::operator()()]
+  at.list_item_list = 0x0;           // [-: the first member; SCharacterListItem::HasOpinionCharacter() const]
+  at.list_item_character = 0x8;      // [SCharacterListItem::GetCharacter() const]
+  at.database_entries = 0x20;        // [SCharacterListItem::GetCharacter() const]
+  at.database_count = 0x2c;          // [SCharacterListItem::GetCharacter() const]
+  at.database_entry_size = 16;       // [-: the shift by 4 in SCharacterListItem::GetCharacter() const]
+  at.database_entry_object = 0x8;    // [SCharacterListItem::GetCharacter() const]
+  at.character_id = 0x18;            // [SCharacterListItem::GetCharacter() const]
   // CPdxGuiTooltip
   at.tooltip_size = 0x100;           // [-: room given on the stack, more than CPdxGuiTooltipHandler::GetNextToolTip uses]
   at.tooltip_text = 0x0;             // [-: the first member; CPdxGuiTooltipHandler::GetNextToolTip]
@@ -269,6 +288,24 @@ void bind(const Services* sv) {
   words(text.unlock, "__ZN20CScopedGameStateLockD1Ev");
   words(text.localize_character,
         "__Z17PdxDataLocalizeExIJRA10_KcRPK10CCharacterEE7CStringRK14CPdxStringViewP39CPdxDataFactoryMissingStatementCallbackDpOT_");
+
+  // The lists of characters (read whole 2026-11-20). IsBuildingList: member, reads the task at +8 and calls
+  //   CTask::IsDone on it; returns a bool in w0; writes nothing. GetOpinionOfOtherCharacter: member; looks up the
+  //   item's character and its list's opinion character (both null objects when gone) and tail-calls
+  //   CCharacter::GetOpinion, which reads the simulation: under the game-state lock. HasOpinionCharacter: member,
+  //   reads only; a bool in w0. Main thread, none writes.
+  CharacterLists& lists = g_table.lists;
+  const Lookup list{sv, &g_table.lists_missing};
+  {
+    const void* vt = nullptr;
+    list(vt, "__ZTV26CPdxGuiDataModelCollectionIR9CPdxArrayIP18SCharacterListItemiES2_E");
+    lists.collection_vtable = vt ? static_cast<const char*>(vt) + 0x10 : nullptr;   // the vptr is past offset-to-top and RTTI
+  }
+  list(lists.database, "__ZN7TPdxRefI10CCharacterE10_pDatabaseE");
+  list(lists.null_character, "__ZN14TPdxNullObjectI10CCharacterE10_pInstanceE");
+  list(lists.is_building, "__ZNK23CCharacterSelectionList14IsBuildingListEv");
+  list(lists.opinion, "__ZNK18SCharacterListItem26GetOpinionOfOtherCharacterEv");
+  list(lists.has_opinion, "__ZNK18SCharacterListItem19HasOpinionCharacterEv");
 
   Sdl& sdl = g_table.sdl;
   const Lookup key{sv, &g_table.sdl_missing};

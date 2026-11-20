@@ -120,6 +120,19 @@ struct Toasts {
   void (*dismiss)(void* toasts) = nullptr;          // CToastMessageHandler::DismissMessage()
 };
 
+// The lists of characters the game's windows show (a court, a marriage's candidates, Find Character): the data behind
+// a grid whose data model is the list's sorted entries (CCharacterSelectionList::GetList), read whole while the grid
+// builds widgets only for the few in view. All of these or game/character_list.h answers nothing.
+struct CharacterLists {
+  const void* collection_vtable = nullptr;    // vtable for CPdxGuiDataModelCollection<CPdxArray<SCharacterListItem*, int>&,
+                                              //   SCharacterListItem*>: the one data model read
+  const void* const* database = nullptr;      // TPdxRef<CCharacter>::_pDatabase: where a character's id leads
+  const void* null_character = nullptr;       // TPdxNullObject<CCharacter>::_pInstance (a pointer to it)
+  bool (*is_building)(const void* list) = nullptr;               // CCharacterSelectionList::IsBuildingList() const
+  int (*opinion)(const void* item) = nullptr;                    // SCharacterListItem::GetOpinionOfOtherCharacter() const
+  bool (*has_opinion)(const void* item) = nullptr;               // SCharacterListItem::HasOpinionCharacter() const
+};
+
 // The game's text engine (the .gui language: "[GetPlayer.GetFullNameNoTooltip]"), run under the game-state lock.
 // All three or game/text.h answers nothing.
 struct TextEngine {
@@ -172,6 +185,9 @@ struct Layout {
   size_t dropdown_selected = kUnknown;      // int
   size_t edit_caret = kUnknown;             // u32, CPdxGuiEditbox: the caret, in characters
   size_t grid_columns = kUnknown;           // int, CPdxGuiGridBox: `maxhorizontalslots`
+  size_t grid_items = kUnknown;             // CPdxGuiGridBox: the entries it has built, 16 bytes each: a slot, a widget
+  size_t grid_item_count = kUnknown;        // int
+  size_t grid_flip = kUnknown;              // bool: `flipdirection`, the slot's two numbers stored the other way round
   // CPdxGuiTooltip, as a widget answering a tooltip event fills it in
   size_t tooltip_size = kUnknown;           // room to give one on the stack
   size_t tooltip_text = kUnknown;           // pointer to the text object
@@ -196,6 +212,16 @@ struct Layout {
   size_t ingame_views = kUnknown;          // its views by EIngameView, an array of pointers
   int toast_view = -1;                     // the EIngameView of the toasts (CToastMessageHandler)
   size_t toast_count = kUnknown;           // int, CToastMessageHandler: the toasts queued, the one shown first
+  // The data behind a grid, and the lists of characters
+  size_t grid_model = kUnknown;            // CPdxGuiGridBox: a holder whose first member is its CPdxGuiDataModel*
+  size_t collection_array = kUnknown;      // CPdxGuiDataModelCollection<CPdxArray<T*, int>&, T*>: the CPdxArray*
+  size_t list_item_list = kUnknown;        // SCharacterListItem: its CCharacterSelectionList*
+  size_t list_item_character = kUnknown;   // u32, SCharacterListItem: the character's id
+  size_t database_entries = kUnknown;      // TPdxRef<CCharacter>'s database: entries of 16 bytes, by the id's low 24 bits
+  size_t database_count = kUnknown;        // u32, how many entries
+  size_t database_entry_size = 0;          // bytes per entry
+  size_t database_entry_object = kUnknown; // the entry's CCharacter*
+  size_t character_id = kUnknown;          // u32, CCharacter: its id (equal to the id asked for, or the entry is stale)
 };
 
 struct Table {
@@ -204,12 +230,13 @@ struct Table {
   Session session;
   TextEngine text;
   Toasts toasts;
+  CharacterLists lists;
   Sdl sdl;
   Layout at;
   // The game's current language as a C string, or null before its localization exists; null when not found.
   const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
   // What bind() could not find, by group; empty = that group is whole.
-  std::string gui_missing, rules_missing, sdl_missing, text_missing, toasts_missing;
+  std::string gui_missing, rules_missing, sdl_missing, text_missing, toasts_missing, lists_missing;
   // What the GUI layer runs WITHOUT on this platform and build: abilities not found yet. For the log.
   std::string gui_unavailable;
 };

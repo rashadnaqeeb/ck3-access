@@ -70,6 +70,9 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - `Home` and `End`: first and last item of the list.
 - `Ctrl+Up` and `Ctrl+Down` (`Cmd+Up` and `Cmd+Down` on a Mac): previous and next group under a heading (a section
   of Settings or of the main menu), or region of a table.
+- In a table (a list of characters): `Up` and `Down` go through the rows, and down the first column each row is read
+  whole; `Left` and `Right` go through its columns. `Up` from the first row reaches the column headings: `Enter` on
+  one sorts by it, and again for the other order. Typing a name jumps among the rows only.
 - `Enter`: activate the item: press a button, flip a check box, open a dropdown's options, switch to a tab, start
   typing in a text field.
 - In a text field, after `Enter`: type as usual; every key goes to the game's field. What you type is left to your
@@ -133,6 +136,10 @@ These work anywhere in a game, over any window.
   `F3` military, `F4` council, `F5` trade, `F6` court, `F7` intrigue, `F8` factions, `F9` decisions, `F10`
   encyclopedia, `Shift+F1` ledger, `Shift+F2` royal court, `Alt+F1` government, `Alt+R` faith, `Alt+T` culture,
   `Alt+A` activities, `Alt+W` wars, `Alt+D` domicile, and the rest of the game's `Alt` keys.
+- In the character window (`F1`): `Tab` moves between the character, the realm, the tabs and the window's buttons.
+  On a person, `Enter` opens their character, `Backspace` their interactions, `Space` their tooltip. `Right` opens
+  the traits, titles, claims and modifiers. A list's Toggle Filters opens the filters as a dialog: `Escape` or its
+  Close closes it.
 - The game's letter keys for windows, with `Ctrl` (letters alone search the list you are in): `Ctrl+C` find a
   character, `Ctrl+V` find a title, `Ctrl+Q` the outliner, `Ctrl+Shift+M` message settings, `Ctrl+0` situations,
   `Ctrl+Comma` constructions.

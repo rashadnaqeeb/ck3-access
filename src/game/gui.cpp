@@ -332,6 +332,26 @@ bool run_shortcut(int key_code, unsigned modifiers) {
 }
 int grid_columns(Widget w) { return binding::known(at.grid_columns) && is_grid(w) ? field<int>(w, at.grid_columns) : 0; }
 
+std::vector<GridItem> grid_items(Widget grid) {
+  std::vector<GridItem> out;
+  if (!binding::known(at.grid_items) || !binding::known(at.grid_item_count) || !binding::known(at.grid_flip) ||
+      !is_grid(grid))
+    return out;
+  const unsigned char* items = field<const unsigned char*>(grid, at.grid_items);
+  const int n = field<int>(grid, at.grid_item_count);
+  if (!items || n <= 0 || n > 100000) return out;
+  const bool flip = field<uint8_t>(grid, at.grid_flip) != 0;
+  for (int i = 0; i < n; ++i) {
+    int slot[2];
+    Widget w = nullptr;
+    std::memcpy(slot, items + i * 16, sizeof slot);
+    std::memcpy(&w, items + i * 16 + 8, sizeof w);
+    if (!w) continue;
+    out.push_back(flip ? GridItem{slot[1], slot[0], w} : GridItem{slot[0], slot[1], w});
+  }
+  return out;
+}
+
 std::optional<bool> pressed_in(Widget w) {
   // Two classes draw a button with a `down = ...` state, and each keeps the flag at its own place.
   if (!binding::known(at.widget_gfx)) return std::nullopt;

@@ -140,6 +140,12 @@ void ItemNodes::open_tooltip(core::Screen& screen, game::Widget tip_from, game::
   core::TooltipScreen::follow(screen, std::move(own), std::move(links));
 }
 
+core::TooltipLink ItemNodes::tooltip_link(std::string label, game::Widget tip_from) {
+  return {std::move(label), [tip_from]() -> std::shared_ptr<core::TooltipDoc> {
+            return game::is_widget(tip_from) ? doc_of(game::tooltip_with_links(tip_from), tip_from) : nullptr;
+          }};
+}
+
 void ItemNodes::open_text(core::Screen& screen, const std::string& raw, game::Widget near) {
   core::TooltipScreen::follow(screen, doc_of(game::TooltipText{raw, {}}, near), {});
 }

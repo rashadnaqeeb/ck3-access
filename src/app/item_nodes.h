@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <vector>
 #include "core/graph_types.h"
+#include "core/overlay_screens.h"
 #include "core/screen.h"
 #include "game/scan.h"
 
@@ -71,6 +72,9 @@ class ItemNodes {
   // one row per line) in the tooltip reader, its linked words followable. `near` is any widget of the window, for
   // the game's link handler to act for.
   static void open_text(core::Screen& screen, const std::string& raw, game::Widget near);
+  // A link (for the tooltip reader's chooser) that opens `tip_from`'s tooltip under the name `label`; the widget is
+  // checked when the link is followed.
+  static core::TooltipLink tooltip_link(std::string label, game::Widget tip_from);
   // A row's tooltip as one spoken run, for reading after the row: its lines joined, without any line that only
   // repeats `label` (or `also`, when given). CALLS THE ENGINE (game::tooltip).
   static std::string tooltip_summary(game::Widget tip_from, const std::string& label, const std::string& also = {});
