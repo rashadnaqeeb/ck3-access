@@ -129,6 +129,9 @@ void click(Widget button);
 // interaction menu), its callbacks and its sound. Does nothing where the binding lacks it. The caller checks the
 // disabled flag.
 void right_click(Widget button);
+// CALLS THE ENGINE: runs the widget's state of that name as the game would (a hover state's on_finish, which shows a
+// part the game shows only under the mouse). False when the widget has no such state or the binding lacks it.
+bool trigger_state(Widget w, std::string_view name);
 
 // CALLS THE ENGINE: asks the widget for its tooltip the way the engine does when the mouse rests on it, with no
 // mouse. May make the game build and cache a tooltip widget. Returns the tooltip's formatted source text; for a

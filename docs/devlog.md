@@ -1449,3 +1449,8 @@ Five things that were rules without a tool behind them.
   dynamic description), under the game-state lock. LIVE in the Courtiers table: "Traits, Zealous, Arbitrary,
   Honest, Conscientious Scribe" for Bishop Snedgus; `core charlist` listed every courtier's traits, the two aged 2
   with none ("blank" in the table, correctly). Tick cost 0.34 ms with the table showing.
+- The character window's own buttons (the user: "those buttons should be visible to you"): hidden until the mouse
+  is over the portrait (its `_mouse_hierarchy_enter` state sets the variable that shows them). The mod now runs that
+  state through `CPdxGuiWidget::TriggerAnimation` (read whole) once each time it finds them hidden. LIVE: Barbershop,
+  Memories, "Lifestyle: None", Inventory read in the actions stop; Enter on Inventory opened it, Escape came back.
+  The in-game walk's reading recorded again (only the four buttons differed).

@@ -203,6 +203,12 @@ void bind(const Services* sv) {
   // +0x490 and +0x3d0), then the right-click sound at +0x8a0 when there is one. Returns nothing. Main thread.
   maybe(gui.on_right_click, "__ZN17CPdxGuiButtonBase12OnRightClickERK13SKeyModifiers");
   maybe(gui.tooltip_helper, "__ZN12_GLOBAL__N_113TooltipHelperE");
+  // TriggerAnimation (read whole 2026-11-20, with the two it runs): member, x0 the widget (passed through), x1 a
+  // CPdxStringView of the state's name; PdxGuiFindAnimation looks the name up in the widget's animation map (under
+  // the map's read lock; -1 when it has none), then PdxGuiTriggerAnimationImpl(id, 1.0) queues the trigger in the
+  // runtime state (the state's on_finish callbacks run when it ends, a frame or so later). Returns in w0 whether
+  // anything was queued. Main thread.
+  maybe(gui.trigger_state, "__ZN13CPdxGuiWidget16TriggerAnimationERK14CPdxStringView");
   // A text's format links (read whole 2026-11-20; docs/game-facts.md, "Lower-case tooltip: format links"):
   // CPdxGuiTextWidget::TooltipEvent maps the event's screen position (+0x14) to the widget's local position and asks
   //   its drawing object's GetTagForPosition(local, TooltipTag, out): member of the CPdxGuiGfxTypeTextWidget, x1 the

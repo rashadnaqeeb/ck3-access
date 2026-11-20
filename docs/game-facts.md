@@ -552,3 +552,12 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   widget the tooltip came from, so the game answers such a link with global data alone. The mod does the same with
   the text engine (LIVE with a throwaway test mod: "Link test", "The player is Petty King Murchad of Munster.").
   The console's `reload localization` reloads the game's texts without a restart.
+
+## Parts the game shows only under the mouse
+
+- The character window's own buttons (customize, memories, lifestyle, inventory; `character_buttons`) are shown only
+  while the variable `show_character_buttons` exists, which the main portrait's states set and clear
+  (`_mouse_hierarchy_enter` / `_mouse_hierarchy_leave`, window_character.gui ~83). `CPdxGuiWidget::TriggerAnimation`
+  with the state's name runs it as the mouse would (PdxGuiFindAnimation, then PdxGuiTriggerAnimationImpl queues it;
+  its on_finish runs a frame or so later): LIVE 2026-11-20, the four buttons showed and Inventory opened. Look for
+  `_mouse_hierarchy_enter` and `onmouseenter` elsewhere when a part seems missing.

@@ -477,6 +477,17 @@ class CharacterWindowScreen : public ModelledScreen {
 
   void actions_stop(core::GraphBuilder& b, Widget window, Widget main) {
     b.begin_stop("actions");
+    // The character's own buttons show only while the mouse is over the portrait (the portrait's state
+    // `_mouse_hierarchy_enter` sets the variable that shows them, `_mouse_hierarchy_leave` clears it). The mod has no
+    // mouse: it runs the enter state itself, CALLING THE ENGINE, once each time it finds them hidden, and the game then
+    // shows them with each button's own conditions.
+    const Widget portrait = game::find(main, "tutorial_highlight_main_character_button");
+    const Widget own_any = game::find_any(main, "character_buttons");
+    if (own_any && game::hidden(own_any)) {
+      if (!revealing_ && portrait) revealing_ = game::trigger_state(portrait, "_mouse_hierarchy_enter");
+    } else {
+      revealing_ = false;
+    }
     // The character's own buttons (customize, memories, lifestyle, inventory), the kill list, then the window's
     // (pin, back, me, close). The debug mode's buttons there have no names and are left out.
     std::vector<Widget> buttons;
@@ -498,6 +509,7 @@ class CharacterWindowScreen : public ModelledScreen {
   int frame_ = 0;
   std::string shown_, said_;                  // the character shown in the last render, and the one focus went to
   std::optional<core::ControlId> main_id_;    // their row
+  bool revealing_ = false;                    // the portrait's hover state has been run and the buttons not shown yet
 };
 
 }  // namespace

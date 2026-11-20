@@ -414,6 +414,12 @@ void click(Widget button) {
   fn.on_click(button, &no_modifiers);
 }
 
+bool trigger_state(Widget w, std::string_view name) {
+  if (!g_ready || !fn.trigger_state || !w || name.empty()) return false;
+  const binding::StringView view{name.data(), static_cast<int32_t>(name.size()), 0, {0, 0, 0}};
+  return fn.trigger_state(w, &view);
+}
+
 void right_click(Widget button) {
   if (!g_ready || !fn.on_right_click || !is_button(button)) return;
   const uint32_t no_modifiers = 0;

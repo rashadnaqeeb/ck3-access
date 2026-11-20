@@ -77,3 +77,5 @@ worked through only when the user calls for Windows to be brought level.
 - **Lists of characters (2026-11-20)**: `binding::CharacterLists` and the layout's `grid_model`, `collection_array`,
   `list_item_*` (traits included, with `CharacterLists::trait_name`), `database_*`, `character_id`, and `grid_items`, `grid_item_count`, `grid_flip` have no Windows rows:
   a list of characters there is read as the plain rows of its built entries (`game/character_list.h` answers nothing).
+- **Hover states (2026-11-20)**: `Gui::trigger_state` (`CPdxGuiWidget::TriggerAnimation`) has no Windows row: the
+  character window's customize, memories, lifestyle and inventory buttons stay hidden there.

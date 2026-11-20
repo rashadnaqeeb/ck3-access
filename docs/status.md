@@ -71,8 +71,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - The character window (Mac, 2026-11-20, `app/character_window.cpp`): four stops (character, realm, tabs, actions);
   driven for the player's ruler and a courtier (Dúnacán), Family, Courtiers and Subjects; `walk.py ingame` reads it.
   NOT SEEN: a liege, a religious superior, an imprisoned or hostage character, the Relationships tab with people in
-  it, a "show all" view (more than 7 children or siblings), the game's own expanded panels (traits, titles), the
-  character buttons (customize, memories, lifestyle, inventory), a clergy ruler's Subordinates tab.
+  it, a "show all" view (more than 7 children or siblings), the game's own expanded panels (traits, titles), a clergy
+  ruler's Subordinates tab.
 - Windows: runs in the VM, main menu read and operated, gets in as a stand-in winmm.dll, no installer yet
   (`docs/windows-todo.md`).
 

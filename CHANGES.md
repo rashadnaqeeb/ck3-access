@@ -4,7 +4,8 @@
   (name and age, how they relate to you, the people around them such as spouse, heir, liege or host, the traits as
   a list you open with `Right`, the skills on one line, faith, culture, house, modifiers); the realm (gold,
   prestige, piety, legitimacy, soldiers, the primary title, domain, titles and claims); the tabs (Family and
-  Relationships by heading, Courtiers and Subjects as tables); and the window's buttons. A person reads as name,
+  Relationships by heading, Courtiers and Subjects as tables); and the window's buttons (customize, memories, lifestyle, inventory, pin, close; the game shows the first four
+  only under the mouse). A person reads as name,
   age, relation and opinion: `Enter` opens them, `Backspace` their interactions, `Space` their tooltip. `Space` on
   the skills lists each skill's breakdown. Opening another character from the window moves you to their name.
 - A list's Toggle Filters button opens the filters as a dialog: set what you want and press Close (or `Escape`).
