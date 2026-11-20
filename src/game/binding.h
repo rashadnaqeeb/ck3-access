@@ -148,6 +148,13 @@ struct TextEngine {
 };
 inline constexpr size_t kGameStateLockRoom = 0x48;
 
+// The game's sounds, played as the .gui's own `PlaySfxEvent( 'event:/...' )` plays one. Both or game/audio.h plays
+// nothing.
+struct Audio {
+  void* (*instance)() = nullptr;                      // NPdxAudio2::CPdxAudio2::AccessInstance(): null before audio exists
+  void (*play_event)(const GameString* path) = nullptr;   // PlaySfxEvent(CString const&) (a static function of the game's)
+};
+
 // SDL, which the game links statically. All but `ticks` or the keyboard layer is off.
 struct Sdl {
   int (*get_event_filter)(int (**filter)(void*, void*), void** userdata) = nullptr;
@@ -239,12 +246,14 @@ struct Table {
   TextEngine text;
   Toasts toasts;
   CharacterLists lists;
+  Audio audio;
   Sdl sdl;
   Layout at;
   // The game's current language as a C string, or null before its localization exists; null when not found.
   const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
   // What bind() could not find, by group; empty = that group is whole.
-  std::string gui_missing, rules_missing, sdl_missing, text_missing, toasts_missing, lists_missing;
+  std::string gui_missing, rules_missing, sdl_missing, text_missing, toasts_missing, lists_missing,
+      audio_missing;
   // What the GUI layer runs WITHOUT on this platform and build: abilities not found yet. For the log.
   std::string gui_unavailable;
 };

@@ -560,6 +560,21 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   the text engine (LIVE with a throwaway test mod: "Link test", "The player is Petty King Murchad of Munster.").
   The console's `reload localization` reloads the game's texts without a restart.
 
+## Sounds (read statically 2026-11-20; LIVE the same day, Mac)
+
+- The .gui plays a sound from a click with `PlaySfxEvent( 'event:/...' )` (window_character_lifestyle.gui), a static
+  function of the game's: `CPdxAudio2::AccessInstance()` (the global `(anonymous)::pAudioContext`), then the
+  context's virtual `GetEventInfo(path, true)` (slot +0x80; FMOD Studio's `getEvent`), then
+  `CEventDescription::PlayAndRelease`. It does not check the context for null; an unknown path is logged
+  ("PdxAudio2: couldn't get event info '...'" in game.log) and plays nothing. LIVE: a made-up path logged that
+  line, the window sound did not.
+- A window's own open and close sounds are its `_show` / `_hide` states' `start_sound` (gui/shared/sounds.gui):
+  `Sound_WindowShow_Standard` / `Sound_WindowHide_Standard` (about a hundred windows),
+  `event:/SFX/UI/Generic/Windows/sfx_ui_generic_window_standard_show` and `..._hide`; `_Small`, `_Sidebar` and
+  `_Suggestion` are a few windows' own.
+- A button's click sound is its own (`CPdxGuiButtonBase` +0x898, `PlayClickSound`), and its right-click sound
+  another (+0x8a0); a portrait has no right-click sound, so a right-click on one is silent in the game too.
+
 ## Parts the game shows only under the mouse
 
 - The character window's own buttons (customize, memories, lifestyle, inventory; `character_buttons`) are shown only

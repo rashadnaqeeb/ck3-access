@@ -1504,3 +1504,15 @@ Five things that were rules without a tool behind them.
   closed; focus slid to the table's "Name" heading and was spoken. Fix in the core navigator: after Back, a landing
   the screen did not ask for is not spoken until the next key, or until the screen requests a focus (the toast's
   next title still is). LIVE: Escape now says only "Character, Find Spouse, button". Unit test added.
+
+## 2026-11-20: the game's window sounds for the mod's screens
+
+- The user: opening and closing the mod's own screens (Resources and the others) should play the game's click
+  sounds if possible; no sound wanted for Backspace (a portrait's right-click has no sound of its own, in the game
+  too). Built: `binding::Audio` (`CPdxAudio2::AccessInstance`, the game's static `PlaySfxEvent`), `game/audio.h`,
+  and ModScreen's toggle and Back playing the game's standard window show and hide sounds; opening one mod screen in
+  place of another plays only the opening, and leaving one for a game's window (Enter on an alert) plays nothing
+  of the mod's (that window plays its own). Dev command `core sound EVENT`.
+- LIVE (the play run, muted speech): `core sound` with a made-up path logged the game's "couldn't get event info"
+  line in game.log, with the window sound's path nothing was logged (FMOD found it); Ctrl+R, Escape, Ctrl+W,
+  Ctrl+A, Ctrl+A ran without a fault. The walk was not run (the game is in the user's play session).

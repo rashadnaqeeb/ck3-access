@@ -15,6 +15,7 @@
 #include "app/speech.h"
 #include "core/controls.h"
 #include "core/loc.h"
+#include "game/audio.h"
 #include "game/binding.h"
 #include "game/build.h"
 #include "game/character_list.h"
@@ -225,6 +226,10 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
     if (!w || !game::is_button(w)) g_sv->out(sink, "no visible button named '%s'\n", arg ? arg : "");
     else if (game::disabled(w)) g_sv->out(sink, "'%s' is disabled: not clicked\n", arg);
     else { game::click(w); g_sv->out(sink, "clicked %s '%s'\n", game::class_name(w).c_str(), arg); }
+  } else if (cmd == "sound") {
+    // Dev: plays one of the game's sound events (game/audio.h): `sound event:/SFX/UI/Generic/sfx_ui_generic_close`.
+    game::audio::play(arg && *arg ? arg : game::audio::kWindowShow);
+    g_sv->out(sink, "played %s\n", arg && *arg ? arg : game::audio::kWindowShow);
   } else if (cmd == "charlist") {
     // Dev: the entries behind the first shown grid of that name (game/character_list.h), each with an expression
     // evaluated for its character: `characters_grid|[CHARACTER.GetUINameNoTooltip]`.

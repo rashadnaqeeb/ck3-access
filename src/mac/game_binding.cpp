@@ -325,6 +325,18 @@ void bind(const Services* sv) {
   //   Writes only its stack and the result. Reads the simulation: under the game-state lock, main thread.
   list(lists.trait_name, "__ZNK6CTrait16GetNameNoTooltipEPK10CCharacter");
 
+  // The sounds (read whole 2026-11-20). AccessInstance: static, no argument, returns the global
+  //   (anonymous)::pAudioContext (set by CPdxAudio2::Create, cleared by Destroy); writes nothing. PlaySfxEvent: static,
+  //   x0 the event's path (a CString, read only); it calls AccessInstance and, WITHOUT checking it for null, the
+  //   context's virtual GetEventInfo(path, true) (slot +0x80: FMOD's getEvent; an unknown path logs "couldn't get
+  //   event info" and gives null), then, when an event description came back, tail-calls
+  //   CEventDescription::PlayAndRelease (creates an instance, starts it, releases it). Returns nothing. Main thread,
+  //   as the .gui's onclick runs it. So the mod calls it only when AccessInstance is not null.
+  Audio& audio = g_table.audio;
+  const Lookup sound{sv, &g_table.audio_missing};
+  sound(audio.instance, "__ZN10NPdxAudio210CPdxAudio214AccessInstanceEv");
+  sound(audio.play_event, "__ZL12PlaySfxEventRK7CString");
+
   Sdl& sdl = g_table.sdl;
   const Lookup key{sv, &g_table.sdl_missing};
   key(sdl.get_event_filter, "_SDL_GetEventFilter");

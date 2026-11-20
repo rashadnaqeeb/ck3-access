@@ -1,5 +1,6 @@
 #include "app/mod_screen.h"
 
+#include "game/audio.h"
 #include "game/hud.h"
 
 namespace ck3::app {
@@ -15,7 +16,10 @@ bool ModScreen::is_active() {
 }
 
 std::vector<core::ScreenAction> ModScreen::actions() {
-  return {{std::string(core::action_ids::Back), [this] { close(); }}};
+  return {{std::string(core::action_ids::Back), [this] {
+             close();
+             game::audio::play(game::audio::kWindowHide);
+           }}};
 }
 
 core::NodeVtablePtr ModScreen::leaving(core::NodeVtablePtr vt) {
@@ -29,12 +33,21 @@ namespace mod_screens {
 
 void add(ModScreen* screen) { g_screens.push_back(screen); }
 
+// The player opening or closing one plays the game's own window sounds (the user, 2026-11-20); one opened in place
+// of another plays only the opening. A screen left for a game's window (`leaving`) is silent: that window plays its
+// own.
 void toggle(std::string_view key) {
   if (!game::hud::in_game()) return;
+  const char* sound = nullptr;
   for (ModScreen* s : g_screens) {
-    if (s->key() == key) s->is_open() ? s->close() : s->open();
-    else s->close();
+    if (s->key() == key) {
+      sound = s->is_open() ? game::audio::kWindowHide : game::audio::kWindowShow;
+      s->is_open() ? s->close() : s->open();
+    } else {
+      s->close();
+    }
   }
+  if (sound) game::audio::play(sound);
 }
 
 void reset() { g_screens.clear(); }

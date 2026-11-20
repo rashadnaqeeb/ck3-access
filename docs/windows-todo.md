@@ -81,3 +81,5 @@ worked through only when the user calls for Windows to be brought level.
   character window's customize, memories, lifestyle and inventory buttons stay hidden there.
 - **Sort options of a character list (2026-11-20)**: the layout's `list_sorted_items`, `list_sort_options`,
   `sort_option_size` have no Windows rows: only the skill headings sort there.
+- **Sounds (2026-11-20)**: `binding::Audio` (`CPdxAudio2::AccessInstance`, `PlaySfxEvent`) has no Windows rows: the
+  mod's own screens (Alerts, Messages, Resources, In progress) open and close silently there.

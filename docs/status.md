@@ -61,7 +61,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - In a game (Mac, 2026-11-20; docs/design-notes.md, "The in-game hub"): the hub (Character with the ruler and the
   resources, Map, In progress, Screens), Ctrl+A Alerts, Ctrl+M Messages, Ctrl+R, Ctrl+W, the time keys, the Ctrl
   window keys and the game's F and Alt keys, toasts as a held pop-up, message pop-ups, events (number keys), the
-  tutorial window, announcements of new messages, alerts and offers. Driven in one save; `walk.py ingame` reads it.
+  tutorial window, announcements of new messages, alerts and offers. The mod's own screens play the game's window
+  open and close sounds (`game/audio.h`). Driven in one save; `walk.py ingame` reads it.
   NOT SEEN: a war, a raid or a situation in progress, a character or full-screen event, an alert arriving, the
   ruler objective, an achievement pop-up (off in debug mode), typing in a field with the in-game keys.
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
