@@ -135,6 +135,15 @@ Two ways to step through the map, both still being thought through (the user: "n
 - Titles under a title: titular ones (no land) left out; the capital child first, then clockwise round the title's
   centre. Above the barony a title speaks the game's own de jure title tooltip, with the current map mode's line
   first as the lens.
+- A second tree on a key: geography. The game's world regions (`map_data/geographical_regions`, `world_*`: World
+  Europe > West Europe > Britannia, each leaf a list of duchies), then the duchies, counties and baronies; kingdoms
+  and empires skipped. Same lists, sections and keys. Every landed county is in a world region; 114 Himalayan and
+  Burmese ones are in two (Page Up there goes back the way you came, else the first). A title never has two de jure
+  parents.
+- The camera always glides (the game's pan; measured live, Ireland to Constantinople in about a second) and only
+  ever moves the camera: the mod never sets the game's sound itself. Zoom: the barony at step 0 (the closest), the
+  empire well out, the steps between chosen by the map's sound (`docs/game-facts.md`, the map's audio) and tuned
+  by ear.
 - Opens where it matters: the selected army's barony, the travel's start; free browsing where you last were,
   else your capital barony.
 
