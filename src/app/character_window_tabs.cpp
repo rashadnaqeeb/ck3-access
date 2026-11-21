@@ -15,6 +15,8 @@ void CharacterWindowScreen::tabs_stop(core::GraphBuilder& b, Widget window) {
   // Hidden while a full list (Modifiers, Titles, Claims; a relation's Show all) shows in their place.
   const Widget tabs = part(window, "tabs");
   if (!tabs) return;
+  // What tells a list's header (character_table.cpp, find): the window's lists have it, hidden or shown.
+  parts().expect(window, "sort_order");
   b.begin_stop("tabs");
   b.start_row(core::Key("cw:tabs"));
   std::string chosen;
@@ -34,7 +36,7 @@ void CharacterWindowScreen::tabs_stop(core::GraphBuilder& b, Widget window) {
     if (!after) continue;
     const std::vector<CharacterTable::Found> lists = CharacterTable::find(k);
     if (!lists.empty()) {
-      table_.emit(b, rows_.surface(), lists.front(), "cw:list", chosen);
+      table_.emit(b, rows_.surface(), lists.front(), "cw:list", chosen, &parts());
       continue;
     }
     people(b, k);

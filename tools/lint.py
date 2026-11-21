@@ -57,7 +57,7 @@ def main():
             continue
         path = os.path.join(APP, name)
         text = lines(path)
-        modelled = name != "modelled_screen.cpp" and (any("public ModelledScreen" in l for l in text) or
+        modelled = name not in ("modelled_screen.cpp", "modelled_screen.h") and (any("public ModelledScreen" in l for l in text) or
                                                        any(f'#include "app/{h}"' in l for l in text for h in parts_headers))
         for i, line in enumerate(text):
             code = line.split("//")[0]

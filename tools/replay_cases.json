@@ -119,5 +119,52 @@
     "tab tab",
     "shift+tab",
     "space"
+  ],
+  "game.courtiers": [
+    "tab tab",
+    "tab tab end",
+    "tab tab end right",
+    "tab tab end space"
+  ],
+  "game.subjects": [
+    "tab tab",
+    "tab tab end",
+    "tab tab end right right"
+  ],
+  "game.interaction_menu": [
+    "down",
+    "down down enter",
+    "tab",
+    "fail:interaction_menu"
+  ],
+  "game.pause_menu": [
+    "down",
+    "down enter",
+    "tab"
+  ],
+  "game.save_game": [
+    "tab",
+    "down"
+  ],
+  "game.load_game": [
+    "down",
+    "tab"
+  ],
+  "game.lobby": [
+    "tab",
+    "down"
+  ],
+  "game.tutorial": [
+    "down",
+    "end enter"
+  ],
+  "game.loading": [
+    "down"
+  ],
+  "dlc_list": [
+    "down",
+    "tab",
+    "down space",
+    "fail:dlc_list"
   ]
 }

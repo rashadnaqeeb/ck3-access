@@ -31,6 +31,8 @@
 
 namespace ck3::app {
 
+class Parts;   // modelled_screen.h
+
 class CharacterTable {
  public:
   explicit CharacterTable(core::Screen& screen);
@@ -40,7 +42,9 @@ class CharacterTable {
 
   // A list of characters on screen: the part of the window that is the list's (its controls, the list, its
   // count), and the grid that shows it.
-  struct Found { game::Widget area = nullptr, grid = nullptr, count = nullptr, filters = nullptr; };
+  // `standard`: the area is the lists.gui header's (it holds the sort order button), whose sort dropdown and skill
+  // buttons the table reads.
+  struct Found { game::Widget area = nullptr, grid = nullptr, count = nullptr, filters = nullptr; bool standard = false; };
   // The lists of characters at or under `w`, in the game's order.
   static std::vector<Found> find(game::Widget w);
 
@@ -48,8 +52,10 @@ class CharacterTable {
   // `key` names it among the screen's controls (stable across renders). Rows of `skip` are left out of the
   // controls (a modelled screen that reads them itself). Call on every render of the screen.
   // `title` names the table when the game shows no count under the list (a court: the tab's name).
+  // `parts`: a modelled window's (Parts, modelled_screen.h), for a standard list: its sort dropdown and its skill
+  // buttons gone are missing parts. The fallback passes none.
   void emit(core::GraphBuilder& b, const game::Surface& surface, const Found& f, const std::string& key,
-            const std::string& title = {});
+            const std::string& title = {}, Parts* parts = nullptr);
 
   // The table's first character's row, as of the last emit (a screen that lands focus there when the list opens).
   std::optional<core::ControlId> first_row() const;

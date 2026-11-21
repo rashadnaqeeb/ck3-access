@@ -131,8 +131,10 @@ bool load(const std::string& path, std::string& error) {
   if (const core::Json* answers = root.get("answers"))
     for (const core::Json& a : answers->array) {
       std::string about;
+      const std::string fn = string_of(a.get("fn"));
       if (const core::Json* w = a.get("w")) about = "w" + std::to_string(static_cast<long long>(number_of(w)));
-      else if (const core::Json* c = a.get("ch")) about = "c" + string_of(c);
+      else if (const core::Json* c = a.get("ch"); c && fn != "lists.character") about = "c" + string_of(c);
+      // (lists.character is asked by id alone: what it is about is the character it names, its arg)
       const core::Json* r = a.get("r");
       g_world.answers[string_of(a.get("fn")) + "|" + about + "|" + string_of(a.get("arg"))] = r ? *r : core::Json{};
     }

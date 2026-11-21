@@ -115,7 +115,7 @@ std::string write(const std::string& path, const ModState& mod) {
   for (const game::record::Answer& a : answers) {
     Json o = Json::make_object();
     o.object.emplace_back("fn", Json::make_string(a.fn));
-    if (a.about) {
+    if (a.about && a.fn != "lists.character") {   // asked by id alone: its object is what it answers
       if (const auto w = tree.ids.find(a.about); w != tree.ids.end()) o.object.emplace_back("w", number(w->second));
       else if (const auto c = characters.find(a.about); c != characters.end())
         o.object.emplace_back("ch", Json::make_string(c->second));

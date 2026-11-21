@@ -59,7 +59,10 @@ SCREENS = [
 #   "console C"         a console command (the `console` probe; dev runs are in debug mode): what makes a state
 #                       the save does not have (an event fired, a toast sent). Undone by leaving without saving.
 #   "enter LABEL@STOP"  Enter on the row of that label (in that Tab-stop), after reading back that focus is on it
-#   "last STOP"         Enter on the last row of that Tab-stop, after reading back that focus is on it
+#   "last STOP [KEY]"   Enter (or KEY: backspace for a person's interactions) on the last row of that Tab-stop, after
+#                       reading back that focus is on it
+#   "row LABEL@STOP"    Enter on the button of that label in the row of buttons that starts the stop (Home, then
+#                       Right, each landing read back)
 #   "wait SCREEN"       until the mod's current screen is that one
 WALK_SAVE = "ck3access_walk"
 INGAME = [
@@ -80,6 +83,24 @@ INGAME = [
     ("game.message_popup", ["console effect send_interface_message = { type = event_generic_neutral "
                             "message_filter_type = custom_message title = ck3access_walk_popup desc = ck3access_walk_desc }"],
      "message_popup", []),
+    # an advice lesson with no condition of its own. Escape does not close it; Read Later does, and leaves it
+    # unfinished (Skip Lesson would mark it done in the player's tutorial.txt, and it would never show again)
+    ("game.tutorial", ["console effect start_tutorial_lesson = reactive_advice_tooltip_modes"],
+     "tutorial", ["enter Read Later@lesson"]),
+    # the lists of characters as tables, in the character window's tabs
+    ("game.courtiers", ["key f1", "wait character_window", "row Courtiers@tabs"], "character_window", []),
+    ("game.subjects", ["key f1", "wait character_window", "row Subjects@tabs"], "character_window", []),
+    # a person's interactions: Backspace on the last of the family (a sibling in this save)
+    ("game.interaction_menu", ["key f1", "wait character_window", "last tabs backspace"], "interaction_menu", []),
+    # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
+    ("game.pause_menu", ["key escape"], "pause_menu", []),
+    ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),
+    ("game.load_game", ["key escape", "wait pause_menu", "enter Load Game@menu"], "load_game_ingame", []),
+    ("game.lobby", ["key escape", "wait pause_menu", "enter Switch Character@menu"], "lobby", []),
+]
+# The front end's screens reached by more than a row of the main menu: (name, steps, screen), read after SCREENS.
+FRONT = [
+    ("dlc_list", ["enter New Game", "wait new_game", "enter Show Full DLC List@dlc"], "dlc_list"),
 ]
 
 
@@ -236,6 +257,15 @@ def walk(names):
                 time.sleep(0.3)
         go_home()
         time.sleep(0.3)
+    for name, steps, screen in FRONT:
+        if names and name not in names:
+            continue
+        for s in steps:
+            step(s)
+        wait(f"the screen {screen}", lambda: current() == screen)
+        found[name] = take(name)
+        go_home()
+        time.sleep(0.3)
     # The main menu is read LAST: visiting the other screens changes it (the game stops suggesting an achievement
     # once the multiplayer screens have been open), and read first it would differ between a first and a second walk.
     if not names or HOME in names:
@@ -260,6 +290,27 @@ def focus_last(stop):
         raise Stop(f"End did not reach the last row of {stop!r} (focus is on {at!r})")
 
 
+def along_row(label, stop):
+    """Enter on the button of this label in the row of buttons that starts the Tab-stop (the character window's tabs:
+    Down and Up do not move along a row, Right and Left do): Tab to the stop, Home, then Right, reading back each
+    time that focus is on a plain button (Right on a slider or a combo box would change its value)."""
+    for _ in range(12):
+        at = next((x for x in rows() if x[1]), None)
+        if at and at[0] == stop:
+            break
+        press("tab")
+    press("home")
+    for _ in range(12):
+        at = next((x for x in rows() if x[1]), None)
+        if not at or at[0] != stop or ", button" not in at[2] or ", slider" in at[2] or ", combo box" in at[2]:
+            raise Stop(f"focus left the row of buttons looking for {label!r}: {at!r}")
+        if is_row(at[2], label):
+            press("enter")
+            return
+        press("right")
+    raise Stop(f"no button {label!r} along the row of {stop!r}")
+
+
 def step(s):
     kind, _, arg = s.partition(" ")
     if kind == "key":
@@ -273,8 +324,12 @@ def step(s):
         label, _, stop = arg.partition("@")
         activate(label, stop or None)
     elif kind == "last":
-        focus_last(arg)
-        press("enter")
+        stop, _, key = arg.partition(" ")
+        focus_last(stop)
+        press(key or "enter")
+    elif kind == "row":
+        label, _, stop = arg.partition("@")
+        along_row(label, stop)
     elif kind == "wait":
         wait(f"the screen {arg}", lambda: current() == arg)
     else:
@@ -292,6 +347,10 @@ def walk_ingame(names):
     activate(WALK_SAVE)
     time.sleep(0.5)
     activate("Load")
+    # the loading screen, while the save loads ("Loading", then a tip)
+    wait("the loading screen", lambda: current() in ("loading", "hub"), seconds=60)
+    if current() == "loading" and (not names or "game.loading" in names):
+        found["game.loading"] = take("game.loading")
     wait("the game to load (the hub)", lambda: current() == "hub", seconds=240)
     time.sleep(2)   # the HUD fills in its panels over a few frames after the date shows
     found["game.hub"] = take("game.hub")
@@ -315,7 +374,14 @@ def walk_ingame(names):
             except Stop:
                 continue
         wait("the hub", lambda: current() == "hub")
-    press("escape")
+    # Escape for the in-game menu: once more if the game was still closing the last scenario's window and took it
+    for _ in range(3):
+        press("escape")
+        try:
+            wait("the in-game menu", lambda: current() == "pause_menu", seconds=3)
+            break
+        except Stop:
+            continue
     wait("the in-game menu", lambda: current() == "pause_menu")
     activate("Exit Game")
     wait("the exit dialog", lambda: current() != "pause_menu")
@@ -390,7 +456,9 @@ def main():
         EXPECTED[name] = screen
     for name, _, screen, _ in INGAME:
         EXPECTED[name] = screen
-    EXPECTED.update({HOME: HOME, "game.hub": "hub"})
+    for name, _, screen in FRONT:
+        EXPECTED[name] = screen
+    EXPECTED.update({HOME: HOME, "game.hub": "hub", "game.loading": "loading"})
     state = ck3.core("status")
     if "unreachable" in state:
         sys.exit("the game is not running (or its dev server does not answer): `ck3.py status`")

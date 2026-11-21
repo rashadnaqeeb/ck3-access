@@ -1,4 +1,5 @@
 #include "app/character_table.h"
+#include "app/modelled_screen.h"
 #include "game/record.h"
 
 #include <format>
@@ -122,22 +123,23 @@ std::vector<CharacterTable::Found> CharacterTable::find(Widget w) {
     int guard = 0;
     for (Widget p = game::parent(grid); p && guard < 12; p = game::parent(p), guard++) {
       if (!scroll && game::is_scroll_area(p)) scroll = p;
-      if (game::find(p, "sort_order")) { area = p; break; }
+      if (game::find(p, "sort_order")) { area = p; break; }   // lint: any (a test: which box is the list's)
       if (p == w) break;
     }
+    const bool standard = area != nullptr;
     if (!area) area = scroll ? scroll : grid;
     // The count under the list ("468 of 521 Characters", lists.gui `character_count`) is a little outside the area.
     Widget count = nullptr;
     guard = 0;
     for (Widget p = area; p && guard < 3 && !count; p = game::parent(p), guard++) {
-      count = game::find(p, "character_count");
+      count = game::find(p, "character_count");   // lint: any (a list may have none)
       if (p == w) break;
     }
     // The filter window: the list's window with a preset delete button (window_character_filter), when shown.
     Widget filters = game::first_where(w, [w](Widget x) {
-      return x != w && game::is_window(x) && game::find(x, "delete_selected_preset") != nullptr;
+      return x != w && game::is_window(x) && game::find(x, "delete_selected_preset") != nullptr;   // lint: any (a test)
     });
-    out.push_back({area, grid, count, filters});
+    out.push_back({area, grid, count, filters, standard});
   }
   return out;
 }
@@ -165,7 +167,7 @@ class FiltersScreen : public core::Screen {
   std::vector<core::ScreenAction> actions() override {
     return {{std::string(core::action_ids::Back), [this] {
       const Widget w = window();
-      if (const Widget close = w ? game::find(w, "button_close") : nullptr) game::click(close);
+      if (const Widget close = w ? game::find(w, "button_close") : nullptr) game::click(close);   // lint: any (not a modelled screen: the filter window)
     }}};
   }
   void on_update() override {
@@ -210,7 +212,7 @@ class FiltersScreen : public core::Screen {
         // A group: its name is the text beside its button. The game folds the group with the button: unfolded
         // at once, once (CALLS THE ENGINE).
         const Widget group = game::parent(game::parent(item.widget));
-        const Widget label = group ? game::find(group, "label") : nullptr;
+        const Widget label = group ? game::find(group, "label") : nullptr;   // lint: any (not a modelled screen: the filter window)
         bool open = false;
         for (Widget k : game::shown_children(group))
           if (!game::is_under(item.widget, k) && (!label || !game::is_under(label, k))) open = true;
@@ -363,7 +365,14 @@ std::string CharacterTable::cell(std::uint32_t id, int column) {
 }
 
 void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, const Found& f, const std::string& key,
-                          const std::string& title) {
+                          const std::string& title, Parts* parts) {
+  // A standard list's header has its skills' sort buttons, hidden or shown (every snapshot of the character window:
+  // under each of its lists): the headings below sort with them. (Its sort dropdown is not looked for by name: the
+  // header's first dropdown is it, sort_dropdown().)
+  if (parts && f.standard) {
+    for (int c = 1; c <= column_count(false); ++c)
+      if (const char* button = column_def(false, c).sort_button) parts->expect(f.area, button);
+  }
   surface_ = surface;
   key_ = key + ":";
   const std::string window = surface.widget ? game::name(surface.widget) : std::string();
@@ -421,7 +430,7 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
   for (int c = 0; c <= column_count(kills_); ++c) {
     const std::string heading = c == 0 ? game::speakable(game::localize(kName.heading)) : headings[static_cast<std::size_t>(c) - 1];
     const ColumnDef& def = column_def(kills_, c);
-    const std::string button = def.sort_button && game::find(f.area, def.sort_button) ? def.sort_button : "";
+    const std::string button = def.sort_button && game::find(f.area, def.sort_button) ? def.sort_button : "";   // lint: any (a test: which columns sort; emit() expects them)
     int option = -1;
     if (button.empty() && def.sort_option)
       for (std::size_t i = 0; i < options.size(); ++i)
@@ -435,10 +444,10 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
       const Widget area = area_now();
       if (!area) return;
       if (!button.empty()) {
-        if (const Widget w = game::find(area, button)) game::click(w);
+        if (const Widget w = game::find(area, button)) game::click(w);   // lint: any (on Enter; emit() expects it)
       } else if (sorted_by_option(option_name)) {
         // sorted by it already: the other order, through the game's own order button
-        if (const Widget order = game::find(area, "sort_order")) game::click(order);
+        if (const Widget order = game::find(area, "sort_order")) game::click(order);   // lint: any (on Enter)
       } else {
         pending_sort_ = option;   // the game's dropdown, opened and picked over the next frames (emit())
       }
@@ -449,9 +458,9 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
     core::NodeAnnouncement sorted{[this, button, option_name] {
       const Widget area = area_now();
       if (!area) return std::string();
-      const Widget w = button.empty() ? nullptr : game::find(area, button);
+      const Widget w = button.empty() ? nullptr : game::find(area, button);   // lint: any (when spoken; emit() expects it)
       if (button.empty() ? !sorted_by_option(option_name) : (!w || !sorting_by(w))) return std::string();
-      const Widget order = game::find(area, "sort_order");
+      const Widget order = game::find(area, "sort_order");   // lint: any (when spoken)
       // the order's tooltip is asked again once the game has shown the new sort: until then it says the old one
       if (!order || pending_sort_ >= 0 || nodes_.refreshing(key_ + "order")) return std::string();
       return nodes_.tip_line(key_ + "order", order, current_frame());
@@ -481,7 +490,7 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
 
 // The sort dropdown of the list's area (lists.gui `dropdown_sort_characterlist`, named sort_options).
 static Widget sort_dropdown(Widget area) {
-  const Widget named = area ? game::find(area, "sort_options") : nullptr;
+  const Widget named = area ? game::find(area, "sort_options") : nullptr;   // lint: any (emit() expects it; else the area's first dropdown)
   if (named && game::is_dropdown(named)) return named;
   return area ? game::first_where(area, [](Widget w) { return game::is_dropdown(w); }) : nullptr;
 }
