@@ -146,7 +146,9 @@ Two ways to step through the map, both still being thought through (the user: "n
   it, loud and panned), county 4 (holdings within about two provinces), duchy 6 (the nearest holdings, faint),
   kingdom the game's own framing but no closer than 9 (sieges and battles still heard, then the terrain bed),
   empire and hegemony the game's framing but no closer than 15 and never the paper map (21 up). A sea zone as a
-  county, a sea region as a kingdom.
+  county, a sea region as a kingdom. In the geography tree a leaf region (Britannia) is framed as an empire, and
+  the big layers above go up onto the paper map (the user): a region of regions such as West Europe at step 25
+  (the map room rising, a little wind), a continent such as World Europe at 34 (the table itself).
 - Opens where it matters: the selected army's barony, the travel's start; free browsing where you last were,
   else your capital barony.
 
