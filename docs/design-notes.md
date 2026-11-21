@@ -108,7 +108,8 @@ Two ways to step through the map, both still being thought through (the user: "n
 - The de jure tree only: barony (the province, the lowest level and the closest zoom), county, duchy, kingdom,
   empire, and hegemony where one exists. Page Up goes to the de jure liege; on the highest title a place has
   (a hegemony, an empire with none above, an orphan kingdom or duchy with nothing above) Page Up says it is the
-  top. Page Down goes back to the child you came up from, else the title's de jure capital child. The camera pans
+  top. Page Down goes back to the child you came up from; with nothing remembered, to the child holding your realm's
+  capital if it lies inside, else the title's de jure capital child. The camera pans
   and zooms to suit the level, closest at the barony.
 - One flat list per level, in sections that `Ctrl+Up` / `Ctrl+Down` jump between: the current title, then the
   action (barony level only: move here, travel here, pick this), the titles under it, the neighbours of the same
