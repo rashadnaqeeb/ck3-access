@@ -429,6 +429,17 @@ here. Offsets are 1.21.0.3's.
   followed). A second call, with the barony or with the county, did NOT deselect it (not explained: the window's
   own list button is the way back). Escape closed the window and the interaction menu; the mode went back to 3
   and the map mode to realms.
+- **Grant Titles and Revoke Title on the map** (read whole 2026-11-21, LIVE): `OnLeftMouseUp` in GUI mode 6 or 7
+  calls the view's (`[handler+0x108]` / `[+0x110]`) `SelectTitle` with the clicked province's barony.
+  `SelectTitleForConfirmationWindow` finds the list item of that title, else of its de jure liege (the county),
+  in the confirmation window's list (+0xf58; items by value at +0xf60, count +0xf6c, 0x40 bytes, title id +0x24,
+  selected byte +0x28), and only if `IsSelectable` toggles it through `LandedTitleSelect`: a selected title is not
+  selectable, so a map click never deselects (LIVE, both windows); the list button's `OnClick` toggles without
+  asking. `GetProvinceTooltip` (CString through x8) is `BuildProvinceTooltip`: the realm and domain lines, the de
+  jure title, then per title of the list "You can grant X" (`GRANT_TITLE_PROVINCE_TITLE_TOOLTIP`), "You are granting
+  X" (`..._SELECTED_...`), each with a `#I` click hint, or "Can only grant titles from your own domain". Revoke
+  Title needs Limited Crown Authority (`add_realm_law_skip_effects = crown_authority_1` by console) and selects
+  the only title itself (`SelectAvailableTitleIfOnlyOne`).
 - **The player's capital**: `[GetPlayer.GetCapitalLocation.GetNameNoTooltip]` gave Thomond (LIVE);
   `CCharacter::GetCapitalLocationId()` (member, read whole: the realm capital title's province id, 0 for none).
   The Activities window was "Not available" from the hub in this save, so the activity planner was not driven; a

@@ -134,7 +134,7 @@ std::string MapView::name(const Place& p) {
   return n;
 }
 
-MapView::MapView(core::Screen& screen, bool free) : screen_(screen), here_(free ? g_free_place : own_) {}
+MapView::MapView(core::Screen& screen, bool free) : screen_(screen), here_(free ? g_free_place : own_), free_(free) {}
 
 namespace {
 bool focus_in(const core::Key& stop) {
@@ -237,8 +237,35 @@ std::string MapView::readout(int province) {
   const double now = now_seconds();
   if (readout_.province == province && now - readout_.at < kKeep && readout_.generation == game::record::generation())
     return readout_.text;
-  readout_ = {province, game::map::movement_readout(province), now, game::record::generation()};
+  readout_ = {province, picking_ ? game::map::title_pick_tooltip(province) : game::map::movement_readout(province), now,
+              game::record::generation()};
   return readout_.text;
+}
+
+int MapView::pick_province(const Place& p) {
+  if (!p.is_title()) return 0;
+  game::map::Source source = this->source();
+  core::map::TitleFacts f = source.title(p.id);
+  // above the county, a title of the window's list: its capital county's
+  if (f.tier > 2) {
+    const auto& titles = picks_.titles;
+    if (std::find(titles.begin(), titles.end(), p.id) == titles.end() || f.capital == core::map::kNoTitle) return 0;
+    f = source.title(f.capital);
+  }
+  if (f.tier == 1) return f.province;
+  if (f.tier != 2 || f.children.empty()) return 0;
+  return source.title(f.children.front()).province;   // a county's capital barony
+}
+
+void MapView::pick_title() {
+  const std::optional<Place> at = here();
+  if (!at || !picking_) return;
+  const int province = pick_province(*at);
+  if (province <= 0) return;
+  game::map::title_pick_select(at->id);
+  readout_ = {};
+  const std::string said = summary(readout(province), {});
+  speech::speak(said.empty() ? loc::text("map.not_pickable") : said, true);
 }
 
 void MapView::follow_selection() {
@@ -287,6 +314,11 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
   }
   const Place here = *at;
   const Lists& l = lists(here);
+  // a pick's window asks the game which pick runs; free browsing makes none
+  const bool picking = !free_ && game::map::title_pick() != game::map::TitlePick::None;
+  if (picking != picking_) readout_ = {};
+  picking_ = picking;
+  picks_.titles = picking_ ? game::map::title_pick_titles() : std::vector<uint32_t>{};
 
   // A place's row: its name, then whatever is said after it, then the game's tooltip; Space opens the tooltip.
   auto row = [this, near](const Place& p, std::function<std::string()> after, std::function<void()> activate) {
@@ -322,6 +354,18 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     b.add_item(march_id(), core::controls::button(label, [this] { order(false, true); }));
   }
 
+  // The title pick's row, at a county and its baronies: the pick window's own word for the place (whether it can be
+  // picked, is picked, or why not); Enter picks or unpicks it.
+  if (picking_ && pick_province(here) > 0) {
+    b.set_region(core::Key(prefix + "region/action"));
+    const int province = pick_province(here);
+    auto label = [this, province] {
+      const std::string said = summary(readout(province), {});
+      return said.empty() ? loc::text("map.not_pickable") : said;
+    };
+    b.add_item(core::ControlId::structural(core::Key(prefix + "pick")), core::controls::button(label, [this] { pick_title(); }));
+  }
+
   if (!l.children.empty()) {
     b.set_region(core::Key(prefix + "region/under"));
     b.push_context(loc::text("map.under"));
@@ -339,6 +383,16 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     for (const cm::Neighbour& n : l.neighbours)
       b.add_item(core::ControlId::structural(core::Key(prefix + "neighbour/" + n.place.key())),
                  row(n.place, [n] { return neighbour_text(n); }, [this, n] { go(n.place); }));
+    b.pop_context();
+  }
+  // The pick window's own list: the titles it offers, in its order; Enter goes there.
+  if (!picks_.titles.empty()) {
+    b.set_region(core::Key(prefix + "region/targets"));
+    b.push_context(loc::text("map.targets"));
+    for (uint32_t id : picks_.titles) {
+      const Place t = Place::title(id);
+      b.add_item(core::ControlId::structural(core::Key(prefix + "target/" + t.key())), row(t, {}, [this, t] { go(t); }));
+    }
     b.pop_context();
   }
   b.set_region({});

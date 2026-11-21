@@ -105,5 +105,7 @@
   "map.march_here": "Hierher marschieren",
   "map.ordered": "Befehl erteilt",
   "map.waypoint_added": "Wegpunkt hinzugefügt",
-  "map.no_order": "Keine Armee kann diesen Befehl ausführen"
+  "map.no_order": "Keine Armee kann diesen Befehl ausführen",
+  "map.not_pickable": "Kann hier nicht gewählt werden",
+  "map.targets": "In der Liste"
 }

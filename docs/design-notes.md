@@ -106,7 +106,8 @@ Two ways to step through the map, both still being thought through (the user: "n
   game's menu; the game's map-mode buttons are not in it (kept for the free cursor, mode two). Built.
 - Available whenever the game shows the map for picking: free browsing (the hub's Map stop becomes this view) and
   every pick the game starts, which opens the view by itself: moving an army, travel and activity destinations,
-  interaction and decision targets. Escape leaves it.
+  interaction and decision targets. Escape leaves it. Built: the army move (the army window), Grant Titles and
+  Revoke Title (their windows; the map a Tab-stop of each, as a pick's window closes with the pick).
 - The de jure tree only: barony (the province, the lowest level and the closest zoom), county, duchy, kingdom,
   empire, and hegemony where one exists. Page Up goes to the de jure liege; on the highest title a place has
   (a hegemony, an empire with none above, an orphan kingdom or duchy with nothing above) Page Up says it is the

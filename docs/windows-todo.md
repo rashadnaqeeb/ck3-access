@@ -91,6 +91,8 @@ worked through only when the user calls for Windows to be brought level.
   templates, adjacencies, the camera, the regions and the framing defines) have no Windows rows: the hub's Map stop
   there says the map cannot be read. `binding::Orders` and the layout's selection, unit and movement rows likewise:
   no March here there.
+- **The title picks (2026-11-21)**: `binding::TitlePicks` and the layout's `grant_titles_view` to `pick_item_title`
+  have no Windows rows: Grant Titles and Revoke Title there have the map with no pick row and no "In the list".
 - The snapshot command and the replay (`src/app/snapshot.cpp`, `tests/replay`, 2026-11-21) have not been built or
   run on Windows; the replay's stand-in keys copy the Mac's rule for Command.
 

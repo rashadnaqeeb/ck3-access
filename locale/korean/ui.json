@@ -105,5 +105,7 @@
   "map.march_here": "이곳으로 진군",
   "map.ordered": "명령 하달",
   "map.waypoint_added": "경유지 추가",
-  "map.no_order": "그 명령을 받을 수 있는 군대가 없습니다"
+  "map.no_order": "그 명령을 받을 수 있는 군대가 없습니다",
+  "map.not_pickable": "여기서는 선택할 수 없습니다",
+  "map.targets": "목록에 있는 항목"
 }

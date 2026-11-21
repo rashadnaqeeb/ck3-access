@@ -75,13 +75,17 @@ void add_rows(core::GraphBuilder& b, ItemNodes& nodes, CharacterTable* table, co
   // One table per screen: a window with two lists reads the second as plain rows.
   const CharacterTable::Found* list = lists.empty() ? nullptr : &lists.front();
   bool emitted = false;
-  for (const game::Item& item : game::items(surface.widget)) {
+  const std::vector<game::Item> items = game::items(surface.widget);
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    const game::Item& item = items[i];
     if (list && CharacterTable::under(*list, item.widget)) {
       if (!emitted) table->emit(b, surface, *list, prefix + ":characters");
       emitted = true;
       continue;
     }
-    b.add_item(ItemNodes::id(item, prefix), nodes.node(surface, item, nodes.label(item, g_frame)));
+    // a text naming the unnamed control beside it is that control's (captions, item_nodes.h), not a row
+    if (captions::is_caption(items, i)) continue;
+    b.add_item(ItemNodes::id(item, prefix), nodes.node(surface, item, nodes.label(items, i, g_frame)));
   }
   if (list && !emitted) table->emit(b, surface, *list, prefix + ":characters");
 }

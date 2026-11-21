@@ -220,5 +220,17 @@
     "ctrl+down",
     "ctrl+down enter",
     "ctrl+down shift+enter"
+  ],
+  "game.grant_titles": [
+    "tab",
+    "tab down",
+    "tab down enter",
+    "tab end",
+    "tab end enter"
+  ],
+  "game.revoke_title": [
+    "tab",
+    "tab down enter",
+    "tab end enter"
   ]
 }

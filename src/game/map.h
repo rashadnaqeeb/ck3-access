@@ -62,4 +62,18 @@ std::string movement_readout(int province);
 // Posts the session's command, as the click does. Returns how many units took the order. CALLS THE ENGINE.
 int order_move(int province, bool append, bool gather);
 
+// ---- the title picks: Grant Titles and Revoke Title, whose map picks titles by a click ----
+enum class TitlePick { None, Grant, Revoke };
+// The title pick running now (the game's GUI mode, with its window there); None for none.
+TitlePick title_pick();
+// The pick window's own tooltip for a province, as its map's hover shows it (the realm and domain, the de jure
+// title, then "You can grant the Earldom of Ennis" with its click hint, "You are granting it", or why not):
+// formatted text; empty where it says nothing. CALLS THE ENGINE.
+std::string title_pick_tooltip(int province);
+// The titles in the pick window's list, in its order (those it offers, pickable or not).
+std::vector<uint32_t> title_pick_titles();
+// Picks the title in the window's list, or unpicks it when picked, as a click on the map does: a barony picks its
+// county; a title the list does not hold is left alone. CALLS THE ENGINE.
+void title_pick_select(uint32_t title);
+
 }  // namespace ck3::game::map

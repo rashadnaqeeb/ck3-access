@@ -419,6 +419,49 @@ static std::string movement_read(int province) {
   return text;
 }
 
+namespace {
+// The title pick's window while its GUI mode runs, with its confirmation window there; null otherwise.
+void* pick_window(TitlePick* which) {
+  const binding::Table& t = binding::table();
+  const binding::Layout& a = t.at;
+  if (!bound() || !t.picks_missing.empty() || !t.toasts.ingame_handler || !binding::known(a.handler_gui_mode) ||
+      !binding::known(a.ingame_views) || !binding::known(a.pick_confirmation) || a.grant_titles_view < 0 ||
+      a.revoke_title_view < 0)
+    return nullptr;
+  void* h = t.toasts.ingame_handler();
+  if (!h) return nullptr;
+  const int mode = at<int>(h, a.handler_gui_mode);
+  int view = -1;
+  if (mode == a.grant_titles_mode) {
+    view = a.grant_titles_view;
+    if (which) *which = TitlePick::Grant;
+  } else if (mode == a.revoke_title_mode) {
+    view = a.revoke_title_view;
+    if (which) *which = TitlePick::Revoke;
+  } else {
+    return nullptr;
+  }
+  void* window = at<void*>(h, a.ingame_views + static_cast<size_t>(view) * sizeof(void*));
+  return window && at<void*>(window, a.pick_confirmation) ? window : nullptr;
+}
+
+TitlePick title_pick_read() {
+  TitlePick which = TitlePick::None;
+  return pick_window(&which) ? which : TitlePick::None;
+}
+
+std::string title_pick_tooltip_read(int province) {
+  TitlePick which = TitlePick::None;
+  void* window = pick_window(&which);
+  if (!window) return {};
+  const binding::TitlePicks& k = binding::table().picks;
+  text::Locked lock;
+  const void* p = province_ptr(province);
+  if (!p) return {};
+  return which == TitlePick::Grant ? k.grant_tooltip(window, p) : k.revoke_tooltip(window, p);
+}
+}  // namespace
+
 std::string movement_readout(int province) {
   return record::kept("map.movement_readout", nullptr, std::to_string(province), movement_read(province));
 }
@@ -451,6 +494,46 @@ int order_move(int province, bool append, bool gather) {
     ++given;
   }
   return given;
+}
+
+namespace {
+std::vector<uint32_t> title_pick_titles_read() {
+  const binding::Layout& a = binding::table().at;
+  void* window = pick_window(nullptr);
+  if (!window || !binding::known(a.pick_items) || !binding::known(a.pick_item_count) || !a.pick_item_size ||
+      !binding::known(a.pick_item_title))
+    return {};
+  const void* confirmation = at<const void*>(window, a.pick_confirmation);
+  const unsigned char* items = at<const unsigned char*>(confirmation, a.pick_items);
+  const int count = at<int>(confirmation, a.pick_item_count);
+  std::vector<uint32_t> out;
+  if (!items || count <= 0 || count > 10000) return out;
+  for (int i = 0; i < count; ++i) out.push_back(at<uint32_t>(items + static_cast<size_t>(i) * a.pick_item_size, a.pick_item_title));
+  return out;
+}
+}  // namespace
+
+std::vector<uint32_t> title_pick_titles() {
+  return record::kept("map.title_pick_titles", nullptr, "", title_pick_titles_read());
+}
+
+TitlePick title_pick() {
+  return static_cast<TitlePick>(record::kept("map.title_pick", nullptr, "", static_cast<int>(title_pick_read())));
+}
+
+std::string title_pick_tooltip(int province) {
+  return record::kept("map.title_pick_tooltip", nullptr, std::to_string(province), title_pick_tooltip_read(province));
+}
+
+void title_pick_select(uint32_t title) {
+  TitlePick which = TitlePick::None;
+  void* window = pick_window(&which);
+  if (!window) return;
+  const binding::TitlePicks& k = binding::table().picks;
+  text::Locked lock;
+  const void* t = title_ptr(title);
+  if (!t) return;
+  (which == TitlePick::Grant ? k.grant_select : k.revoke_select)(window, t);
 }
 
 }  // namespace ck3::game::map

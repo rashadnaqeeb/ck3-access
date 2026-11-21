@@ -366,6 +366,12 @@ int order_move(int province, bool append, bool gather) {
   return 1;
 }
 void show(const Place& p, Source&) { replay::call("map.show " + p.key()); }
+TitlePick title_pick() { return static_cast<TitlePick>(replay::answer_of<int>("map.title_pick", "", "")); }
+std::string title_pick_tooltip(int province) {
+  return replay::text_answer("map.title_pick_tooltip", "", std::to_string(province));
+}
+std::vector<uint32_t> title_pick_titles() { return replay::answer_of<std::vector<uint32_t>>("map.title_pick_titles", "", ""); }
+void title_pick_select(uint32_t title) { replay::call("map.title_pick_select " + std::to_string(title)); }
 }  // namespace map
 
 namespace audio {

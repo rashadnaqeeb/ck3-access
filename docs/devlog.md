@@ -1896,3 +1896,21 @@ Five things that were rules without a tool behind them.
   whole: getters only), rounded up as the game counts arrival: Inis 11 days and Kincora 15, the same as the game's
   own forecast in March here (at 100% they were 14 and 20).
 
+
+## 2026-11-21: Grant Titles and Revoke Title on the map
+
+- The user chose the title picks next. `app/title_pick_windows.cpp`: both windows read as the fallback does, with the
+  map as a Tab-stop (a pick's own MapView); at a county and its baronies (and at a title of the window's list above
+  them) a row of the window's own `GetProvinceTooltip` for the province (its click hint line left out), Enter its
+  `SelectTitle`, which is what `OnLeftMouseUp` calls with the province's barony in GUI modes 6 and 7. "In the list":
+  the confirmation window's title list (+0xf60, 0x40 bytes, id at +0x24). All read whole.
+- Driven live (muted, the walk save): Toirdelbach's Grant Titles: Luimneach "Your Domain. You cannot grant your
+  Realm Capital"; Inis "You can grant Earldom of Ennis", Enter: "You are granting Earldom of Ennis" and the window's
+  list showed Ennis selected, the domain 1/5. A second Enter left it selected: `SelectTitleForConfirmationWindow`
+  asks `IsSelectable` first, which is false for a title already selected, and the game's own map click goes the same
+  way (the list button's `OnClick` does not ask, and deselects). Revoke Title from the Earl of Ormond (Limited Crown
+  Authority given by console): "In the list" Earldom of Ormond, Enter went there, its row "Earl Rögnvaldr II's
+  Domain. You are revoking Earldom of Ormond" (the game had selected the only title).
+- Found on the way: the fallback's rows did not use the caption rule, so Revoke Title's Use a Hook check box was
+  unlabelled with its name a row after it. `add_rows` now does (`captions::is_caption`, `label(items, i)`); no other
+  recorded screen changed. Walk scenarios `game.grant_titles`, `game.revoke_title` (195 of 195 replays as recorded).

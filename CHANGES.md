@@ -10,6 +10,13 @@
   barony and sea zone there offers "March here" with the game's forecast of the march: `Enter` orders it,
   `Shift+Enter` adds a waypoint, `Ctrl+Enter` marches without gathering. The neighbours' days there are at the army's
   own speed.
+- Grant Titles and Revoke Title have the map as their last section: a county or barony there says whether its title
+  can be granted (or revoked) and why not, and `Enter` selects it. "In the list" at the end goes to each of the
+  window's titles.
+  - Taking a title back out of the selection is done in the window's list: on the map, as in the game, a click only
+    selects.
+- Fix: a check box with its name beside it in a window the mod has no model of (Use a Hook in Revoke Title) says that
+  name, and the name is no longer a row of its own.
   - `Shift+PageUp` climbs the world's geography instead of the titles: from a duchy, kingdom or empire to its part of
     the world (Britannia), then Western Europe, then Europe, each listing what is in it and what borders it.
 - Fix: Toggle Filters on the character window's Courtiers and Subjects lists opens the filters as a dialog, as it

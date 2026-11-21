@@ -5,7 +5,9 @@
 // the places under it, and its neighbours of the same level (clockwise from north, each with its direction and the
 // days an army takes at 100%). Page Up goes to the de jure liege, Page Down back to the child you came up from;
 // Shift+Page Up the geography tree's way (a duchy, kingdom or empire into its world region: Britannia, West Europe);
-// with armies selected, a barony has "March here" (the game's readout of the march), which orders them there;
+// with armies selected, a barony has "March here" (the game's readout of the march), which orders them there; in a
+// title pick's window (Grant Titles, Revoke Title) a county and its baronies have the pick's own row, which picks it,
+// and a last section lists the window's own titles;
 // Enter on a place under it or beside it goes there. The camera glides to each place you go to, at the zoom its
 // level wants. What each row says is the game's, read when it is said; the lists are the game's data, asked again
 // when you move and every two seconds while you stay.
@@ -47,6 +49,9 @@ class MapView {
   void order(bool append, bool gather);
   // Whether focus is on "March here".
   bool on_march() const;
+  // The title pick's row (Grant Titles, Revoke Title): picks or unpicks the title where you stand, and says what the
+  // game says of it then.
+  void pick_title();
 
  private:
   struct Lists {
@@ -68,7 +73,11 @@ class MapView {
   core::ControlId march_id() const;
   // A barony's province, or a province's own; 0 for anything else.
   int province_of(const core::map::Place& p);
-  // The game's readout of the march there, kept two seconds (it finds a path each time it is asked).
+  // Where a title pick reads the game's tooltip for the place: a barony's province, a county's capital barony's; 0
+  // for anything else (a title pick takes counties and their baronies).
+  int pick_province(const core::map::Place& p);
+  // The game's readout there, kept two seconds: the march (it finds a path each time it is asked), or during a title
+  // pick the pick's tooltip.
   std::string readout(int province);
   // A new selection of armies takes the view to where the first stands.
   void follow_selection();
@@ -82,6 +91,9 @@ class MapView {
   std::string prefix_;
   std::optional<core::map::Place> own_;     // a pick's place
   std::optional<core::map::Place>& here_;   // free browsing's place (map_view::place), or own_
+  bool free_ = true;
+  bool picking_ = false;                    // a title pick runs (asked as the rows are built)
+  struct Picks { std::vector<uint32_t> titles; } picks_;   // its window's list, as the rows were built
   bool was_in_ = false;
   std::map<core::map::Place, core::map::Place> came_up_from_;   // a place -> the child Page Up left
   uint32_t capital_ = core::map::kNoTitle;

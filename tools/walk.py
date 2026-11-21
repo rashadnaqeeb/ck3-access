@@ -112,6 +112,14 @@ INGAME = [
     # Military window (last: the raised army stays until the walk leaves without saving)
     ("game.army_window", ["key f3", "wait surface:windows_layer/military_view", "enter Raise All Armies@rows"],
      "army_window", []),
+    # Grant Titles for a courtier (Toirdelbach, the third of the Courtiers table), its map open on the capital barony
+    ("game.grant_titles", ["key f1", "wait character_window", "row Courtiers@tabs"] + ["key down"] * 7 +
+     ["key backspace", "wait interaction_menu", "enter Grant Titles@interactions"], "grant_titles", []),
+    # Revoke Title from the vassal Earl of Ormond (the first of the Subjects table); the law it needs is given by
+    # console, and goes with the rest when the walk leaves without saving
+    ("game.revoke_title", ["console effect add_realm_law_skip_effects = crown_authority_1", "key f1",
+                           "wait character_window", "row Subjects@tabs"] + ["key down"] * 6 +
+     ["key backspace", "wait interaction_menu", "enter Revoke Title@interactions"], "revoke_title", []),
 ]
 # The front end's screens reached by more than a row of the main menu: (name, steps, screen), read after SCREENS.
 FRONT = [

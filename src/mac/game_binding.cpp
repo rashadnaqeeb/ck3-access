@@ -199,6 +199,21 @@ void layout(Layout& at) {
   // Both read the simulation: under the game-state lock; main thread; costly (path searches): never per frame.
   at.handler_movement = 0x16a60;     // [-: SSelectedMovementInfo, built as add #0x16, lsl #12 then add #0xa60 in CIngameInterfaceHandler::UpdateSelected()]
   at.handler_hovered = 0x704;        // [CIngameInterfaceHandler::UpdateSelected()]
+  // The title picks (read whole 2026-11-21): Setup stores CGrantTitlesInteractionWindow with v = 0xf and
+  // CRevokeTitleInteractionWindow with v = 0x10 (StoreManageableView, +0x90 + v*8); their Show sets the GUI mode 6
+  // and 7 (Hide sets 3) and keeps the interaction's CInteractionConfirmationWindow at +0xc0, which SelectTitle and
+  // GetProvinceTooltip read without checking.
+  at.grant_titles_view = 0xf;        // [-: w1 at the StoreManageableView<CGrantTitlesInteractionWindow> call in CIngameInterfaceHandler::Setup()]
+  at.revoke_title_view = 0x10;       // [-: w1 at the StoreManageableView<CRevokeTitleInteractionWindow> call in CIngameInterfaceHandler::Setup()]
+  at.grant_titles_mode = 6;          // [-: w1 of SetGUIMode in CGrantTitlesInteractionWindow::Show(), seen live]
+  at.revoke_title_mode = 7;          // [-: w1 of SetGUIMode in CRevokeTitleInteractionWindow::Show()]
+  at.pick_confirmation = 0xc0;       // [CGrantTitlesInteractionWindow::SelectTitle(CLandedTitle const&); CRevokeTitleInteractionWindow::SelectTitle(CLandedTitle const&)]
+  // The window's list of titles (CInteractionTitleList at +0xf58 of the confirmation window): its items by value at
+  //   +0xf60, count +0xf6c, 0x40 bytes each, the title's id at +0x24, as SelectTitleForConfirmationWindow walks it.
+  at.pick_items = 0xf60;             // [CGrantTitlesInteractionWindow::SelectTitleForConfirmationWindow(CLandedTitle const&, CInteractionConfirmationWindow&)]
+  at.pick_item_count = 0xf6c;        // [CGrantTitlesInteractionWindow::SelectTitleForConfirmationWindow(CLandedTitle const&, CInteractionConfirmationWindow&)]
+  at.pick_item_size = 0x40;          // [-: the stride SelectTitleForConfirmationWindow walks (lsl #6, add #0x40)]
+  at.pick_item_title = 0x24;         // [CGrantTitlesInteractionWindow::SelectTitleForConfirmationWindow(CLandedTitle const&, CInteractionConfirmationWindow&)]
   // CPdxGuiTooltip
   at.tooltip_size = 0x100;           // [-: room given on the stack, more than CPdxGuiTooltipHandler::GetNextToolTip uses]
   at.tooltip_text = 0x0;             // [-: the first member; CPdxGuiTooltipHandler::GetNextToolTip]
@@ -508,6 +523,23 @@ void bind(const Services* sv) {
   //   fleet's or an embarked army's on water); call only getters and write nothing but their stack.
   order(orders.land_speed, "__ZNK5CUnit12GetLandSpeedEv");
   order(orders.water_speed, "__ZNK5CUnit13GetWaterSpeedEv");
+
+  // The title picks (read whole 2026-11-21). GetProvinceTooltip: member, x0 the window, x1 the CProvince; reads the
+  //   confirmation window at +0xc0 and its recipient, then tail-calls BuildProvinceTooltip(province, confirmation,
+  //   the window's +0xc8 list, recipient, grant 1 / revoke 0), which returns the CString through x8 (the caller's
+  //   buffer): the province's realm and domain lines, its de jure title, then per title of it in the list "You can
+  //   grant X" / "You are granting X" (or revoke) with a `#I` click hint, or why not ("Can only grant titles from
+  //   your own domain"); writes nothing but the string. SelectTitle: member, x0 the window, x1 the CLandedTitle;
+  //   tail-calls SelectTitleForConfirmationWindow(title, [+0xc0]), static: finds the list item (+0xf58 list, items
+  //   +0xf60, count +0xf6c, 0x40 bytes, title id at +0x24) of the title, else of its de jure liege (+0x148: a
+  //   barony picks its county); if IsSelectable, LandedTitleSelect(item, !IsSelected, false) then
+  //   RefreshTargetsAndScope. Returns nothing. Both read the simulation: under the game-state lock, main thread.
+  TitlePicks& picks = g_table.picks;
+  const Lookup pick{sv, &g_table.picks_missing};
+  pick(picks.grant_tooltip, "__ZNK29CGrantTitlesInteractionWindow18GetProvinceTooltipERK9CProvince");
+  pick(picks.revoke_tooltip, "__ZNK29CRevokeTitleInteractionWindow18GetProvinceTooltipERK9CProvince");
+  pick(picks.grant_select, "__ZN29CGrantTitlesInteractionWindow11SelectTitleERK12CLandedTitle");
+  pick(picks.revoke_select, "__ZN29CRevokeTitleInteractionWindow11SelectTitleERK12CLandedTitle");
 }
 
 bool is_text_gfx(const void* gfx) {

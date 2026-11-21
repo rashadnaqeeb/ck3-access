@@ -218,6 +218,18 @@ struct Orders {
 };
 inline constexpr size_t kMoveCommandRoom = 0x170;
 
+// The title picks on the map: Grant Titles and Revoke Title (the interaction windows whose map picks a title by a
+// click, CGrantTitlesInteractionWindow and CRevokeTitleInteractionWindow, views of the in-game handler). What a
+// click on a province calls, and the window's own tooltip for a province. Under the game-state lock, main thread.
+struct TitlePicks {
+  // GetProvinceTooltip(CProvince const&) const: member, x1 the province, the CString through x8
+  GameString (*grant_tooltip)(const void* window, const void* province) = nullptr;
+  GameString (*revoke_tooltip)(const void* window, const void* province) = nullptr;
+  // SelectTitle(CLandedTitle const&): member, x1 the title; toggles its list item
+  void (*grant_select)(void* window, const void* title) = nullptr;
+  void (*revoke_select)(void* window, const void* title) = nullptr;
+};
+
 // SDL, which the game links statically. All but `ticks` or the keyboard layer is off.
 struct Sdl {
   int (*get_event_filter)(int (**filter)(void*, void*), void** userdata) = nullptr;
@@ -350,6 +362,15 @@ struct Layout {
   size_t unit_location = kUnknown;         // CProvince*, CUnit
   size_t handler_movement = kUnknown;      // SSelectedMovementInfo, CIngameInterfaceHandler (inside it, not a pointer)
   size_t handler_hovered = kUnknown;       // int province id under the mouse, CIngameInterfaceHandler
+  // The title picks (game/map.h): the two windows' views (EIngameView, at ingame_views + v*8), the GUI modes their
+  // Show sets, and the interaction's confirmation window both keep (null before the first Show)
+  int grant_titles_view = -1, revoke_title_view = -1;
+  int grant_titles_mode = -1, revoke_title_mode = -1;
+  size_t pick_confirmation = kUnknown;     // CInteractionConfirmationWindow*, the pick windows
+  size_t pick_items = kUnknown;            // SInteractionTitleListItem array (by value), CInteractionConfirmationWindow
+  size_t pick_item_count = kUnknown;       // int
+  size_t pick_item_size = 0;
+  size_t pick_item_title = kUnknown;       // u32 title id, SInteractionTitleListItem
 };
 
 struct Table {
@@ -362,13 +383,14 @@ struct Table {
   Audio audio;
   Map map;
   Orders orders;
+  TitlePicks picks;
   Sdl sdl;
   Layout at;
   // The game's current language as a C string, or null before its localization exists; null when not found.
   const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
   // What bind() could not find, by group; empty = that group is whole.
   std::string gui_missing, rules_missing, sdl_missing, text_missing, toasts_missing, lists_missing,
-      audio_missing, map_missing, orders_missing;
+      audio_missing, map_missing, orders_missing, picks_missing;
   // What the GUI layer runs WITHOUT on this platform and build: abilities not found yet. For the log.
   std::string gui_unavailable;
 };

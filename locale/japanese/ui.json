@@ -105,5 +105,7 @@
   "map.march_here": "ここへ進軍",
   "map.ordered": "命令を出しました",
   "map.waypoint_added": "経由地を追加しました",
-  "map.no_order": "その命令を受けられる軍がありません"
+  "map.no_order": "その命令を受けられる軍がありません",
+  "map.not_pickable": "ここでは選べません",
+  "map.targets": "リスト内"
 }

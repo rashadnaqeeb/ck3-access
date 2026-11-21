@@ -105,5 +105,7 @@
   "map.march_here": "Maszeruj tutaj",
   "map.ordered": "Rozkaz wydany",
   "map.waypoint_added": "Dodano punkt trasy",
-  "map.no_order": "Żadna armia nie może wykonać tego rozkazu"
+  "map.no_order": "Żadna armia nie może wykonać tego rozkazu",
+  "map.not_pickable": "Nie można tego tu wybrać",
+  "map.targets": "Na liście"
 }

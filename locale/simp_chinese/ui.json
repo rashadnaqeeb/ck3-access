@@ -105,5 +105,7 @@
   "map.march_here": "行军至此",
   "map.ordered": "已下达命令",
   "map.waypoint_added": "已添加途经点",
-  "map.no_order": "没有军队能执行该命令"
+  "map.no_order": "没有军队能执行该命令",
+  "map.not_pickable": "此处无法选择",
+  "map.targets": "列表中"
 }

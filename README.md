@@ -123,6 +123,12 @@ the advantage, supply, boarding). `Enter` on it orders the army there; `Shift+En
 path; `Ctrl+Enter` sends the armies without waiting for each other. `Escape` closes the window, which also
 deselects the army, as in the game.
 
+Grant Titles and Revoke Title (from a character's interactions) have the map as their last section too, opening at
+your capital. A county and its baronies there have a row with the game's own word on the title: "You can grant the
+Earldom of Ennis", "You are granting it", or why not. `Enter` on that row selects the title, as clicking it on the
+map does; to take a title back out, use the window's own list. The section "In the list" at the end lists the
+window's titles; `Enter` on one goes there.
+
 Coming back to the main screen from a window says where you are on it; `Shift+T` says the date.
 
 These work anywhere in a game, over any window.

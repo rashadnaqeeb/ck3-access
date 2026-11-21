@@ -72,7 +72,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   level; sea zones, rivers, lakes and wastelands as places; the sea regions above the sea zones, bordering kingdoms
   and empires; the geography tree on `Shift+PageUp` (world regions up to the continents). The army window has the
   map as its last Tab-stop, opening at the army's barony, with March here (Enter, Shift+Enter a waypoint, Ctrl+Enter
-  without gathering: the game's right-click order); there the neighbours' days are at the army's own speed. Driven from Luimneach up to Britannia, onto Meath and
+  without gathering: the game's right-click order); there the neighbours' days are at the army's own speed. Grant Titles and Revoke Title have the map as their last
+  Tab-stop: the pick's row at a county and its baronies (the window's own GetProvinceTooltip, Enter its SelectTitle,
+  as the map's click), and "In the list", the window's titles (`game.grant_titles`, `game.revoke_title`). Driven from Luimneach up to Britannia, onto Meath and
   Galway Bay and up its sea regions; `walk.py ingame` reads it (`game.hub`, `game.map_county`, `game.map_world`, `game.map_sea`, `game.army_window`). NOT SEEN: a hegemony, a wasteland stood
   on, a title whose de jure chain was changed in play.
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every

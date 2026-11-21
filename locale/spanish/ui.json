@@ -105,5 +105,7 @@
   "map.march_here": "Marchar aquí",
   "map.ordered": "Orden dada",
   "map.waypoint_added": "Punto de paso añadido",
-  "map.no_order": "Ningún ejército puede recibir esa orden"
+  "map.no_order": "Ningún ejército puede recibir esa orden",
+  "map.not_pickable": "No se puede elegir aquí",
+  "map.targets": "En la lista"
 }

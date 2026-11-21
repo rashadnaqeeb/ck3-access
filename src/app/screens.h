@@ -34,6 +34,7 @@ void register_tutorial(core::ScreenManager& screens);     // tutorial.cpp: the t
 void register_toast(core::ScreenManager& screens);        // toast.cpp: a toast as a pop-up
 void register_alerts(core::ScreenManager& screens);       // alerts.cpp: Ctrl+A
 void register_army_window(core::ScreenManager& screens);   // army_window.cpp: the army window with the map
+void register_title_picks(core::ScreenManager& screens);   // title_pick_windows.cpp: Grant Titles, Revoke Title
 void register_hub(core::ScreenManager& screens);          // hub.cpp: the hub, Ctrl+R and Ctrl+W
 
 }  // namespace ck3::app

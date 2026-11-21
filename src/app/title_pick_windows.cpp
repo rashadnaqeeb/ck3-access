@@ -1,0 +1,54 @@
+// The two interactions whose map picks titles: Grant Titles (`middle/grant_titles_interaction_window`) and Revoke
+// Title (`middle/revoke_titles_interaction_window`). Each is the window's own rows as the fallback reads them (its
+// list of titles, the domain size, the government, the effects, Send), then the map as a Tab-stop of its own, as the
+// army window has it (docs/design-notes.md, "Mode one": a pick opens the view, the pick's row at a county and its
+// baronies). The window opens on its rows: its list is already the titles that can be picked. Escape closes it, as
+// the game does.
+#include "app/item_nodes.h"
+#include "app/map_view.h"
+#include "app/modelled_screen.h"
+#include "app/screens.h"
+#include "core/loc.h"
+
+namespace ck3::app {
+namespace {
+
+class TitlePickScreen : public ModelledScreen {
+ public:
+  TitlePickScreen(const char* key, const char* surface) : ModelledScreen(key, "middle", surface) {}
+  std::vector<core::ScreenAction> actions() override {
+    std::vector<core::ScreenAction> out = ModelledScreen::actions();
+    for (core::ScreenAction& a : map_.actions(core::Key("map"))) out.push_back(std::move(a));
+    return out;
+  }
+  std::vector<core::InputCategory> input_categories() const override {
+    return {core::InputCategory::UI, core::InputCategory::Map};
+  }
+  void on_update() override { map_.update(core::Key("map")); }
+  void on_pop() override {
+    ModelledScreen::on_pop();
+    map_.reset();
+  }
+
+ protected:
+  void model(core::GraphBuilder& b, const game::Surface& surface) override {
+    b.begin_stop("rows");
+    read_rows(b, nodes_, nullptr, surface, std::string(key()) + "/");
+    b.begin_stop("map").push_context(loc::text("section.map"));
+    map_.build(b, std::string(key()) + "/map/", surface.widget);
+    b.pop_context();
+  }
+
+ private:
+  ItemNodes nodes_{*this};
+  MapView map_{*this, false};
+};
+
+}  // namespace
+
+void register_title_picks(core::ScreenManager& screens) {
+  screens.register_screen(std::make_unique<TitlePickScreen>("grant_titles", "grant_titles_interaction_window"));
+  screens.register_screen(std::make_unique<TitlePickScreen>("revoke_title", "revoke_titles_interaction_window"));
+}
+
+}  // namespace ck3::app
