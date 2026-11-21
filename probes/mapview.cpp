@@ -224,6 +224,26 @@ extern "C" void probe_run(const Services* sv, void* sink) {
                 sv->out(sink, "posted%s\n", dtor ? "" : " (no destructor symbol: buffer left)");
             }
         }
+    } else if (cmd == "grant" || cmd == "grantpick") {
+        // GUI mode 6. The window is view 0xf: [handler+0x90+0xf*8] = handler+0x108 [OnLeftMouseUp].
+        // CGrantTitlesInteractionWindow::GetProvinceTooltip(CProvince const&) const: member, x1 the province, an
+        // object through x8 (BuildProvinceTooltip's; the first 24 bytes read as a CString, a larger buffer given).
+        // SelectTitle(CLandedTitle const&): member; the barony, else its county, in the confirmation window's list,
+        // toggled when selectable, then RefreshTargetsAndScope (read whole here).
+        void* win = at<void*>(h, 0x108);
+        const void* p = province(id);
+        if (at<uint32_t>(h, 0x58) != 6 || !win || !p) { sv->out(sink, "not in grant titles (mode %u)\n", at<uint32_t>(h, 0x58)); lock_dtor(lock); return; }
+        if (cmd == "grant") {
+            struct Big { RetStr s[4]; };
+            auto tipf = (Big (*)(const void*, const void*))sv->sym("__ZNK29CGrantTitlesInteractionWindow18GetProvinceTooltipERK9CProvince");
+            Big b = tipf(win, p);
+            sv->out(sink, "%s: %s\n", pname(id).c_str(), take(b.s[0]).c_str());
+        } else {
+            auto selt = (void (*)(void*, const void*))sv->sym("__ZN29CGrantTitlesInteractionWindow11SelectTitleERK12CLandedTitle");
+            const void* barony = want > 0 ? title_of_tier(id, want) : title(at<uint32_t>(p, 0x998));
+            if (selt && barony) selt(win, barony);
+            sv->out(sink, "SelectTitle(%s)\n", tname(barony).c_str());
+        }
     } else {
         sv->out(sink, "commands: mode, defines, cost:ID, tip:ID,TIER, frame:ID,TIER, select:UNIT, move:PROV, order:PROV[,1 append|2 no gather]\n");
     }

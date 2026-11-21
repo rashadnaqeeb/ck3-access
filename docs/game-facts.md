@@ -421,6 +421,18 @@ here. Offsets are 1.21.0.3's.
   `SelectDestination`, travel `CTravelRouteEditWindow::SelectProvince` (reads the real Shift), move domicile
   `SetDestination` (NOT a pick: for some domiciles it posts the move at once; only on confirm), migration
   `SetTarget`, transfer vassal `SelectVassalFromProvince`. None reads the mouse or the hovered item.
+- **Grant Titles, LIVE** (courtier Lorcán, from his interactions): GUI mode 6, map mode `grant_titles`; the
+  window at handler+0x108 (view 0xf). `CGrantTitlesInteractionWindow::GetProvinceTooltip(prov)` (member, through
+  x8) gave the map's reason per province: Thomond "Your Domain, You cannot grant your Realm Capital", Ennis and
+  Kincora "You can grant Earldom of Ennis, Click to add to grant selection", Desmond (not the player's) nothing.
+  `SelectTitle(barony of Inis)` selected the Earldom of Ennis in the window's list (the domain size and effects
+  followed). A second call, with the barony or with the county, did NOT deselect it (not explained: the window's
+  own list button is the way back). Escape closed the window and the interaction menu; the mode went back to 3
+  and the map mode to realms.
+- **The player's capital**: `[GetPlayer.GetCapitalLocation.GetNameNoTooltip]` gave Thomond (LIVE);
+  `CCharacter::GetCapitalLocationId()` (member, read whole: the realm capital title's province id, 0 for none).
+  The Activities window was "Not available" from the hub in this save, so the activity planner was not driven; a
+  new travel plan is started by script (activities, decisions), the planner only edits one.
 - **What a plain click opens** (static): `GetMapModeSelectionMode` is 0x10 holding when the map mode selects holdings
   close up and the camera step is below `SELECT_CHARACTERS_ZOOM_STEP` (9), else the map mode's selection (3 barony,
   4 county ... 8 hegemony, 1 realm character, faith, culture, house...); `HandleMapSelectedGUI` opens the holding
