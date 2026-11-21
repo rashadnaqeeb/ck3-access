@@ -29,7 +29,11 @@ class TestMap : public MapSource {
     provinces_[9].sea = true;
     prov(8, kNoTitle, 30, -10, {{9, Crossing::Land, 20}});
     provinces_[8].sea = true;
-    regions_ = {{true, "sea_inner", {9}}, {true, "world_somewhere", {1, 2}}, {true, "sea_outer", {8, 9}}};
+    prov(6, kNoTitle, 25, 5, {{4, Crossing::Land, 5}});   // a major river beside the far county
+    provinces_[6].river = true;
+    provinces_[4].adjacent.push_back({6, Crossing::Land, 5});
+    regions_ = {{true, "sea_inner", {9}}, {true, "world_somewhere", {1, 2}}, {true, "sea_outer", {8, 9}},
+                {true, "world_top", {1, 2, 3, 4}}, {true, "world_east", {4}}};
     title(500, 1, 0, 0, 400, {}, kNoTitle, 1);
     title(501, 1, 10, 0, 400, {}, kNoTitle, 2);
     title(502, 1, 0, 10, 401, {}, kNoTitle, 3);
@@ -185,7 +189,8 @@ TEST_CASE("neighbours above the barony: the same tier, water up to the duchy") {
   CHECK(kingdom[0].place == t(201));
   CHECK(kingdom[0].crossing == Crossing::Strait);
   CHECK(kingdom[1].place == Place::province(9));   // no sea regions built: the zone stands alone
-  REQUIRE(neighbours(m, t(100), s).size() == 1);
+  REQUIRE(neighbours(m, t(100), s).size() == 1);    // the empire: the sea, not the river
+  CHECK(neighbours(m, t(402), s).size() == 3);       // the county: the river is a neighbour
 }
 
 TEST_CASE("zoom by level") {
@@ -248,4 +253,49 @@ TEST_CASE("places by key, and the game's framing by extent") {
   CHECK(framing_step(700, extents, steps) == 10);
   CHECK(framing_step(100, extents, steps) == 5);
   CHECK(framing_step(0, extents, steps) == 20);   // above none: the first, as the game does
+}
+
+TEST_CASE("world regions: the geography tree's way up, what is under them, what borders them") {
+  TestMap m;
+  RegionTree world;
+  world.build(m, "world_");
+  m.world = &world;
+  const Speeds s;
+  // 1 world_somewhere {1, 2}, 3 world_top {1, 2, 3, 4}, 4 world_east {4}
+  CHECK(world.parent(1) == 3u);
+  CHECK(world.parent(4) == 3u);
+  CHECK(world.roots() == std::vector<uint32_t>{3});
+  CHECK(world.depth(1) == 1);
+  CHECK(world.holding(4) == std::vector<uint32_t>{4, 3});
+  CHECK(tier(m, Place::region(1)) == 5);
+  CHECK(tier(m, Place::region(3)) == 8);
+  CHECK(zoom_step(8, 0) == 34);
+  CHECK(zoom_step(7, 0) == 25);
+  CHECK(up_geography(m, t(300)) == Place::region(3));   // no smaller region holds all of it
+  CHECK(up_geography(m, t(301)) == Place::region(4));
+  CHECK(up_geography(m, t(401)) == t(300));              // below the duchy, as the de jure tree
+  CHECK(up_geography(m, t(100)) == Place::region(3));
+  RegionTree part;   // only world_somewhere and world_east: nothing holds all of the duchy 300 (its 3 is in neither)
+  part.build(m, "world_", [](const std::string& k) { return k != "world_top"; });
+  m.world = &part;
+  CHECK(up_geography(m, t(300)) == Place::region(1));   // the region of its capital (Luimneach's 500, on 1)
+  m.world = &world;
+  CHECK(up(m, Place::region(1)) == Place::region(3));
+  CHECK(children(m, Place::region(1)) == std::vector<Place>{t(300)});
+  const std::vector<Place> top = children(m, Place::region(3));
+  REQUIRE(top.size() == 3);
+  CHECK(std::find(top.begin(), top.end(), t(300)) != top.end());   // the duchy of the land in no region under it
+
+  const std::vector<Neighbour> n = neighbours(m, Place::region(1), s);
+  REQUIRE(n.size() == 2);
+  CHECK(n[0].place == Place::region(4));
+  CHECK(n[1].place == Place::province(9));
+}
+
+TEST_CASE("the geography tree's way up prefers the region you came from") {
+  TestMap m;
+  RegionTree world;
+  world.build(m, "world_");
+  m.world = &world;
+  CHECK(up_geography(m, t(301), Place::region(3)) == Place::region(4));   // 3 holds 4: not one of the smallest
 }

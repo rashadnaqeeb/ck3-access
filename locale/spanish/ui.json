@@ -95,5 +95,11 @@
   "map.impassable": "infranqueable",
   "map.top": "Nada por encima de {name}",
   "map.bottom": "Nada por debajo de {name}",
-  "map.unavailable": "El mapa no se puede leer en esta versión del juego"
+  "map.unavailable": "El mapa no se puede leer en esta versión del juego",
+  "region.africa_north_west": "Noroeste de África",
+  "region.africa_north_east": "Noreste de África",
+  "region.sahara_west": "el Sáhara occidental",
+  "region.sahara_central": "el Sáhara central",
+  "region.asia_and_india": "Asia e India",
+  "region.asia_north_east_and_korea": "Noreste de Asia y Corea"
 }

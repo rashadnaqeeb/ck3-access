@@ -95,5 +95,11 @@
   "map.impassable": "impassable",
   "map.top": "Nothing above {name}",
   "map.bottom": "Nothing under {name}",
-  "map.unavailable": "The map cannot be read in this version of the game"
+  "map.unavailable": "The map cannot be read in this version of the game",
+  "region.africa_north_west": "North-West Africa",
+  "region.africa_north_east": "North-East Africa",
+  "region.sahara_west": "the Western Sahara",
+  "region.sahara_central": "the Central Sahara",
+  "region.asia_and_india": "Asia and India",
+  "region.asia_north_east_and_korea": "Northeast Asia and Korea"
 }

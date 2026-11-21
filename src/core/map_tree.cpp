@@ -59,6 +59,15 @@ double border_days(const ProvinceFacts& from, const ProvinceFacts& to, double co
   return s.army > 0 ? cost / s.army : 0;
 }
 
+// Which family a region is of.
+const RegionTree* family(MapSource& map, uint32_t region) {
+  if (map.seas && map.seas->has(region)) return map.seas;
+  if (map.world && map.world->has(region)) return map.world;
+  return nullptr;
+}
+
+bool is_world(MapSource& map, const Place& p) { return p.is_region() && map.world && map.world->has(p.id); }
+
 }  // namespace
 
 std::string Place::key() const {
@@ -76,13 +85,13 @@ std::optional<Place> Place::parse(const std::string& key) {
   }
 }
 
-void RegionTree::build(MapSource& map, const std::string& prefix, const std::vector<std::string>& leave_out) {
+void RegionTree::build(MapSource& map, const std::string& prefix, const std::function<bool(const std::string&)>& keep) {
   nodes_.clear();
   leaf_.clear();
   const uint32_t count = map.region_count();
   for (uint32_t i = 0; i < count; ++i) {
     const std::string key = map.region_key(i);
-    if (key.rfind(prefix, 0) != 0 || std::find(leave_out.begin(), leave_out.end(), key) != leave_out.end()) continue;
+    if (key.rfind(prefix, 0) != 0 || (keep && !keep(key))) continue;
     RegionFacts f = map.region(i);
     if (!f.exists || f.provinces.empty()) continue;
     std::sort(f.provinces.begin(), f.provinces.end());
@@ -129,7 +138,30 @@ void RegionTree::build(MapSource& map, const std::string& prefix, const std::vec
     for (int p : n.provinces) {
       const auto it = leaf_.find(p);
       if (it == leaf_.end() || n.provinces.size() < nodes_.at(it->second).provinces.size()) leaf_[p] = r;
+      holding_[p].push_back(r);
     }
+  for (auto& [p, rs] : holding_)
+    std::stable_sort(rs.begin(), rs.end(), [this](uint32_t a, uint32_t b) {
+      return nodes_.at(a).provinces.size() < nodes_.at(b).provinces.size();
+    });
+}
+
+std::vector<uint32_t> RegionTree::holding(int province) const {
+  const auto it = holding_.find(province);
+  return it == holding_.end() ? std::vector<uint32_t>{} : it->second;
+}
+
+int RegionTree::depth(uint32_t region) const {
+  int d = 0;
+  for (std::optional<uint32_t> at = parent(region); at && d < kMaxDepth * 4; at = parent(*at)) ++d;
+  return d;
+}
+
+std::vector<uint32_t> RegionTree::roots() const {
+  std::vector<uint32_t> out;
+  for (const auto& [r, n] : nodes_)
+    if (!n.parent) out.push_back(r);
+  return out;
 }
 
 std::optional<uint32_t> RegionTree::parent(uint32_t region) const {
@@ -195,7 +227,12 @@ Compass compass(double dx, double dy) {
 }
 
 int tier(MapSource& map, const Place& p) {
-  if (p.is_region()) return map.seas && map.seas->has(p.id) ? 4 : -1;
+  if (p.is_region()) {
+    if (map.seas && map.seas->has(p.id)) return 4;
+    if (!map.world || !map.world->has(p.id)) return -1;
+    if (map.world->child_regions(p.id).empty()) return 5;
+    return map.world->parent(p.id) ? 7 : 8;
+  }
   if (p.is_province()) return map.province(static_cast<int>(p.id)).exists ? 0 : -1;
   const TitleFacts f = map.title(p.id);
   return f.exists ? f.tier : -1;
@@ -204,7 +241,10 @@ int tier(MapSource& map, const Place& p) {
 bool exists(MapSource& map, const Place& p) { return tier(map, p) >= 0; }
 
 std::pair<int, int> centre(MapSource& map, const Place& p) {
-  if (p.is_region()) return map.seas ? map.seas->centre(p.id) : std::pair<int, int>{};
+  if (p.is_region()) {
+    const RegionTree* t = family(map, p.id);
+    return t ? t->centre(p.id) : std::pair<int, int>{};
+  }
   if (p.is_province()) {
     const ProvinceFacts f = map.province(static_cast<int>(p.id));
     return {f.x, f.y};
@@ -214,7 +254,8 @@ std::pair<int, int> centre(MapSource& map, const Place& p) {
 
 std::optional<Place> up(MapSource& map, const Place& p) {
   if (p.is_region()) {
-    const auto parent = map.seas ? map.seas->parent(p.id) : std::nullopt;
+    const RegionTree* t = family(map, p.id);
+    const auto parent = t ? t->parent(p.id) : std::nullopt;
     return parent ? std::optional<Place>(Place::region(*parent)) : std::nullopt;
   }
   if (p.is_province()) {
@@ -224,6 +265,43 @@ std::optional<Place> up(MapSource& map, const Place& p) {
   const TitleFacts f = map.title(p.id);
   if (!f.exists || f.liege == kNoTitle || !map.title(f.liege).exists) return std::nullopt;
   return Place::title(f.liege);
+}
+
+std::optional<Place> up_geography(MapSource& map, const Place& p, std::optional<Place> preferred) {
+  if (!p.is_title() || !map.world) return up(map, p);
+  if (tier(map, p) < 3) return up(map, p);
+  // the world regions holding every province of it
+  const std::vector<int> own = provinces(map, p);
+  if (own.empty()) return std::nullopt;
+  std::vector<uint32_t> candidates = map.world->holding(own.front());
+  for (int province : own) {
+    const std::vector<uint32_t> here = map.world->holding(province);
+    candidates.erase(std::remove_if(candidates.begin(), candidates.end(),
+                                    [&here](uint32_t r) { return std::find(here.begin(), here.end(), r) == here.end(); }),
+                     candidates.end());
+    if (candidates.empty()) break;
+  }
+  // the smallest of them: those holding no other
+  std::vector<uint32_t> smallest;
+  for (uint32_t r : candidates) {
+    bool holds_another = false;
+    for (uint32_t o : candidates)
+      if (o != r && map.world->contains(r, o)) holds_another = true;
+    if (!holds_another) smallest.push_back(r);
+  }
+  if (smallest.empty()) {
+    // spread over several (Egypt reaches into the Middle East): the region of its capital
+    const TitleFacts f = map.title(p.id);
+    const TitleFacts county = map.title(f.capital);
+    if (!county.exists || county.children.empty()) return std::nullopt;
+    const TitleFacts barony = map.title(county.children.front());
+    const auto leaf = barony.province > 0 ? map.world->leaf_of(barony.province) : std::nullopt;
+    return leaf ? std::optional<Place>(Place::region(*leaf)) : std::nullopt;
+  }
+  if (preferred && preferred->is_region())
+    for (uint32_t r : smallest)
+      if (r == preferred->id) return preferred;
+  return Place::region(smallest.front());
 }
 
 bool landed(MapSource& map, uint32_t title) { return landed_at(map, title, 0); }
@@ -243,18 +321,36 @@ std::optional<Place> child_holding(MapSource& map, const Place& p, uint32_t baro
 std::vector<Place> children(MapSource& map, const Place& p) {
   std::vector<Place> out;
   if (p.is_region()) {
-    // its regions and the sea zones in none of them, clockwise round its middle
-    if (!map.seas || !map.seas->has(p.id)) return out;
+    // its regions, then the sea zones in none of them (a sea region) or the duchies of its land in none of them (a
+    // world region), clockwise round its middle
+    const RegionTree* t = family(map, p.id);
+    if (!t) return out;
+    const bool world = t == map.world;
     struct Entry { Place place; double bearing; };
     std::vector<Entry> all;
-    const auto [px, py] = map.seas->centre(p.id);
-    for (uint32_t r : map.seas->child_regions(p.id)) {
-      const auto [cx, cy] = map.seas->centre(r);
+    const auto [px, py] = t->centre(p.id);
+    for (uint32_t r : t->child_regions(p.id)) {
+      const auto [cx, cy] = t->centre(r);
       all.push_back({Place::region(r), bearing(cx - px, cy - py)});
     }
-    for (int z : map.seas->direct_provinces(p.id)) {
+    std::set<uint32_t> duchies;
+    for (int z : t->direct_provinces(p.id)) {
       const ProvinceFacts f = map.province(z);
-      all.push_back({place_of(f, z), bearing(f.x - px, f.y - py)});
+      if (!world) {
+        all.push_back({place_of(f, z), bearing(f.x - px, f.y - py)});
+        continue;
+      }
+      if (f.barony == kNoTitle) continue;
+      // the barony's duchy (or the top of a chain that stops below one)
+      uint32_t d = f.barony;
+      for (int depth = 0; depth < kMaxDepth; ++depth) {
+        const TitleFacts tf = map.title(d);
+        if (!tf.exists || tf.tier >= 3 || tf.liege == kNoTitle || !map.title(tf.liege).exists) break;
+        d = tf.liege;
+      }
+      if (!duchies.insert(d).second) continue;
+      const auto [cx, cy] = map.title_centre(d);
+      all.push_back({Place::title(d), bearing(cx - px, cy - py)});
     }
     std::stable_sort(all.begin(), all.end(), [](const Entry& a, const Entry& b) { return a.bearing < b.bearing; });
     for (const Entry& e : all) out.push_back(e.place);
@@ -305,7 +401,10 @@ std::optional<Place> down(MapSource& map, const Place& p, std::optional<Place> r
 
 std::vector<int> provinces(MapSource& map, const Place& p) {
   std::vector<int> out;
-  if (p.is_region()) return map.seas ? map.seas->provinces(p.id) : out;
+  if (p.is_region()) {
+    const RegionTree* t = family(map, p.id);
+    return t ? t->provinces(p.id) : out;
+  }
   if (p.is_province()) {
     if (map.province(static_cast<int>(p.id)).exists) out.push_back(static_cast<int>(p.id));
     return out;
@@ -336,7 +435,15 @@ std::vector<Neighbour> neighbours(MapSource& map, const Place& p, const Speeds& 
       const ProvinceFacts to = map.province(a.province);
       if (!to.exists) continue;
       Place target = place_of(to, a.province);
-      if (target.is_title()) {
+      if (is_world(map, p) && !to.water()) {
+        // a world region borders the world regions as deep as itself (or the deepest there is)
+        auto r = map.world->leaf_of(a.province);
+        if (!r) continue;
+        const int want = map.world->depth(p.id);
+        while (map.world->depth(*r) > want) r = map.world->parent(*r);
+        if (!r || map.world->contains(*r, p.id) || map.world->contains(p.id, *r)) continue;
+        target = Place::region(*r);
+      } else if (target.is_title()) {
         // up to the level we stand at; a chain that stops below it stands for itself
         uint32_t t = target.id;
         for (int depth = 0; depth < kMaxDepth; ++depth) {
@@ -346,10 +453,11 @@ std::vector<Neighbour> neighbours(MapSource& map, const Place& p, const Speeds& 
         }
         target = Place::title(t);
       } else if (at > 3) {
-        // above the duchy a sea zone is seen as its sea region (one this place is not in), and a wasteland not at all
-        if (!to.water()) continue;
+        // above the duchy a sea zone is seen as its sea region (one this place is not in); a major river, a lake or
+        // a wasteland not at all (they lie inside the land, and the regions of land do not hold them)
+        if (!to.sea) continue;
         const auto leaf = map.seas ? map.seas->leaf_of(a.province) : std::nullopt;
-        if (leaf && !(p.is_region() && map.seas->contains(*leaf, p.id))) target = Place::region(*leaf);
+        if (leaf && !(p.is_region() && map.seas->has(p.id) && map.seas->contains(*leaf, p.id))) target = Place::region(*leaf);
       }
       if (target == p) continue;
       Found& f = found[target];
@@ -367,7 +475,8 @@ std::vector<Neighbour> neighbours(MapSource& map, const Place& p, const Speeds& 
     }
   }
   const auto [px, py] = centre(map, p);
-  const bool from_water = p.is_region() || (p.is_province() && map.province(static_cast<int>(p.id)).water());
+  const bool from_water = (p.is_region() && map.seas && map.seas->has(p.id)) ||
+                          (p.is_province() && map.province(static_cast<int>(p.id)).water());
   for (const auto& [place, f] : found) {
     Neighbour n;
     n.place = place;
@@ -412,6 +521,8 @@ int zoom_step(int tier, int framing) {
     case 4: return std::clamp(framing, 9, 20);
     case 5:
     case 6: return std::clamp(framing, 15, 20);
+    case 7: return 25;   // a world region of regions: up onto the paper map, the map room rising
+    case 8: return 34;   // a continent: the table itself
     default: return 4;   // a province with no barony: as a county
   }
 }

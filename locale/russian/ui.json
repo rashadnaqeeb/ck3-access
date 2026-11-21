@@ -95,5 +95,11 @@
   "map.impassable": "непроходимо",
   "map.top": "Выше {name} ничего нет",
   "map.bottom": "Ниже {name} ничего нет",
-  "map.unavailable": "Карту нельзя прочитать в этой версии игры"
+  "map.unavailable": "Карту нельзя прочитать в этой версии игры",
+  "region.africa_north_west": "Северо-Западная Африка",
+  "region.africa_north_east": "Северо-Восточная Африка",
+  "region.sahara_west": "Западная Сахара",
+  "region.sahara_central": "Центральная Сахара",
+  "region.asia_and_india": "Азия и Индия",
+  "region.asia_north_east_and_korea": "Северо-Восточная Азия и Корея"
 }

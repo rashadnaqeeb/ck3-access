@@ -95,5 +95,11 @@
   "map.impassable": "nie do przebycia",
   "map.top": "Nic ponad {name}",
   "map.bottom": "Nic pod {name}",
-  "map.unavailable": "Mapy nie można odczytać w tej wersji gry"
+  "map.unavailable": "Mapy nie można odczytać w tej wersji gry",
+  "region.africa_north_west": "Afryka Północno-Zachodnia",
+  "region.africa_north_east": "Afryka Północno-Wschodnia",
+  "region.sahara_west": "Sahara Zachodnia",
+  "region.sahara_central": "Sahara Środkowa",
+  "region.asia_and_india": "Azja i Indie",
+  "region.asia_north_east_and_korea": "Azja Północno-Wschodnia i Korea"
 }

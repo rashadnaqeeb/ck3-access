@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <functional>
+#include <map>
 
 #include "app/app.h"
 #include "app/item_nodes.h"
@@ -94,20 +96,58 @@ std::string summary(const std::string& raw, const std::string& name) {
 // Free browsing's place: one for the whole core, kept until the game is left.
 std::optional<Place> g_free_place;
 
+// The world regions of the geography tree: every `world_` region but the thematic ones that overlap the tree (the
+// research's offline nesting: with these left out, 8 top regions cover every landed county, each split exactly by
+// the regions under it).
+bool in_geography(const std::string& key) {
+  static const char* const kThemes[] = {"innovation", "horse_buildings", "earthquake"};
+  for (const char* t : kThemes)
+    if (key.find(t) != std::string::npos) return false;
+  static const char* const kOverlapping[] = {"world_persian_empire", "world_persia", "world_atlantic", "world_himalaya",
+                                             "world_asia_khitan_steppe", "world_asia_shiwei_steppe"};
+  for (const char* o : kOverlapping)
+    if (key == o) return false;
+  return true;
+}
+
+// The regions the game leaves unnamed (it answers their key), and the mod's own names for them (the user,
+// 2026-11-21).
+const char* own_name_key(const std::string& key) {
+  if (key == "world_africa_north_west") return "region.africa_north_west";
+  if (key == "world_africa_north_east") return "region.africa_north_east";
+  if (key == "world_africa_sahara_west") return "region.sahara_west";
+  if (key == "world_africa_sahara_central") return "region.sahara_central";
+  if (key == "world_asia_and_india") return "region.asia_and_india";
+  if (key == "world_asia_north_east_and_korea") return "region.asia_north_east_and_korea";   // found live: a sixth
+  return nullptr;
+}
+
 }  // namespace
+
+std::string MapView::name(const Place& p) {
+  const std::string n = game::map::name(p);
+  if (!p.is_region()) return n;
+  game::map::Source plain;
+  const std::string key = plain.region_key(p.id);
+  if (n == key)
+    if (const char* own = own_name_key(key)) return loc::text(own);
+  return n;
+}
 
 MapView::MapView(core::Screen& screen) : screen_(screen), here_(g_free_place) {}
 
 game::map::Source MapView::source() {
-  // the sea regions are the map's definitions: worked out once per game, and again for a recording (game/record.h)
-  if (seas_generation_ != game::record::generation()) {
+  // the regions are the map's definitions: worked out once per game, and again for a recording (game/record.h)
+  if (regions_generation_ != game::record::generation()) {
     game::text::Locked lock;
     game::map::Source plain;
     seas_.build(plain, "sea_");
-    seas_generation_ = game::record::generation();
+    world_.build(plain, "world_", in_geography);
+    regions_generation_ = game::record::generation();
   }
   game::map::Source s;
   s.seas = &seas_;
+  s.world = &world_;
   return s;
 }
 
@@ -171,9 +211,9 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
 
   // A place's row: its name, then whatever is said after it, then the game's tooltip; Space opens the tooltip.
   auto row = [this, near](const Place& p, std::function<std::string()> after, std::function<void()> activate) {
-    auto label = [p, after] {
+    auto label = [this, p, after] {
       core::MessageBuilder m;
-      m.list_item().fragment(game::map::name(p));
+      m.list_item().fragment(name(p));
       if (after) m.list_item().fragment(after());
       return m.build();
     };
@@ -181,8 +221,8 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
       const std::string tip = tooltip(p);
       if (!tip.empty()) ItemNodes::open_text(screen_, tip, near);   // a region has none
     });
-    vt->announcements.push_back(core::controls::tooltip_part([this, p] { return summary(tooltip(p), game::map::name(p)); }));
-    vt->search_text = [p] { return game::map::name(p); };
+    vt->announcements.push_back(core::controls::tooltip_part([this, p] { return summary(tooltip(p), name(p)); }));
+    vt->search_text = [this, p] { return name(p); };
     if (activate) vt->on_activate = std::move(activate);
     return vt;
   };
@@ -196,7 +236,7 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     for (const Place& c : l.children)
       b.add_item(core::ControlId::structural(core::Key(prefix + "under/" + c.key())),
                  row(c, {}, [this, here, c] {
-                   came_up_from_.erase(here);
+                   came_down_from_[c] = here;
                    go(c);
                  }));
     b.pop_context();
@@ -215,21 +255,27 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
 void MapView::go(const Place& p) {
   here_ = p;
   lists_.at = -1;
-  game::map::show(p, &seas_);
+  game::map::Source source = this->source();
+  game::map::show(p, source);
   focus_row(here_id(p));
 }
 
-void MapView::up() {
+void MapView::up(bool geography) {
   const std::optional<Place> at = here();
   if (!at) return;
   std::optional<Place> liege;
   {
     game::text::Locked lock;
     game::map::Source source = this->source();
-    liege = cm::up(source, *at);
+    if (geography) {
+      const auto came = came_down_from_.find(*at);
+      liege = cm::up_geography(source, *at, came == came_down_from_.end() ? std::nullopt : std::optional<Place>(came->second));
+    } else {
+      liege = cm::up(source, *at);
+    }
   }
   if (!liege) {
-    speech::speak(loc::text("map.top", {{"name", game::map::name(*at)}}), true);
+    speech::speak(loc::text("map.top", {{"name", name(*at)}}), true);
     return;
   }
   came_up_from_[*liege] = *at;
@@ -248,22 +294,28 @@ void MapView::down() {
                      capital());
   }
   if (!child) {
-    speech::speak(loc::text("map.bottom", {{"name", game::map::name(*at)}}), true);
+    speech::speak(loc::text("map.bottom", {{"name", name(*at)}}), true);
     return;
   }
+  came_down_from_[*child] = *at;
   go(*child);
 }
 
 void MapView::entered() {
-  if (const std::optional<Place> at = here()) game::map::show(*at, &seas_);
+  if (const std::optional<Place> at = here()) {
+    game::map::Source source = this->source();
+    game::map::show(*at, source);
+  }
 }
 
 void MapView::reset() {
   here_.reset();
   came_up_from_.clear();
   capital_generation_ = -1;
-  seas_generation_ = -1;
+  regions_generation_ = -1;
   seas_ = {};
+  world_ = {};
+  came_down_from_.clear();
   lists_ = {};
   tips_.clear();
 }
@@ -277,6 +329,41 @@ void register_keys(core::InputManager& m) {
   m.register_action(std::string(kUp), {}, core::InputCategory::Map, [] { act_on_current(kUp); }).bind(game::keys::PageUp);
   m.register_action(std::string(kDown), {}, core::InputCategory::Map, [] { act_on_current(kDown); })
       .bind(game::keys::PageDown);
+  m.register_action(std::string(kUpGeography), {}, core::InputCategory::Map, [] { act_on_current(kUpGeography); })
+      .bind(game::keys::PageUp, false, true);
+  m.register_action(std::string(kDownGeography), {}, core::InputCategory::Map, [] { act_on_current(kDownGeography); })
+      .bind(game::keys::PageDown, false, true);
+}
+
+std::string describe_regions() {
+  game::map::Source plain;
+  if (!game::map::available()) return "the map is not available\n";
+  game::text::Locked lock;
+  core::map::RegionTree world;
+  world.build(plain, "world_", in_geography);
+  std::string out;
+  std::function<void(uint32_t, int)> walk = [&](uint32_t r, int depth) {
+    out += std::string(static_cast<std::size_t>(depth) * 2, ' ') + plain.region_key(r) + " \"" +
+           game::map::name(Place::region(r)) + "\" " + std::to_string(world.size(r)) + " provinces, " +
+           std::to_string(world.direct_provinces(r).size()) + " in no region under it\n";
+    for (uint32_t c : world.child_regions(r)) walk(c, depth + 1);
+  };
+  for (uint32_t r : world.roots()) walk(r, 0);
+  // provinces in more than one region of the tree that is not the other's parent: the overlaps
+  int overlaps = 0;
+  std::map<std::string, int> pairs;
+  for (int p = 1; p < 15000; ++p) {
+    const std::vector<uint32_t> h = world.holding(p);
+    for (std::size_t i = 1; i < h.size(); ++i)
+      if (!world.contains(h[i], h[i - 1])) {
+        ++overlaps;
+        ++pairs[plain.region_key(h[i - 1]) + " / " + plain.region_key(h[i])];
+        break;
+      }
+  }
+  out += std::to_string(overlaps) + " provinces in two regions neither of which holds the other\n";
+  for (const auto& [pair, n] : pairs) out += "  " + pair + ": " + std::to_string(n) + "\n";
+  return out;
 }
 }  // namespace map_view
 

@@ -4,6 +4,7 @@
 // free cursor to come). One flat list in three sections that Ctrl+Up and Ctrl+Down jump between: where you stand,
 // the places under it, and its neighbours of the same level (clockwise from north, each with its direction and the
 // days an army takes at 100%). Page Up goes to the de jure liege, Page Down back to the child you came up from;
+// Shift+Page Up the geography tree's way (a duchy, kingdom or empire into its world region: Britannia, West Europe);
 // Enter on a place under it or beside it goes there. The camera glides to each place you go to, at the zoom its
 // level wants. What each row says is the game's, read when it is said; the lists are the game's data, asked again
 // when you move and every two seconds while you stay.
@@ -26,8 +27,8 @@ class MapView {
   explicit MapView(core::Screen& screen);
   // The rows, into the stop the caller has begun. `near` is a widget of the HUD's, for the tooltip reader's links.
   void build(core::GraphBuilder& b, const std::string& prefix, game::Widget near);
-  // Page Up and Page Down. Each says where it led, or why it could not.
-  void up();
+  // Page Up and Page Down (with Shift, the geography tree's way up). Each says where it led, or why it could not.
+  void up(bool geography = false);
   void down();
   // Focus came into the stop: the camera goes to where you stand.
   void entered();
@@ -48,6 +49,8 @@ class MapView {
   // Go there: the camera follows, and focus lands on the new place, read in full.
   void go(const core::map::Place& p);
   std::string tooltip(const core::map::Place& p);
+  // The game's name for the place, or the mod's own for a region the game leaves unnamed.
+  std::string name(const core::map::Place& p);
   core::ControlId here_id(const core::map::Place& p) const;
 
   // The player's capital barony, asked again once per recording generation (game/record.h), so a snapshot holds it.
@@ -61,8 +64,9 @@ class MapView {
   std::map<core::map::Place, core::map::Place> came_up_from_;   // a place -> the child Page Up left
   uint32_t capital_ = core::map::kNoTitle;
   int capital_generation_ = -1;
-  core::map::RegionTree seas_;
-  int seas_generation_ = -1;
+  core::map::RegionTree seas_, world_;
+  int regions_generation_ = -1;
+  std::map<core::map::Place, core::map::Place> came_down_from_;   // a place -> the one PageDown or Enter came from
   Lists lists_;
   struct Tip { std::string text; double at; int generation; };
   std::map<core::map::Place, Tip> tips_;
@@ -73,6 +77,10 @@ namespace map_view {
 void register_keys(core::InputManager& m);
 inline constexpr std::string_view kUp = "map.up";
 inline constexpr std::string_view kDown = "map.down";
+inline constexpr std::string_view kUpGeography = "map.up_geography";
+inline constexpr std::string_view kDownGeography = "map.down_geography";
+// The geography tree as the mod nests it, for `core map_regions`: every world region with its size.
+std::string describe_regions();
 // Where free browsing stands ("t123", "p45"; empty for nowhere yet), and putting it back: the mod's own state a
 // snapshot records, so the replay stands where the game did (app/snapshot.h).
 std::string place();

@@ -1867,3 +1867,16 @@ Five things that were rules without a tool behind them.
   `docs/game-facts.md`. A new walk scenario, `game.map_sea`; `walk.py ingame record` (174 of 174 replays).
 - Fixed on the way: a snapshot's place for the Map stop was put back only for titles and provinces.
 
+## 2026-11-21: the geography tree in the Map stop
+
+- The user chose the keys: no switch, `Shift+PageUp` climbs the geography tree (`Shift+PageDown` is `PageDown`).
+  The world regions are a `RegionTree` of `world_` regions less the overlapping thematic ones; a duchy, kingdom or
+  empire goes up into the smallest region holding all of it (the way you came when two do; its capital's when none
+  does); a world region lists its regions and the duchies of its land in none of them, and borders the regions as
+  deep as itself. A leaf region is framed as an empire, a region of regions at step 25, a top one at 34.
+- Driven live (muted, the walk save): Munster up to Britannia, Western Europe and Europe; down again; Africa,
+  Northern Africa, North-West Africa (the mod's name); Egypt, which no region holds whole, to North-East Africa.
+  Found live: a sixth unnamed region (Northeast Asia and Korea, given a name in nine languages), and river
+  provinces flooding the neighbours above the duchy (now left out there). `core map_regions` and `core map_place`
+  are new dev commands.
+

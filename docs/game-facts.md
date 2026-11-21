@@ -590,6 +590,18 @@ function each was read from.
   under the Atlantic), and two impassable seas ("ATLANTIC TI", named by its key; "Atlantic"). The Kingdom of
   Ireland borders Scotland across a strait and the Irish Sea. The Irish Sea framed at step 13, the Atlantic Ocean
   at 20.
+- LIVE, the world regions nested by the mod (`core map_regions` prints the tree), every `world_` region but the
+  thematic ones (innovation, horse buildings, earthquake) and world_persian_empire, world_persia, world_atlantic,
+  world_himalaya, world_asia_khitan_steppe and world_asia_shiwei_steppe: 8 tops (Asia Minor, Africa, Siberia, Tibet,
+  Asia and India, Steppe, Europe, Middle East). SIX come back unnamed (their key): the five the design names and
+  `world_asia_north_east_and_korea`. Two overlaps remain: Central Steppe and Central Asia hold the same 392
+  provinces (one is the other's only child), and Korea's 139 are in both Northeast Asia and Korea and in Eastern
+  Asia. Egypt is held by no single region (it reaches into the Middle East): its region is its capital's.
+- LIVE, the geography tree's neighbours: before the mod left them out, a world region's neighbours were mostly
+  major-river provinces (River Thames inside Britannia: the regions of land do not hold the rivers); above the
+  duchy only sea zones are now seen, as their sea regions. Britannia borders the North Sea, Northern Europe (by
+  strait), the English Channel, the Irish Sea and The Minch; Europe borders the Steppe, Asia Minor and Africa
+  (straits) and its seas. Framed: Britannia at 15, Western Europe at 25, Europe at 34.
 - Cost (LIVE): the Map stop's lists asked again every two seconds at the empire (every barony's borders of
   Britannia) made the worst tick 1.3 ms.
 

@@ -95,5 +95,11 @@
   "map.impassable": "通行不可能",
   "map.top": "{name}の上にはありません",
   "map.bottom": "{name}の下にはありません",
-  "map.unavailable": "このバージョンのゲームでは地図を読み取れません"
+  "map.unavailable": "このバージョンのゲームでは地図を読み取れません",
+  "region.africa_north_west": "北西アフリカ",
+  "region.africa_north_east": "北東アフリカ",
+  "region.sahara_west": "西サハラ",
+  "region.sahara_central": "中央サハラ",
+  "region.asia_and_india": "アジアとインド",
+  "region.asia_north_east_and_korea": "北東アジアと朝鮮"
 }

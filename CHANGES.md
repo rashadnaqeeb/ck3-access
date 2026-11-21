@@ -6,6 +6,8 @@
   up a level, `PageDown` back down; the camera follows. The map-mode buttons are no longer listed there.
   - Sea zones are listed as neighbours up to the duchy; around kingdoms and empires their seas are (the Irish Sea, the
     English Channel). `PageUp` on a sea zone goes to its sea, and on up to the ocean.
+  - `Shift+PageUp` climbs the world's geography instead of the titles: from a duchy, kingdom or empire to its part of
+    the world (Britannia), then Western Europe, then Europe, each listing what is in it and what borders it.
 - Fix: Toggle Filters on the character window's Courtiers and Subjects lists opens the filters as a dialog, as it
   does in Arrange Marriage.
 - When a game patch or an interface mod changes part of the hub, Alerts, Messages, Resources, In progress, a toast

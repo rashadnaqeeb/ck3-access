@@ -150,7 +150,9 @@ class HubScreen : public core::Screen {
   std::vector<core::ScreenAction> actions() override {
     return {{std::string(core::action_ids::Back), [] { keys::pass_to_game(keys::Escape); }},
             {std::string(map_view::kUp), [this] { if (in_map()) map_.up(); }},
-            {std::string(map_view::kDown), [this] { if (in_map()) map_.down(); }}};
+            {std::string(map_view::kDown), [this] { if (in_map()) map_.down(); }},
+            {std::string(map_view::kUpGeography), [this] { if (in_map()) map_.up(true); }},
+            {std::string(map_view::kDownGeography), [this] { if (in_map()) map_.down(); }}};
   }
   std::vector<core::InputCategory> input_categories() const override {
     return {core::InputCategory::UI, core::InputCategory::Map};

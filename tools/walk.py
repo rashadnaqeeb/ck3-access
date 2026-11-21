@@ -68,8 +68,10 @@ WALK_SAVE = "ck3access_walk"
 INGAME = [
     # the hub's Map stop a level up from the capital barony: its county, the baronies under it and its neighbours
     ("game.map_county", ["key tab", "key pageup"], "hub", []),
+    # up to the duchy (Munster) and by the geography tree to its world region (Britannia)
+    ("game.map_world", ["key pageup", "key shift+pageup"], "hub", []),
     # back down to the capital barony, onto the sea zone that is its last neighbour (Galway Bay), up to its sea region
-    ("game.map_sea", ["key pagedown", "key end", "key enter", "key pageup"], "hub", []),
+    ("game.map_sea", ["key pagedown", "key pagedown", "key pagedown", "key end", "key enter", "key pageup"], "hub", []),
     ("game.alerts", ["key ctrl+a"], "mod.alerts", []),
     ("game.messages", ["key ctrl+m"], "mod.messages", []),
     ("game.resources", ["key ctrl+r"], "mod.resources", []),

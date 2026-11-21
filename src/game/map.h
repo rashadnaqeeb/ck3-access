@@ -42,7 +42,7 @@ std::string name(const Place& p);
 // CALLS THE ENGINE; a title's posts a recalculation of its holder's succession (as a hover does): once per key.
 std::string tooltip(const Place& p);
 // The camera glides to the place, at the zoom its level wants (core::map::zoom_step); a region is framed as the game
-// frames a title of its extent. `seas`: the sea regions, for a region's middle and extent. CALLS THE ENGINE.
-void show(const Place& p, const core::map::RegionTree* seas);
+// frames a title of its extent. `source` carries the region trees, for a region's middle and extent. CALLS THE ENGINE.
+void show(const Place& p, Source& source);
 
 }  // namespace ck3::game::map

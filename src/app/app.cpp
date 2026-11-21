@@ -277,6 +277,22 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
     sv->out(sink, "snapshot begin | snapshot write NAME\n");
     return true;
   }
+  if (name == "map_place") {
+    // `map_place` says where the Map stop stands ("t617"); `map_place r498` puts it there (dev only)
+    if (!arg.empty()) map_view::restore(arg);
+    sv->out(sink, "%s\n", map_view::place().c_str());
+    return true;
+  }
+  if (name == "map_regions") {
+    const std::string text = map_view::describe_regions();
+    for (std::size_t from = 0; from < text.size();) {
+      std::size_t to = text.find('\n', from);
+      to = to == std::string::npos ? text.size() : to + 1;
+      sv->out(sink, "%.*s", static_cast<int>(to - from), text.data() + from);
+      from = to;
+    }
+    return true;
+  }
   if (name == "ticks") {
     // what each part of the tick cost over the last 120: average and worst
     static const char* const kNames[] = {"surfaces", "screens (build, announce)", "focus follows", "in-game keys, announcer",

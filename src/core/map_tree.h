@@ -93,6 +93,9 @@ class MapSource {
   // The sea regions, nested, when the caller has built them: sea zones go up into them, and kingdoms and empires
   // border them. Null: no sea region is a place.
   const RegionTree* seas = nullptr;
+  // The world regions (`world_`), nested, for the geography tree: a duchy, kingdom or empire goes up into the
+  // smallest one holding it (up_geography), and they go up into each other. Null: none is a place.
+  const RegionTree* world = nullptr;
 };
 
 // A family of the game's regions (the sea regions: `sea_`), nested by which holds which: a region's parent is the
@@ -101,7 +104,8 @@ class MapSource {
 // definitions, fixed for a game: built once and held, unlike anything of the simulation.
 class RegionTree {
  public:
-  void build(MapSource& map, const std::string& prefix, const std::vector<std::string>& leave_out = {});
+  // The regions whose key starts with `prefix` and `keep` (when given) accepts.
+  void build(MapSource& map, const std::string& prefix, const std::function<bool(const std::string&)>& keep = {});
   bool empty() const { return nodes_.empty(); }
   bool has(uint32_t region) const { return nodes_.count(region) != 0; }
   std::optional<uint32_t> parent(uint32_t region) const;
@@ -113,6 +117,13 @@ class RegionTree {
   std::optional<uint32_t> leaf_of(int province) const;
   // Whether `outer` is `inner` or holds it.
   bool contains(uint32_t outer, uint32_t inner) const;
+  // Every region holding the province, smallest first.
+  std::vector<uint32_t> holding(int province) const;
+  // How many regions hold this one (0 for a top region).
+  int depth(uint32_t region) const;
+  // The top regions, in the game's order.
+  std::vector<uint32_t> roots() const;
+  std::size_t size(uint32_t region) const { return provinces(region).size(); }
   std::pair<int, int> centre(uint32_t region) const;   // the middle of its provinces' centres
   int extent(uint32_t region) const;                   // the larger side of the box round them
 
@@ -126,6 +137,7 @@ class RegionTree {
   };
   std::map<uint32_t, Node> nodes_;
   std::map<int, uint32_t> leaf_;
+  std::map<int, std::vector<uint32_t>> holding_;
 };
 
 // How fast things move, for the days: the game's defines (or a real army's speed).
@@ -142,8 +154,9 @@ Compass compass(double dx, double dy);
 // Clockwise from north, 0 to 2 pi.
 double bearing(double dx, double dy);
 
-// 1 barony ... 6 hegemony; 0 for a province with no barony; a sea region stands as a kingdom (4); -1 for a place that
-// is not there.
+// 1 barony ... 6 hegemony; 0 for a province with no barony; a sea region stands as a kingdom (4), a world region with
+// no regions under it as an empire (5), one of regions as 7 and a top one as 8 (for the zoom: the paper map);
+// -1 for a place that is not there.
 int tier(MapSource& map, const Place& p);
 bool exists(MapSource& map, const Place& p);
 // Its centre.
@@ -152,7 +165,13 @@ std::pair<int, int> centre(MapSource& map, const Place& p);
 std::optional<Place> up(MapSource& map, const Place& p);
 // Whether a title holds land at all (a barony, or anything with a landed title under it); titular ones do not.
 bool landed(MapSource& map, uint32_t title);
-// The landed titles under it: its capital child first, then clockwise round its centre. Empty for a barony.
+// Where Shift+PageUp goes, the geography tree's way: from a duchy, kingdom, empire or hegemony to the smallest world
+// region holding all of it (`preferred` when it is one of two such, as for a duchy in two regions: the way you came),
+// or, for one spread over several, the region of its capital; elsewhere as up().
+std::optional<Place> up_geography(MapSource& map, const Place& p, std::optional<Place> preferred = std::nullopt);
+// The landed titles under it: its capital child first, then clockwise round its centre. Empty for a barony. Under a
+// sea region its regions and the zones in none of them; under a world region its regions and the duchies of its
+// land in none of them, clockwise round its middle.
 std::vector<Place> children(MapSource& map, const Place& p);
 // The child that holds `capital_barony` somewhere under it, if one does.
 std::optional<Place> child_holding(MapSource& map, const Place& p, uint32_t capital_barony);

@@ -355,7 +355,7 @@ Place place_of_province(int id) {
 }
 std::string name(const Place& p) { return replay::text_answer("map.name", "", p.key()); }
 std::string tooltip(const Place& p) { return replay::text_answer("map.tooltip", "", p.key()); }
-void show(const Place& p, const core::map::RegionTree*) { replay::call("map.show " + p.key()); }
+void show(const Place& p, Source&) { replay::call("map.show " + p.key()); }
 }  // namespace map
 
 namespace audio {

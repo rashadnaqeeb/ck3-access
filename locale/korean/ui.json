@@ -95,5 +95,11 @@
   "map.impassable": "통행 불가능",
   "map.top": "{name} 위에는 없음",
   "map.bottom": "{name} 아래에는 없음",
-  "map.unavailable": "이 게임 버전에서는 지도를 읽을 수 없습니다"
+  "map.unavailable": "이 게임 버전에서는 지도를 읽을 수 없습니다",
+  "region.africa_north_west": "북서아프리카",
+  "region.africa_north_east": "북동아프리카",
+  "region.sahara_west": "서사하라",
+  "region.sahara_central": "중앙 사하라",
+  "region.asia_and_india": "아시아와 인도",
+  "region.asia_north_east_and_korea": "동북아시아와 한국"
 }

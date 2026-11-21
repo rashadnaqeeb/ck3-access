@@ -108,6 +108,9 @@ The main game screen has four sections, `Tab` between them:
   - `Enter` on a place under this one, or beside it, goes there. The camera follows.
   - `PageUp`: up to the place this one is part of (a barony's county, a county's duchy, a sea zone's sea).
   - `PageDown`: back down to the place you came up from, else the one holding your capital, else its capital.
+  - `Shift+PageUp`: up the geography tree instead: a duchy, kingdom or empire goes to the part of the world it is in
+    (Britannia), and on up through Western Europe to Europe. Below the duchy it is the same as `PageUp`.
+  - `Shift+PageDown`: the same as `PageDown`.
 - In progress: your wars, schemes, raids, situations and the rest, one item each; `Enter` opens it.
 - Screens: the mod's screens with how many things are in each, then the game's windows with their keys; `Enter`
   opens one.

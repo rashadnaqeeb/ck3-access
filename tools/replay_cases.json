@@ -207,5 +207,11 @@
     "end",
     "pagedown",
     "pageup"
+  ],
+  "game.map_world": [
+    "down",
+    "ctrl+down ctrl+down",
+    "pagedown",
+    "shift+pageup"
   ]
 }

@@ -95,5 +95,11 @@
   "map.impassable": "不可通行",
   "map.top": "{name}之上没有更高级",
   "map.bottom": "{name}之下没有更低级",
-  "map.unavailable": "无法在此游戏版本中读取地图"
+  "map.unavailable": "无法在此游戏版本中读取地图",
+  "region.africa_north_west": "西北非",
+  "region.africa_north_east": "东北非",
+  "region.sahara_west": "西撒哈拉",
+  "region.sahara_central": "中撒哈拉",
+  "region.asia_and_india": "亚洲与印度",
+  "region.asia_north_east_and_korea": "东北亚与朝鲜"
 }

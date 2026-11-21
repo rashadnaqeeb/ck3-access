@@ -289,7 +289,7 @@ std::string name(const Place& p) { return record::kept("map.name", nullptr, p.ke
 
 std::string tooltip(const Place& p) { return record::kept("map.tooltip", nullptr, p.key(), tooltip_read(p)); }
 
-void show(const Place& p, const core::map::RegionTree* seas) {
+void show(const Place& p, Source& source) {
   if (!bound()) return;
   const binding::Table& t = binding::table();
   if (!t.toasts.ingame_handler || !binding::known(t.at.handler_camera) || !binding::known(t.at.camera_step)) return;
@@ -298,14 +298,14 @@ void show(const Place& p, const core::map::RegionTree* seas) {
   void* camera = at<void*>(handler, t.at.handler_camera);
   if (!camera) return;
   text::Locked lock;
-  Source source;
-  source.seas = seas;
   const int tier = core::map::tier(source, p);
   if (tier < 0) return;
   if (p.is_region()) {
     // framed as the game frames a title of the same extent
-    const int framing = core::map::framing_step(seas->extent(p.id), int_array(t.map.zoom_extents), int_array(t.map.zoom_by_extent));
-    const auto [x, y] = seas->centre(p.id);
+    const core::map::RegionTree* tree = source.seas && source.seas->has(p.id) ? source.seas : source.world;
+    if (!tree) return;
+    const int framing = core::map::framing_step(tree->extent(p.id), int_array(t.map.zoom_extents), int_array(t.map.zoom_by_extent));
+    const auto [x, y] = tree->centre(p.id);
     const binding::Pixel pixel(x, y);
     t.map.pan_to(handler, &pixel, core::map::zoom_step(tier, framing), true);
     return;
