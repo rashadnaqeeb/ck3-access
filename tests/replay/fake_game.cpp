@@ -163,6 +163,10 @@ Widget root() { return g_world.widgets.empty() ? nullptr : g_world.widgets[0].ge
 // Every widget of a snapshot lives as long as the replay.
 bool is_widget(Widget w) { return w && g_world.all.count(fw(w)) != 0; }
 std::string class_name(Widget w) { return w ? fw(w)->cls : std::string(); }
+const void* class_key(Widget w) {
+  static std::unordered_set<std::string> classes;   // one pointer per class, as the game's
+  return w ? &*classes.insert(fw(w)->cls).first : nullptr;
+}
 std::string name(Widget w) { return w ? fw(w)->name : std::string(); }
 bool hidden(Widget w) { return w && fw(w)->hidden; }
 bool disabled(Widget w) { return w && fw(w)->disabled; }

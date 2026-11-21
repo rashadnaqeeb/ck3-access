@@ -42,6 +42,8 @@ Widget root();
 bool is_widget(Widget w);
 
 std::string class_name(Widget w);   // "CPdxGuiTextbox"
+// The same, as a key: one pointer per class (compare keys, not texts); null for what is no widget. Cheap.
+const void* class_key(Widget w);
 std::string name(Widget w);         // the .gui file's name for it; often empty
 bool hidden(Widget w);              // this widget's own flag; a visible widget under a hidden one is still unseen
 bool disabled(Widget w);

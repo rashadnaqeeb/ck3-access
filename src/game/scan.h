@@ -121,6 +121,19 @@ std::string text_named_any(Widget under, std::string_view name);
 // For a list of entries (a grid, a feed): the first button of each of its shown children, in order.
 std::vector<Widget> entry_buttons(Widget list);
 
+// A widget kept from one render for a later frame (what a row's Enter clicks): the pointer and what it was then, its
+// class and its .gui name. is_widget() says a kept pointer is on screen now; it cannot tell a new widget the game
+// built where a destroyed one was (.claude/rules/binding.md). still() says it is on screen AND of the same class and
+// name: such a widget of another kind is never clicked for the one kept.
+struct Kept {
+  Widget w = nullptr;
+  const void* cls = nullptr;
+  std::string name;
+};
+Kept keep(Widget w);
+// The kept widget, when it is still that one as far as can be told; else null.
+Widget still(const Kept& k);
+
 // The visible texts under a widget, cleaned, joined the way the language joins a list.
 std::string label_of(Widget w);
 

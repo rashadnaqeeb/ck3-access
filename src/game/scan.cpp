@@ -296,6 +296,13 @@ Widget find_any(Widget w, std::string_view wanted) {
   return nullptr;
 }
 
+Kept keep(Widget w) { return w ? Kept{w, class_key(w), name(w)} : Kept{}; }
+
+Widget still(const Kept& k) {
+  if (!k.w || !is_widget(k.w) || class_key(k.w) != k.cls || name(k.w) != k.name) return nullptr;
+  return k.w;
+}
+
 std::vector<Widget> texts_under(Widget w) { return all_where(w, [](Widget x) { return is_text(x); }); }
 
 std::vector<Widget> named_under(Widget w, std::string_view wanted) {

@@ -211,6 +211,7 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
                                     const RowExtras& extras) {
   namespace controls = core::controls;
   const game::Widget w = item.widget;
+  const game::Kept kept = game::keep(w);   // what an action acts on, checked to be the same widget then
   const game::Widget tip_from = extras.tooltip_from ? extras.tooltip_from : w;
   core::Screen* screen = &screen_;
   auto tooltip = [screen, tip_from, w] { open_tooltip(*screen, tip_from, w); };
@@ -249,16 +250,19 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
       // asked again after the game's next frame (the user, 2026-11-20: "the mod should read descending").
       const bool tip_named = item.label.empty() && !label.empty();
       const std::string key = item.key;
-      vt = controls::button(name, [this, w, tip_named, key] {
-        if (!(game::is_widget(w) && game::is_button(w) && !game::disabled(w))) return;
-        game::click(w);
+      vt = controls::button(name, [this, kept, tip_named, key] {
+        const game::Widget b = game::still(kept);
+        if (!(b && game::is_button(b) && !game::disabled(b))) return;
+        game::click(b);
         if (tip_named) refresh_after_[key] = game::frame_counter();
       }, enabled);
       // A button can change its caption under focus (the credits' Pause becomes Continue when pressed): the new
       // one is spoken when it comes. Every render makes the node afresh from the caption of the moment.
       if ((!item.label.empty() && label == item.label) || tip_named) vt->announcements[0].live = true;
       // Backspace or Delete: the game's right-click (dismiss an alert or a message, a portrait's interactions).
-      vt->on_secondary = [w] { if (game::is_widget(w) && game::is_button(w) && !game::disabled(w)) game::right_click(w); };
+      vt->on_secondary = [kept] {
+        if (const game::Widget b = game::still(kept); b && game::is_button(b) && !game::disabled(b)) game::right_click(b);
+      };
       if (item.selected)
         vt->announcements.push_back(controls::selected_part(
             [w] { return game::is_widget(w) && game::is_button(w) && game::pressed_in(w).value_or(false); }));
@@ -267,7 +271,9 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
     case game::Kind::Toggle:
       // The game shows a click's effect a frame later: the new value is spoken when it arrives, not guessed.
       vt = controls::toggle(name, [w] { return game::toggle_checked(w); },
-                            [w] { if (game::is_widget(w) && game::is_button(w) && !game::disabled(w)) game::click(w); },
+                            [kept] {
+                              if (const game::Widget b = game::still(kept); b && game::is_button(b) && !game::disabled(b)) game::click(b);
+                            },
                             enabled, {}, false);
       break;
     case game::Kind::Slider: {
@@ -278,7 +284,7 @@ core::NodeVtablePtr ItemNodes::node(const game::Surface& surface, const game::It
         if (game::is_widget(w) && game::is_slider(w)) return game::describe(w, {}).value;
         return fallback;
       };
-      vt = controls::slider(name, value, [w](int sign, bool) { step_slider(w, sign); }, enabled, {}, {}, {}, true);
+      vt = controls::slider(name, value, [kept](int sign, bool) { step_slider(game::still(kept), sign); }, enabled, {}, {}, {}, true);
       break;
     }
     case game::Kind::Dropdown: {

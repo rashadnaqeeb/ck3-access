@@ -264,6 +264,7 @@ namespace {
 }  // namespace
 
 std::string class_name(Widget w) { return g_ready && w ? binding::class_name(w) : std::string(); }
+const void* class_key(Widget w) { return g_ready && w ? binding::class_key(w) : nullptr; }
 
 std::string name(Widget w) { return binding::live_string(static_cast<const char*>(w) + at.widget_name); }
 bool hidden(Widget w) { return (field<uint16_t>(w, at.widget_flags) & at.flag_hidden) != 0; }
