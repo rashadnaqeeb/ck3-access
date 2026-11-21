@@ -33,7 +33,7 @@ class EventScreen : public ModelledScreen {
   // The event's title when it has one (a letter has none: its first line says who it is to).
   std::string screen_name() const override {
     const game::Surface s = surface_now();
-    const Widget title = game::is_widget(s.widget) ? game::find(s.widget, "title") : nullptr;
+    const Widget title = game::is_widget(s.widget) ? game::find(s.widget, "title") : nullptr;   // lint: any (a name only)
     return title && game::is_text(title) ? game::speakable(game::raw_text(title)) : std::string();
   }
   std::vector<core::InputCategory> input_categories() const override {
@@ -56,7 +56,7 @@ class EventScreen : public ModelledScreen {
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     const Widget grid = need(surface.widget, "option_grid");
     if (!grid) return;
-    const Widget debug = game::find_any(surface.widget, "debug_stuff");
+    const Widget debug = optional_part(surface.widget, "debug_stuff");   // the debug mode's own buttons: only in debug mode
     std::vector<game::Item> text, options;
     const std::vector<game::Item> items = game::items(surface.widget);
     for (std::size_t i = 0; i < items.size(); i++) {

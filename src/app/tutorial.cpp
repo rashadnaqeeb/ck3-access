@@ -25,7 +25,7 @@ class TutorialScreen : public ModelledScreen {
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     const Widget next = need(surface.widget, "tutorial_highlight_next_button");
     if (!next) return;
-    const Widget close = game::find(surface.widget, "button_close");
+    const Widget close = part(surface.widget, "button_close");
     std::vector<game::Item> texts, buttons;
     bool named = false;
     for (const game::Item& item : game::items(surface.widget)) {

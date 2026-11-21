@@ -45,7 +45,7 @@ Radio radio_in(Widget holder) {
 
 // What the Game Setup page says about the start or the save that is chosen: its last block.
 std::string chosen_text(Widget window) {
-  const Widget page = game::find(window, "tab_game_setup");
+  const Widget page = game::find(window, "tab_game_setup");   // lint: any (read when spoken; model() finds the page)
   if (!page) return {};
   const std::vector<Widget> blocks = game::shown_children(page);
   if (blocks.empty()) return {};
@@ -73,6 +73,7 @@ class HostGameScreen : public ModelledScreen {
     const Widget tabs = need(window, "tabs");
     const Widget right = tabs ? game::parent(tabs) : nullptr;
     if (!left || !right) return;
+    part(window, "tab_game_setup");   // what the chosen start is described by (chosen_text): gone means missing
 
     // ---- what to host: the start dates and the saves ----
     b.begin_stop("start");

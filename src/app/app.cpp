@@ -273,8 +273,8 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
     // "text@message_feed_widget": the tooltip-kind tags in the first shown text of that name (under that ancestor)
     const std::size_t at = arg.find('@');
     game::Widget under = game::root();
-    if (at != std::string::npos && under) under = game::find(under, arg.substr(at + 1));
-    const game::Widget text = under ? game::find(under, arg.substr(0, at)) : nullptr;
+    if (at != std::string::npos && under) under = game::find(under, arg.substr(at + 1));   // lint: any (a dev command)
+    const game::Widget text = under ? game::find(under, arg.substr(0, at)) : nullptr;   // lint: any
     if (!text) { sv->out(sink, "no such text shown\n"); return true; }
     const std::vector<std::string> tags = game::text_tags(text);
     if (tags.empty()) sv->out(sink, "no tags found\n");

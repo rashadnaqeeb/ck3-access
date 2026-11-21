@@ -91,7 +91,7 @@ class EncyclopediaScreen : public ModelledScreen {
     b.pop_context();
 
     // ---- the search ----
-    if (const Widget search = game::find(current, "search_controls")) {
+    if (const Widget search = part(current, "search_controls")) {
       b.begin_stop("search");
       const std::string base = game::path(window, search);
       std::vector<game::Item> items = game::items(search);
@@ -107,11 +107,11 @@ class EncyclopediaScreen : public ModelledScreen {
 
     // ---- the page ----
     const Widget list = game::first_where(current, [](Widget w) { return game::is_scroll_area(w); });
-    const Widget grid = list ? game::find(list, "entries") : nullptr;
+    const Widget grid = list ? game::find(list, "entries") : nullptr;   // lint: any (lacking below)
     page_ = page;
     count_ = 0;
     first_.clear();
-    if (!grid) return lacking("the list `entries`", game::find_any(current, "entries") != nullptr);
+    if (!grid) return lacking("the list `entries`", game::find_any(current, "entries") != nullptr);   // lint: any
     b.begin_stop("entries").push_context(page, loc::text("role.list"));
     core::Screen* screen = this;
     std::unordered_map<std::string, int> seen;

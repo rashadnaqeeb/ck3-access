@@ -32,12 +32,18 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
 
 - **`src/app/modelled_screen.h`: the base class of every screen modelled on a surface.** It claims the surface, is
   active while it shows, is named by the window's `header_text`, sends Escape to the game, and calls the screen's
-  `model(builder, surface)`. A model says when a part it cannot do without is not there (`need(under, name)`,
-  `lacking(what, in_window)`): a part NOT IN THE WINDOW AT ALL, hidden or shown, is missing and GIVES THE SURFACE
-  BACK TO THE FALLBACK AT ONCE until it closes, with a line in the log saying what was missing; a part the window
-  has but does not show yet is waited for (`waiting`), however long. So a game patch that renames a widget costs a
-  screen its comfort, not its speech. Every `game::find` a model depends on should be a `need`. `core fail_screen
-  KEY` makes a screen report a missing part, to watch it give up.
+  `model(builder, surface)`. **A model finds every part by name through `Parts` (`part`, `part_text`, `need`;
+  `parts()` for a helper that builds a piece of the window): a part NOT IN THE WINDOW AT ALL, hidden or shown, is
+  missing and GIVES THE SURFACE BACK TO THE FALLBACK AT ONCE until it closes, with a line in the log saying what was
+  missing; `part` gives null for a part only hidden now (a state), `need` waits for one not shown yet, however
+  long. So a game patch that renames a widget costs a screen its comfort, not its speech. `optional_part` is for a
+  part some DLC, mod or entry has, said why beside it; `tools/lint.py` fails a bare `game::find` in a modelled
+  screen's file (a search that means otherwise says `lint: any` and why). `core fail_screen KEY` makes a screen
+  report a missing part, to watch it give up; `core screens` lists every give-up.**
+- **`src/app/window_rows.h`: the rows of an in-game window** (a widget named by its tooltip, a person from a
+  portrait, a resource), and **`src/app/expandable_views.h`: a group whose full list is the game's own view**
+  ("+N" opening it in another part of the window). The character window is built from them
+  (`character_window.h` says which file holds which stop); a new in-game window uses them rather than copying.
 - **`captions` (`src/app/item_nodes.h`): the one rule for a text that names the control beside it** (the text before
   an unnamed field, dropdown or slider; the text after an unnamed check box; its closing colon dropped).
   `nodes_.label(items, i, frame)` gives a row's own text, else its caption, else its tooltip's first line, and

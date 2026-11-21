@@ -24,6 +24,39 @@
 
 namespace ck3::app {
 
+// THE WAY A MODEL FINDS A PART OF ITS WINDOW BY ITS .gui NAME, and what it found missing in one build. A modelled
+// screen has one (ModelledScreen::parts()); a helper that builds a piece of a modelled window (MemoriesPart, the
+// character window's parts) is handed it, so what it finds missing gives the window back to the fallback too.
+// tools/lint.py fails a bare game::find in a modelled screen's file.
+class Parts {
+ public:
+  // The visible part of that name under `under`, or null when the window has it but does not show it now (a
+  // state: a dead character's date of death, a ruler's realm): nothing is wrong then. When the window does not
+  // have it AT ALL, hidden or shown, it is missing (a game patch renamed it), and the model gives the surface back.
+  // Null `under` gives null and says nothing (what it is under was found missing already, or is hidden).
+  game::Widget find(game::Widget under, std::string_view name);
+  // The speakable text of find(under, name); empty when it is hidden, or not a text.
+  std::string text(game::Widget under, std::string_view name);
+  // A part the model cannot read the window without: null and `waiting` when the window has it but does not show
+  // it yet (asked again next render, however long), `missing` when the window has no such part.
+  game::Widget need(game::Widget under, std::string_view name);
+  // A part only some DLC, mod or game rule gives the window, or that the game builds only for some entries of a
+  // list: null when it is not there, and nothing is wrong. Say beside the call why it may be absent.
+  static game::Widget optional(game::Widget under, std::string_view name) {
+    return under ? game::find(under, name) : nullptr;
+  }
+  // `what` is not in the window at all; is in it but not shown yet; one of the two (`in_window`: a find_any of it).
+  void missing(std::string_view what);
+  void waiting(std::string_view what);
+  void lacking(std::string_view what, bool in_window) { in_window ? waiting(what) : missing(what); }
+
+  const std::string& missing_list() const { return missing_; }
+  void clear() { missing_.clear(); waiting_.clear(); }
+
+ private:
+  std::string missing_, waiting_;
+};
+
 class ModelledScreen : public core::Screen {
  public:
   // `fixed_layer` 0: a window, stacked among the game's other windows in the game's own order. Otherwise a screen
@@ -53,16 +86,15 @@ class ModelledScreen : public core::Screen {
   virtual bool ready(const game::Surface&) { return true; }
   // A second surface this screen reads, to be taken from the fallback and given back with the first.
   void also_claim(std::string layer, std::string surface);
-  // A part the model cannot do without is not in the window at all. `what` is for the log: the name looked for.
-  void missing(std::string_view what);
-  // A part the model cannot do without is in the window but not shown yet: the model builds what it can (often
-  // nothing) and is asked again next render.
-  void waiting(std::string_view what);
-  // One of the two: `in_window` says whether the window has the part at all (a game::find_any or
-  // game::first_where_any of it).
-  void lacking(std::string_view what, bool in_window) { in_window ? waiting(what) : missing(what); }
-  // game::find, saying which of the two it is when the part is not showing.
-  game::Widget need(game::Widget under, std::string_view name);
+  // The model's part finder (Parts above), and its calls by their old names.
+  Parts& parts() { return parts_; }
+  void missing(std::string_view what) { parts_.missing(what); }
+  void waiting(std::string_view what) { parts_.waiting(what); }
+  void lacking(std::string_view what, bool in_window) { parts_.lacking(what, in_window); }
+  game::Widget need(game::Widget under, std::string_view name) { return parts_.need(under, name); }
+  game::Widget part(game::Widget under, std::string_view name) { return parts_.find(under, name); }
+  std::string part_text(game::Widget under, std::string_view name) { return parts_.text(under, name); }
+  static game::Widget optional_part(game::Widget under, std::string_view name) { return Parts::optional(under, name); }
   // The screen's surface as last read; its widget is null when it is not showing.
   game::Surface surface_now() const { return showing(layer_name_, surface_name_); }
 
@@ -70,7 +102,7 @@ class ModelledScreen : public core::Screen {
   std::string key_, layer_name_, surface_name_;
   std::vector<std::pair<std::string, std::string>> claims_;
   int fixed_layer_ = 0, order_ = 0;
-  std::string missing_, waiting_;   // what the build in progress reported
+  Parts parts_;                     // what the build in progress found missing
   bool given_up_ = false;           // until the surface closes
 };
 

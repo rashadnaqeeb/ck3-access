@@ -338,8 +338,10 @@ std::optional<core::ControlId> CharacterTable::first_row() const {
 std::string CharacterTable::cell(std::uint32_t id, int column) {
   const auto now = std::chrono::steady_clock::now();
   const auto key = std::make_pair(id, column);
+  // About a second, each cell a little longer or shorter, so a list's cells are not all asked again in one frame.
+  const auto lifetime = std::chrono::milliseconds(800 + (id * 7 + static_cast<unsigned>(column) * 13) % 400);
   if (const auto it = cache_.find(key);
-      it != cache_.end() && now - it->second.at < std::chrono::seconds(1) && it->second.generation == game::record::generation())
+      it != cache_.end() && now - it->second.at < lifetime && it->second.generation == game::record::generation())
     return it->second.text;
   if (cache_.size() > 4000) cache_.clear();
   const ColumnDef& def = column_def(kills_, column);

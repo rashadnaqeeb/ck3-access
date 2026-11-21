@@ -20,14 +20,13 @@ class MessagePopupScreen : public ModelledScreen {
     const Widget confirm = need(surface.widget, "apply_button");
     if (!confirm) return;
     // The title is the screen's name; each message is a new set of rows (Confirm shows the next one in place).
-    const Widget title = game::find(surface.widget, "header_text");
+    const Widget title = part(surface.widget, "header_text");
     const std::string prefix = "message_popup/" + (title ? game::label_of(title) : std::string()) + "/";
     std::vector<game::Item> about, buttons;
     b.begin_stop("message");
-    for (const char* part : {"text", "date"}) {
-      const Widget w = game::find(surface.widget, part);
-      const std::string said = w && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
-      if (!said.empty()) b.add_label(core::ControlId::structural(core::Key(prefix + part)), [said] { return said; });
+    for (const char* name : {"text", "date"}) {
+      const std::string said = part_text(surface.widget, name);
+      if (!said.empty()) b.add_label(core::ControlId::structural(core::Key(prefix + name)), [said] { return said; });
     }
     for (const game::Item& item : game::items(surface.widget)) {
       if (!item.button) continue;
@@ -41,7 +40,7 @@ class MessagePopupScreen : public ModelledScreen {
     add(b, surface, game::describe(confirm, game::path(surface.widget, confirm)), prefix, {});
     for (const game::Item& item : buttons)   // Message Settings, by its window's name
       add(b, surface, item, prefix, hud_rows::engine("MESSAGE_SETTINGS_WINDOW_NAME"));
-    if (const Widget close = game::find(surface.widget, "button_close"))
+    if (const Widget close = part(surface.widget, "button_close"))
       add(b, surface, game::describe(close, game::path(surface.widget, close)), prefix, {});
   }
 

@@ -37,7 +37,7 @@ std::string join_sentences(const std::vector<std::string>& parts) {
 // What the game shows about the selected save (the .gui file's `load_info`), as one spoken run. The file name and
 // the character are left out, and so is anything in `said`: the row says them.
 std::string preview_summary(Widget surface, const std::string& said) {
-  const Widget info = game::is_widget(surface) ? game::find(surface, "load_info") : nullptr;
+  const Widget info = game::is_widget(surface) ? game::find(surface, "load_info") : nullptr;   // lint: any (when spoken; model() finds it)
   if (!info) return {};
   std::vector<std::string> parts;
   for (const game::Item& item : game::items(info)) {
@@ -53,8 +53,8 @@ std::string preview_summary(Widget surface, const std::string& said) {
 // The small pictures beside a save's name: an Ironman save, an invalid one, one that needs mods or another version,
 // one that cannot earn achievements. Each says what it means in its tooltip; the cloud has none, and the game's own
 // word for it is used.
-std::string save_flags(ItemNodes& nodes, const game::Item& row, int frame) {
-  const Widget name = game::find(row.widget, "name");
+std::string save_flags(Parts& parts, ItemNodes& nodes, const game::Item& row, int frame) {
+  const Widget name = parts.find(row.widget, "name");
   const Widget holder = name ? game::parent(name) : nullptr;
   if (!holder) return {};
   std::vector<std::string> flags;
@@ -92,7 +92,7 @@ class LoadGameScreen : public ModelledScreen {
     surface_ = surface;
     const Widget root = surface.widget;
     const Widget list = game::first_where(root, [](Widget w) { return game::is_scroll_area(w); });
-    const Widget info = game::find(root, "load_info");
+    const Widget info = part(root, "load_info");
     const int frame = current_frame();
 
     // ---- the saves ----
@@ -105,7 +105,7 @@ class LoadGameScreen : public ModelledScreen {
         // What the small pictures beside the name say (a cloud save, one that needs mods...) is read after the
         // row, where a tooltip is: nearly every save has some, and the name must come first and fast.
         RowExtras extras;
-        extras.description = save_flags(nodes_, item, frame);
+        extras.description = save_flags(parts(), nodes_, item, frame);
         auto vt = nodes_.node(surface_, item, item.label, extras);
         // Once this save is the selected one, what the game shows about it is part of its row: read after
         // "selected" when Enter picks it, and whenever focus comes back to it.
@@ -136,7 +136,7 @@ class LoadGameScreen : public ModelledScreen {
       b.pop_context();
     }
     for (const char* name : {"delete_button", "load_button"})
-      if (const Widget button = game::find(root, name)) {
+      if (const Widget button = part(root, name)) {
         game::Item item = game::describe(button, game::path(root, button));
         b.begin_stop(core::Key(name));
         b.add_item(ItemNodes::id(item, "load:"), nodes_.node(surface_, item, nodes_.label(item, frame)));
@@ -176,7 +176,7 @@ class SaveGameScreen : public ModelledScreen {
     const Widget field = need(root, "save_name");
     if (!field) return;
     const Widget list = game::first_where(root, [](Widget w) { return game::is_scroll_area(w); });
-    const Widget cloud = game::find(root, "cloud_save_area");
+    const Widget cloud = part(root, "cloud_save_area");
     const int frame = current_frame();
     std::vector<game::Item> items;
     for (game::Item& item : game::items(root))
@@ -199,7 +199,7 @@ class SaveGameScreen : public ModelledScreen {
         stop = want;
       }
       RowExtras extras;
-      if (in_list) extras.description = save_flags(nodes_, item, frame);
+      if (in_list) extras.description = save_flags(parts(), nodes_, item, frame);
       const std::string label = in_list ? item.label : nodes_.label(items, i, frame);
       if (label.empty() && !item.button) continue;
       b.add_item(ItemNodes::id(item, "save:"), nodes_.node(surface_, item, label, extras));

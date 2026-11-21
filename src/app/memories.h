@@ -8,6 +8,7 @@
 #include <string>
 
 #include "app/item_nodes.h"
+#include "app/modelled_screen.h"
 #include "core/control_id.h"
 #include "core/graph_builder.h"
 #include "game/scan.h"
@@ -23,7 +24,9 @@ class MemoriesPart {
   static std::string title(const game::Surface& s);
   // The stop `stop` from the window `s`. False when the window is not one this reads (no list in it).
   // `start_on_first`: a screen of its own, which starts on the first memory.
-  bool build(core::GraphBuilder& b, const game::Surface& s, const std::string& stop, bool start_on_first = false);
+  // What it finds missing is `parts`' (the modelled screen it is a part of).
+  bool build(core::GraphBuilder& b, const game::Surface& s, const std::string& stop, Parts& parts,
+             bool start_on_first = false);
   // Focus goes to the first memory in the next build; `quietly`, without a word (a move another one follows).
   void land_on_first(bool quietly = false) { land_ = true; land_quietly_ = quietly; }
   // The row of the window's Close button in the last build, if it had one.

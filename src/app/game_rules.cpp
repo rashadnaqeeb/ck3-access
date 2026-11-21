@@ -49,7 +49,7 @@ Layout read_layout(Widget window) {
 
 // Ironman is on when the button the window offers is the one to turn it off (the .gui file's `disable`).
 Widget ironman_button(Widget ironman) {
-  const Widget buttons = game::find(ironman, "buttons");
+  const Widget buttons = game::find(ironman, "buttons");   // lint: any (also when pressed; add_status finds it)
   return buttons ? game::first_where(buttons, [](Widget w) { return game::is_button(w); }) : nullptr;
 }
 
@@ -128,7 +128,8 @@ class GameRulesScreen : public ModelledScreen {
   // "Achievements, Available". Each has the game's tooltip, which says why.
   void add_status(core::GraphBuilder& b, Widget group) {
     core::Screen* screen = this;
-    if (const Widget ironman = game::find(group, "ironman")) {
+    if (const Widget ironman = part(group, "ironman")) {
+      part(ironman, "buttons");   // what ironman_button() reads: gone means missing
       std::vector<std::string> texts;
       collect_texts(ironman, texts);
       const std::string name = texts.empty() ? std::string() : texts[0];
@@ -154,7 +155,7 @@ class GameRulesScreen : public ModelledScreen {
         add_status_line(b, ironman, "rules:ironman");
       }
     }
-    if (const Widget achievements = game::find(group, "achievements")) add_status_line(b, achievements, "rules:achievements");
+    if (const Widget achievements = part(group, "achievements")) add_status_line(b, achievements, "rules:achievements");
   }
 
   // A panel of two texts ("Achievements" over "Available") as one line, with the panel's tooltip.
@@ -291,7 +292,7 @@ class PresetScreen : public core::Screen {
   bool wrap() const override { return true; }
   std::string screen_name() const override {
     const Widget w = window(showing(kLayer, kSurface));
-    const Widget title = w ? game::find(w, "header_text") : nullptr;
+    const Widget title = w ? game::find(w, "header_text") : nullptr;   // lint: any (a name only)
     return title ? game::label_of(title) : std::string();
   }
   std::vector<core::ScreenAction> actions() override {
@@ -324,7 +325,7 @@ class PresetScreen : public core::Screen {
 
  private:
   static Widget window(const game::Surface& s) {
-    return game::is_widget(s.widget) ? game::find(s.widget, "game_rules_preset") : nullptr;
+    return game::is_widget(s.widget) ? game::find(s.widget, "game_rules_preset") : nullptr;   // lint: any (not a modelled screen)
   }
   ItemNodes nodes_{*this};
   game::Surface surface_;

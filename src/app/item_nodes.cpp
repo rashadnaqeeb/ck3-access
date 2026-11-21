@@ -2,6 +2,7 @@
 #include "game/record.h"
 
 #include <algorithm>
+#include <functional>
 #include <cmath>
 
 #include "app/dropdown_list.h"
@@ -172,7 +173,10 @@ const std::vector<std::string>& ItemNodes::tip_lines(const std::string& key, gam
     refresh_after_.erase(r);
   }
   auto it = tip_labels_.find(key);
-  if (it == tip_labels_.end() || frame - it->second.frame > 120 || it->second.generation != game::record::generation()) {
+  // Kept about two seconds: each key a little longer or shorter, so that the lines of a window read together are not
+  // all asked again in the same frame (a window of 60 tooltips cost 8 ms every two seconds).
+  const int lifetime = 100 + static_cast<int>(std::hash<std::string>{}(key) % 41);
+  if (it == tip_labels_.end() || frame - it->second.frame > lifetime || it->second.generation != game::record::generation()) {
     std::vector<std::string> lines;
     std::vector<core::TextLine> full = core::clean_game_text(game::tooltip(w)).lines;
     for (const core::TextLine& line : full) lines.push_back(line.text);

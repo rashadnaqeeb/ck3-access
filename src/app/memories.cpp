@@ -50,16 +50,17 @@ game::Surface MemoriesPart::surface() {
 }
 
 std::string MemoriesPart::title(const game::Surface& s) {
-  const Widget t = s.widget ? game::find(s.widget, "header_text") : nullptr;
+  const Widget t = s.widget ? game::find(s.widget, "header_text") : nullptr;   // lint: any (a name only)
   return t && game::is_text(t) ? game::speakable(game::raw_text(t)) : std::string();
 }
 
-bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const std::string& stop, bool start_on_first) {
+bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const std::string& stop, Parts& parts,
+                         bool start_on_first) {
   surface_ = s;
   frame_ = current_frame();
   close_row_.reset();
   const Widget window = s.widget;
-  const Widget paper = window ? game::find(window, "paper_contract") : nullptr;
+  const Widget paper = parts.find(window, "paper_contract");
   if (!paper) return false;
   const std::string name = title(s);
 
@@ -68,8 +69,8 @@ bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const st
   b.push_level("top");   // counted among themselves: "1 of 3", as the bottom
   // The top: the text, the character, the sort order (and "this character is dead", when they are). The title's own
   // buttons wait for the bottom.
-  if (const Widget info = game::find(window, "memory_info_text")) add_text(b, info);
-  const Widget header = game::find(window, "header");
+  if (const Widget info = parts.find(window, "memory_info_text")) add_text(b, info);
+  const Widget header = parts.find(window, "header");
   std::vector<game::Item> last;
   for (const game::Item& it : game::items(window)) {
     if (game::is_under(it.widget, paper) || game::name(it.widget) == "memory_info_text") continue;
@@ -208,7 +209,7 @@ class MemoriesScreen : public ModelledScreen {
   }
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     if (!need(surface.widget, "paper_contract")) return;
-    part_.build(b, surface, "memories", true);
+    part_.build(b, surface, "memories", parts(), true);
   }
 
  private:

@@ -37,8 +37,8 @@ class LobbyScreen : public ModelledScreen {
     const Widget date = need(root, "header_text");
     const Widget rules = need(root, "game_rules_button");
     if (!date || !rules) return;
-    const Widget tabs = game::find(root, "tab_buttons");
-    const Widget heading = game::find(root, "its_you");
+    const Widget tabs = part(root, "tab_buttons");
+    const Widget heading = part(root, "its_you");
     const int frame = current_frame();
     const std::string start = game::speakable(game::localize("START"));
 
@@ -150,7 +150,7 @@ class LobbyScreen : public ModelledScreen {
   // The personality traits are pictures with a tooltip each (the trait's name, then what it does): a line each,
   // after the character's name.
   void add_traits(Widget root, std::vector<Row>& rows, int frame) {
-    const Widget grid = game::find(root, "personality_traits");
+    const Widget grid = part(root, "personality_traits");
     if (!grid) return;
     std::vector<Row> traits;
     int index = 0;

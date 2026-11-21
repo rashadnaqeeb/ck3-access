@@ -38,7 +38,7 @@ struct Layout {
 
 Layout read_layout(Widget window) {
   Layout l;
-  l.grid = game::find(window, "settings");
+  l.grid = game::find(window, "settings");   // lint: any (model() says which part is lacking)
   if (!l.grid) return l;
   Widget area = game::parent(l.grid);
   for (int i = 0; area && !game::is_scroll_area(area) && i < 10; i++) area = game::parent(area);
@@ -97,7 +97,7 @@ class SettingsScreen : public ModelledScreen {
     surface_ = surface;
     const Widget window = surface.widget;
     const Layout l = read_layout(window);
-    if (!l.grid || !l.content) return lacking("the list `settings` and what holds it", game::find_any(window, "settings") != nullptr);
+    if (!l.grid || !l.content) return lacking("the list `settings` and what holds it", game::find_any(window, "settings") != nullptr);   // lint: any
 
     // ---- the pages ----
     b.begin_stop("tabs").push_context(loc::text("label.tabs"), loc::text("role.list"));

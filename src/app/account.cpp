@@ -39,7 +39,7 @@ class AccountScreen : public ModelledScreen {
   std::vector<core::ScreenAction> actions() override {
     return {{std::string(core::action_ids::Back), [this] {
                const game::Surface s = surface_now();
-               const Widget close = game::is_widget(s.widget) ? game::find(s.widget, "button_close") : nullptr;
+               const Widget close = game::is_widget(s.widget) ? part(s.widget, "button_close") : nullptr;
                if (close && game::is_button(close) && !game::disabled(close)) game::click(close);
              }}};
   }

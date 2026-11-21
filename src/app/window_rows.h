@@ -1,0 +1,63 @@
+#pragma once
+// The rows of one of the game's in-game windows, made the same way in every window built from its widgets: a
+// widget named by its tooltip (an icon, a coat of arms), a person (a portrait), a resource (an icon and a number).
+// The character window was the first; any window with portraits, coats of arms or resources makes its rows here.
+//
+// A WindowRows belongs to one screen. begin() is called at the top of each render with the window and the frame;
+// the rows' keys are paths under the window, after the screen's prefix ("cw:").
+#include <string>
+
+#include "app/item_nodes.h"
+#include "app/modelled_screen.h"
+#include "core/graph_builder.h"
+#include "game/scan.h"
+
+namespace ck3::app {
+
+class WindowRows {
+ public:
+  WindowRows(core::Screen& screen, std::string prefix) : nodes_(screen), prefix_(std::move(prefix)) {}
+
+  void begin(const game::Surface& surface, int frame) {
+    surface_ = surface;
+    frame_ = frame;
+  }
+  const game::Surface& surface() const { return surface_; }
+  int frame() const { return frame_; }
+  ItemNodes& nodes() { return nodes_; }
+  const std::string& prefix() const { return prefix_; }
+
+  // A widget of the window as a row of the scan, its key its path under the window.
+  game::Item item_of(game::Widget w) const { return game::describe(w, game::path(surface_.widget, w)); }
+  // The row's identity among the screen's rows.
+  core::ControlId id(const game::Item& item) const { return ItemNodes::id(item, prefix_); }
+  core::NodeVtablePtr row(const game::Item& item, const std::string& label, const RowExtras& extras = {}) {
+    return nodes_.node(surface_, item, label, extras);
+  }
+  // The row, when it has a label.
+  void add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras = {});
+  // The first widget at or under `w`, breadth first, whose tooltip says something (at most `limit` looked at);
+  // null when none does.
+  game::Widget tooltip_holder(game::Widget w, std::size_t limit);
+  // A widget whose words are its tooltip's first line (an icon, a coat of arms): the widget itself, or the first
+  // widget inside it that has a tooltip (a modifier's tooltip is on its icon, inside the grid's entry).
+  void add_tip(core::GraphBuilder& b, game::Widget w);
+  // A person: "name, age", how they relate to you, `caption` ("Liege") when the relation does not say it, their
+  // opinion (printed in the largest box around the portrait, inside `around`, that holds no other portrait; or in
+  // `opinion_elsewhere`), their own opinion of a liege or host, and how they died. Enter opens their character,
+  // Backspace their interactions, Space their tooltip.
+  void add_person(core::GraphBuilder& b, game::Widget portrait, game::Widget around, const std::string& caption = {},
+                  game::Widget opinion_elsewhere = nullptr);
+  // A resource (gold, prestige, piety, soldiers...): named by its icon's game concept (`icon_gold`: "Gold"), else
+  // by its tooltip's first line up to a colon; the numbers after. The tooltip sits on the box around the icon and
+  // the number.
+  void add_resource(core::GraphBuilder& b, game::Widget entry);
+
+ private:
+  ItemNodes nodes_;
+  std::string prefix_;
+  game::Surface surface_;
+  int frame_ = 0;
+};
+
+}  // namespace ck3::app

@@ -38,7 +38,7 @@ class MainMenuScreen : public ModelledScreen {
     // list is loaded and has a save"), then swaps the button for the real one. Saying that would be saying
     // something false: wait for the list to be read (the game's own flag, game/frontend.h). With no save at all the
     // menu is read then. Where the flag cannot be read the menu is read as it shows.
-    if (game::find(surface.widget, "continue_button_disabled") && game::frontend::saves_listed() == false)
+    if (part(surface.widget, "continue_button_disabled") && game::frontend::saves_listed() == false)
       return waiting("the list of saves");
     std::vector<game::Item> menu, more, character, links, version;
     bool past_exit = false;
@@ -55,7 +55,7 @@ class MainMenuScreen : public ModelledScreen {
     // seconds later): a screen built from those alone would put focus on the version line. Wait for the menu, for as
     // long as it takes: it is in the window, only not shown yet. (The navigator would also move focus to the menu
     // once it came, but after saying the version line first.)
-    if (menu.empty()) return lacking("the menu's buttons, under `left_panel`", game::find_any(surface.widget, "left_panel") != nullptr);
+    if (menu.empty()) return lacking("the menu's buttons, under `left_panel`", game::find_any(surface.widget, "left_panel") != nullptr);   // lint: any
 
     b.begin_stop("menu");
     add_sections(b, menu);
@@ -90,7 +90,7 @@ class MainMenuScreen : public ModelledScreen {
     // Account is a button around a small picture and a caption. The picture (`account`, a green dot on it while
     // logged in) carries the tooltip that says which: "Logged in" or "Open Login window".
     RowExtras extras;
-    if (item.button) extras.tooltip_from = game::find(item.widget, "account");
+    if (item.button) extras.tooltip_from = optional_part(item.widget, "account");   // only the Account button has it
     b.add_item(core::ControlId::referenced(item.widget, core::Key("main_menu" + same.key)),
                nodes_.node(surface_, item, label, extras));
   }

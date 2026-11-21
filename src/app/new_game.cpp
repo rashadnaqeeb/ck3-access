@@ -102,7 +102,7 @@ bool character_picked(Widget holder) {
 std::vector<game::Item> character_lines(Widget panel) {
   std::vector<game::Item> all, lines;
   if (!panel || !game::is_widget(panel)) return lines;
-  const Widget bookmark = game::find(panel, "bookmark_info");
+  const Widget bookmark = game::find(panel, "bookmark_info");   // lint: any (a part of a panel model() finds)
   for (game::Item& item : game::items(panel)) {
     if (bookmark && game::is_under(item.widget, bookmark)) continue;
     // the portraits and the coat of arms are pictures (the dynasty's name is a text too)
@@ -149,7 +149,7 @@ class NewGameScreen : public ModelledScreen {
   // The screen's own heading: "Select Start Date and Character".
   std::string screen_name() const override {
     const game::Surface s = surface_now();
-    const Widget tutorial = game::is_widget(s.widget) ? game::find(s.widget, "play_tutorial") : nullptr;
+    const Widget tutorial = game::is_widget(s.widget) ? game::find(s.widget, "play_tutorial") : nullptr;   // lint: any (a name only)
     const Widget bar = tutorial ? game::parent(tutorial) : nullptr;
     if (!bar) return {};
     for (Widget k : game::shown_children(bar))
@@ -164,9 +164,10 @@ class NewGameScreen : public ModelledScreen {
     frame_ = current_frame();
     add_buttons(b, "dates", "section.start_date", need(root, "bookmark_groups"), false);
     add_buttons(b, "bookmarks", "section.bookmarks", need(root, "bookmarks"), true);
-    add_characters(b, game::find(root, "map_characters"));
-    add_character_details(b, game::find(root, "selected_character_info"));
-    if (const Widget any = game::find(root, "pick_any_character_button")) {
+    add_characters(b, part(root, "map_characters"));
+    add_character_details(b, part(root, "selected_character_info"));
+    part(root, "not_selected_character_info");   // read when a date's row is spoken: gone means missing
+    if (const Widget any = part(root, "pick_any_character_button")) {
       b.begin_stop("any");
       add_item(b, game::describe(any, game::path(root, any)));
     }
@@ -208,7 +209,7 @@ class NewGameScreen : public ModelledScreen {
             [chosen, where, label, said] {
               if (!chosen()) return std::string();
               const Widget now = game::find_surface(where.layer, where.name).widget;
-              const Widget panel = game::is_widget(now) ? game::find(now, "not_selected_character_info") : nullptr;
+              const Widget panel = game::is_widget(now) ? game::find(now, "not_selected_character_info") : nullptr;   // lint: any (when spoken; model() finds it)
               if (!panel) return std::string();
               // the panel opens with the bookmark's name, which the row has just said
               std::vector<std::string> parts;
@@ -249,7 +250,7 @@ class NewGameScreen : public ModelledScreen {
           [holder, where] {
             if (!character_picked(holder)) return std::string();
             const Widget now = game::find_surface(where.layer, where.name).widget;
-            const Widget panel = game::is_widget(now) ? game::find(now, "selected_character_info") : nullptr;
+            const Widget panel = game::is_widget(now) ? game::find(now, "selected_character_info") : nullptr;   // lint: any (when spoken; model() finds it)
             return panel ? character_summary(panel) : std::string();
           },
           true, core::announcement_kinds::kTooltip));
@@ -287,14 +288,14 @@ class NewGameScreen : public ModelledScreen {
   void add_bottom(core::GraphBuilder& b, Widget bottom) {
     const Widget root = surface_.widget;
     std::vector<game::Item> ways_out;
-    if (const Widget tutorial = game::find(root, "play_tutorial"))
+    if (const Widget tutorial = part(root, "play_tutorial"))
       ways_out.push_back(game::describe(tutorial, game::path(root, tutorial)));
     if (bottom) {
       const std::string base = game::path(root, bottom);
-      const Widget back = game::find(bottom, "back_button");
-      const Widget mini = game::find(bottom, "game_rules_mini");
-      const Widget achievements = game::find(bottom, "achievements");
-      const Widget ironman = game::find(bottom, "buttons");
+      const Widget back = part(bottom, "back_button");
+      const Widget mini = part(bottom, "game_rules_mini");
+      const Widget achievements = part(bottom, "achievements");
+      const Widget ironman = part(bottom, "buttons");
       bool mini_done = false, achievements_done = false, ironman_done = false, in_dlc = false;
       // One context is open from here to the end: the options', then the DLC's.
       b.begin_stop("options").push_context(loc::text("section.game_options"));
@@ -429,7 +430,7 @@ class TutorialPromptScreen : public core::Screen {
   bool wrap() const override { return true; }
   std::string screen_name() const override {
     const Widget w = overlay();
-    const Widget title = w ? game::find(w, "header_text") : nullptr;
+    const Widget title = w ? game::find(w, "header_text") : nullptr;   // lint: any (not a modelled screen)
     return title ? game::label_of(title) : std::string();
   }
   std::vector<core::ScreenAction> actions() override {
@@ -440,7 +441,7 @@ class TutorialPromptScreen : public core::Screen {
     const Widget w = overlay();
     if (!w) return;
     const game::Surface surface = showing(kLayer, kSurface);
-    const Widget header = game::find(w, "header");
+    const Widget header = game::find(w, "header");   // lint: any (not a modelled screen)
     const std::string base = game::path(surface.widget, w);
     const loc::Punctuation& p = loc::current().punctuation();
     bool past_welcome = false, in_list = false;
@@ -481,7 +482,7 @@ class TutorialPromptScreen : public core::Screen {
  private:
   static Widget overlay() {
     const game::Surface s = showing(kLayer, kSurface);
-    return game::is_widget(s.widget) ? game::find(s.widget, "tutorial_prompt_overlay") : nullptr;
+    return game::is_widget(s.widget) ? game::find(s.widget, "tutorial_prompt_overlay") : nullptr;   // lint: any (not a modelled screen)
   }
   ItemNodes nodes_{*this};
 };

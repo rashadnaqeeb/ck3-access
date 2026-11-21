@@ -55,8 +55,8 @@ class PauseMenuScreen : public ModelledScreen {
   }
 
  private:
-  static Widget parent_of(Widget root, std::string_view name) {
-    const Widget w = game::find(root, name);
+  Widget parent_of(Widget root, std::string_view name) {
+    const Widget w = part(root, name);
     return w ? game::parent(w) : nullptr;
   }
 
@@ -70,7 +70,7 @@ class PauseMenuScreen : public ModelledScreen {
     // While Save, Load or Settings is open over the menu the game greys most of its buttons (the .gui file's
     // `pause_submenu`); Settings is greyed for no other reason. That is not news: the button under focus would
     // otherwise say "disabled" as the window opens over it.
-    const Widget settings = game::find(surface_.widget, "settings");
+    const Widget settings = part(surface_.widget, "settings");
     const Widget w = item.widget;
     for (core::NodeAnnouncement& part : vt->announcements)
       if (part.kind == core::announcement_kinds::kEnabled)

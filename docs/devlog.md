@@ -1747,3 +1747,19 @@ Five things that were rules without a tool behind them.
   record` 16 of 16, 16 of 16; `replay.py` 100 of 100. An event's number keys driven live for the first time
   (`2`: "Options, One baby please, button, 2 of 5"; `5`: "Surprise me, button, 5 of 5").
 
+## 2026-11-21: parts found through Parts; the character window split; the tooltip cache staggered
+
+- `Parts` (`src/app/modelled_screen.h`): a part not in the window at all gives the window to the fallback; one
+  hidden now is null. Every modelled screen's name lookups go through it (`tools/lint.py` fails a bare
+  `game::find`); the few that mean otherwise (a test, a name, a part only some entries have) say why. Before: the
+  character window had 45 lookups and 2 checked, so a renamed `realm_info` would have dropped the Realm stop in
+  silence.
+- The character window (1,115 lines, one class) is four files (`character_window.h`), its rows in
+  `window_rows.h` (any in-game window: a tooltip-named widget, a person, a resource) and its full lists in
+  `expandable_views.h`.
+- Driven: replay 100 of 100 unchanged, both walks pass (16 and 11), every snapshot replays as the game read it.
+  Tick cost in the character window: 0.37 ms average before, 0.40 after (the extra `find_any` of a hidden part).
+- The worst tick was 8 to 9 ms every two seconds in the character window (old and new core alike): every
+  tooltip line was kept the same 120 frames, so all were asked again in one frame. Each key now keeps its line 100
+  to 140 frames, and a list's cells 0.8 to 1.2 s: the worst tick is 2.7 ms.
+

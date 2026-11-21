@@ -48,14 +48,14 @@ class LoadingScreen : public ModelledScreen {
   // The tip box is filled a frame after the screen shows, or so it may be: wait for it, so focus starts on it. A
   // screen with no tip box (an interface mod's) is read as it is.
   bool ready(const game::Surface& surface) override {
-    const Widget tip = game::find(surface.widget, "load_tip_text");
+    const Widget tip = game::find(surface.widget, "load_tip_text");   // lint: any (whether to wait; model() finds it)
     return !tip || !live_text(tip).empty();
   }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     const Widget root = surface.widget;
     const Widget status = need(root, "load_status_text");
-    const Widget tip = game::find(root, "load_tip_text");
+    const Widget tip = part(root, "load_tip_text");
     b.begin_stop("loading");
     if (status)
       b.add_item(core::ControlId::referenced(status, core::Key("loading:status")),
