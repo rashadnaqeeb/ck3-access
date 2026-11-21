@@ -142,6 +142,16 @@ inline core::Json to_json(const core::map::TitleFacts& v) {
   j.array.push_back(number(v.province));
   return j;
 }
+// A region: [exists, key, [provinces]]
+inline core::Json to_json(const core::map::RegionFacts& v) {
+  core::Json j = core::Json::make_array();
+  j.array.push_back(boolean(v.exists));
+  j.array.push_back(core::Json::make_string(v.key));
+  core::Json ids = core::Json::make_array();
+  for (int p : v.provinces) ids.array.push_back(number(p));
+  j.array.push_back(std::move(ids));
+  return j;
+}
 
 // ---- from JSON (a missing or mistyped value reads as empty) ----
 template <class T>
@@ -256,6 +266,15 @@ inline core::map::TitleFacts from_json<core::map::TitleFacts>(const core::Json& 
   for (const core::Json& c : j.array[3].array) f.children.push_back(static_cast<std::uint32_t>(number_of(&c)));
   f.capital = static_cast<std::uint32_t>(number_of(&j.array[4], core::map::kNoTitle));
   f.province = static_cast<int>(number_of(&j.array[5]));
+  return f;
+}
+template <>
+inline core::map::RegionFacts from_json<core::map::RegionFacts>(const core::Json& j) {
+  core::map::RegionFacts f;
+  if (j.array.size() != 3) return f;
+  f.exists = bool_of(&j.array[0]);
+  f.key = string_of(&j.array[1]);
+  for (const core::Json& p : j.array[2].array) f.provinces.push_back(static_cast<int>(number_of(&p)));
   return f;
 }
 

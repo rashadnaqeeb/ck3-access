@@ -98,6 +98,19 @@ std::optional<Place> g_free_place;
 
 MapView::MapView(core::Screen& screen) : screen_(screen), here_(g_free_place) {}
 
+game::map::Source MapView::source() {
+  // the sea regions are the map's definitions: worked out once per game, and again for a recording (game/record.h)
+  if (seas_generation_ != game::record::generation()) {
+    game::text::Locked lock;
+    game::map::Source plain;
+    seas_.build(plain, "sea_");
+    seas_generation_ = game::record::generation();
+  }
+  game::map::Source s;
+  s.seas = &seas_;
+  return s;
+}
+
 uint32_t MapView::capital() {
   if (capital_generation_ != game::record::generation()) {
     capital_ = game::map::capital_barony();
@@ -109,7 +122,7 @@ uint32_t MapView::capital() {
 std::optional<Place> MapView::here() {
   if (!game::map::available()) return std::nullopt;
   game::text::Locked lock;
-  game::map::Source source;
+  game::map::Source source = this->source();
   const uint32_t capital = this->capital();
   if (here_ && cm::exists(source, *here_)) return here_;
   if (capital == cm::kNoTitle) return std::nullopt;
@@ -122,7 +135,7 @@ const MapView::Lists& MapView::lists(const Place& p) {
   if (lists_.place == p && lists_.at >= 0 && now - lists_.at < kKeep && lists_.generation == game::record::generation())
     return lists_;
   game::text::Locked lock;
-  game::map::Source source;
+  game::map::Source source = this->source();
   lists_.place = p;
   lists_.children = cm::children(source, p);
   lists_.neighbours = cm::neighbours(source, p, game::map::speeds());
@@ -165,7 +178,8 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
       return m.build();
     };
     core::NodeVtablePtr vt = core::controls::text(label, [this, p, near] {
-      ItemNodes::open_text(screen_, tooltip(p), near);
+      const std::string tip = tooltip(p);
+      if (!tip.empty()) ItemNodes::open_text(screen_, tip, near);   // a region has none
     });
     vt->announcements.push_back(core::controls::tooltip_part([this, p] { return summary(tooltip(p), game::map::name(p)); }));
     vt->search_text = [p] { return game::map::name(p); };
@@ -201,7 +215,7 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
 void MapView::go(const Place& p) {
   here_ = p;
   lists_.at = -1;
-  game::map::show(p);
+  game::map::show(p, &seas_);
   focus_row(here_id(p));
 }
 
@@ -211,7 +225,7 @@ void MapView::up() {
   std::optional<Place> liege;
   {
     game::text::Locked lock;
-    game::map::Source source;
+    game::map::Source source = this->source();
     liege = cm::up(source, *at);
   }
   if (!liege) {
@@ -228,7 +242,7 @@ void MapView::down() {
   std::optional<Place> child;
   {
     game::text::Locked lock;
-    game::map::Source source;
+    game::map::Source source = this->source();
     const auto remembered = came_up_from_.find(*at);
     child = cm::down(source, *at, remembered == came_up_from_.end() ? std::nullopt : std::optional<Place>(remembered->second),
                      capital());
@@ -241,13 +255,15 @@ void MapView::down() {
 }
 
 void MapView::entered() {
-  if (const std::optional<Place> at = here()) game::map::show(*at);
+  if (const std::optional<Place> at = here()) game::map::show(*at, &seas_);
 }
 
 void MapView::reset() {
   here_.reset();
   came_up_from_.clear();
   capital_generation_ = -1;
+  seas_generation_ = -1;
+  seas_ = {};
   lists_ = {};
   tips_.clear();
 }
@@ -255,9 +271,7 @@ void MapView::reset() {
 namespace map_view {
 std::string place() { return g_free_place ? g_free_place->key() : std::string(); }
 void restore(const std::string& key) {
-  if (key.size() < 2 || (key[0] != 't' && key[0] != 'p')) return;
-  const uint32_t id = static_cast<uint32_t>(std::stoul(key.substr(1)));
-  g_free_place = key[0] == 't' ? Place::title(id) : Place::province(id);
+  if (const std::optional<Place> p = Place::parse(key)) g_free_place = p;
 }
 void register_keys(core::InputManager& m) {
   m.register_action(std::string(kUp), {}, core::InputCategory::Map, [] { act_on_current(kUp); }).bind(game::keys::PageUp);

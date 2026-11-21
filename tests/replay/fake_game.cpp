@@ -339,6 +339,11 @@ core::map::TitleFacts Source::title(uint32_t id) {
 std::pair<int, int> Source::title_centre(uint32_t id) {
   return replay::answer_of<std::pair<int, int>>("map.title_centre", "", std::to_string(id));
 }
+uint32_t Source::region_count() { return replay::answer_of<std::uint32_t>("map.region_count", "", "", 0); }
+std::string Source::region_key(uint32_t i) { return replay::answer_of<std::string>("map.region_key", "", std::to_string(i)); }
+core::map::RegionFacts Source::region(uint32_t i) {
+  return replay::answer_of<core::map::RegionFacts>("map.region", "", std::to_string(i));
+}
 core::map::Speeds speeds() { return replay::answer_of<core::map::Speeds>("map.speeds", "", ""); }
 uint32_t capital_barony() {
   return replay::answer_of<std::uint32_t>("map.capital_barony", "", "", core::map::kNoTitle);
@@ -350,7 +355,7 @@ Place place_of_province(int id) {
 }
 std::string name(const Place& p) { return replay::text_answer("map.name", "", p.key()); }
 std::string tooltip(const Place& p) { return replay::text_answer("map.tooltip", "", p.key()); }
-void show(const Place& p) { replay::call("map.show " + p.key()); }
+void show(const Place& p, const core::map::RegionTree*) { replay::call("map.show " + p.key()); }
 }  // namespace map
 
 namespace audio {

@@ -201,5 +201,11 @@
     "ctrl+down",
     "ctrl+down ctrl+down",
     "space"
+  ],
+  "game.map_sea": [
+    "down",
+    "end",
+    "pagedown",
+    "pageup"
   ]
 }

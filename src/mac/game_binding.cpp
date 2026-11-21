@@ -169,6 +169,16 @@ void layout(Layout& at) {
   // PanCameraTo takes the camera at +0x6c8; ZoomToStep writes the step at +0x744.
   at.handler_camera = 0x6c8;         // [CIngameInterfaceHandler::PanCameraTo(CPixel, int, bool)]
   at.camera_step = 0x744;            // [CJominiCamera::ZoomToStep(int)]
+  // The regions (read whole 2026-11-21): the database's array of CGeographicalRegion* at +0x88, count +0x94
+  // (UpdateAllRegions walks it); a region's key +0x10 (GetNameNoTooltip localizes it), its tag 'GDbO' +0x28; PostSetup
+  // leaves its province ids at +0xd8 (u32, count +0xe4) and adds the region to each province's template.
+  at.regions_array = 0x88;           // [CGeographicalRegionsWindow::UpdateAllRegions()]
+  at.regions_count = 0x94;           // [CGeographicalRegionsWindow::UpdateAllRegions()]
+  at.region_key = 0x10;              // [CGeographicalRegion::GetNameNoTooltip() const]
+  at.region_tag = 0x28;              // [CProvinceGeographicalRegionTrigger::EvaluateDerived(SJominiScriptScopes const&) const]
+  at.region_tag_value = 0x4744624f;  // [-: 'GDbO', the two halves EvaluateDerived compares with]
+  at.region_provinces = 0xd8;        // [CGeographicalRegion::PostSetup(int)]
+  at.region_province_count = 0xe4;   // [CGeographicalRegion::PostSetup(int)]
   // CPdxGuiTooltip
   at.tooltip_size = 0x100;           // [-: room given on the stack, more than CPdxGuiTooltipHandler::GetNextToolTip uses]
   at.tooltip_text = 0x0;             // [-: the first member; CPdxGuiTooltipHandler::GetNextToolTip]
@@ -440,6 +450,13 @@ void bind(const Services* sv) {
   place(map.pan_to, "__ZN23CIngameInterfaceHandler11PanCameraToE6CPixelib");
   place(map.pan_to_title, "__ZN23CIngameInterfaceHandler16PanCameraToTitleEPK12CLandedTitleb");
   place(map.zoom_to_step, "__ZN13CJominiCamera10ZoomToStepEi");
+  // CGeographicalRegion::GetNameNoTooltip: member, localizes the key (+0x10) with no data; a CString through x8;
+  //   reads only the region. A region with no localization comes back as its key. The two zoom defines are the
+  //   CPdxArray<int>s PanCameraToTitle reads (data at +0, count at +0xc), largest extent first.
+  place(map.region_database, "__ZN21CAbstractGameDatabaseI27CGeographicalRegionDatabaseE10_pInstanceE");
+  place(map.region_name, "__ZNK19CGeographicalRegion16GetNameNoTooltipEv");
+  place(map.zoom_extents, "__ZN9NGraphics7NCamera24TITLE_ZOOM_LEVEL_EXTENTSE");
+  place(map.zoom_by_extent, "__ZN9NGraphics7NCamera26TITLE_ZOOM_LEVEL_BY_EXTENTE");
 }
 
 bool is_text_gfx(const void* gfx) {

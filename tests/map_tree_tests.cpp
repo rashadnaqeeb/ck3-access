@@ -25,8 +25,11 @@ class TestMap : public MapSource {
     prov(7, kNoTitle, 0, 20, {{3, Crossing::Land, 10}});
     provinces_[7].lake = true;
     prov(4, 503, 20, 0, {{2, Crossing::Strait, 40}, {9, Crossing::Land, 25}});
-    prov(9, kNoTitle, 10, -10, {{2, Crossing::Land, 20}, {4, Crossing::Land, 25}});
+    prov(9, kNoTitle, 10, -10, {{2, Crossing::Land, 20}, {4, Crossing::Land, 25}, {8, Crossing::Land, 20}});
     provinces_[9].sea = true;
+    prov(8, kNoTitle, 30, -10, {{9, Crossing::Land, 20}});
+    provinces_[8].sea = true;
+    regions_ = {{true, "sea_inner", {9}}, {true, "world_somewhere", {1, 2}}, {true, "sea_outer", {8, 9}}};
     title(500, 1, 0, 0, 400, {}, kNoTitle, 1);
     title(501, 1, 10, 0, 400, {}, kNoTitle, 2);
     title(502, 1, 0, 10, 401, {}, kNoTitle, 3);
@@ -49,6 +52,9 @@ class TestMap : public MapSource {
     const auto it = titles_.find(id);
     return it == titles_.end() ? TitleFacts{} : it->second;
   }
+  uint32_t region_count() override { return static_cast<uint32_t>(regions_.size()); }
+  std::string region_key(uint32_t i) override { return i < regions_.size() ? regions_[i].key : std::string(); }
+  RegionFacts region(uint32_t i) override { return i < regions_.size() ? regions_[i] : RegionFacts{}; }
   std::pair<int, int> title_centre(uint32_t id) override {
     const auto it = centres_.find(id);
     return it == centres_.end() ? std::pair<int, int>{} : it->second;
@@ -79,6 +85,7 @@ class TestMap : public MapSource {
   std::map<int, ProvinceFacts> provinces_;
   std::map<uint32_t, TitleFacts> titles_;
   std::map<uint32_t, std::pair<int, int>> centres_;
+  std::vector<RegionFacts> regions_;
 };
 
 Place t(uint32_t id) { return Place::title(id); }
@@ -157,7 +164,7 @@ TEST_CASE("barony neighbours: the game's border costs, boarding and straits") {
   CHECK(lake[0].impassable);
 
   const std::vector<Neighbour> sea = neighbours(m, Place::province(9), s);
-  REQUIRE(sea.size() == 2);
+  REQUIRE(sea.size() == 3);
   CHECK(sea[0].days == doctest::Approx(10));   // landing
 }
 
@@ -174,10 +181,11 @@ TEST_CASE("neighbours above the barony: the same tier, water up to the duchy") {
   CHECK(county[2].place == Place::province(9));
 
   const std::vector<Neighbour> kingdom = neighbours(m, t(200), s);
-  REQUIRE(kingdom.size() == 1);
+  REQUIRE(kingdom.size() == 2);
   CHECK(kingdom[0].place == t(201));
   CHECK(kingdom[0].crossing == Crossing::Strait);
-  CHECK(neighbours(m, t(100), s).empty());
+  CHECK(kingdom[1].place == Place::province(9));   // no sea regions built: the zone stands alone
+  REQUIRE(neighbours(m, t(100), s).size() == 1);
 }
 
 TEST_CASE("zoom by level") {
@@ -191,4 +199,53 @@ TEST_CASE("zoom by level") {
   CHECK(zoom_step(6, 30) == 20);
   CHECK(framed(4));
   CHECK_FALSE(framed(3));
+}
+
+TEST_CASE("sea regions: nesting, a zone's Page Up, what borders them") {
+  TestMap m;
+  RegionTree seas;
+  seas.build(m, "sea_");
+  m.seas = &seas;
+  const Speeds s;
+  CHECK(seas.has(0));
+  CHECK_FALSE(seas.has(1));   // not a sea region
+  CHECK(seas.parent(0) == 2u);
+  CHECK_FALSE(seas.parent(2));
+  CHECK(seas.leaf_of(9) == 0u);
+  CHECK(seas.leaf_of(8) == 2u);
+  CHECK(seas.direct_provinces(2) == std::vector<int>{8});
+  CHECK(tier(m, Place::region(0)) == 4);
+  CHECK(up(m, Place::province(9)) == Place::region(0));
+  CHECK(up(m, Place::region(0)) == Place::region(2));
+  CHECK_FALSE(up(m, Place::region(2)));
+  CHECK(children(m, Place::region(2)) == std::vector<Place>{Place::province(8), Place::region(0)});
+  CHECK(down(m, Place::region(2), std::nullopt, kNoTitle) == Place::province(8));
+
+  const std::vector<Neighbour> kingdom = neighbours(m, t(200), s);
+  REQUIRE(kingdom.size() == 2);
+  CHECK(kingdom[1].place == Place::region(0));
+  CHECK(kingdom[1].days == doctest::Approx(30));   // boarding
+
+  const std::vector<Neighbour> inner = neighbours(m, Place::region(0), s);
+  REQUIRE(inner.size() == 3);
+  CHECK(inner[0].place == t(201));
+  CHECK(inner[0].days == doctest::Approx(10));     // landing
+  CHECK(inner[1].place == Place::province(8));     // in the region holding this one: the zone itself
+  CHECK(inner[1].days == doctest::Approx(20.0 / 15));
+  CHECK(inner[2].place == t(200));
+}
+
+TEST_CASE("places by key, and the game's framing by extent") {
+  CHECK(Place::parse("t12") == Place::title(12));
+  CHECK(Place::parse("p7") == Place::province(7));
+  CHECK(Place::parse("r3") == Place::region(3));
+  CHECK_FALSE(Place::parse("x3"));
+  CHECK_FALSE(Place::parse("t"));
+  CHECK(Place::region(3).key() == "r3");
+  const std::vector<int> extents{2000, 1000, 500, 0};
+  const std::vector<int> steps{20, 15, 10, 5};
+  CHECK(framing_step(2500, extents, steps) == 20);
+  CHECK(framing_step(700, extents, steps) == 10);
+  CHECK(framing_step(100, extents, steps) == 5);
+  CHECK(framing_step(0, extents, steps) == 20);   // above none: the first, as the game does
 }

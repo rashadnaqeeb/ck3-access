@@ -16,6 +16,7 @@
 #include "core/input.h"
 #include "core/map_tree.h"
 #include "core/screen.h"
+#include "game/map.h"
 #include "game/scan.h"
 
 namespace ck3::app {
@@ -51,6 +52,8 @@ class MapView {
 
   // The player's capital barony, asked again once per recording generation (game/record.h), so a snapshot holds it.
   uint32_t capital();
+  // The game's map with the sea regions (built when first needed in a game, and for each recording).
+  game::map::Source source();
 
   core::Screen& screen_;
   std::string prefix_;
@@ -58,6 +61,8 @@ class MapView {
   std::map<core::map::Place, core::map::Place> came_up_from_;   // a place -> the child Page Up left
   uint32_t capital_ = core::map::kNoTitle;
   int capital_generation_ = -1;
+  core::map::RegionTree seas_;
+  int seas_generation_ = -1;
   Lists lists_;
   struct Tip { std::string text; double at; int generation; };
   std::map<core::map::Place, Tip> tips_;

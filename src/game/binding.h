@@ -188,6 +188,10 @@ struct Map {
   void (*pan_to)(void* handler, const Pixel* at, int step, bool force) = nullptr;   // CIngameInterfaceHandler::PanCameraTo
   void (*pan_to_title)(void* handler, const void* title, bool force) = nullptr;     // CIngameInterfaceHandler::PanCameraToTitle
   void (*zoom_to_step)(void* camera, int step) = nullptr;             // CJominiCamera::ZoomToStep(int)
+  const void* const* region_database = nullptr;   // CAbstractGameDatabase<CGeographicalRegionDatabase>::_pInstance
+  GameString (*region_name)(const void* region) = nullptr;            // CGeographicalRegion::GetNameNoTooltip() const
+  const void* zoom_extents = nullptr;         // NGraphics::NCamera::TITLE_ZOOM_LEVEL_EXTENTS (CPdxArray<int>)
+  const void* zoom_by_extent = nullptr;       // NGraphics::NCamera::TITLE_ZOOM_LEVEL_BY_EXTENT (CPdxArray<int>)
 };
 
 // SDL, which the game links statically. All but `ticks` or the keyboard layer is off.
@@ -305,6 +309,13 @@ struct Layout {
   size_t title_province = kUnknown;        // CProvince*, a barony's
   size_t handler_camera = kUnknown;        // CJominiCamera*, CIngameInterfaceHandler
   size_t camera_step = kUnknown;           // int, CJominiCamera: the zoom step
+  size_t regions_array = kUnknown;         // CGeographicalRegion*, the region database
+  size_t regions_count = kUnknown;         // int
+  size_t region_key = kUnknown;            // the game's string, CGeographicalRegion
+  size_t region_tag = kUnknown;            // u32 'GDbO'
+  uint32_t region_tag_value = 0;
+  size_t region_provinces = kUnknown;      // int province ids
+  size_t region_province_count = kUnknown; // int
 };
 
 struct Table {

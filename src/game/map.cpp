@@ -1,5 +1,6 @@
 #include "game/map.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "game/binding.h"
@@ -124,6 +125,48 @@ cm::TitleFacts title_read(uint32_t id) {
   return f;
 }
 
+// CGeographicalRegion* by its place in the database, checked by its tag; null for none.
+const void* region_ptr(uint32_t index) {
+  const binding::Table& t = binding::table();
+  const binding::Layout& a = t.at;
+  if (!t.map.region_database || !binding::known(a.regions_array)) return nullptr;
+  const void* db = *t.map.region_database;
+  if (!db || index >= static_cast<uint32_t>(std::max(0, at<int>(db, a.regions_count)))) return nullptr;
+  const void* const* array = at<const void* const*>(db, a.regions_array);
+  const void* r = array ? array[index] : nullptr;
+  return r && at<uint32_t>(r, a.region_tag) == a.region_tag_value ? r : nullptr;
+}
+
+uint32_t region_count_read() {
+  const binding::Table& t = binding::table();
+  if (!t.map.region_database || !binding::known(t.at.regions_count)) return 0;
+  const void* db = *t.map.region_database;
+  return db ? static_cast<uint32_t>(std::max(0, at<int>(db, t.at.regions_count))) : 0;
+}
+
+cm::RegionFacts region_read(uint32_t index) {
+  cm::RegionFacts f;
+  const binding::Layout& a = binding::table().at;
+  const void* r = region_ptr(index);
+  if (!r) return f;
+  f.exists = true;
+  f.key = binding::live_string(static_cast<const unsigned char*>(r) + a.region_key);
+  const int* ids = at<const int*>(r, a.region_provinces);
+  const int n = at<int>(r, a.region_province_count);
+  for (int i = 0; ids && i < n && i < 20000; ++i) f.provinces.push_back(ids[i]);
+  return f;
+}
+
+std::vector<int> int_array(const void* array) {
+  std::vector<int> out;
+  const binding::Layout& a = binding::table().at;
+  if (!array || !a.array_count) return out;
+  const int* data = at<const int*>(array, 0);
+  const int n = at<int>(array, a.array_count);
+  for (int i = 0; data && i < n && i < 64; ++i) out.push_back(data[i]);
+  return out;
+}
+
 std::pair<int, int> centre_read(uint32_t id) {
   const void* t = title_ptr(id);
   if (!t) return {};
@@ -144,6 +187,10 @@ std::string evaluate(const char* scope, const void* object, const char* expressi
 std::string name_read(const Place& p) {
   if (!bound()) return {};
   text::Locked lock;
+  if (p.is_region()) {
+    const void* r = region_ptr(p.id);
+    return r && binding::table().map.region_name ? binding::table().map.region_name(r) : std::string();
+  }
   if (p.is_title()) {
     const void* t = title_ptr(p.id);
     return t ? evaluate("TITLE", t, "[TITLE.GetNameNoTooltip]", true) : std::string();
@@ -153,7 +200,7 @@ std::string name_read(const Place& p) {
 }
 
 std::string tooltip_read(const Place& p) {
-  if (!bound()) return {};
+  if (!bound() || p.is_region()) return {};
   text::Locked lock;
   const binding::Map& m = binding::table().map;
   const void* province = nullptr;
@@ -203,6 +250,24 @@ std::pair<int, int> Source::title_centre(uint32_t id) {
   return record::kept("map.title_centre", nullptr, std::to_string(id), centre_read(id));
 }
 
+uint32_t Source::region_count() {
+  if (!bound()) return 0;
+  return record::kept("map.region_count", nullptr, "", region_count_read());
+}
+
+std::string Source::region_key(uint32_t index) {
+  if (!bound()) return {};
+  const void* r = region_ptr(index);
+  const std::string key = r ? binding::live_string(static_cast<const unsigned char*>(r) + binding::table().at.region_key) : std::string();
+  return record::kept("map.region_key", nullptr, std::to_string(index), key);
+}
+
+cm::RegionFacts Source::region(uint32_t index) {
+  if (!bound()) return {};
+  text::Locked lock;
+  return record::kept("map.region", nullptr, std::to_string(index), region_read(index));
+}
+
 cm::Speeds speeds() {
   cm::Speeds s;
   if (bound()) {
@@ -224,7 +289,7 @@ std::string name(const Place& p) { return record::kept("map.name", nullptr, p.ke
 
 std::string tooltip(const Place& p) { return record::kept("map.tooltip", nullptr, p.key(), tooltip_read(p)); }
 
-void show(const Place& p) {
+void show(const Place& p, const core::map::RegionTree* seas) {
   if (!bound()) return;
   const binding::Table& t = binding::table();
   if (!t.toasts.ingame_handler || !binding::known(t.at.handler_camera) || !binding::known(t.at.camera_step)) return;
@@ -234,8 +299,17 @@ void show(const Place& p) {
   if (!camera) return;
   text::Locked lock;
   Source source;
+  source.seas = seas;
   const int tier = core::map::tier(source, p);
   if (tier < 0) return;
+  if (p.is_region()) {
+    // framed as the game frames a title of the same extent
+    const int framing = core::map::framing_step(seas->extent(p.id), int_array(t.map.zoom_extents), int_array(t.map.zoom_by_extent));
+    const auto [x, y] = seas->centre(p.id);
+    const binding::Pixel pixel(x, y);
+    t.map.pan_to(handler, &pixel, core::map::zoom_step(tier, framing), true);
+    return;
+  }
   if (core::map::framed(tier)) {
     const void* title = title_ptr(p.id);
     if (!title) return;

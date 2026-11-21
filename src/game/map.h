@@ -23,6 +23,9 @@ class Source : public core::map::MapSource {
   core::map::ProvinceFacts province(int id) override;
   core::map::TitleFacts title(uint32_t id) override;
   std::pair<int, int> title_centre(uint32_t id) override;
+  uint32_t region_count() override;
+  std::string region_key(uint32_t index) override;
+  core::map::RegionFacts region(uint32_t index) override;
 };
 
 // The game's movement defines: an army at 100%, a fleet, boarding and landing.
@@ -31,13 +34,15 @@ core::map::Speeds speeds();
 uint32_t capital_barony();
 // The place a province stands for: its barony, or itself.
 Place place_of_province(int id);
-// The game's name for the place ("Earldom of Thomond", "Galway Bay").
+// The game's name for the place ("Earldom of Thomond", "Galway Bay", "the Irish Sea"); a region the game has no
+// name for comes back as its key.
 std::string name(const Place& p);
 // The game's own tooltip for it, as formatted text (core/game_text.h makes it speakable): a title's de jure tooltip
-// above the barony, the province's hover tooltip for a barony and a province with no barony.
+// above the barony, the province's hover tooltip for a barony and a province with no barony; nothing for a region.
 // CALLS THE ENGINE; a title's posts a recalculation of its holder's succession (as a hover does): once per key.
 std::string tooltip(const Place& p);
-// The camera glides to the place, at the zoom its level wants (core::map::zoom_step). CALLS THE ENGINE.
-void show(const Place& p);
+// The camera glides to the place, at the zoom its level wants (core::map::zoom_step); a region is framed as the game
+// frames a title of its extent. `seas`: the sea regions, for a region's middle and extent. CALLS THE ENGINE.
+void show(const Place& p, const core::map::RegionTree* seas);
 
 }  // namespace ck3::game::map

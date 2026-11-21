@@ -575,6 +575,21 @@ function each was read from.
   to view" and, on the next line, `GO_TO_RIGHT_CLICK` "Right-click to go to location"), which the mod leaves out. A
   barony's province tooltip begins with "Barony of Luimneach", its name. `[TITLE.GetNameNoTooltip]` gives "Barony of
   Luimneach", "Earldom of Thomond", "Bishopric of Ros Cré", "City of Tuam" (the holding's kind).
+- Regions (read whole 2026-11-21): the database (`CAbstractGameDatabase<CGeographicalRegionDatabase>::_pInstance`)
+  holds `CGeographicalRegion*` at +0x88, count +0x94 (`CGeographicalRegionsWindow::UpdateAllRegions`); a region's key
+  at +0x10, its tag 'GDbO' at +0x28; after `PostSetup` its province ids (u32) at +0xd8, count +0xe4, and each
+  province's template lists the region (`CProvinceTemplate::AddGeographicalRegion`, template +0xb8, count +0xc4).
+  Membership by script goes through a hash set of the ids at +0xf0, not this list. `GetNameNoTooltip` localizes the
+  key alone. The camera's framing defines `TITLE_ZOOM_LEVEL_EXTENTS` and `_BY_EXTENT` are `CPdxArray<int>`s (data
+  +0, count +0xc), extents largest first; `PanCameraToTitle` takes the first extent the area is above, else the
+  first step (`SPixelAABB::GetLargestExtent` is the larger side).
+- LIVE, the sea regions (nested by the mod from their provinces): Galway Bay's Page Up is "the Irish Sea" (20 zones
+  under it, each named by the game: Sea of Hebrides, Firth of Clyde, several "Irish Sea", Celtic Sea, Dingle Bay...),
+  then "the Northern Atlantic Ocean", "the Atlantic Ocean", the top. The Irish Sea borders Scotland, England, Wales
+  and Ireland (10 days: landing), the North Sea and the English Channel (regions), The Minch (two zones in no region
+  under the Atlantic), and two impassable seas ("ATLANTIC TI", named by its key; "Atlantic"). The Kingdom of
+  Ireland borders Scotland across a strait and the Irish Sea. The Irish Sea framed at step 13, the Atlantic Ocean
+  at 20.
 - Cost (LIVE): the Map stop's lists asked again every two seconds at the empire (every barony's borders of
   Britannia) made the worst tick 1.3 ms.
 

@@ -11,6 +11,7 @@
 // the camera's zoom step for a level.
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -19,19 +20,24 @@ namespace ck3::core::map {
 
 inline constexpr uint32_t kNoTitle = 0xffffffffu;
 
-// A place to stand: a landed title by its id, or a province with no barony by its province id.
+// A place to stand: a landed title by its id, a province with no barony by its province id, or a region of the
+// game's (a sea region) by its place in the game's list of regions.
 struct Place {
-  enum class Kind : uint8_t { Title, Province };
+  enum class Kind : uint8_t { Title, Province, Region };
   Kind kind = Kind::Title;
   uint32_t id = kNoTitle;
 
   static Place title(uint32_t id) { return {Kind::Title, id}; }
   static Place province(uint32_t id) { return {Kind::Province, id}; }
+  static Place region(uint32_t index) { return {Kind::Region, index}; }
   bool is_title() const { return kind == Kind::Title; }
+  bool is_province() const { return kind == Kind::Province; }
+  bool is_region() const { return kind == Kind::Region; }
   bool operator==(const Place& o) const { return kind == o.kind && id == o.id; }
   bool operator!=(const Place& o) const { return !(*this == o); }
   bool operator<(const Place& o) const { return kind != o.kind ? kind < o.kind : id < o.id; }
-  // "t123" or "p45": a row's key, and how a recording names the place
+  // "t123", "p45" or "r7": a row's key, and how a recording names the place; parse() reads one back
+  static std::optional<Place> parse(const std::string& key);
   std::string key() const;
 };
 
@@ -64,6 +70,15 @@ struct TitleFacts {
   int province = 0;             // a barony's province
 };
 
+// What the game says of one of its regions (`map_data/geographical_regions`): its key and every province in it.
+struct RegionFacts {
+  bool exists = false;
+  std::string key;
+  std::vector<int> provinces;
+};
+
+class RegionTree;
+
 class MapSource {
  public:
   virtual ~MapSource() = default;
@@ -71,6 +86,46 @@ class MapSource {
   virtual TitleFacts title(uint32_t id) = 0;
   // A title's de jure centre (the mean of its vassals' above the county: asked only where it is needed).
   virtual std::pair<int, int> title_centre(uint32_t id) = 0;
+  // The game's regions, by their place in its list.
+  virtual uint32_t region_count() = 0;
+  virtual std::string region_key(uint32_t index) = 0;
+  virtual RegionFacts region(uint32_t index) = 0;
+  // The sea regions, nested, when the caller has built them: sea zones go up into them, and kingdoms and empires
+  // border them. Null: no sea region is a place.
+  const RegionTree* seas = nullptr;
+};
+
+// A family of the game's regions (the sea regions: `sea_`), nested by which holds which: a region's parent is the
+// smallest other one that holds every province of it. The game keeps no nesting of its own (its `regions =` lists are
+// expanded into provinces at load), so it is worked out here once from the provinces. Regions are the map's
+// definitions, fixed for a game: built once and held, unlike anything of the simulation.
+class RegionTree {
+ public:
+  void build(MapSource& map, const std::string& prefix, const std::vector<std::string>& leave_out = {});
+  bool empty() const { return nodes_.empty(); }
+  bool has(uint32_t region) const { return nodes_.count(region) != 0; }
+  std::optional<uint32_t> parent(uint32_t region) const;
+  std::vector<uint32_t> child_regions(uint32_t region) const;
+  // Its provinces that are in none of its child regions.
+  std::vector<int> direct_provinces(uint32_t region) const;
+  std::vector<int> provinces(uint32_t region) const;
+  // The smallest region holding the province, if any does.
+  std::optional<uint32_t> leaf_of(int province) const;
+  // Whether `outer` is `inner` or holds it.
+  bool contains(uint32_t outer, uint32_t inner) const;
+  std::pair<int, int> centre(uint32_t region) const;   // the middle of its provinces' centres
+  int extent(uint32_t region) const;                   // the larger side of the box round them
+
+ private:
+  struct Node {
+    std::vector<int> provinces;   // sorted
+    std::optional<uint32_t> parent;
+    std::vector<uint32_t> children;
+    std::pair<int, int> centre;
+    int extent = 0;
+  };
+  std::map<uint32_t, Node> nodes_;
+  std::map<int, uint32_t> leaf_;
 };
 
 // How fast things move, for the days: the game's defines (or a real army's speed).
@@ -87,12 +142,13 @@ Compass compass(double dx, double dy);
 // Clockwise from north, 0 to 2 pi.
 double bearing(double dx, double dy);
 
-// 1 barony ... 6 hegemony; 0 for a province with no barony; -1 for a place that is not there.
+// 1 barony ... 6 hegemony; 0 for a province with no barony; a sea region stands as a kingdom (4); -1 for a place that
+// is not there.
 int tier(MapSource& map, const Place& p);
 bool exists(MapSource& map, const Place& p);
 // Its centre.
 std::pair<int, int> centre(MapSource& map, const Place& p);
-// The de jure liege; none at the top and for a province with no barony.
+// The de jure liege; for a sea zone its sea region, for a sea region the one holding it; none at the top.
 std::optional<Place> up(MapSource& map, const Place& p);
 // Whether a title holds land at all (a barony, or anything with a landed title under it); titular ones do not.
 bool landed(MapSource& map, uint32_t title);
@@ -126,6 +182,9 @@ std::vector<Neighbour> neighbours(MapSource& map, const Place& p, const Speeds& 
 // duchy 6. For a kingdom and above `framing` is the game's own step for the title's extent: a kingdom no closer
 // than 9, an empire or hegemony than 15, never the paper map (above 20).
 int zoom_step(int tier, int framing);
+// The game's own step for an area of this extent (CIngameInterfaceHandler::PanCameraToTitle): the first of the
+// `extents` (largest first) the extent is above picks the step at the same place in `steps`, else the first step.
+int framing_step(int extent, const std::vector<int>& extents, const std::vector<int>& steps);
 // Whether the zoom for this tier is the game's own framing of the title.
 bool framed(int tier);
 

@@ -1855,3 +1855,15 @@ Five things that were rules without a tool behind them.
   Nothing of the map runs at the front end. Relaunched, the front walk passed; an in-game walk followed by the front
   walk, the same order, passed too.
 
+## 2026-11-21: sea regions in the Map stop
+
+- `core::map::RegionTree` nests a family of the game's regions by their provinces (the game keeps no nesting); the
+  sea regions (`sea_`) are built once per game and per recording. A sea zone's Page Up goes to its smallest sea
+  region, a region's to the one holding it; under a region are its regions and the zones in none of them;
+  kingdoms and empires border the sea regions of the zones they touch (a zone in no region, or in one holding the
+  place itself, stands for itself). A region is framed as the game frames a title of its extent.
+- Driven live (muted, the walk save): Galway Bay, up through the Irish Sea, the Northern Atlantic Ocean and the
+  Atlantic Ocean ("Nothing above"), and back down; the Irish Sea's neighbours; Ireland's. Facts in
+  `docs/game-facts.md`. A new walk scenario, `game.map_sea`; `walk.py ingame record` (174 of 174 replays).
+- Fixed on the way: a snapshot's place for the Map stop was put back only for titles and provinces.
+
