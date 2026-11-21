@@ -493,7 +493,7 @@ here. Offsets are 1.21.0.3's.
   1 at step 0. Over the Eastern Sahara wasteland at steps 0 to 8 the values did not change from the previous place:
   an impassable province adds nothing, so a wasteland filling the screen keeps the last mix. `MapHeight` 54 at step
   0, 154 at 4, 327 at 8, 510 (its cap) from 12; `CameraHeight` keeps rising. The paper map (step 30) still gave a
-  mix (Ocean 1 over Ireland); whether the bed is audible there is the banks' (not read).
+  mix (Ocean 1 over Ireland); the terrain layers are silent there all the same (below).
 - LIVE, what plays by zoom (probe `mapaudio playing` and `bed`: every event with live instances, and the
   audibility of the bed's channel groups; over Thomond, paused, muted): at step 0 four western castles, two western
   cities, a church, two heavy-winter emitters, the bed and the music; at step 12 a gathering army, the bed, the
