@@ -156,7 +156,7 @@ class AlertsScreen : public ModScreen {
       // A single tip's button has a dismiss button in it (button_current_situation_item); a group's has its count
       // instead and folds open `expanded_action_items` (button_current_situation_item_multiple).
       // (tests: only a single tip has the one, only a group the other)
-      const Widget expanded = Parts::optional(head, "button_dismiss") ? nullptr : game::find_any(entry, "expanded_action_items");   // lint: any
+      const Widget expanded = Parts::optional(head, "button_dismiss") ? nullptr : game::find_any(entry, "expanded_action_items");   // lint: any (a test: only a group of tips has it)
       game::Item item = game::describe(head, game::path(s.widget, head));
       const std::string label = nodes_.label(item, current_frame());
       if (!expanded) {

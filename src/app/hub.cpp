@@ -207,7 +207,7 @@ class HubScreen : public core::Screen {
     const game::Surface bar = hud_rows::part("bottom", "bottom_bar", parts_);
     if (!game::is_widget(bar.widget)) return;
     // hidden or not: the map modes are the buttons beside it
-    const game::Widget political = game::find_any(bar.widget, "political_map");   // lint: any
+    const game::Widget political = game::find_any(bar.widget, "political_map");   // lint: any (the check itself: missing below)
     if (!political) parts_.missing("political_map");
     const game::Widget modes = political ? game::parent(political) : nullptr;
     if (!modes) return;

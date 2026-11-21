@@ -8,7 +8,9 @@ The rules (each from .claude/rules/, where the reason is):
   `part`, `part_text` or `need` (src/app/modelled_screen.h), which give the window back to the fallback when the
   part is gone; never by a bare `game::find`, `game::find_any`, `game::text_named` or `game::text_named_any`, which
   read silence instead. `optional_part` is for a part some DLC or mod gives; a line that means to search otherwise
-  says why in a comment containing `lint: any`.
+  says why in a comment `lint: any (why)`. A why that leans on another check ("model() finds it", "emit() expects
+  it") is checked: the name searched for appears on another line of the file that finds it through Parts; "the
+  report itself" / "the check itself" is checked to be a line (or the next) that reports a part lacking or missing.
 - waits: no count of seconds or of ticks stands in for waiting for the game (.claude/rules/screens.md, "Wait for a
   thing"): in src/app, a clock (`std::chrono`, `steady_clock`) appears only in the files of CLOCKS below, each for
   the reason given there. A new file that needs one is added with its reason, which is the decision to make.
@@ -44,6 +46,11 @@ UNWALKED = {
 }
 KEY = re.compile(r'(?:ModelledScreen|ModScreen|RowsScreen>)\("([a-z_.:]+)"|key\(\) const override \{ return "([a-z_.:]+)"')
 
+ANY = re.compile(r"lint: any(?: \((.*)\))?")
+LEANS = re.compile(r"finds|expects|says which part|lacking below|part\(\) reports")
+CHECKED = re.compile(r"\b(part|part_text|need|expect|optional_part)\(|\.(find|text|text_any|expect|need|surface)\(|parts\(\)|parts_|parts->|lacking\(|missing\(")
+LITERAL = re.compile(r'game::(?:find|find_any|text_named|text_named_any)\([^"]*"([^"]+)"')
+
 FIND = re.compile(r"\bgame::(find|find_any|text_named|text_named_any)\(")
 TIME = re.compile(r"std::chrono|steady_clock")
 SPEAK = re.compile(r"\b(speech::speak|speak_aloud)\(\s*\"")
@@ -74,6 +81,24 @@ def main():
                                                        any(f'#include "app/{h}"' in l for l in text for h in parts_headers))
         for i, line in enumerate(text):
             code = line.split("//")[0]
+            any_note = ANY.search(line)
+            if any_note and not any_note.group(1):
+                breaches.append((name, i + 1, "parts", "`lint: any` says no why: `lint: any (why)`"))
+            elif any_note and re.search(r"report itself|check itself", any_note.group(1)):
+                if not any(t in line + (text[i + 1] if i + 1 < len(text) else "") for t in ("lacking(", "missing(")):
+                    breaches.append((name, i + 1, "parts", "`lint: any (the report itself)` on a line that reports nothing"))
+            elif any_note and LEANS.search(any_note.group(1)):
+                lit = LITERAL.search(code)
+                if lit:
+                    want = '"' + lit.group(1) + '"'
+                    found = any(want in text[j] and j != i and
+                                ("lint: any" not in text[j] or re.search(r"report itself|check itself", text[j])) and
+                                (CHECKED.search(text[j].split("//")[0]) or
+                                 (j + 1 < len(text) and CHECKED.search(text[j + 1].split("//")[0])))
+                                for j in range(len(text)))
+                    if not found:
+                        breaches.append((name, i + 1, "parts", f"`lint: any ({any_note.group(1)})`, but no other line "
+                                         f"finds {want} through Parts"))
             if modelled and FIND.search(code) and "lint: any" not in line:
                 breaches.append((name, i + 1, "parts", "a bare " + FIND.search(code).group(0)[:-1] +
                                  ": use part / part_text / need (or optional_part, saying why)"))

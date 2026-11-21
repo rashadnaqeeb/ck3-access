@@ -506,7 +506,7 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
 
 // The sort dropdown of the list's area (lists.gui `dropdown_sort_characterlist`, named sort_options).
 static Widget sort_dropdown(Widget area) {
-  const Widget named = area ? game::find(area, "sort_options") : nullptr;   // lint: any (emit() expects it; else the area's first dropdown)
+  const Widget named = area ? game::find(area, "sort_options") : nullptr;   // lint: any (by name when it has one, else the area's first dropdown)
   if (named && game::is_dropdown(named)) return named;
   return area ? game::first_where(area, [](Widget w) { return game::is_dropdown(w); }) : nullptr;
 }

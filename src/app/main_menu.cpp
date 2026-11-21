@@ -55,7 +55,7 @@ class MainMenuScreen : public ModelledScreen {
     // seconds later): a screen built from those alone would put focus on the version line. Wait for the menu, for as
     // long as it takes: it is in the window, only not shown yet. (The navigator would also move focus to the menu
     // once it came, but after saying the version line first.)
-    if (menu.empty()) return lacking("the menu's buttons, under `left_panel`", game::find_any(surface.widget, "left_panel") != nullptr);   // lint: any
+    if (menu.empty()) return lacking("the menu's buttons, under `left_panel`", game::find_any(surface.widget, "left_panel") != nullptr);   // lint: any (the report itself: lacking)
 
     b.begin_stop("menu");
     add_sections(b, menu);

@@ -97,7 +97,7 @@ class SettingsScreen : public ModelledScreen {
     surface_ = surface;
     const Widget window = surface.widget;
     const Layout l = read_layout(window);
-    if (!l.grid || !l.content) return lacking("the list `settings` and what holds it", game::find_any(window, "settings") != nullptr);   // lint: any
+    if (!l.grid || !l.content) return lacking("the list `settings` and what holds it", game::find_any(window, "settings") != nullptr);   // lint: any (the report itself: lacking)
 
     // ---- the pages ----
     b.begin_stop("tabs").push_context(loc::text("label.tabs"), loc::text("role.list"));

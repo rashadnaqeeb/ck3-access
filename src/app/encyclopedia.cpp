@@ -111,7 +111,7 @@ class EncyclopediaScreen : public ModelledScreen {
     page_ = page;
     count_ = 0;
     first_.clear();
-    if (!grid) return lacking("the list `entries`", game::find_any(current, "entries") != nullptr);   // lint: any
+    if (!grid) return lacking("the list `entries`", game::find_any(current, "entries") != nullptr);   // lint: any (the report itself: lacking)
     b.begin_stop("entries").push_context(page, loc::text("role.list"));
     core::Screen* screen = this;
     std::unordered_map<std::string, int> seen;
