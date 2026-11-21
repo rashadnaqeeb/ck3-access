@@ -299,7 +299,7 @@ file it was read from and whether it was seen live.
   handler+0x6d8 (its key at +0x10: "realms").
 - The handler: `AccessCurrentIngameInterfaceHandler()` (static, read whole; null outside a game).
   `SelectProvince(int)` (member; calls `CSelection::Clear`, `AddProvince`, then `HandleProvinceSelection`, which
-  reads the keyboard's modifiers for Shift-explore) LIVE opened `holding_view` for Thomond, the same as a click.
+  reads the keyboard's Ctrl (slot +0x28, `IsControlDown`) for Ctrl-explore; static 2026-11-21) LIVE opened `holding_view` for Thomond, the same as a click.
 - The camera: handler+0x6c8 `CJominiCamera*`: +0x710 focus (x, y, z; x and z are map pixels), +0x71c zoom,
   +0x744 zoom step, +0x7b0/+0x7bc the 35 step distances (70 to 6500). `ZoomToStep(int)` (member, read whole)
   LIVE: step 34 is the paper map (the panel "Paper Map, Selecting: Realms", NO map icons at all), step 0 the
@@ -329,7 +329,7 @@ file it was read from and whether it was seen live.
   (+0x84); +0x18 the county title ref, +0x20 the capital `CProvince*`; tag 'CoDa' at +0x3f8. Straits count; a sea
   zone, wasteland or river province between two counties does not. Higher tiers are computed on demand
   (`CTitleNeighboringRankTitleListBuilder`: the title's de jure counties, their neighbours, up `GetDeJureLiegeOfTier`;
-  includes the title itself); the `_and_across_water_` lists allow up to 2 water provinces
+  excludes the title's own counties, so never the title itself: `GetNeighborCountiesInclAcrossWater` takes the set difference; read whole 2026-11-21); the `_and_across_water_` lists allow up to 2 water provinces
   (`ACROSS_WATER_PROVINCE_MAX_DISTANCE`). No text-engine function lists neighbouring titles.
 - Trees: `CLandedTitle` +0x150 de jure vassal refs (count +0x15c; [0] the capital vassal), +0x130 de facto vassal
   refs (+0x13c), +0x128 de facto liege. Ruler: `CCharacter`+0x1a8 landed data: +0x1f8 held title refs (+0x204; [0]
@@ -397,6 +397,76 @@ file it was read from and whether it was seen live.
   @map_mode_cultures_button`, the unnamed push button inside) did, and the province tooltip then led with the
   mode's line ("County Culture: Irish, Top Liege's Culture: Irish"). Pushed keys seem not to reach the game's
   shortcuts while it is in the background (Page Up the same).
+
+## The map browser's facts (2026-11-21, Mac; static by five research agents, LIVE where marked, probe `mapview`)
+
+The agents' full notes (every function with its address) were in the session's scratchpad; what the mod needs is
+here. Offsets are 1.21.0.3's.
+
+- **Which pick is running** (static): `CIngameInterfaceHandler`+0x58, the GUI mode, written only by the virtual
+  `SetGUIMode`. 3 the plain map (LIVE, also with an army selected and its window open), 1 pick a character, 4/5
+  place/move a rally point, 6 grant titles, 7 revoke title, 8 declare war, 9 war overview, 0xa council task
+  location, 0xb/0xc grant/retract vassal, 0xd lease out baronies, 0xe the title selector (decisions' "pick a title
+  of tier"), 0xf men-at-arms origin, 0x10 activity planner, 0x11 travel, 0x12 move domicile, 0x13 title troops,
+  0x14 migration, 0x15 raise troops at a location, 0x16 great project, 0x17 trade route. Each pick window's
+  Hide/Close sets 3 again. `GuiModeAllowsLeftClick` is false in 8 and 0xd. Views: `[handler+0x90+idx*8]`, shown =
+  vtable +0x50 (pick views: 0x65 activity planner, 0x6e travel planner, 0x70 travel route edit, 0xad title
+  selector, 0x8f move domicile, 0x92 migration, 0x9a raise troops, 0x0b interaction confirmation...).
+- **A click cannot be faked** (static): `OnLeftMouseUp`/`OnRightMouseUp` take the province from handler+0x704,
+  rewritten each frame from the real mouse (`GetProvinceIDFromMouse`), and a right click must release over the
+  province it pressed. So each pick is made by calling what the click calls, under `CScopedGameStateLock(1)`
+  (the game runs them inside `UpdateWithGameState`'s read lock; the lock nests): grant/revoke
+  `SelectTitle(barony)` (toggles: twice deselects), title selector `SetSelectedTitle` (checks nothing: test the
+  window's list +0xf0/+0xfc first), activity `CanSelectDestination(prov, CString* reason)` then
+  `SelectDestination`, travel `CTravelRouteEditWindow::SelectProvince` (reads the real Shift), move domicile
+  `SetDestination` (NOT a pick: for some domiciles it posts the move at once; only on confirm), migration
+  `SetTarget`, transfer vassal `SelectVassalFromProvince`. None reads the mouse or the hovered item.
+- **What a plain click opens** (static): `GetMapModeSelectionMode` is 0x10 holding when the map mode selects holdings
+  close up and the camera step is below `SELECT_CHARACTERS_ZOOM_STEP` (9), else the map mode's selection (3 barony,
+  4 county ... 8 hegemony, 1 realm character, faith, culture, house...); `HandleMapSelectedGUI` opens the holding
+  view, character window, title view and so on.
+- **The army order** (LIVE, paused, probe `mapview order:46`: the 1st Army of Thomond took the order and its arrow
+  showed toward Inis): per selected unit (selection: handler+0x738 -> +0x58 items of 12 bytes, count +0x64; type 0 a
+  unit, id at +4), skip `IsControlledByCompanionAI`; `CMoveUnitCommand::CalculateUnitOrderType(unit, prov,
+  !Shift)` (static; 0 new, 1 append, 2 none: skip); `CUnit::CanGetMoveOrder(type)`; `CMoveUnitCommand` C1 on a
+  0x168-byte buffer (1, unit id, province id, type, pathfind 2, gathering = !Ctrl);
+  `NSession::PostCommand<CMoveUnitCommand>(cmd, 0xe, null)` (clones it); D1. The game also plays
+  `CGameAudio::PlayGameAudioEvent` 3 (army) or 4 (embarked) per unit (not yet done by the probe). The post is the
+  session's synchronized command, sent in multiplayer as a click's is.
+- **The movement readout** (LIVE): `SSelectedMovementInfo` at handler+0x16a60; `CalcForProvince(prov)` (member;
+  reads the real Shift for the append preview; writes only the struct and a static path result) then
+  `BuildMovementTooltip()` (two CStrings through x8: text, hint), then `CalcForProvince(the hovered province)` to put
+  it back. With the army in Luimneach: Inis "Right-click to march here, Predicted arrival: 11 days (1 Feb)" with
+  advantage and supply; Galway Bay "30 days ... Will pay Embarking Fees"; an impassable wasteland "Impassable
+  terrain, This Barony has impassable terrain". Flags: +0x18 armies, +0x1c with no path, +0x20 embarking, +0x21
+  attack at the destination, +0x22 attrition. Only the first army's arrival is given.
+- **Travel days per border** (LIVE): each adjacency entry (0x30 bytes, template +0x48, count +0x54) holds at +0x10
+  the cost (CFixedPoint int64, 1.0 = 100000) = centre distance in pixels / the mean of the two terrains'
+  `movement_speed`, fixed at map load (`ProcessProvinceNeighbour`). `CPathfinder::GetMovementCost`: land to land
+  cost / land speed, water to water cost / water speed, land to water `EMBARK_COST`, water to land
+  `DISEMBARK_COST`. The defines (int64 fixed, read live): `NArmy::MOVEMENT_SPEED` 3, `NFleet::FLEET_SPEED` 15,
+  `NPathFinding::EMBARK_COST` 30, `DISEMBARK_COST` 10, `MOVEMENT_SPEED_RETREAT` 4.5. Thomond 45: Ennis 46 cost 41.4
+  (13.8 days at 100%), Aonach Urmhumhan 57.3 (19.1), Desmond 65.7, Kincora 60 (20), Kilmallock 34.3, Galway Bay 30
+  days. A real army's speed: `CUnit::GetLandSpeed` (3 x (1 + modifiers + 0.2 in friendly land ...)) and
+  `GetWaterSpeed`, at its current province. Character travel uses the same costs at 5 a day on land, 7 at sea,
+  boarding 15 and landing 5 on top. The game's day formatter is `GetGameTimeDifferenceForDiffDays`.
+- **Title tooltip** (LIVE): `NLandedTitle::GetTitleDejureTooltip(CLandedTitle const*)` (static, one CString through
+  x8, read whole) for every tier: name, "De Jure part of", "Your Title, Holder", the border wars policy, the line of
+  succession, "Not created" for an empty empire, click hints; markup to clean. It posts a
+  `CRecalculateSuccessionCommand` for the holder each time it is built (synchronized, as each hover does): once per
+  keypress, never per frame.
+- **Tiers and capitals** (static): 6 is hegemony (`GetTierFromName`); only `h_china` has land (five landed empires);
+  no land duchy or kingdom lacks a liege in the files, but drift can make one, so +0x148 is read live. Titular
+  (no land): +0x15c == 0, `CalcIsTitular` recursive. A county's capital barony is de jure vassal [0]
+  (`MakeCapitalBarony` keeps it there); above the county the capital is +0x124 `GetPreferredCapitalCounty` (LIVE:
+  Ireland's Dubhlinn, Britannia's Middle Seaxe), and [0] is not it in 74 titles. No sea zone, river, lake or
+  wasteland has a barony. `GetSpecialProvinceTypeTooltip`: "Impassable terrain", "Mare Incognitum", "Lake",
+  "<name> Major River". Sea regions: three tops (Atlantic, Indian Ocean, inland steppe seas), uneven depth; the 213
+  sea zones of East and Southeast Asia are in none.
+- **Framing a title** (LIVE): `PanCameraToTitle(title, true)` (member) frames the de jure area's county capitals and
+  picks a step by extent (`TITLE_ZOOM_LEVEL_EXTENTS`, `TITLE_ZOOM_LEVEL_BY_EXTENT`); false only zooms out. Luimneach
+  and Thomond 4, Munster 5, Ireland 7, Britannia 13 (files: kingdoms 4 to 20, empires 11 to 20). Steps 0 to 34 are
+  distances 70 to 6500; 21 on is the flat map, 34 the paper map on a table (no icons).
 
 ## Keyboard shortcuts from a key event (read statically 2026-11-20; the direct call LIVE the same day)
 

@@ -1814,3 +1814,17 @@ Five things that were rules without a tool behind them.
 - A slip of mine: trying the advice lesson, I pressed Skip Lesson on reactive_advice_tutorial_schemes, which the game
   wrote into tutorial.txt as completed; with the game closed, that line was taken out of the file again.
 
+
+## 2026-11-21: the map browser designed and researched
+
+- The user designed mode one of the map (`docs/design-notes.md`, "Mode one, the title-tree view"), in rounds of
+  questions as the research came in. Five research agents read the binary (picks and GUI modes, travel days, the
+  title tree and tooltips and camera, the calls the mod will make, the map's audio); results in
+  `docs/game-facts.md`, "The map browser's facts".
+- Driven live (probe `mapview`, game paused, the walk save): the GUI mode reads 3 on the plain map and with an army
+  selected; the stored border costs and the movement defines (Thomond to Ennis 13.8 days at 100%, the same as the
+  agent's offline sum); the de jure title tooltip for tiers 1 to 5; `PanCameraToTitle` at steps 4, 4, 5, 7, 13;
+  pictures at steps 0, 2, 4, 7, 13, 20, 34 described to the user; an army raised with Raise All Armies (two armies
+  spawned with the console effect `spawn_army` showed only as Special Soldiers); the movement tooltip for the
+  selected army to Inis, Galway Bay and a wasteland; and the right-click order rebuilt from its parts, accepted while
+  paused (the arrow showed).
