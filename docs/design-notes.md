@@ -141,9 +141,12 @@ Two ways to step through the map, both still being thought through (the user: "n
   Burmese ones are in two (Page Up there goes back the way you came, else the first). A title never has two de jure
   parents.
 - The camera always glides (the game's pan; measured live, Ireland to Constantinople in about a second) and only
-  ever moves the camera: the mod never sets the game's sound itself. Zoom: the barony at step 0 (the closest), the
-  empire well out, the steps between chosen by the map's sound (`docs/game-facts.md`, the map's audio) and tuned
-  by ear.
+  ever moves the camera: the mod never sets the game's sound itself. Zoom, chosen from the map's sound (`docs/game-facts.md`,
+  "The map's audio and the camera") and to be tuned by ear: barony step 0 (its own holding and two or three around
+  it, loud and panned), county 4 (holdings within about two provinces), duchy 6 (the nearest holdings, faint),
+  kingdom the game's own framing but no closer than 9 (sieges and battles still heard, then the terrain bed),
+  empire and hegemony the game's framing but no closer than 15 and never the paper map (21 up). A sea zone as a
+  county, a sea region as a kingdom.
 - Opens where it matters: the selected army's barony, the travel's start; free browsing where you last were,
   else your capital barony.
 
