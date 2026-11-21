@@ -1,4 +1,5 @@
 #include "game/memories.h"
+#include "game/record.h"
 
 #include <cstring>
 
@@ -6,7 +7,7 @@
 
 namespace ck3::game::memories {
 
-std::optional<bool> newest_first() {
+static std::optional<bool> newest_first_read() {
   const binding::Table& t = binding::table();
   if (!t.toasts.ingame_handler || !binding::known(t.at.ingame_views) || t.at.memories_view < 0 ||
       !binding::known(t.at.memories_descending))
@@ -19,6 +20,10 @@ std::optional<bool> newest_first() {
   unsigned char b = 0;
   std::memcpy(&b, static_cast<const unsigned char*>(view) + t.at.memories_descending, 1);
   return b != 0;
+}
+
+std::optional<bool> newest_first() {
+  return record::kept("memories.newest_first", nullptr, "", newest_first_read());
 }
 
 }  // namespace ck3::game::memories

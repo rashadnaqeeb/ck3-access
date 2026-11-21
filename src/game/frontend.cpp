@@ -1,6 +1,7 @@
 // frontend.h: the front end's own state, through the game binding (game/binding.h). No offset and no symbol
 // spelling lives here.
 #include "game/frontend.h"
+#include "game/record.h"
 
 #include "game/binding.h"
 #include "host.h"
@@ -22,7 +23,7 @@ bool init(const Services* sv) {
   return true;
 }
 
-std::optional<bool> saves_listed() {
+static std::optional<bool> saves_listed_read() {
   const binding::Table& t = binding::table();
   if (!g_sv || !t.rules.interface) return std::nullopt;
   void* app = t.rules.interface();
@@ -37,6 +38,10 @@ std::optional<bool> saves_listed() {
   unsigned char listed = 0;
   if (!read(view, t.at.load_view_listed, &listed) || listed > 1) return std::nullopt;
   return listed == 1;
+}
+
+std::optional<bool> saves_listed() {
+  return record::kept("frontend.saves_listed", nullptr, "", saves_listed_read());
 }
 
 }  // namespace ck3::game::frontend

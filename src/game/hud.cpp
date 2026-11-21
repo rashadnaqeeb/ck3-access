@@ -1,7 +1,8 @@
+// The HUD as its widgets show it: read from the widget tree alone (the replay runs it as it is). What the game
+// session answers (its speed, its pauses) is in hud_session.cpp.
 #include "game/hud.h"
 
 #include "core/game_text.h"
-#include "game/binding.h"
 #include "game/gui.h"
 #include "game/scan.h"
 
@@ -30,11 +31,6 @@ std::string date() {
   return text ? core::plain_game_text(raw_text(text)) : std::string();
 }
 
-int speed() {
-  const auto f = binding::table().session.game_speed;
-  return f ? f() : 0;
-}
-
 std::string speed_name(int speed) {
   if (speed < 1 || speed > 5) return {};
   return core::plain_game_text(localize("CURRENT_SPEED_TEXT_" + std::to_string(speed)));
@@ -50,18 +46,6 @@ std::string event_pause_reason() {
   if (!button) return {};
   const core::GameText t = core::clean_game_text(tooltip(button));
   return t.lines.size() >= 2 ? t.lines.back().text : std::string();
-}
-
-std::optional<bool> manually_paused() {
-  const auto f = binding::table().session.manually_paused;
-  if (!f) return std::nullopt;
-  return f();
-}
-
-std::optional<bool> paused_by_event() {
-  const auto f = binding::table().session.paused_by_event;
-  if (!f) return std::nullopt;
-  return f();
 }
 
 }  // namespace ck3::game::hud

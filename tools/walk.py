@@ -21,6 +21,7 @@ import difflib, os, re, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ck3
+import replay
 
 FOLDER = os.path.join(ck3.DEST, "walk")
 PAUSE = 0.15        # after a key: the game needs a tick or two to act on it
@@ -152,6 +153,19 @@ def reading(mask=()):
     return "\n".join(out) + "\n"
 
 
+SNAPPED = []   # the snapshots this walk took, for the fidelity check at its end
+
+
+def take(name, mask=()):
+    """The screen's reading (reading()), and a snapshot of it for tools/replay.py under the same name."""
+    text = reading(mask)
+    answer = ck3.snapshot(name)
+    if not answer.startswith("written"):
+        raise Stop(f"no snapshot of {name}: {answer.strip()}")
+    SNAPPED.append(name)
+    return text
+
+
 def go_home():
     for _ in range(4):
         if current() == HOME:
@@ -172,11 +186,11 @@ def walk(names):
         through = inside.get("through")
         wait(f"the screen {screen}", lambda: current() in (screen, through))
         if current() == through:
-            found[through] = reading()
+            found[through] = take(through)
             press("escape")
             wait(f"the screen {screen}", lambda: current() == screen)
         mask = inside.get("mask", ())
-        found[name] = reading(mask)
+        found[name] = take(name, mask)
         tabs = inside.get("tabs")
         if tabs:
             labels = [x[2] for x in rows() if x[0] == tabs]
@@ -185,7 +199,8 @@ def walk(names):
                 tab_name = tab.split(",")[0]
                 activate(tab_name, tabs)
                 time.sleep(0.4)
-                found[f"{name}.{tab_name.lower().replace(' ', '_')}"] = reading(mask)
+                tab_key = f"{name}.{tab_name.lower().replace(' ', '_')}"
+                found[tab_key] = take(tab_key, mask)
             if chosen:
                 activate(chosen.split(",")[0], tabs)
                 time.sleep(0.3)
@@ -194,7 +209,7 @@ def walk(names):
     # The main menu is read LAST: visiting the other screens changes it (the game stops suggesting an achievement
     # once the multiplayer screens have been open), and read first it would differ between a first and a second walk.
     if not names or HOME in names:
-        found[HOME] = reading()
+        found[HOME] = take(HOME)
     return found
 
 
@@ -211,13 +226,13 @@ def walk_ingame():
     activate("Load")
     wait("the game to load (the hub)", lambda: current() == "hub", seconds=240)
     time.sleep(2)   # the HUD fills in its panels over a few frames after the date shows
-    found["game.hub"] = reading()
+    found["game.hub"] = take("game.hub")
     for name, keys, screen in INGAME:
         keys = [keys] if isinstance(keys, str) else keys
         for key in keys:
             press(key)
         wait(f"the screen {screen}", lambda: current() == screen)
-        found[name] = reading()
+        found[name] = take(name)
         # Escape until the hub: one press per thing opened (a window over a window takes two), each waited out before
         # the next is pressed, so none goes on to open the in-game menu.
         for _ in range(len(keys) if len(keys) > 1 else 1):
@@ -270,11 +285,15 @@ def main():
         sys.exit(f"WALK STOPPED: {e}. Nothing was recorded. Look with `ck3.py nav` and `ck3.py shot`.")
     base = os.path.join(FOLDER, "recorded")   # FOLDER is the Windows one after --win
     os.makedirs(base, exist_ok=True)
+    # Each screen was also snapshotted: the replay, with this same code, must read each as the game did.
+    replay.build()
+    unfaithful = replay.fidelity(SNAPPED)
     if record:
         for name, text in found.items():
             with open(os.path.join(base, name + ".txt"), "w") as f:
                 f.write(text)
-        return print(f"recorded {len(found)} readings in {base}: " + ", ".join(found))
+        print(f"recorded {len(found)} readings in {base}: " + ", ".join(found))
+        sys.exit(1 if unfaithful else 0)
     differ = 0
     for name, text in found.items():
         path = os.path.join(base, name + ".txt")
@@ -292,7 +311,8 @@ def main():
         for line in list(difflib.unified_diff(old.splitlines(), text.splitlines(), "recorded", "now", lineterm="", n=1))[:60]:
             print("        " + line[:300])
     print(f"{len(found) - differ} of {len(found)} readings are as recorded" + ("" if not differ else f"; {differ} DIFFER"))
-    sys.exit(1 if differ else 0)
+    print(f"{len(SNAPPED) - unfaithful} of {len(SNAPPED)} snapshots replay as the game read them")
+    sys.exit(1 if differ or unfaithful else 0)
 
 
 if __name__ == "__main__":

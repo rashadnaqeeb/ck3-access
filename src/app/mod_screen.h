@@ -45,6 +45,8 @@ namespace mod_screens {
 void add(ModScreen* screen);
 // Opens the screen with this key, closing any other mod screen; closes it when it is the one open.
 void toggle(std::string_view key);
+// The keys of the ones open (a snapshot's record of the mod's state, app/snapshot.h).
+std::vector<std::string> open_keys();
 // Forget them (the core is stopping).
 void reset();
 }  // namespace mod_screens

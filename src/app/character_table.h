@@ -77,7 +77,7 @@ class CharacterTable {
   game::Surface surface_;
   std::string area_path_, grid_path_;
   std::vector<std::uint32_t> ids_;   // the list's characters in its order, as of the last render
-  struct Cached { std::string text; std::chrono::steady_clock::time_point at; };
+  struct Cached { std::string text; std::chrono::steady_clock::time_point at; int generation; };
   std::map<std::pair<std::uint32_t, int>, Cached> cache_;
   struct Pending { std::uint32_t id = 0; int how = 0; bool set = false; };
   Pending pending_;

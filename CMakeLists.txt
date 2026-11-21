@@ -41,6 +41,18 @@ target_link_libraries(ck3core_tests PRIVATE ck3launcher_model)
 target_compile_definitions(ck3core_tests PRIVATE CK3ACCESS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_custom_target(check COMMAND ck3core_tests DEPENDS ck3core_tests USES_TERMINAL)
 
+# --- the replay (tests/replay, tools/replay.py): the mod's real screens against a snapshot of the game's interface,
+# with no game. src/app without its entry points and speech; of src/game, what reads the widget tree alone (scan,
+# the HUD's widgets, the key names, the recorder); the rest of src/game is the stand-in in tests/replay. ---
+file(GLOB REPLAY_APP_SOURCES CONFIGURE_DEPENDS src/app/*.cpp)
+list(REMOVE_ITEM REPLAY_APP_SOURCES ${CMAKE_SOURCE_DIR}/src/app/core.cpp ${CMAKE_SOURCE_DIR}/src/app/speech.cpp)
+file(GLOB REPLAY_SOURCES CONFIGURE_DEPENDS tests/replay/*.cpp)
+add_executable(ck3replay ${REPLAY_SOURCES} ${REPLAY_APP_SOURCES} src/game/scan.cpp src/game/hud.cpp
+  src/game/key_names.cpp src/game/record.cpp)
+target_include_directories(ck3replay PRIVATE src tests)
+target_link_libraries(ck3replay PRIVATE ck3core)
+target_compile_definitions(ck3replay PRIVATE CK3ACCESS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # --- the core library the loader puts into the game (macOS for now; the Windows loader and speech are not written) ---
 if(APPLE)
   file(GLOB APP_SOURCES CONFIGURE_DEPENDS src/app/*.cpp src/game/*.cpp src/mac/platform.cpp src/mac/game_build.cpp src/mac/game_binding.cpp)

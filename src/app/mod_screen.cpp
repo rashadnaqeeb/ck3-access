@@ -50,6 +50,13 @@ void toggle(std::string_view key) {
   if (sound) game::audio::play(sound);
 }
 
+std::vector<std::string> open_keys() {
+  std::vector<std::string> out;
+  for (ModScreen* s : g_screens)
+    if (s->is_open()) out.emplace_back(s->key());
+  return out;
+}
+
 void reset() { g_screens.clear(); }
 
 }  // namespace mod_screens

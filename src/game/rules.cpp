@@ -1,6 +1,7 @@
 // rules.h: the Game Rules window's own data, through the game binding (game/binding.h; probes/rules.cpp was the
 // research). No offset and no symbol spelling lives here.
 #include "game/rules.h"
+#include "game/record.h"
 
 #include <chrono>
 #include <cstring>
@@ -129,7 +130,7 @@ bool init(const Services* sv, std::string* error) {
 
 bool ready() { return g_ready; }
 
-std::vector<Rule> visible() {
+static std::vector<Rule> visible_read() {
   std::vector<Rule> out;
   for (const Entry& e : entries()) {
     const RuleInfo& rule = rule_info(e.rule);
@@ -149,7 +150,11 @@ std::vector<Rule> visible() {
   return out;
 }
 
-std::vector<Option> options(const std::string& key) {
+std::vector<Rule> visible() {
+  return record::kept("rules.visible", nullptr, "", visible_read());
+}
+
+static std::vector<Option> options_read(const std::string& key) {
   std::vector<Option> out;
   for (const Entry& e : entries()) {
     const RuleInfo& rule = rule_info(e.rule);
@@ -162,6 +167,10 @@ std::vector<Option> options(const std::string& key) {
     break;
   }
   return out;
+}
+
+std::vector<Option> options(const std::string& key) {
+  return record::kept("rules.options", nullptr, key, options_read(key));
 }
 
 void choose(const std::string& key, int index) {

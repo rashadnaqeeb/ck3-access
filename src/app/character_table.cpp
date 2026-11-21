@@ -1,4 +1,5 @@
 #include "app/character_table.h"
+#include "game/record.h"
 
 #include <format>
 
@@ -337,7 +338,8 @@ std::optional<core::ControlId> CharacterTable::first_row() const {
 std::string CharacterTable::cell(std::uint32_t id, int column) {
   const auto now = std::chrono::steady_clock::now();
   const auto key = std::make_pair(id, column);
-  if (const auto it = cache_.find(key); it != cache_.end() && now - it->second.at < std::chrono::seconds(1))
+  if (const auto it = cache_.find(key);
+      it != cache_.end() && now - it->second.at < std::chrono::seconds(1) && it->second.generation == game::record::generation())
     return it->second.text;
   if (cache_.size() > 4000) cache_.clear();
   const ColumnDef& def = column_def(kills_, column);
@@ -359,7 +361,7 @@ std::string CharacterTable::cell(std::uint32_t id, int column) {
     game::text::Locked lock;
     if (const void* character = lists::character(id)) out = game::speakable(game::text::evaluate_for(character, def.expression));
   }
-  cache_[key] = {out, now};
+  cache_[key] = {out, now, game::record::generation()};
   return out;
 }
 

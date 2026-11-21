@@ -7,9 +7,10 @@
 # 4. every name the mod asks the game for is in the game's program file  (needs `sym.py dump`)
 # 5. every offset still appears in the game function it was read from    (the same)
 #    and every row of the Windows binding fits the Windows exe           (needs build/windows/ck3.exe)
-# 6. with the game NOT running: the loader and core self-test, in a stand-in program
+# 6. the replay: every modelled screen's code against the snapshots of the game taken on this machine (no game)
+# 7. with the game NOT running: the loader and core self-test, in a stand-in program
 #    with the game running, muted, at the main menu: the regression walk over every modelled screen
-# The sixth is one or the other because the self-test cannot run beside the game (same process name, same port).
+# The seventh is one or the other because the self-test cannot run beside the game (same process name, same port).
 # Not here: the launcher's self-test (`uv run tools/launcher_selftest.py`), which puts its windows on the screen;
 # run it by hand after a change to the launcher (.claude/rules/launcher.md).
 # What none of this checks: how anything SOUNDS. Only a person listening does that.
@@ -37,6 +38,7 @@ step "languages" bash -c 'uv run tools/locale_status.py | tr "\n" ";" | cut -c1-
 step "the program file is kept" uv run tools/gamepath.py keep
 step "names asked of the game" bash -c 'uv run tools/bindings.py src > /dev/null && echo "all found"'
 step "layout offsets" uv run tools/layout_check.py
+step "replay of the snapshots" bash -c 'uv run tools/replay.py | tail -1'
 if [ -f build/windows/ck3.exe ]; then step "the Windows rows" bash -c 'uv run tools/win_rows.py | tail -1'
 else echo "      (the Windows rows were not checked: no build/windows/ck3.exe on this machine)"; fi
 if pgrep -qx ck3; then

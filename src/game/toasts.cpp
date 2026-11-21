@@ -1,4 +1,5 @@
 #include "game/toasts.h"
+#include "game/record.h"
 
 #include <cstring>
 
@@ -22,7 +23,7 @@ void* handler() {
 
 }  // namespace
 
-int count() {
+static int count_read() {
   const binding::Table& t = binding::table();
   if (!t.toasts_missing.empty() || !binding::known(t.at.toast_count)) return -1;
   if (!t.toasts.ingame_handler || !t.toasts.ingame_handler()) return 0;
@@ -31,6 +32,10 @@ int count() {
   int n = 0;
   std::memcpy(&n, static_cast<const unsigned char*>(h) + t.at.toast_count, sizeof n);
   return n;
+}
+
+int count() {
+  return record::kept("toasts.count", nullptr, "", count_read());
 }
 
 void hold() {

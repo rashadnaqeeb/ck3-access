@@ -1,0 +1,20 @@
+{
+  "main_menu": ["down", "down down enter", "tab", "tab tab down space", "e"],
+  "settings": ["tab", "tab down down", "tab down down right", "tab down down enter"],
+  "settings.game": ["tab down", "tab end"],
+  "game_rules": ["end", "home", "home enter", "tab"],
+  "load_game": ["down", "tab", "tab enter"],
+  "new_game": ["tab", "down down"],
+  "encyclopedia": ["tab", "tab down down", "tab down space"],
+  "achievements": ["down down right", "tab"],
+  "join_game": ["tab"],
+  "host_game": ["tab", "tab down"],
+  "game.hub": ["tab", "tab tab", "down down", "ctrl+a", "ctrl+m", "ctrl+r", "ctrl+w", "space"],
+  "game.alerts": ["down", "down space", "down enter"],
+  "game.messages": ["down", "down enter"],
+  "game.resources": ["down", "down space"],
+  "game.in_progress": ["down"],
+  "game.character_window": ["tab", "tab tab", "tab tab tab", "shift+tab", "down down down", "space", "down down space",
+                            "shift+tab enter", "ctrl+down", "ctrl+down ctrl+down"],
+  "game.character_memories": ["down", "down down", "end", "space"]
+}

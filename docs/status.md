@@ -81,6 +81,11 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - Windows: runs in the VM, main menu read and operated, gets in as a stand-in winmm.dll, no installer yet
   (`docs/windows-todo.md`).
 
+- **The replay** (2026-11-21, `tools/replay.py`, `tests/replay`): every screen the walks read is snapshotted and
+  replayed with no game, as taken and with key sequences; it runs in `tools/check.sh`. Every snapshot replays to
+  the game's own reading. The stand-in game does not act on clicks, so a sequence across windows is several
+  snapshots.
+
 ## Not done
 
 - Key rebinding and its labels; the mod's own settings; the map (the hub's Map stop is only the map modes); most of
@@ -88,8 +93,6 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - Open research: the engine's own controller navigation.
 - Open from the character-window work (2026-11-21):
   - The war overview (Enter on a war in Diplomacy) is read by the fallback.
-  - The in-game walk was last recorded before the other-kinds-of-character changes (the dead, no realm, treasury,
-    opinions, `ck3access_personality`): rerun `walk.py ingame` from the main menu and read the diff.
   - Idea: the mod could turn the game's edge scrolling off for every player (devlog, 2026-11-21).
 - `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
 

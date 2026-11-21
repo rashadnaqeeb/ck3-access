@@ -87,6 +87,22 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
   **Before a release: `dlc.py off`, launch, walk, quit, `dlc.py on`.** Every screen must still be read by its own
   model (content may go, a model may not fall back).
 
+## Snapshots and the replay
+
+- `uv run tools/ck3.py snapshot NAME`: the game's whole widget tree, every answer the mod asked of the game while
+  it was taken (tooltips, localization, expressions, the data behind lists; `src/game/record.h`), the tooltip of
+  every button shown, and the mod's own reading, into the install folder's `snapshots/NAME.json`
+  (`src/app/snapshot.h`). The walk takes one of every screen it reads.
+- `uv run tools/replay.py`: `build/mac/ck3replay` runs the real `src/app` against each snapshot (the stand-in game
+  is `tests/replay/fake_game.cpp`), as taken and with each key sequence of `tools/replay_cases.json`, and compares
+  the reading, the speech, the calls into the game (a click, a key handed over) and the questions it had no answer
+  for with what was recorded. `show NAME [KEYS]` prints one; `fidelity` compares the replay's reading with the
+  game's at the moment it was taken (right after the walk, with the same code, they must match: the walk checks).
+- The stand-in game changes nothing: a click is written down, not acted on. A sequence that needs the game to
+  react (Enter opening a window) is a new snapshot taken after it, in the walk, not a key in the replay.
+- A snapshot does not move on, so a difference is the code's. Retake them (the walk) after a game patch or when a
+  screen comes to need an answer it never asked ("not recorded" in the replay's output).
+
 ## When something goes wrong
 
 - A crashed game can look alive (CK3 has its own crash reporter process). `status` decides.

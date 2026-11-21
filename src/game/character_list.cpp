@@ -1,6 +1,7 @@
 // character_list.h: the data behind a grid that shows a list of characters, through the game binding
 // (game/binding.h; probes/grid.cpp was the research).
 #include "game/character_list.h"
+#include "game/record.h"
 
 #include <cstring>
 
@@ -56,9 +57,13 @@ bool available() {
          text::available();
 }
 
-bool is_character_grid(Widget grid) { return array_of(grid).has_value(); }
+static bool is_character_grid_read(Widget grid) { return array_of(grid).has_value(); }
 
-std::vector<Entry> entries(Widget grid) {
+bool is_character_grid(Widget grid) {
+  return record::kept("lists.is_character_grid", grid, "", is_character_grid_read(grid));
+}
+
+static std::vector<Entry> entries_read(Widget grid) {
   std::vector<Entry> out;
   const std::optional<Array> a = array_of(grid);
   if (!a || a->count == 0) return out;
@@ -76,7 +81,11 @@ std::vector<Entry> entries(Widget grid) {
   return out;
 }
 
-const void* character(std::uint32_t id) {
+std::vector<Entry> entries(Widget grid) {
+  return record::kept("lists.entries", grid, "", entries_read(grid));
+}
+
+static const void* character_read(std::uint32_t id) {
   if (!available()) return nullptr;
   const binding::Layout& l = t().at;
   const void* db = *t().lists.database;
@@ -90,7 +99,14 @@ const void* character(std::uint32_t id) {
   return object;
 }
 
-std::optional<int> opinion(Widget grid, std::uint32_t id) {
+const void* character(std::uint32_t id) {
+  const void* object = character_read(id);
+  // The object is what a recording knows the character by: text.evaluate_for is asked about it.
+  if (record::on()) record::answer("lists.character", object, std::to_string(id), answers::boolean(object != nullptr));
+  return object;
+}
+
+static std::optional<int> opinion_read(Widget grid, std::uint32_t id) {
   const std::optional<Array> a = array_of(grid);
   if (!a) return std::nullopt;
   const binding::Layout& l = t().at;
@@ -104,7 +120,11 @@ std::optional<int> opinion(Widget grid, std::uint32_t id) {
   return std::nullopt;
 }
 
-std::vector<std::string> sort_keys(Widget grid) {
+std::optional<int> opinion(Widget grid, std::uint32_t id) {
+  return record::kept("lists.opinion", grid, std::to_string(id), opinion_read(grid, id));
+}
+
+static std::vector<std::string> sort_keys_read(Widget grid) {
   std::vector<std::string> out;
   const std::optional<Array> a = array_of(grid);
   if (!a) return out;
@@ -119,7 +139,11 @@ std::vector<std::string> sort_keys(Widget grid) {
   return out;
 }
 
-std::vector<std::string> traits(Widget grid, std::uint32_t id) {
+std::vector<std::string> sort_keys(Widget grid) {
+  return record::kept("lists.sort_keys", grid, "", sort_keys_read(grid));
+}
+
+static std::vector<std::string> traits_read(Widget grid, std::uint32_t id) {
   std::vector<std::string> out;
   const std::optional<Array> a = array_of(grid);
   if (!a) return out;
@@ -139,6 +163,10 @@ std::vector<std::string> traits(Widget grid, std::uint32_t id) {
     return out;
   }
   return out;
+}
+
+std::vector<std::string> traits(Widget grid, std::uint32_t id) {
+  return record::kept("lists.traits", grid, std::to_string(id), traits_read(grid, id));
 }
 
 }  // namespace ck3::game::character_list

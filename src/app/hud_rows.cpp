@@ -1,4 +1,5 @@
 #include "app/hud_rows.h"
+#include "game/record.h"
 
 #include <chrono>
 #include <unordered_map>
@@ -45,13 +46,14 @@ std::string before_colon(const std::string& line) {
 }  // namespace
 
 std::string engine(const std::string& expression) {
-  struct Entry { std::string text; std::chrono::steady_clock::time_point at; };
+  struct Entry { std::string text; std::chrono::steady_clock::time_point at; int generation; };
   static std::unordered_map<std::string, Entry> cache;
   const auto now = std::chrono::steady_clock::now();
   auto it = cache.find(expression);
-  if (it != cache.end() && now - it->second.at < std::chrono::seconds(1)) return it->second.text;
+  if (it != cache.end() && now - it->second.at < std::chrono::seconds(1) && it->second.generation == game::record::generation())
+    return it->second.text;
   std::string text = core::plain_game_text(game::text::evaluate(expression));
-  cache[expression] = {text, now};
+  cache[expression] = {text, now, game::record::generation()};
   return text;
 }
 

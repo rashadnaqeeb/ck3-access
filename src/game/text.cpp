@@ -1,4 +1,5 @@
 #include "game/text.h"
+#include "game/record.h"
 
 #include "game/binding.h"
 
@@ -11,7 +12,7 @@ bool available() {
 
 std::string evaluate(std::string_view expression) { return evaluate_for(nullptr, expression); }
 
-std::string evaluate_for(const void* character, std::string_view expression, const char* scope) {
+static std::string evaluate_for_read(const void* character, std::string_view expression, const char* scope) {
   if (!available() || expression.empty() || !scope || std::string_view(scope).size() != 9) return {};
   const binding::TextEngine& e = binding::table().text;
   alignas(16) unsigned char lock[binding::kGameStateLockRoom] = {};
@@ -21,6 +22,10 @@ std::string evaluate_for(const void* character, std::string_view expression, con
   std::string out = e.localize_character(&view, nullptr, scope, &character);
   e.unlock(lock);
   return out;
+}
+
+std::string evaluate_for(const void* character, std::string_view expression, const char* scope) {
+  return record::kept("text.evaluate_for", character, std::string(scope ? scope : "") + "|" + std::string(expression), evaluate_for_read(character, expression, scope));
 }
 
 static_assert(binding::kGameStateLockRoom <= 0x48, "Locked's room");

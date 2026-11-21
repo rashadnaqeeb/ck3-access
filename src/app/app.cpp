@@ -1,6 +1,7 @@
 #include "app/app.h"
 
 #include <chrono>
+#include <filesystem>
 #include <memory>
 #include <optional>
 
@@ -10,10 +11,12 @@
 #include "app/mod_screen.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
+#include "app/snapshot.h"
 #include "app/speech.h"
 #include "app/surface_screen.h"
 #include "app/text_entry.h"
 #include "core/controls.h"
+#include "core/loc.h"
 #include "core/input.h"
 #include "core/navigator.h"
 #include "core/screen.h"
@@ -36,6 +39,7 @@ struct App {
   core::ScreenManager screens;
   core::InputManager input;
   std::unique_ptr<core::GraphNavigator> nav;
+  int snapshot_begun = 0;                       // the frame `snapshot begin` came in
   std::optional<core::ControlId> scrolled_to;   // the focus the game's lists were last scrolled for
   std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now(), last_tick = started;
 };
@@ -190,6 +194,49 @@ void log_line(const std::string& line) {
 bool command(const std::string& name, const std::string& arg, void* sink) {
   if (!g) return false;
   const Services* sv = g->sv;
+  if (name == "snapshot") {
+    // `begin`, then (a few ticks later) `write NAME`: app/snapshot.h
+    if (arg == "begin") {
+      snapshot::begin();
+      g->snapshot_begun = g->frame;
+      sv->out(sink, "recording the game's answers; `snapshot write NAME` once the mod has run a few ticks\n");
+      return true;
+    }
+    if (arg.rfind("write ", 0) == 0) {
+      const std::string snap = arg.substr(6);
+      if (!snapshot::recording()) { sv->out(sink, "not begun: `snapshot begin` first\n"); return true; }
+      // The first render after `begin` asks the game everything again (game/record.h, generation); the reading
+      // below asks what the rows say.
+      if (g->frame - g->snapshot_begun < 3) { sv->out(sink, "not yet: the mod has not run three ticks since begin\n"); return true; }
+      snapshot::ModState mod;
+      mod.reading = g->nav->dump(true);
+      // Asked too, so that a replay of a later version of the code finds them answered: every screen's name, and
+      // the tooltip of every button shown (what a screen most often comes to ask that it did not ask before).
+      const auto asking = std::chrono::steady_clock::now();
+      for (core::Screen* s : g->screens.stack()) (void)s->screen_name();
+      int tips = 0;
+      for (const game::Surface& s : game::surfaces())
+        for (game::Widget w : game::every_where(s.widget, [](game::Widget x) { return game::is_button(x); })) {
+          (void)game::tooltip(w);
+          ++tips;
+        }
+      const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - asking).count();
+      for (core::Screen* s : g->screens.stack()) mod.screens.emplace_back(s->key());
+      if (core::Screen* c = g->screens.current()) mod.current = std::string(c->key());
+      if (const auto f = g->nav->focused_id()) mod.focused_row = f->structural_key().text();
+      mod.mod_screens = mod_screens::open_keys();
+      mod.language = loc::current().language();
+      const std::string folder = std::string(sv->dir) + "/snapshots";
+      std::error_code ec;
+      std::filesystem::create_directories(folder, ec);
+      const std::string path = folder + "/" + snap + ".json";
+      const std::string error = snapshot::write(path, mod);
+      sv->out(sink, "%s (%d tooltips asked in %.0f ms)\n", error.empty() ? ("written " + path).c_str() : error.c_str(), tips, ms);
+      return true;
+    }
+    sv->out(sink, "snapshot begin | snapshot write NAME\n");
+    return true;
+  }
   if (name == "fail_screen") {
     ModelledScreen::fail_on_request(arg);
     sv->out(sink, arg.empty() ? "no screen fails on request\n" : "the screen %s reports a missing part from now on (`fail_screen` with no name ends it)\n", arg.c_str());

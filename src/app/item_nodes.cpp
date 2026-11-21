@@ -1,4 +1,5 @@
 #include "app/item_nodes.h"
+#include "game/record.h"
 
 #include <algorithm>
 #include <cmath>
@@ -171,11 +172,11 @@ const std::vector<std::string>& ItemNodes::tip_lines(const std::string& key, gam
     refresh_after_.erase(r);
   }
   auto it = tip_labels_.find(key);
-  if (it == tip_labels_.end() || frame - it->second.frame > 120) {
+  if (it == tip_labels_.end() || frame - it->second.frame > 120 || it->second.generation != game::record::generation()) {
     std::vector<std::string> lines;
     std::vector<core::TextLine> full = core::clean_game_text(game::tooltip(w)).lines;
     for (const core::TextLine& line : full) lines.push_back(line.text);
-    it = tip_labels_.insert_or_assign(key, TipLabel{std::move(lines), std::move(full), frame}).first;
+    it = tip_labels_.insert_or_assign(key, TipLabel{std::move(lines), std::move(full), frame, game::record::generation()}).first;
   }
   return it->second.lines;
 }

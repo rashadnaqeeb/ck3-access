@@ -1718,3 +1718,18 @@ Five things that were rules without a tool behind them.
   scroll the game's list to the last and first rule (`core dump`: the grid's first entry was "Impact of Advantage"
   after End, "Difficulty" after Home). Not driven: an event's number keys (no event in the walk's save).
 
+## 2026-11-21: the replay (snapshots of the game, the screens run against them with no game)
+
+- `core snapshot begin` / `write NAME` (`src/app/snapshot.cpp`, `ck3.py snapshot NAME`): the whole widget tree
+  (16,812 widgets at the main menu, 2.2 MB; about 8 MB in a game), the game's answers recorded while it is taken
+  (`src/game/record.h`: every function of `src/game` that answers from more than the tree returns through
+  `record::kept`; the caches of answers start afresh with each recording), every shown button's tooltip (69 at
+  the main menu, 1 ms) and the mod's reading. `build/mac/ck3replay` (`tests/replay`) serves them to the real
+  `src/app`; `tools/replay.py` compares, and `tools/check.sh` runs it.
+- Verified: every snapshot the walks took (16 front end, 7 in a game) replays to exactly the reading the game gave
+  (`replay.py fidelity`, run by the walk); 81 replays (with the key sequences of `tools/replay_cases.json`) in
+  under two seconds. `main_menu` with Down Down Enter: the replay's only call into the game is the click on
+  `load_game_button`.
+- Moved: the JSON of the launcher into `src/core/json.h` (with a compact writer); `hud.cpp`'s session reads into
+  `hud_session.cpp` and `keys.cpp`'s names into `key_names.cpp`, so the replay links what reads the tree alone.
+

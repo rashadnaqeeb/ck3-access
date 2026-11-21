@@ -41,9 +41,13 @@ their licence notices with anything copied):
   (`tools/bindings.py`), every offset against its function (`tools/layout_check.py`), the Windows rows
   (`tools/win_rows.py`, when `build/windows/ck3.exe` is there), then the self-test when the game is down or the
   regression walk when it is up. It says which of the last two it skipped.
-- `uv run tools/walk.py` (the game running, muted, at the main menu) is the regression check for screens: run it
-  after any change to shared code (`src/game`, `item_nodes`, `modelled_screen`, the core). A deliberate change to a
-  screen is followed by `walk.py record`, after reading the diff.
+- `uv run tools/replay.py` (no game, two seconds) is the first regression check for screens: the real `src/app`
+  against snapshots of the game's interface taken on this machine (`tests/replay`), each also replayed with the
+  keys in `tools/replay_cases.json`. Run it after any change to `src/app`, `src/game` or the core; a deliberate
+  change is followed by `replay.py record`, after reading the diff.
+- `uv run tools/walk.py` (the game running, muted, at the main menu) checks the game itself: it opens every modelled
+  screen, compares the readings, and retakes every screen's snapshot (and checks the replay reads each as the game
+  did). Run it after a game patch, a change to how the mod reads the game, and before a release.
 - `tools/mac/selftest.sh` (no game, 20 s): after any change to the loader, `src/host.h` or the core's entry points.
 - Windows builds and tests in the VM: `.claude/rules/windows.md`.
 - **Work is Mac-only** (the user, 2026-11-19): Windows is not kept level change by change. A Mac addition leaves

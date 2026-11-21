@@ -2,6 +2,7 @@
 // offset and no symbol spelling lives in this file: `at.` is the layout table and `fn.` the game's functions, both
 // filled in per platform and per game build.
 #include "game/gui.h"
+#include "game/record.h"
 
 #include "core/game_text.h"
 
@@ -392,7 +393,7 @@ void scroll_to(Widget area, Widget target) {
   fn.scroll_to_widget(area, target, no_margin);
 }
 
-std::string localize(std::string_view key) {
+static std::string localize_read(std::string_view key) {
   if (!g_ready || !fn.localize || key.empty()) return {};
   const binding::StringView in{key.data(), static_cast<int32_t>(key.size()), 0, {0, 0, 0}};
   const binding::StringView out = fn.localize(&in);
@@ -400,6 +401,10 @@ std::string localize(std::string_view key) {
   std::string text(static_cast<std::size_t>(out.size), '\0');
   if (!g_sv->read(out.data, text.data(), text.size())) return {};
   return text == key ? std::string() : text;
+}
+
+std::string localize(std::string_view key) {
+  return record::kept("gui.localize", nullptr, key, localize_read(key));
 }
 
 bool screenshot(const std::string& path) {
@@ -444,7 +449,7 @@ bool can_read_tooltips() {
 }
 }  // namespace
 
-std::string tooltip(Widget w) {
+static std::string tooltip_read(Widget w) {
   if (!g_ready || !fn.event_helper || !can_read_tooltips() || !is_widget(w)) return {};
   void* context = fn.get_context();
   if (!context) return {};
@@ -455,7 +460,11 @@ std::string tooltip(Widget w) {
   return read_tooltip(context, tip);
 }
 
-std::string link_tooltip(Widget near, const std::string& tag) {
+std::string tooltip(Widget w) {
+  return record::kept("gui.tooltip", w, "", tooltip_read(w));
+}
+
+static std::string link_tooltip_read(Widget near, const std::string& tag) {
   if (!g_ready || !fn.tag_tooltip || !can_read_tooltips() || tag.empty()) return {};
   void* context = fn.get_context();
   if (!context) return {};
@@ -471,6 +480,10 @@ std::string link_tooltip(Widget near, const std::string& tag) {
   binding::make_tooltip_event(event, tip);
   fn.tag_tooltip(context, source, event, &tag);   // the game's string is this build's std::string (binding.h)
   return read_tooltip(context, tip);
+}
+
+std::string link_tooltip(Widget near, const std::string& tag) {
+  return record::kept("gui.link_tooltip", near, tag, link_tooltip_read(near, tag));
 }
 
 namespace {
@@ -517,7 +530,9 @@ std::vector<TagPoint> scan_tags(Widget text, const std::string& want) {
 
 }  // namespace
 
-std::string format_link_tooltip(Widget text, const std::string& tag) { return format_link_answer(text, tag); }
+std::string format_link_tooltip(Widget text, const std::string& tag) {
+  return record::kept("gui.format_link_tooltip", text, tag, format_link_answer(text, tag));
+}
 
 namespace {
 std::string format_link_answer(Widget text, const std::string& tag) {
@@ -545,19 +560,26 @@ TooltipText with_links(Read read) {
 }
 }  // namespace
 
-TooltipText tooltip_with_links(Widget w) { return with_links([&] { return tooltip(w); }); }
+TooltipText tooltip_with_links(Widget w) {
+  return record::kept("gui.tooltip_with_links", w, "", with_links([&] { return tooltip(w); }));
+}
 TooltipText link_tooltip_with_links(Widget near, const std::string& tag) {
-  return with_links([&] { return link_tooltip(near, tag); });
+  return record::kept("gui.link_tooltip_with_links", near, tag, with_links([&] { return link_tooltip(near, tag); }));
 }
 TooltipText format_link_tooltip_with_links(Widget text, const std::string& tag) {
-  return with_links([&] { return format_link_answer(text, tag); });
+  return record::kept("gui.format_link_tooltip_with_links", text, tag,
+                      with_links([&] { return format_link_answer(text, tag); }));
 }
 
-std::vector<std::string> text_tags(Widget text) {
+static std::vector<std::string> text_tags_read(Widget text) {
   std::vector<std::string> out;
   for (const TagPoint& t : scan_tags(text, {}))
     out.push_back(t.tag + " at " + std::to_string(static_cast<int>(t.at.x)) + "," + std::to_string(static_cast<int>(t.at.y)));
   return out;
+}
+
+std::vector<std::string> text_tags(Widget text) {
+  return record::kept("gui.text_tags", text, "", text_tags_read(text));
 }
 
 }  // namespace ck3::game

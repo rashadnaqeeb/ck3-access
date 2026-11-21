@@ -9,6 +9,8 @@ never touches focus or real input. One place for what was a pile of curl, pgrep 
   uv run tools/ck3.py reload            build, then put the new core into the running game; prints what it said on start
   uv run tools/ck3.py core [CMD] [ARG]  a command to the core: status (default), say TEXT, spoken [SINCE], silence
   uv run tools/ck3.py spoken [SINCE]    what the mod has said, each line with its index (! = interrupting)
+  uv run tools/ck3.py snapshot NAME     the game's interface as it is, with the game's answers, into the install
+                                        folder's snapshots/NAME.json, for tools/replay.py
   uv run tools/ck3.py nav [all]         the screen as the mod has it, cut to what matters: every stop with its size, the
                                         rows around the focused one (>), the first rows of the others. `all`: everything
   uv run tools/ck3.py type TEXT         type text inside the game (type-ahead, or a text field being edited)
@@ -404,6 +406,21 @@ def tail(path, n):
         return f"(no {path})\n"
 
 
+def snapshot(name):
+    """Takes a snapshot of what the game shows (src/app/snapshot.h) into DEST/snapshots/NAME.json: begins recording,
+    then writes once the mod has run the few ticks it needs (it says "not yet" until then). Returns the core's
+    last answer."""
+    answer = core("snapshot", "begin")
+    if "recording" not in answer:
+        return answer
+    for _ in range(50):
+        answer = core("snapshot", "write " + name)
+        if not answer.startswith("not yet"):
+            return answer
+        time.sleep(0.05)
+    return answer
+
+
 def main():
     global WIN
     if sys.argv[1:2] == ["--win"]:
@@ -423,6 +440,7 @@ def main():
     s = sub.add_parser("shot"); s.add_argument("name", nargs="?", default="")
     s = sub.add_parser("core"); s.add_argument("command", nargs="?", default=""); s.add_argument("arg", nargs="?", default="")
     s = sub.add_parser("spoken"); s.add_argument("since", nargs="?", default="")
+    s = sub.add_parser("snapshot"); s.add_argument("name")
     s = sub.add_parser("key"); s.add_argument("keys", nargs="+")
     s = sub.add_parser("voice"); s.add_argument("state", choices=["on", "off"])
     s = sub.add_parser("log"); s.add_argument("n", nargs="?", type=int, default=20)
@@ -441,6 +459,7 @@ def main():
     elif a.cmd == "reload": reload_core()
     elif a.cmd == "core": print(core(a.command, a.arg), end="")
     elif a.cmd == "spoken": print(core("spoken", a.since), end="")
+    elif a.cmd == "snapshot": print(snapshot(a.name), end="")
     elif a.cmd == "key": press(a.keys)
     elif a.cmd == "voice": print(core("voice", a.state), end="")
     elif a.cmd == "health": print(get("/health", 5) or "dev server unreachable; run `ck3.py status`", end="")
