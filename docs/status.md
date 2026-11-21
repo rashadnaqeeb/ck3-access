@@ -63,7 +63,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   window keys and the game's F and Alt keys, toasts as a held pop-up, message pop-ups, events (number keys), the
   tutorial window, announcements of new messages, alerts and offers. The mod's own screens play the game's window
   open and close sounds (`game/audio.h`). Memories (`memories.cpp`). Driven in one save; `walk.py ingame` reads it.
-  NOT SEEN: a war, a raid or a situation in progress, a character or full-screen event, an alert arriving, the
+  A character event (the game's test event `debug.0002`, its number keys) seen 2026-11-21.
+  NOT SEEN: a war, a raid or a situation in progress, a full-screen event, an alert arriving, the
   ruler objective, an achievement pop-up (off in debug mode), typing in a field with the in-game keys.
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
   character of the list from the game's data, sortable from the headings, type-ahead by name, the game's list
@@ -84,7 +85,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - **The replay** (2026-11-21, `tools/replay.py`, `tests/replay`): every screen the walks read is snapshotted and
   replayed with no game, as taken and with key sequences; it runs in `tools/check.sh`. Every snapshot replays to
   the game's own reading. The stand-in game does not act on clicks, so a sequence across windows is several
-  snapshots.
+  snapshots. The walk sets up the in-game states it reads with console commands (an event, a toast, a pop-up) and
+  leaves without saving; it fails only on what does not drift (the model fits, the stops, no unlabelled row).
 
 ## Not done
 
