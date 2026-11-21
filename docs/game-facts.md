@@ -433,6 +433,22 @@ here. Offsets are 1.21.0.3's.
   `CCharacter::GetCapitalLocationId()` (member, read whole: the realm capital title's province id, 0 for none).
   The Activities window was "Not available" from the hub in this save, so the activity planner was not driven; a
   new travel plan is started by script (activities, decisions), the planner only edits one.
+- **World regions for the geography tree** (static by an agent, the list LIVE, probe `mapview regions`): the
+  database `CAbstractGameDatabase<CGeographicalRegionDatabase>::_pInstance` +0x88 (+0x94 count; 754 LIVE); a
+  region's +0x10 key, +0x28 tag. The `regions =` and `duchies =` lists are NOT kept (`PostSetup` expands them to
+  province ids at +0xd8 and frees the keys), so the nesting is rebuilt from county-set containment among the
+  `world_*` regions (leaving out `innovation`, `horse_buildings`, `earthquake` and the overlapping thematic ones:
+  Persian Empire, Persia, Atlantic, Himalaya, the two eastern steppes; offline this gave 8 roots covering all
+  3,549 landed counties, each node exactly split by its children). Per region,
+  `CCountyManager::GetGeographicalRegionCache(region)` (member on [gs+0x88]+0x14c10, returns a pointer; built at
+  setup or load, fixed in play): +0 sorted county indices (+0xc), +0x18 the bordering counties outside it (+0x24),
+  +0x50 sorted county title ids, +0x68 the box of province centres (LIVE: Britannia 93 counties, 1 bordering,
+  (437,3215)-(1042,3855); Western Europe 519; Africa 451). Neighbouring regions: none stored; B borders A when A's
+  bordering counties meet B's counties (`IsAdjacentOrOverlapping` ignores its argument: do not use).
+  `GetNameNoTooltip()` (member, CString through x8) LIVE: "Britannia", "Western Europe", "the Sahara", "East Asia";
+  five regions have no name and come back as their key (`world_africa_north_west`...): treat name == key as none.
+  A leaf's duchies: each county's de jure liege (+0x148). The camera's `PanCameraToRegion` frames the box's centre
+  at the flat map's step.
 - **What a plain click opens** (static): `GetMapModeSelectionMode` is 0x10 holding when the map mode selects holdings
   close up and the camera step is below `SELECT_CHARACTERS_ZOOM_STEP` (9), else the map mode's selection (3 barony,
   4 county ... 8 hegemony, 1 realm character, faith, culture, house...); `HandleMapSelectedGUI` opens the holding

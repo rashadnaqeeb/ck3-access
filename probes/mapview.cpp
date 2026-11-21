@@ -224,6 +224,32 @@ extern "C" void probe_run(const Services* sv, void* sink) {
                 sv->out(sink, "posted%s\n", dtor ? "" : " (no destructor symbol: buffer left)");
             }
         }
+    } else if (cmd == "regions") {
+        // CAbstractGameDatabase<CGeographicalRegionDatabase>::_pInstance +0x88 regions (+0x94 count); a region's +0x10
+        // key, +0x28 tag 'GDbO'; CCountyManager::GetGeographicalRegionCache(region) const (member, x0 the county
+        // manager = [gs+0x88]+0x14c10, returns a pointer): +0 county indices (+0xc count), +0x18 adjacent county
+        // indices (+0x24), +0x68 AABB of province centres; CGeographicalRegion::GetNameNoTooltip() const (member,
+        // CString through x8). (The regions agent's static reading, 2026-11-21.)
+        auto dbp = (void**)sv->sym("__ZN21CAbstractGameDatabaseI27CGeographicalRegionDatabaseE10_pInstanceE");
+        auto cache = (const char* (*)(const void*, const void*))sv->sym("__ZNK14CCountyManager26GetGeographicalRegionCacheERK19CGeographicalRegion");
+        auto rname = (RetStr (*)(const void*))sv->sym("__ZNK19CGeographicalRegion16GetNameNoTooltipEv");
+        auto gsp = (void**)sv->sym("_g_CurrentGameState");
+        char* cm = at<char*>(gsp ? at<void*>(gsp, 0) : nullptr, 0x88);
+        void* db = dbp ? at<void*>(dbp, 0) : nullptr;
+        if (!db || !cache || !rname || !cm) { sv->out(sink, "missing\n"); lock_dtor(lock); return; }
+        cm += 0x14c10;
+        void** arr = at<void**>(db, 0x88);
+        int n = at<int>(db, 0x94);
+        sv->out(sink, "%d regions\n", n);
+        for (int i = 0; i < n; ++i) {
+            void* r = at<void*>(arr, i * 8);
+            std::string key = game::str(sv, (char*)r + 0x10);
+            if (key.rfind("world_", 0) != 0) continue;
+            const char* c = cache(cm, r);
+            sv->out(sink, "%s \"%s\": %d counties, %d bordering counties, box (%d,%d)-(%d,%d)\n", key.c_str(),
+                    take(rname(r)).c_str(), at<int>(c, 0xc), at<int>(c, 0x24), at<int>(c, 0x68), at<int>(c, 0x6c),
+                    at<int>(c, 0x70), at<int>(c, 0x74));
+        }
     } else if (cmd == "grant" || cmd == "grantpick") {
         // GUI mode 6. The window is view 0xf: [handler+0x90+0xf*8] = handler+0x108 [OnLeftMouseUp].
         // CGrantTitlesInteractionWindow::GetProvinceTooltip(CProvince const&) const: member, x1 the province, an
