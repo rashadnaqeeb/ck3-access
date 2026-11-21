@@ -463,7 +463,7 @@ here. Offsets are 1.21.0.3's.
   session's synchronized command, sent in multiplayer as a click's is.
 - **The movement readout** (LIVE): `SSelectedMovementInfo` at handler+0x16a60; `CalcForProvince(prov)` (member;
   reads the real Shift for the append preview; writes only the struct and a static path result) then
-  `BuildMovementTooltip()` (two CStrings through x8: text, hint), then `CalcForProvince(the hovered province)` to put
+  `BuildMovementTooltip()` (two CStrings through x8; the second is always empty here, the click hints are in the first), then `CalcForProvince(the hovered province)` to put
   it back. With the army in Luimneach: Inis "Right-click to march here, Predicted arrival: 11 days (1 Feb)" with
   advantage and supply; Galway Bay "30 days ... Will pay Embarking Fees"; an impassable wasteland "Impassable
   terrain, This Barony has impassable terrain". Flags: +0x18 armies, +0x1c with no path, +0x20 embarking, +0x21
@@ -602,6 +602,16 @@ function each was read from.
   duchy only sea zones are now seen, as their sea regions. Britannia borders the North Sea, Northern Europe (by
   strait), the English Channel, the Irish Sea and The Minch; Europe borders the Steppe, Asia Minor and Africa
   (straits) and its seas. Framed: Britannia at 15, Western Europe at 25, Europe at 34.
+- The army window and the selection (LIVE 2026-11-21): Raise All Armies (the Military window) raises the army and opens
+  `middle/army_window` with it selected (GUI mode 3, one selection item of type 0). Escape closes the window AND
+  clears the selection: no other screen can see a selected army, so the map is a Tab-stop of the army window. The
+  order, given as OnRightMouseUp gives it (binding `Orders`), took paused: "Gathering: 2 days left, Ennis, 11 days
+  left (1 Feb 1067)" in the window; with the append option, the path went on to Athenry (27 days, against 24
+  straight). The readout (`BuildMovementTooltip`, read whole by a research agent): the province's own tooltip
+  (`GetProvinceTooltip(p, true, false, true)`, which the mod cuts off the front), then the army's name, advantage,
+  supply, the click hints (`#I` lines, left out), "Predicted arrival: 11 days (1 Feb)" for the first army only.
+  `CalcForProvince` runs a path search per selected army and reads the real Shift (the append preview); the game
+  runs it every frame for the province under the mouse (+0x704) while anything is selected.
 - Cost (LIVE): the Map stop's lists asked again every two seconds at the empire (every barony's borders of
   Britannia) made the worst tick 1.3 ms.
 

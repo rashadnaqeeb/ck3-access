@@ -1880,3 +1880,16 @@ Five things that were rules without a tool behind them.
   provinces flooding the neighbours above the duchy (now left out there). `core map_regions` and `core map_place`
   are new dev commands.
 
+## 2026-11-21: the army window's map, March here
+
+- Found live: closing the army window deselects the army, so the hub never sees one. The user: "the map view just
+  becomes a tab step on the army window". `app/army_window.cpp` reads the window's rows as the fallback does and
+  adds the map as a Tab-stop of its own (a pick's own MapView, opening at the army's barony); with armies selected a
+  barony or sea zone has "March here" with the game's readout. Enter orders, Shift+Enter adds a waypoint, Ctrl+Enter
+  marches without gathering, through OnRightMouseUp's own path (read whole; the readout functions by a research
+  agent), with its sound.
+- Driven live (muted, the walk save, paused): Raise All Armies, the army window on the map at Luimneach; Inis's March
+  here ("Predicted arrival: 11 days (1 Feb)"), Enter: the window said "Ennis, 11 days left"; Athenry with
+  Shift+Enter: "Athenry, 27 days left"; Ctrl+Enter on Inis in a fresh load: "Moving: 11 days left" (no gathering). A walk scenario, `game.army_window` (185 of 185
+  replays as recorded).
+

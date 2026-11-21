@@ -228,6 +228,49 @@ uint32_t capital_read() {
   return id > 0 ? province_read(id).barony : kNoTitle;
 }
 
+bool orders_bound() {
+  const binding::Table& t = binding::table();
+  const binding::Layout& a = t.at;
+  return bound() && t.orders_missing.empty() && t.toasts.ingame_handler && t.rules.interface &&
+         binding::known(a.handler_gui_mode) && binding::known(a.handler_selection) && binding::known(a.selection_items) &&
+         a.selection_item_size && binding::known(a.selection_item_unit) && binding::known(a.unit_location) &&
+         binding::known(a.handler_movement) && binding::known(a.handler_hovered) && a.array_count;
+}
+
+// The in-game handler while the plain map has it (no pick running); null otherwise.
+void* plain_map_handler() {
+  const binding::Table& t = binding::table();
+  void* h = t.toasts.ingame_handler();
+  return h && at<int>(h, t.at.handler_gui_mode) == t.at.plain_map_mode ? h : nullptr;
+}
+
+std::vector<uint32_t> selected_read(void* h) {
+  std::vector<uint32_t> out;
+  const binding::Layout& a = binding::table().at;
+  const unsigned char* holder = at<const unsigned char*>(h, a.handler_selection);
+  if (!holder) return out;
+  const unsigned char* array = holder + a.selection_items;
+  const unsigned char* items = at<const unsigned char*>(array, 0);
+  const int n = at<int>(array, a.array_count);
+  for (int i = 0; items && i < n && i < 256; ++i) {
+    const unsigned char* item = items + static_cast<size_t>(i) * a.selection_item_size;
+    if (at<uint8_t>(item, 0) == 0) out.push_back(at<uint32_t>(item, a.selection_item_unit));   // type 0: a unit
+  }
+  return out;
+}
+
+// CUnit* by id; null for none (the game answers its null unit).
+const void* unit_ptr(uint32_t id) {
+  const binding::Orders& o = binding::table().orders;
+  const void* u = o.unit_lookup(&id);
+  return u && (!o.null_unit || u != *o.null_unit) ? u : nullptr;
+}
+
+int province_id_of(const void* province) {
+  const binding::Layout& a = binding::table().at;
+  return province && at<uint32_t>(province, a.province_tag) == a.province_tag_value ? at<int>(province, a.province_id) : 0;
+}
+
 }  // namespace
 
 bool available() { return record::kept("map.available", nullptr, "", bound() && game_state() != nullptr); }
@@ -322,6 +365,75 @@ void show(const Place& p, Source& source) {
   const auto [x, y] = core::map::centre(source, p);
   const binding::Pixel pixel(x, y);
   t.map.pan_to(handler, &pixel, core::map::zoom_step(tier, 0), true);
+}
+
+std::vector<uint32_t> selected_units() {
+  std::vector<uint32_t> out;
+  if (orders_bound())
+    if (void* h = plain_map_handler()) out = selected_read(h);
+  return record::kept("map.selected_units", nullptr, "", out);
+}
+
+static int unit_province_read(uint32_t unit) {
+  if (!orders_bound()) return 0;
+  text::Locked lock;
+  const void* u = unit_ptr(unit);
+  return u ? province_id_of(at<const void*>(u, binding::table().at.unit_location)) : 0;
+}
+
+int unit_province(uint32_t unit) { return record::kept("map.unit_province", nullptr, std::to_string(unit), unit_province_read(unit)); }
+
+static std::string movement_read(int province) {
+  if (!orders_bound()) return {};
+  const binding::Table& t = binding::table();
+  void* h = plain_map_handler();
+  if (!h) return {};
+  text::Locked lock;
+  const void* p = province_ptr(province);
+  if (!p) return {};
+  void* info = static_cast<unsigned char*>(h) + t.at.handler_movement;
+  t.orders.calc_movement(info, p);
+  std::string text = t.orders.movement_tooltip(info).text;
+  // it begins with the province's own tooltip (as its hover asks it: true, false, true), which the row before says
+  const std::string own = t.map.province_tooltip(p, true, false, true).text;
+  if (!own.empty() && text.compare(0, own.size(), own) == 0) text = text.substr(own.size());
+  // put it back for the province under the mouse, as the game left it
+  if (const void* hovered = province_ptr(at<int>(h, t.at.handler_hovered))) t.orders.calc_movement(info, hovered);
+  return text;
+}
+
+std::string movement_readout(int province) {
+  return record::kept("map.movement_readout", nullptr, std::to_string(province), movement_read(province));
+}
+
+int order_move(int province, bool append, bool gather) {
+  if (!orders_bound()) return 0;
+  const binding::Table& t = binding::table();
+  const binding::Orders& o = t.orders;
+  void* h = plain_map_handler();
+  if (!h) return 0;
+  text::Locked lock;
+  const void* p = province_ptr(province);
+  if (!p) return 0;
+  void* audio = o.game_audio(t.rules.interface());
+  int given = 0;
+  for (uint32_t id : selected_read(h)) {
+    const void* unit = unit_ptr(id);
+    if (!unit || o.companion_ai(unit)) continue;
+    const int type = o.order_type(unit, p, append ? 0 : 1);   // EArmyOption: 0 adds to the path (the game's Shift)
+    if (type == 2 || !o.can_move(unit, type)) continue;      // 2: no order
+    const void* const holder = unit;
+    const void* const* capture = &holder;
+    const int sound = o.sound_of(&capture);
+    if (audio) o.play(audio, sound);
+    alignas(16) unsigned char command[binding::kMoveCommandRoom] = {};
+    // valid for 1, pathfinding 2, gathering 1 unless Ctrl, as OnRightMouseUp builds it
+    o.command(command, 1, id, province, type, 2, gather ? 1 : 0);
+    o.post(command, 0xe, nullptr);
+    o.destroy(command);
+    ++given;
+  }
+  return given;
 }
 
 }  // namespace ck3::game::map

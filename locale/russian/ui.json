@@ -101,5 +101,9 @@
   "region.sahara_west": "Западная Сахара",
   "region.sahara_central": "Центральная Сахара",
   "region.asia_and_india": "Азия и Индия",
-  "region.asia_north_east_and_korea": "Северо-Восточная Азия и Корея"
+  "region.asia_north_east_and_korea": "Северо-Восточная Азия и Корея",
+  "map.march_here": "Идти сюда",
+  "map.ordered": "Приказ отдан",
+  "map.waypoint_added": "Путевая точка добавлена",
+  "map.no_order": "Ни одна армия не может выполнить этот приказ"
 }

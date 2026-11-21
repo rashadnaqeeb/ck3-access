@@ -101,5 +101,9 @@
   "region.sahara_west": "西サハラ",
   "region.sahara_central": "中央サハラ",
   "region.asia_and_india": "アジアとインド",
-  "region.asia_north_east_and_korea": "北東アジアと朝鮮"
+  "region.asia_north_east_and_korea": "北東アジアと朝鮮",
+  "map.march_here": "ここへ進軍",
+  "map.ordered": "命令を出しました",
+  "map.waypoint_added": "経由地を追加しました",
+  "map.no_order": "その命令を受けられる軍がありません"
 }

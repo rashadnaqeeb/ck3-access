@@ -88,6 +88,11 @@ void add_rows(core::GraphBuilder& b, ItemNodes& nodes, CharacterTable* table, co
 
 }  // namespace
 
+void read_rows(core::GraphBuilder& b, ItemNodes& nodes, CharacterTable* table, const game::Surface& surface,
+               const std::string& prefix) {
+  add_rows(b, nodes, table, surface, prefix);
+}
+
 WindowScreen::WindowScreen(std::string layer, std::string name)
     : layer_name_(std::move(layer)), name_(std::move(name)), key_(surface_key(layer_name_, name_)) {}
 

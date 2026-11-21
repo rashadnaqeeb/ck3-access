@@ -6,6 +6,7 @@
 // a place is an identity, looked up again each time.
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "core/map_tree.h"
 
@@ -44,5 +45,18 @@ std::string tooltip(const Place& p);
 // The camera glides to the place, at the zoom its level wants (core::map::zoom_step); a region is framed as the game
 // frames a title of its extent. `source` carries the region trees, for a region's middle and extent. CALLS THE ENGINE.
 void show(const Place& p, Source& source);
+
+// ---- the selected armies and their orders (OnRightMouseUp's way) ----
+// The units the player has selected on the plain map, by id; empty for none, or while a pick has the map.
+std::vector<uint32_t> selected_units();
+// The province a unit stands in; 0 for none.
+int unit_province(uint32_t unit);
+// The game's own readout of marching the selected units to the province, as its hover shows it (the predicted
+// arrival, the advantage, supply, boarding): formatted text. Empty for none. CALLS THE ENGINE.
+std::string movement_readout(int province);
+// The selected units are ordered to march there, as a right-click orders them: `append` a waypoint after their
+// path (the game's Shift), `gather` waits for the armies to arrive together (no Ctrl). Plays the game's order sound.
+// Posts the session's command, as the click does. Returns how many units took the order. CALLS THE ENGINE.
+int order_move(int province, bool append, bool gather);
 
 }  // namespace ck3::game::map

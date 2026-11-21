@@ -115,6 +115,13 @@ The main game screen has four sections, `Tab` between them:
 - Screens: the mod's screens with how many things are in each, then the game's windows with their keys; `Enter`
   opens one.
 
+The army window (an army selected, for instance with Raise All Armies in the Military window, `F3`) opens on the
+map, with the same keys, at the barony the army stands in; the window's own rows are the section before it (`Tab`).
+Each barony and sea zone there has "March here" after its name, with the game's own forecast (the days to arrive,
+the advantage, supply, boarding). `Enter` on it orders the army there; `Shift+Enter` adds it as a waypoint after its
+path; `Ctrl+Enter` sends the armies without waiting for each other. `Escape` closes the window, which also
+deselects the army, as in the game.
+
 Coming back to the main screen from a window says where you are on it; `Shift+T` says the date.
 
 These work anywhere in a game, over any window.

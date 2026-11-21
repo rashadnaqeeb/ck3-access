@@ -70,8 +70,10 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   hub's Map stop is where you stand, the places under it and its neighbours (direction, an army's days at 100%, the
   river or strait), Page Up and Page Down through the de jure tree, Enter to go, the camera gliding and zooming by
   level; sea zones, rivers, lakes and wastelands as places; the sea regions above the sea zones, bordering kingdoms
-  and empires; the geography tree on `Shift+PageUp` (world regions up to the continents). Driven from Luimneach up to Britannia, onto Meath and
-  Galway Bay and up its sea regions; `walk.py ingame` reads it (`game.hub`, `game.map_county`, `game.map_world`, `game.map_sea`). NOT SEEN: a hegemony, a wasteland stood
+  and empires; the geography tree on `Shift+PageUp` (world regions up to the continents). The army window has the
+  map as its last Tab-stop, opening at the army's barony, with March here (Enter, Shift+Enter a waypoint, Ctrl+Enter
+  without gathering: the game's right-click order). Driven from Luimneach up to Britannia, onto Meath and
+  Galway Bay and up its sea regions; `walk.py ingame` reads it (`game.hub`, `game.map_county`, `game.map_world`, `game.map_sea`, `game.army_window`). NOT SEEN: a hegemony, a wasteland stood
   on, a title whose de jure chain was changed in play.
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
   character of the list from the game's data, sortable from the headings, type-ahead by name, the game's list
@@ -100,8 +102,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 
 - Key rebinding and its labels; the mod's own settings; most of the game's windows (all but the character window
   are read by the fallback).
-- The map, beyond its first slice: every pick the game starts (army moves, travel, title picks) and the valid-targets
-  section, the free cursor.
+- The map, beyond what is built: the other picks (travel, activities, title picks) and the valid-targets section;
+  days at the selected army's own speed (the neighbours say 100%; March here has the game's own forecast); the free
+  cursor.
 - Open research: the engine's own controller navigation.
 - Open from the character-window work (2026-11-21):
   - The war overview (Enter on a war in Diplomacy) is read by the fallback.

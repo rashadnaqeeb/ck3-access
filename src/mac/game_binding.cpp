@@ -179,6 +179,26 @@ void layout(Layout& at) {
   at.region_tag_value = 0x4744624f;  // [-: 'GDbO', the two halves EvaluateDerived compares with]
   at.region_provinces = 0xd8;        // [CGeographicalRegion::PostSetup(int)]
   at.region_province_count = 0xe4;   // [CGeographicalRegion::PostSetup(int)]
+  // The selection and the orders (OnRightMouseUp, read whole 2026-11-21): the GUI mode at +0x58 (3 the plain map; the
+  // order path runs only outside the picks), the selection's holder at +0x738 with the CPdxArray of CSelectionItem at
+  // its +0x58 (12 bytes each: type byte 0 for a unit, its id at +4); a unit's province at +0x20.
+  at.handler_gui_mode = 0x58;        // [CIngameInterfaceHandler::OnRightMouseUp()]
+  at.plain_map_mode = 3;             // [-: the GUI mode of the plain map, seen live]
+  at.handler_selection = 0x738;      // [CIngameInterfaceHandler::OnRightMouseUp()]
+  at.selection_items = 0x58;         // [CIngameInterfaceHandler::OnRightMouseUp()]
+  at.selection_item_size = 12;       // [-: the stride CSelection::IsAnyUnitSelected walks, 0xc]
+  at.selection_item_unit = 0x4;      // [CSelectionItem::GetUnit() const]
+  at.unit_location = 0x20;           // [CUnit::GetLocation() const]
+  // The game's readout of a march (read whole 2026-11-21 by a research agent): SSelectedMovementInfo is a member at
+  // +0x16a60, which the code always builds as two adds (0x16 lsl 12, then 0xa60); Update() and UpdateSelected() run
+  // CalcForProvince every frame for the province under the mouse (+0x704) while anything is selected.
+  // CalcForProvince: member, x1 the province; writes only the struct and a static path result; runs a path search
+  // per selected army; reads the real Shift (the append preview). BuildMovementTooltip: member, two CStrings through
+  // x8, the second always empty here; the first is the province's own tooltip (GetProvinceTooltip(p, true, false,
+  // true)) followed by the march: the armies, advantage, supply, the click hints, the arrival (the first army's).
+  // Both read the simulation: under the game-state lock; main thread; costly (path searches): never per frame.
+  at.handler_movement = 0x16a60;     // [-: SSelectedMovementInfo, built as add #0x16, lsl #12 then add #0xa60 in CIngameInterfaceHandler::UpdateSelected()]
+  at.handler_hovered = 0x704;        // [CIngameInterfaceHandler::UpdateSelected()]
   // CPdxGuiTooltip
   at.tooltip_size = 0x100;           // [-: room given on the stack, more than CPdxGuiTooltipHandler::GetNextToolTip uses]
   at.tooltip_text = 0x0;             // [-: the first member; CPdxGuiTooltipHandler::GetNextToolTip]
@@ -457,6 +477,32 @@ void bind(const Services* sv) {
   place(map.region_name, "__ZNK19CGeographicalRegion16GetNameNoTooltipEv");
   place(map.zoom_extents, "__ZN9NGraphics7NCamera24TITLE_ZOOM_LEVEL_EXTENTSE");
   place(map.zoom_by_extent, "__ZN9NGraphics7NCamera26TITLE_ZOOM_LEVEL_BY_EXTENTE");
+
+  // The orders, as OnRightMouseUp gives a right-click's (read whole 2026-11-21, with every function it calls on that
+  // path): for each selected item of type 0, TPdxRef<CUnit>::Lookup (member on the ref, the null unit for none);
+  // skip IsControlledByCompanionAI; CalculateUnitOrderType(unit, province, option) (static; option 0 = add to the
+  // path, the game passes !Shift; returns 0 new, 1 append, 2 none) and skip 2; CanGetMoveOrder(type) (member; false
+  // in combat that cannot retreat, for a gathering army...); the sound: the lambda $_0 (its capture the address of
+  // the CUnit*) gives 4 for an embarked army, 3 for an army, 5 for none, and CGameAudio::PlayGameAudioEvent (member
+  // on CInterfaceApplication::AccessGameAudio's [+0x878]; 5 plays nothing) plays it; then CMoveUnitCommand C1 on a
+  // 0x168-byte buffer (valid-for 1, the unit, the province id, the type, pathfind 2, gathering = !Ctrl),
+  // NSession::PostCommand(cmd, 0xe, null) (clones it through its vtable +0x48 and posts the clone: the session's
+  // synchronized command, as in multiplayer) and D1. Simulation reads: under the game-state lock.
+  Orders& orders = g_table.orders;
+  const Lookup order{sv, &g_table.orders_missing};
+  order(orders.unit_lookup, "__ZNK7TPdxRefI5CUnitE6LookupEv");
+  order(orders.null_unit, "__ZN14TPdxNullObjectI5CUnitE10_pInstanceE");
+  order(orders.companion_ai, "__ZNK5CUnit25IsControlledByCompanionAIEv");
+  order(orders.order_type, "__ZN16CMoveUnitCommand22CalculateUnitOrderTypeERK5CUnitRK9CProvinceNS_11EArmyOptionE");
+  order(orders.can_move, "__ZNK5CUnit15CanGetMoveOrderE14EUnitOrderType");
+  order(orders.command, "__ZN16CMoveUnitCommandC1EN13NGameCommands9EValidForE7TPdxRefI5CUnitEi14EUnitOrderType13EPathfindTypeNS_16EGatheringOptionE");
+  order(orders.post, "__ZN8NSession11PostCommandI16CMoveUnitCommandEEvRK20CJominiCommandHelperIT_E14CSimpleBitMaskI30EJominiSessionPostCommandFlagsEPKc");
+  order(orders.destroy, "__ZN16CMoveUnitCommandD1Ev");
+  order(orders.sound_of, "__ZZN23CIngameInterfaceHandler14OnRightMouseUpEvENK3$_0clEv");
+  order(orders.game_audio, "__ZN21CInterfaceApplication15AccessGameAudioEv");
+  order(orders.play, "__ZN10CGameAudio18PlayGameAudioEventENS_15EGameAudioEventE");
+  order(orders.calc_movement, "__ZN21SSelectedMovementInfo15CalcForProvinceERK9CProvince");
+  order(orders.movement_tooltip, "__ZNK21SSelectedMovementInfo20BuildMovementTooltipEv");
 }
 
 bool is_text_gfx(const void* gfx) {

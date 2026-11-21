@@ -101,5 +101,9 @@
   "region.sahara_west": "서사하라",
   "region.sahara_central": "중앙 사하라",
   "region.asia_and_india": "아시아와 인도",
-  "region.asia_north_east_and_korea": "동북아시아와 한국"
+  "region.asia_north_east_and_korea": "동북아시아와 한국",
+  "map.march_here": "이곳으로 진군",
+  "map.ordered": "명령 하달",
+  "map.waypoint_added": "경유지 추가",
+  "map.no_order": "그 명령을 받을 수 있는 군대가 없습니다"
 }

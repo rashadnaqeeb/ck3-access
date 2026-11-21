@@ -146,23 +146,17 @@ class HubScreen : public core::Screen {
   // No name: arriving, and coming back from a window, says the row focus lands on (the user, 2026-11-20: not the
   // date and the pause, which Shift+T says).
   // Escape is the game's: the in-game menu.
-  // Page Up and Page Down move up and down the map's tree while focus is in the Map stop.
+  // The map's keys while focus is in the Map stop (app/map_view.h).
   std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { keys::pass_to_game(keys::Escape); }},
-            {std::string(map_view::kUp), [this] { if (in_map()) map_.up(); }},
-            {std::string(map_view::kDown), [this] { if (in_map()) map_.down(); }},
-            {std::string(map_view::kUpGeography), [this] { if (in_map()) map_.up(true); }},
-            {std::string(map_view::kDownGeography), [this] { if (in_map()) map_.down(); }}};
+    std::vector<core::ScreenAction> out = {
+        {std::string(core::action_ids::Back), [] { keys::pass_to_game(keys::Escape); }}};
+    for (core::ScreenAction& a : map_.actions(core::Key("map"))) out.push_back(std::move(a));
+    return out;
   }
   std::vector<core::InputCategory> input_categories() const override {
     return {core::InputCategory::UI, core::InputCategory::Map};
   }
-  // Focus coming into the Map stop takes the camera to where you stand there.
-  void on_update() override {
-    const bool now = in_map();
-    if (now && !was_in_map_) map_.entered();
-    was_in_map_ = now;
-  }
+  void on_update() override { map_.update(core::Key("map")); }
 
   // What the hub reads of the HUD through build_checked (modelled_screen.h): a part gone is said in a first row.
   void build(core::GraphBuilder& b) override { build_checked(b, parts_, key(), [this, &b] { model(b); }); }
@@ -278,15 +272,9 @@ class HubScreen : public core::Screen {
     }
   }
 
-  static bool in_map() {
-    const std::optional<core::Key> stop = focused_stop();
-    return stop && *stop == core::Key("map");
-  }
-
   ItemNodes nodes_{*this};
   Parts parts_;
   MapView map_{*this};
-  bool was_in_map_ = false;
 };
 
 class RowsScreen : public ModScreen {

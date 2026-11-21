@@ -101,5 +101,9 @@
   "region.sahara_west": "the Western Sahara",
   "region.sahara_central": "the Central Sahara",
   "region.asia_and_india": "Asia and India",
-  "region.asia_north_east_and_korea": "Northeast Asia and Korea"
+  "region.asia_north_east_and_korea": "Northeast Asia and Korea",
+  "map.march_here": "March here",
+  "map.ordered": "Order given",
+  "map.waypoint_added": "Waypoint added",
+  "map.no_order": "No army can take that order"
 }

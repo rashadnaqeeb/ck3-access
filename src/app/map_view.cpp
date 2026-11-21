@@ -134,7 +134,35 @@ std::string MapView::name(const Place& p) {
   return n;
 }
 
-MapView::MapView(core::Screen& screen) : screen_(screen), here_(g_free_place) {}
+MapView::MapView(core::Screen& screen, bool free) : screen_(screen), here_(free ? g_free_place : own_) {}
+
+namespace {
+bool focus_in(const core::Key& stop) {
+  const std::optional<core::Key> at = focused_stop();
+  return at && *at == stop;
+}
+}  // namespace
+
+std::vector<core::ScreenAction> MapView::actions(core::Key stop) {
+  using map_view::kDown;
+  using map_view::kDownGeography;
+  using map_view::kNoGathering;
+  using map_view::kUp;
+  using map_view::kUpGeography;
+  using map_view::kWaypoint;
+  return {{std::string(kUp), [this, stop] { if (focus_in(stop)) up(); }},
+          {std::string(kDown), [this, stop] { if (focus_in(stop)) down(); }},
+          {std::string(kUpGeography), [this, stop] { if (focus_in(stop)) up(true); }},
+          {std::string(kDownGeography), [this, stop] { if (focus_in(stop)) down(); }},
+          {std::string(kWaypoint), [this, stop] { if (focus_in(stop) && on_march()) order(true, true); }},
+          {std::string(kNoGathering), [this, stop] { if (focus_in(stop) && on_march()) order(false, false); }}};
+}
+
+void MapView::update(const core::Key& stop) {
+  const bool now = focus_in(stop);
+  if (now && !was_in_) entered();
+  was_in_ = now;
+}
 
 game::map::Source MapView::source() {
   // the regions are the map's definitions: worked out once per game, and again for a recording (game/record.h)
@@ -194,12 +222,61 @@ std::string MapView::tooltip(const Place& p) {
   return text;
 }
 
+core::ControlId MapView::march_id() const { return core::ControlId::structural(core::Key(prefix_ + "march")); }
+
+int MapView::province_of(const Place& p) {
+  if (p.is_province()) return static_cast<int>(p.id);
+  if (!p.is_title()) return 0;
+  game::map::Source source = this->source();
+  const core::map::TitleFacts f = source.title(p.id);
+  return f.tier == 1 ? f.province : 0;
+}
+
+std::string MapView::readout(int province) {
+  const double now = now_seconds();
+  if (readout_.province == province && now - readout_.at < kKeep && readout_.generation == game::record::generation())
+    return readout_.text;
+  readout_ = {province, game::map::movement_readout(province), now, game::record::generation()};
+  return readout_.text;
+}
+
+void MapView::follow_selection() {
+  const std::vector<uint32_t> units = game::map::selected_units();
+  if (units == units_) return;
+  units_ = units;
+  readout_ = {};
+  if (units_.empty()) return;
+  // a new selection: the view goes to where the army stands
+  const int province = game::map::unit_province(units_.front());
+  if (province <= 0) return;
+  const Place at = game::map::place_of_province(province);
+  if (here_ && *here_ == at) return;
+  here_ = at;
+  lists_.at = -1;
+}
+
+void MapView::order(bool append, bool gather) {
+  const std::optional<Place> at = here();
+  if (!at || units_.empty()) return;
+  const int province = province_of(*at);
+  if (province <= 0) return;
+  const int given = game::map::order_move(province, append, gather);
+  readout_ = {};
+  speech::speak(given > 0 ? loc::text(append ? "map.waypoint_added" : "map.ordered") : loc::text("map.no_order"), true);
+}
+
+bool MapView::on_march() const {
+  const std::optional<core::ControlId> row = focused_row();
+  return row && *row == march_id();
+}
+
 core::ControlId MapView::here_id(const Place& p) const {
   return core::ControlId::structural(core::Key(prefix_ + "here/" + p.key()));
 }
 
 void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widget near) {
   prefix_ = prefix;
+  follow_selection();
   const std::optional<Place> at = here();
   if (!at) {
     b.add_label(core::ControlId::structural(core::Key(prefix + "unavailable")),
@@ -229,6 +306,19 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
 
   b.set_region(core::Key(prefix + "region/here"));
   b.add_item(here_id(here), row(here, {}, {}));
+
+  // The selected armies' march, where they can be ordered: a barony, or a province with no barony.
+  if (!units_.empty() && !here.is_region() && province_of(here) > 0) {
+    b.set_region(core::Key(prefix + "region/action"));
+    const int province = province_of(here);
+    auto label = [this, province] {
+      core::MessageBuilder m;
+      m.list_item().fragment(loc::text("map.march_here"));
+      m.list_item().fragment(summary(readout(province), {}));
+      return m.build();
+    };
+    b.add_item(march_id(), core::controls::button(label, [this] { order(false, true); }));
+  }
 
   if (!l.children.empty()) {
     b.set_region(core::Key(prefix + "region/under"));
@@ -318,6 +408,8 @@ void MapView::reset() {
   came_down_from_.clear();
   lists_ = {};
   tips_.clear();
+  units_.clear();
+  readout_ = {};
 }
 
 namespace map_view {
@@ -333,6 +425,10 @@ void register_keys(core::InputManager& m) {
       .bind(game::keys::PageUp, false, true);
   m.register_action(std::string(kDownGeography), {}, core::InputCategory::Map, [] { act_on_current(kDownGeography); })
       .bind(game::keys::PageDown, false, true);
+  m.register_action(std::string(kWaypoint), {}, core::InputCategory::Map, [] { act_on_current(kWaypoint); })
+      .bind(game::keys::Return, false, true);
+  m.register_action(std::string(kNoGathering), {}, core::InputCategory::Map, [] { act_on_current(kNoGathering); })
+      .bind(game::keys::Return, true, false);
 }
 
 std::string describe_regions() {

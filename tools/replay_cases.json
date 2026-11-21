@@ -213,5 +213,12 @@
     "ctrl+down ctrl+down",
     "pagedown",
     "shift+pageup"
+  ],
+  "game.army_window": [
+    "down",
+    "tab",
+    "ctrl+down",
+    "ctrl+down enter",
+    "ctrl+down shift+enter"
   ]
 }

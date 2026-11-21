@@ -194,6 +194,28 @@ struct Map {
   const void* zoom_by_extent = nullptr;       // NGraphics::NCamera::TITLE_ZOOM_LEVEL_BY_EXTENT (CPdxArray<int>)
 };
 
+// An order to the selected armies, as the map's right-click gives it (CIngameInterfaceHandler::OnRightMouseUp), and
+// the game's readout of the march (the text its hover shows). Under the game-state lock, main thread. All of these
+// or game/map.h gives no order.
+struct Orders {
+  void* (*unit_lookup)(const uint32_t* ref) = nullptr;                // TPdxRef<CUnit>::Lookup() const
+  const void* const* null_unit = nullptr;                             // TPdxNullObject<CUnit>::_pInstance
+  bool (*companion_ai)(const void* unit) = nullptr;                   // CUnit::IsControlledByCompanionAI() const
+  int (*order_type)(const void* unit, const void* province, int option) = nullptr;   // CMoveUnitCommand::CalculateUnitOrderType
+  bool (*can_move)(const void* unit, int type) = nullptr;             // CUnit::CanGetMoveOrder(EUnitOrderType) const
+  void (*command)(void* self, int valid_for, uint32_t unit, int province, int type, int pathfind, int gathering) = nullptr;
+                                                                      // CMoveUnitCommand C1
+  void (*post)(const void* command, uint32_t flags, const char* label) = nullptr;   // NSession::PostCommand<CMoveUnitCommand>
+  void (*destroy)(void* self) = nullptr;                              // CMoveUnitCommand D1
+  // OnRightMouseUp's $_0: the order's sound; its one capture is the address of the CUnit* (so: a pointer to that)
+  int (*sound_of)(const void* const* const* captures) = nullptr;
+  void* (*game_audio)(void* interface) = nullptr;                     // CInterfaceApplication::AccessGameAudio()
+  void (*play)(void* game_audio, int event) = nullptr;                // CGameAudio::PlayGameAudioEvent
+  void (*calc_movement)(void* info, const void* province) = nullptr;  // SSelectedMovementInfo::CalcForProvince
+  TwoStrings (*movement_tooltip)(const void* info) = nullptr;         // SSelectedMovementInfo::BuildMovementTooltip() const
+};
+inline constexpr size_t kMoveCommandRoom = 0x170;
+
 // SDL, which the game links statically. All but `ticks` or the keyboard layer is off.
 struct Sdl {
   int (*get_event_filter)(int (**filter)(void*, void*), void** userdata) = nullptr;
@@ -316,6 +338,16 @@ struct Layout {
   uint32_t region_tag_value = 0;
   size_t region_provinces = kUnknown;      // int province ids
   size_t region_province_count = kUnknown; // int
+  // The selection and the orders (game/map.h)
+  size_t handler_gui_mode = kUnknown;      // int, CIngameInterfaceHandler: 3 the plain map
+  int plain_map_mode = -1;
+  size_t handler_selection = kUnknown;     // pointer, CIngameInterfaceHandler: the selection's holder
+  size_t selection_items = kUnknown;       // CPdxArray of CSelectionItem inside it (count at +array_count)
+  size_t selection_item_size = 0;
+  size_t selection_item_unit = kUnknown;   // u32 unit id of an item of type 0
+  size_t unit_location = kUnknown;         // CProvince*, CUnit
+  size_t handler_movement = kUnknown;      // SSelectedMovementInfo, CIngameInterfaceHandler (inside it, not a pointer)
+  size_t handler_hovered = kUnknown;       // int province id under the mouse, CIngameInterfaceHandler
 };
 
 struct Table {
@@ -327,13 +359,14 @@ struct Table {
   CharacterLists lists;
   Audio audio;
   Map map;
+  Orders orders;
   Sdl sdl;
   Layout at;
   // The game's current language as a C string, or null before its localization exists; null when not found.
   const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
   // What bind() could not find, by group; empty = that group is whole.
   std::string gui_missing, rules_missing, sdl_missing, text_missing, toasts_missing, lists_missing,
-      audio_missing, map_missing;
+      audio_missing, map_missing, orders_missing;
   // What the GUI layer runs WITHOUT on this platform and build: abilities not found yet. For the log.
   std::string gui_unavailable;
 };

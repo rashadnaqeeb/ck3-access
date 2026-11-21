@@ -99,6 +99,11 @@ inline core::Json to_json(const std::vector<character_list::Entry>& v) {
 }
 
 inline core::Json to_json(std::uint32_t v) { return number(v); }
+inline core::Json to_json(const std::vector<std::uint32_t>& v) {
+  core::Json j = core::Json::make_array();
+  for (std::uint32_t x : v) j.array.push_back(number(x));
+  return j;
+}
 inline core::Json to_json(const std::pair<int, int>& v) {
   core::Json j = core::Json::make_array();
   j.array.push_back(number(v.first));
@@ -220,6 +225,12 @@ inline std::vector<character_list::Entry> from_json<std::vector<character_list::
   return out;
 }
 
+template <>
+inline std::vector<std::uint32_t> from_json<std::vector<std::uint32_t>>(const core::Json& j) {
+  std::vector<std::uint32_t> out;
+  for (const core::Json& x : j.array) out.push_back(static_cast<std::uint32_t>(number_of(&x)));
+  return out;
+}
 template <>
 inline std::uint32_t from_json<std::uint32_t>(const core::Json& j) {
   return static_cast<std::uint32_t>(number_of(&j, core::map::kNoTitle));

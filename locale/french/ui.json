@@ -101,5 +101,9 @@
   "region.sahara_west": "Sahara occidental",
   "region.sahara_central": "Sahara central",
   "region.asia_and_india": "Asie et Inde",
-  "region.asia_north_east_and_korea": "Asie du Nord-Est et Corée"
+  "region.asia_north_east_and_korea": "Asie du Nord-Est et Corée",
+  "map.march_here": "Marcher ici",
+  "map.ordered": "Ordre donné",
+  "map.waypoint_added": "Étape ajoutée",
+  "map.no_order": "Aucune armée ne peut recevoir cet ordre"
 }

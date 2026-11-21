@@ -101,5 +101,9 @@
   "region.sahara_west": "西撒哈拉",
   "region.sahara_central": "中撒哈拉",
   "region.asia_and_india": "亚洲与印度",
-  "region.asia_north_east_and_korea": "东北亚与朝鲜"
+  "region.asia_north_east_and_korea": "东北亚与朝鲜",
+  "map.march_here": "行军至此",
+  "map.ordered": "已下达命令",
+  "map.waypoint_added": "已添加途经点",
+  "map.no_order": "没有军队能执行该命令"
 }

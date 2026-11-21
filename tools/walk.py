@@ -108,6 +108,10 @@ INGAME = [
     # a list's filter window, a dialog over the character window
     ("game.filters", ["key f1", "wait character_window", "row Courtiers@tabs", "enter Toggle Filters@tabs"],
      "character_filters", []),
+    # the army window with the map as its last Tab-stop, on the army's barony with March here: armies raised from the
+    # Military window (last: the raised army stays until the walk leaves without saving)
+    ("game.army_window", ["key f3", "wait surface:windows_layer/military_view", "enter Raise All Armies@rows"],
+     "army_window", []),
 ]
 # The front end's screens reached by more than a row of the main menu: (name, steps, screen), read after SCREENS.
 FRONT = [

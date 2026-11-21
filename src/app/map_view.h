@@ -5,6 +5,7 @@
 // the places under it, and its neighbours of the same level (clockwise from north, each with its direction and the
 // days an army takes at 100%). Page Up goes to the de jure liege, Page Down back to the child you came up from;
 // Shift+Page Up the geography tree's way (a duchy, kingdom or empire into its world region: Britannia, West Europe);
+// with armies selected, a barony has "March here" (the game's readout of the march), which orders them there;
 // Enter on a place under it or beside it goes there. The camera glides to each place you go to, at the zoom its
 // level wants. What each row says is the game's, read when it is said; the lists are the game's data, asked again
 // when you move and every two seconds while you stay.
@@ -24,7 +25,14 @@ namespace ck3::app {
 
 class MapView {
  public:
-  explicit MapView(core::Screen& screen);
+  // `free`: the hub's free browsing, one place for the whole core; else a pick's own (the army window's), which
+  // opens where the pick is.
+  explicit MapView(core::Screen& screen, bool free = true);
+  // The view's keys (PageUp, PageDown, Shift with them, Shift+Enter and Ctrl+Enter on March here) for the screen's
+  // actions(): each acts only while focus is in the Tab-stop `stop`.
+  std::vector<core::ScreenAction> actions(core::Key stop);
+  // Once a frame from the screen's on_update: focus coming into `stop` takes the camera to where you stand.
+  void update(const core::Key& stop);
   // The rows, into the stop the caller has begun. `near` is a widget of the HUD's, for the tooltip reader's links.
   void build(core::GraphBuilder& b, const std::string& prefix, game::Widget near);
   // Page Up and Page Down (with Shift, the geography tree's way up). Each says where it led, or why it could not.
@@ -34,6 +42,11 @@ class MapView {
   void entered();
   // Forget where you were (the game was left).
   void reset();
+  // The selected armies are ordered to march to where you stand (Enter on "March here"): `append` a waypoint after
+  // their path (Shift+Enter), `gather` unless Ctrl+Enter. Says whether any took it.
+  void order(bool append, bool gather);
+  // Whether focus is on "March here".
+  bool on_march() const;
 
  private:
   struct Lists {
@@ -52,6 +65,13 @@ class MapView {
   // The game's name for the place, or the mod's own for a region the game leaves unnamed.
   std::string name(const core::map::Place& p);
   core::ControlId here_id(const core::map::Place& p) const;
+  core::ControlId march_id() const;
+  // A barony's province, or a province's own; 0 for anything else.
+  int province_of(const core::map::Place& p);
+  // The game's readout of the march there, kept two seconds (it finds a path each time it is asked).
+  std::string readout(int province);
+  // A new selection of armies takes the view to where the first stands.
+  void follow_selection();
 
   // The player's capital barony, asked again once per recording generation (game/record.h), so a snapshot holds it.
   uint32_t capital();
@@ -60,7 +80,9 @@ class MapView {
 
   core::Screen& screen_;
   std::string prefix_;
-  std::optional<core::map::Place>& here_;   // free browsing's place (map_view::place)
+  std::optional<core::map::Place> own_;     // a pick's place
+  std::optional<core::map::Place>& here_;   // free browsing's place (map_view::place), or own_
+  bool was_in_ = false;
   std::map<core::map::Place, core::map::Place> came_up_from_;   // a place -> the child Page Up left
   uint32_t capital_ = core::map::kNoTitle;
   int capital_generation_ = -1;
@@ -70,6 +92,8 @@ class MapView {
   Lists lists_;
   struct Tip { std::string text; double at; int generation; };
   std::map<core::map::Place, Tip> tips_;
+  std::vector<uint32_t> units_;   // the selected units as last seen
+  struct Readout { int province = 0; std::string text; double at = -1; int generation = -1; } readout_;
 };
 
 namespace map_view {
@@ -79,6 +103,8 @@ inline constexpr std::string_view kUp = "map.up";
 inline constexpr std::string_view kDown = "map.down";
 inline constexpr std::string_view kUpGeography = "map.up_geography";
 inline constexpr std::string_view kDownGeography = "map.down_geography";
+inline constexpr std::string_view kWaypoint = "map.waypoint";          // Shift+Enter on March here
+inline constexpr std::string_view kNoGathering = "map.no_gathering";   // Ctrl+Enter on March here
 // The geography tree as the mod nests it, for `core map_regions`: every world region with its size.
 std::string describe_regions();
 // Where free browsing stands ("t123", "p45"; empty for nowhere yet), and putting it back: the mod's own state a

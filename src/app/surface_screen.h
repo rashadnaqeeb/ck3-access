@@ -45,6 +45,10 @@ class BaseScreen : public core::Screen {
   ItemNodes nodes_{*this};
 };
 
+// The fallback's reading of a surface, for a modelled screen that keeps a window's own rows as they are and adds to
+// them (the army window and the map): every row in the game's order, a list of characters as a table.
+void read_rows(core::GraphBuilder& b, ItemNodes& nodes, CharacterTable* table, const game::Surface& surface,
+               const std::string& prefix);
 // Once per tick, before the screen manager's: reads the surfaces showing now and makes a screen for any new window.
 void update_surfaces(core::ScreenManager& screens, int frame);
 // A surface a modelled screen owns: the fallback stays away from it.
