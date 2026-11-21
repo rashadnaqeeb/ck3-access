@@ -20,6 +20,7 @@
 #include "core/input.h"
 #include "core/navigator.h"
 #include "core/screen.h"
+#include "game/character_list.h"
 #include "game/gui.h"
 #include "game/hud.h"
 #include "game/scan.h"
@@ -215,11 +216,20 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
       const auto asking = std::chrono::steady_clock::now();
       for (core::Screen* s : g->screens.stack()) (void)s->screen_name();
       int tips = 0;
-      for (const game::Surface& s : game::surfaces())
+      for (const game::Surface& s : game::surfaces()) {
         for (game::Widget w : game::every_where(s.widget, [](game::Widget x) { return game::is_button(x); })) {
           (void)game::tooltip(w);
           ++tips;
         }
+        // Every list of characters and what is in it: a screen beneath the one focused (a list's filter window over
+        // the character window) is not built, and its lists would be unknown to the replay.
+        if (game::character_list::available())
+          for (game::Widget grid : game::every_where(s.widget, [](game::Widget x) { return game::is_grid(x); }, 80))
+            if (game::character_list::is_character_grid(grid)) {
+              (void)game::character_list::entries(grid);
+              (void)game::character_list::sort_keys(grid);
+            }
+      }
       const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - asking).count();
       for (core::Screen* s : g->screens.stack()) mod.screens.emplace_back(s->key());
       if (core::Screen* c = g->screens.current()) mod.current = std::string(c->key());

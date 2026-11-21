@@ -135,10 +135,21 @@ std::vector<CharacterTable::Found> CharacterTable::find(Widget w) {
       count = game::find(p, "character_count");   // lint: any (a list may have none)
       if (p == w) break;
     }
-    // The filter window: the list's window with a preset delete button (window_character_filter), when shown.
-    Widget filters = game::first_where(w, [w](Widget x) {
-      return x != w && game::is_window(x) && game::find(x, "delete_selected_preset") != nullptr;   // lint: any (a test)
-    });
+    // The filter window: the list's window with a preset delete button (window_character_filter), when shown. Under
+    // the list's part (Arrange Marriage), or a window of its own beside it in the window that has the list (the
+    // character window's court_character_filter_window: seen 2026-11-21, it was not found under the tab and the
+    // filters never opened as a dialog there).
+    const auto is_filters = [](Widget scope) {
+      return [scope](Widget x) {
+        return x != scope && game::is_window(x) && game::find(x, "delete_selected_preset") != nullptr;   // lint: any (a test)
+      };
+    };
+    Widget filters = game::first_where(w, is_filters(w));
+    if (!filters) {
+      Widget window = w;
+      while (window && !game::is_window(window)) window = game::parent(window);
+      if (window && window != w) filters = game::first_where(window, is_filters(window));
+    }
     out.push_back({area, grid, count, filters, standard});
   }
   return out;
@@ -167,7 +178,7 @@ class FiltersScreen : public core::Screen {
   std::vector<core::ScreenAction> actions() override {
     return {{std::string(core::action_ids::Back), [this] {
       const Widget w = window();
-      if (const Widget close = w ? game::find(w, "button_close") : nullptr) game::click(close);   // lint: any (not a modelled screen: the filter window)
+      if (const Widget close = w ? game::find(w, "button_close") : nullptr) game::click(close);   // lint: any (on Escape; build() expects it)
     }}};
   }
   void on_update() override {
@@ -181,9 +192,13 @@ class FiltersScreen : public core::Screen {
     return w && !game::hidden(w) && game::is_window(w) ? w : nullptr;
   }
 
-  void build(core::GraphBuilder& b) override {
+  // Through build_checked (modelled_screen.h): a part of the filter window gone is said in a first row.
+  void build(core::GraphBuilder& b) override { build_checked(b, parts_, key(), [this, &b] { model(b); }); }
+
+  void model(core::GraphBuilder& b) {
     const Widget w = window();
     if (!w) return;
+    parts_.expect(w, "button_close");   // what Escape presses
     b.begin_stop("filters");
     std::vector<game::Item> items = game::items(w);
     for (game::Item& item : items) item.key = path_ + item.key;
@@ -212,7 +227,7 @@ class FiltersScreen : public core::Screen {
         // A group: its name is the text beside its button. The game folds the group with the button: unfolded
         // at once, once (CALLS THE ENGINE).
         const Widget group = game::parent(game::parent(item.widget));
-        const Widget label = group ? game::find(group, "label") : nullptr;   // lint: any (not a modelled screen: the filter window)
+        const Widget label = parts_.find(group, "label");
         bool open = false;
         for (Widget k : game::shown_children(group))
           if (!game::is_under(item.widget, k) && (!label || !game::is_under(label, k))) open = true;
@@ -249,6 +264,7 @@ class FiltersScreen : public core::Screen {
   game::Surface surface_;
   std::string path_;
   ItemNodes nodes_{*this};
+  Parts parts_;
   std::set<std::string> unfolding_;   // groups folded in the game whose button has been clicked
 };
 

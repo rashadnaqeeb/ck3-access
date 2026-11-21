@@ -97,10 +97,17 @@ INGAME = [
     ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),
     ("game.load_game", ["key escape", "wait pause_menu", "enter Load Game@menu"], "load_game_ingame", []),
     ("game.lobby", ["key escape", "wait pause_menu", "enter Switch Character@menu"], "lobby", []),
+    # a letter (the game's test letter, one option)
+    ("game.letter_event", ["console event debug.1004"], "event:letter_event", ["key 1", "last options"]),
+    # a list's filter window, a dialog over the character window
+    ("game.filters", ["key f1", "wait character_window", "row Courtiers@tabs", "enter Toggle Filters@tabs"],
+     "character_filters", []),
 ]
 # The front end's screens reached by more than a row of the main menu: (name, steps, screen), read after SCREENS.
 FRONT = [
     ("dlc_list", ["enter New Game", "wait new_game", "enter Show Full DLC List@dlc"], "dlc_list"),
+    # Game Rules' Save Preset (left with Escape: nothing is saved)
+    ("game_rules_preset", ["enter Game Rules", "wait game_rules", "enter Save@options:0"], "game_rules_preset"),
 ]
 
 
@@ -385,6 +392,8 @@ def walk_ingame(names):
     wait("the in-game menu", lambda: current() == "pause_menu")
     activate("Exit Game")
     wait("the exit dialog", lambda: current() != "pause_menu")
+    if not names or "game.exit_dialog" in names:
+        found["game.exit_dialog"] = take("game.exit_dialog")
     activate("Exit to Main Menu")
     wait("the main menu", lambda: current() == HOME, seconds=120)
     return found
@@ -458,7 +467,8 @@ def main():
         EXPECTED[name] = screen
     for name, _, screen in FRONT:
         EXPECTED[name] = screen
-    EXPECTED.update({HOME: HOME, "game.hub": "hub", "game.loading": "loading"})
+    EXPECTED.update({HOME: HOME, "game.hub": "hub", "game.loading": "loading", "game.exit_dialog": "exit_game",
+                     "tutorial_prompt": "tutorial_prompt"})
     state = ck3.core("status")
     if "unreachable" in state:
         sys.exit("the game is not running (or its dev server does not answer): `ck3.py status`")

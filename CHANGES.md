@@ -1,5 +1,7 @@
 # Unreleased
 
+- Fix: Toggle Filters on the character window's Courtiers and Subjects lists opens the filters as a dialog, as it
+  does in Arrange Marriage.
 - When a game patch or an interface mod changes part of the hub, Alerts, Messages, Resources, In progress, a toast
   or the DLC list, the screen says so once and reads what it still can, instead of leaving that part out without a
   word.

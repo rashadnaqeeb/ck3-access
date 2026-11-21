@@ -166,5 +166,24 @@
     "tab",
     "down space",
     "fail:dlc_list"
+  ],
+  "game.filters": [
+    "down",
+    "tab",
+    "end",
+    "fail:character_filters"
+  ],
+  "game.letter_event": [
+    "1",
+    "down",
+    "tab"
+  ],
+  "game.exit_dialog": [
+    "down",
+    "tab"
+  ],
+  "game_rules_preset": [
+    "down",
+    "tab"
   ]
 }

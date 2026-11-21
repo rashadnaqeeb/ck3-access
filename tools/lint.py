@@ -12,6 +12,9 @@ The rules (each from .claude/rules/, where the reason is):
 - waits: no count of seconds or of ticks stands in for waiting for the game (.claude/rules/screens.md, "Wait for a
   thing"): in src/app, a clock (`std::chrono`, `steady_clock`) appears only in the files of CLOCKS below, each for
   the reason given there. A new file that needs one is added with its reason, which is the decision to make.
+- walked: every screen the mod registers is read by the walk (tools/walk.py: its SCREENS, FRONT, INGAME and the
+  screens it reads on its way), which snapshots it for the replay, or is in UNWALKED below with why not. A screen
+  whose key is made from a list ("event:" + a window) needs one of its kind walked.
 - speech: what the mod speaks is localized (.claude/rules/locale.md): no string literal passed straight to
   `speech::speak`, `speak_aloud` or a NavigatorHost speak call in src/app.
 """
@@ -30,6 +33,16 @@ CLOCKS = {
     "character_table.h": "a cache's lifetime",
     "hud_rows.cpp": "a cache's lifetime (an expression asked at most once a second)",
 }
+
+# The screens the walk does not read, and why.
+UNWALKED = {
+    "memories": "read as the character window's last stop (game.character_memories); alone only when the window closes under it",
+    "overlay.text_entry": "typing into a game's field: the walk does not type",
+    "building": "the front end being built: over before the walk can reach anything",
+    "dialog:": "the game's small confirmations (delete a save, overwrite one, rename): every way the walk knows to open "
+               "one is a step from changing a save; the exit dialog, a dialog of its own, is walked",
+}
+KEY = re.compile(r'(?:ModelledScreen|ModScreen|RowsScreen>)\("([a-z_.:]+)"|key\(\) const override \{ return "([a-z_.:]+)"')
 
 FIND = re.compile(r"\bgame::(find|find_any|text_named|text_named_any)\(")
 TIME = re.compile(r"std::chrono|steady_clock")
@@ -69,6 +82,21 @@ def main():
                                  "(or add the file to CLOCKS in tools/lint.py with its reason)"))
             if SPEAK.search(code):
                 breaches.append((name, i + 1, "speech", "a string literal spoken: localize it (loc::text)"))
+    # walked
+    walk_text = "\n".join(lines(os.path.join(ROOT, "tools", "walk.py")))
+    walked = set(re.findall(r'"([a-z_.:]+)"', walk_text))
+    for name in sorted(os.listdir(APP)):
+        if not name.endswith(".cpp"):
+            continue
+        for i, line in enumerate(lines(os.path.join(APP, name))):
+            for m in KEY.finditer(line):
+                key = m.group(1) or m.group(2)
+                if key in UNWALKED:
+                    continue
+                ok = any(w.startswith(key) for w in walked) if key.endswith(":") else key in walked
+                if not ok:
+                    breaches.append((name, i + 1, "walked", f"the screen {key!r} is not read by tools/walk.py "
+                                     "(a scenario for it, or UNWALKED in tools/lint.py with why not)"))
     for name, line, rule, what in breaches:
         print(f"src/app/{name}:{line}: [{rule}] {what}")
     if breaches:
