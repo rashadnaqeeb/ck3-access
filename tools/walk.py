@@ -1,23 +1,31 @@
-"""The regression walk: opens every modelled screen of the main menu in the running game, takes the mod's own
-reading of each (`core nav contexts`: every stop, what each row is under, every row as it would be spoken) and
-compares it with the reading recorded earlier. A change to shared code that alters an older screen shows up here
-as a diff, instead of weeks later as a screen that reads wrong.
+"""The regression walk: opens every modelled screen in the running game, checks what does not drift, and takes a
+snapshot of each for the replay (tools/replay.py).
 
-  uv run tools/walk.py              walk and compare with the recorded readings; exit status 1 on any difference
-  uv run tools/walk.py record       walk and record: the readings become the ones to compare with
-  uv run tools/walk.py only NAME... walk only these (main_menu, new_game, settings, ...), comparing
+What it CHECKS on every screen (and fails on): the mod's screen is the one expected (its model fits: not the
+fallback, no "THE MODEL DOES NOT FIT" since the walk began), it has the same Tab-stops as when last recorded, and
+no row is unlabelled or empty. What it only REPORTS: the words that changed since the recording (a day passing,
+a child born, the Character of the Week, another save: the game's state, not the code). The words are the
+replay's to check: it runs the code against snapshots that never move on.
+
+  uv run tools/walk.py              the front end: walk, check, take snapshots (into snapshots/new/), check that the
+                                    replay reads each new snapshot as the game did; exit status 1 on a failure
+  uv run tools/walk.py record       the same, then record: the readings, and the new snapshots replace the replay's
+                                    (and the replay's outputs for them are recorded)
+  uv run tools/walk.py only NAME... the front end, only these screens (main_menu, new_game, settings, ...)
   uv run tools/walk.py --win ...    the same against the game in the Windows VM (tools/ck3.py --win), with readings
-                                    of its own
+                                    of its own (and no snapshots)
   uv run tools/walk.py ingame [record]
-                                    the in-game walk: loads the fixed test save `ck3access_walk` (kept in this
-                                    machine's save games; make it again with Save Game if it is lost), reads the
-                                    hub, the mod's Ctrl screens and the character window, and exits to the main menu
+                                    in a game: loads the fixed save `ck3access_walk` (this machine's save games; make it
+                                    again with Save Game from any game if it is lost), sets up each scenario of INGAME
+                                    with keys and console commands (an event fired, a toast sent, a vassal's window
+                                    opened), and exits to the main menu WITHOUT SAVING, so whatever a scenario did to
+                                    the game is gone. It never unpauses.
 
 Needs the game at the main menu and MUTED (it refuses otherwise): it presses keys inside the game. It presses Enter
-only on a row whose label it has just read back and that is in its own list below, and it never presses Start,
-Continue, a save or a server. The readings hold the game's text and this machine's saves and account, so they live
-beside the screenshots in the install folder (CK3ACCESS_DIR/walk), never in the repo."""
-import difflib, os, re, sys, time
+only on a row it has just read back, and it never presses Start, Continue, a save or a server. The readings and
+snapshots hold the game's text and this machine's saves, so they live in the install folder (CK3ACCESS_DIR/walk,
+CK3ACCESS_DIR/snapshots), never in the repo."""
+import difflib, os, re, shutil, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ck3
@@ -45,17 +53,33 @@ SCREENS = [
 ]
 
 
-# The in-game walk: the fixed save it loads, and what it reads there: (name, key, the screen it must bring up).
+# The in-game walk: the fixed save it loads, and its scenarios. Each is (name, steps, the screen they must bring up,
+# steps that close it again); after them, Escape is pressed until the hub is back. A step is one of:
+#   "key K"             a key pressed in the game, as `ck3.py key` does ("f1", "ctrl+a", "1")
+#   "console C"         a console command (the `console` probe; dev runs are in debug mode): what makes a state
+#                       the save does not have (an event fired, a toast sent). Undone by leaving without saving.
+#   "enter LABEL@STOP"  Enter on the row of that label (in that Tab-stop), after reading back that focus is on it
+#   "last STOP"         Enter on the last row of that Tab-stop, after reading back that focus is on it
+#   "wait SCREEN"       until the mod's current screen is that one
 WALK_SAVE = "ck3access_walk"
 INGAME = [
-    ("game.alerts", "ctrl+a", "mod.alerts"),
-    ("game.messages", "ctrl+m", "mod.messages"),
-    ("game.resources", "ctrl+r", "mod.resources"),
-    ("game.in_progress", "ctrl+w", "mod.in_progress"),
-    ("game.character_window", "f1", "character_window"),
-    # The character window with the player's memories open as its last stop (its actions stop: Barbershop, then
-    # Memories).
-    ("game.character_memories", ["f1", "shift+tab", "down", "enter"], "character_window"),
+    ("game.alerts", ["key ctrl+a"], "mod.alerts", []),
+    ("game.messages", ["key ctrl+m"], "mod.messages", []),
+    ("game.resources", ["key ctrl+r"], "mod.resources", []),
+    ("game.in_progress", ["key ctrl+w"], "mod.in_progress", []),
+    ("game.character_window", ["key f1"], "character_window", []),
+    # the window with the player's memories open as its last stop
+    ("game.character_memories", ["key f1", "wait character_window", "enter See the Memories of this character@actions"],
+     "character_window", []),
+    # another character's window: the last of the player's family (a sibling in this save)
+    ("game.relative_window", ["key f1", "wait character_window", "last tabs"], "character_window", []),
+    # a character event with five options (the game's own test event; choosing one is undone with the rest)
+    ("game.event", ["console event debug.0002"], "event:character_event", ["key 1", "last options"]),
+    ("game.toast", ["console effect send_interface_toast = { title = ck3access_walk_toast desc = ck3access_walk_desc }"],
+     "mod.toast", []),
+    ("game.message_popup", ["console effect send_interface_message = { type = event_generic_neutral "
+                            "message_filter_type = custom_message title = ck3access_walk_popup desc = ck3access_walk_desc }"],
+     "message_popup", []),
 ]
 
 
@@ -156,13 +180,19 @@ def reading(mask=()):
 SNAPPED = []   # the snapshots this walk took, for the fidelity check at its end
 
 
+SCREEN_OF = {}  # the mod's screen each reading was taken on
+
+
 def take(name, mask=()):
-    """The screen's reading (reading()), and a snapshot of it for tools/replay.py under the same name."""
+    """The screen's reading (reading()), and a snapshot of it for tools/replay.py under the same name, in
+    snapshots/new/ until `record` makes it the replay's."""
     text = reading(mask)
-    answer = ck3.snapshot(name)
-    if not answer.startswith("written"):
-        raise Stop(f"no snapshot of {name}: {answer.strip()}")
-    SNAPPED.append(name)
+    SCREEN_OF[name] = current()
+    if not ck3.WIN:
+        answer = ck3.snapshot("new/" + name)
+        if not answer.startswith("written"):
+            raise Stop(f"no snapshot of {name}: {answer.strip()}")
+        SNAPPED.append(name)
     return text
 
 
@@ -213,9 +243,47 @@ def walk(names):
     return found
 
 
-def walk_ingame():
-    """Loads the fixed save from the main menu, reads the game's screens, and goes back to the main menu. It presses
-    Enter only on rows it has just read back: the walk's save, Load, Exit Game, Exit to Main Menu."""
+def focus_last(stop):
+    """Moves focus to the last row of a Tab-stop: Tab until focus is in it, then End."""
+    for _ in range(12):
+        at = next((x for x in rows() if x[1]), None)
+        if at and at[0] == stop:
+            break
+        press("tab")
+    else:
+        raise Stop(f"Tab never reached the stop {stop!r}")
+    press("end")
+    r = rows()
+    last = [x for x in r if x[0] == stop][-1:]
+    at = next((x for x in r if x[1]), None)
+    if not last or at != last[0]:
+        raise Stop(f"End did not reach the last row of {stop!r} (focus is on {at!r})")
+
+
+def step(s):
+    kind, _, arg = s.partition(" ")
+    if kind == "key":
+        press(arg)
+    elif kind == "console":
+        answer = ck3.probe("console", arg)
+        if "succeeded" not in answer:
+            raise Stop(f"the console refused {arg!r}: {answer.strip()}")
+        time.sleep(0.5)
+    elif kind == "enter":
+        label, _, stop = arg.partition("@")
+        activate(label, stop or None)
+    elif kind == "last":
+        focus_last(arg)
+        press("enter")
+    elif kind == "wait":
+        wait(f"the screen {arg}", lambda: current() == arg)
+    else:
+        raise Stop(f"unknown step {s!r}")
+
+
+def walk_ingame(names):
+    """Loads the fixed save from the main menu, sets up and reads each scenario, and goes back to the main menu
+    without saving. It presses Enter only on rows it has just read back."""
     found = {}
     if current() != HOME:
         raise Stop(f"the game is not at the main menu (the mod's current screen is {current()!r})")
@@ -227,19 +295,23 @@ def walk_ingame():
     wait("the game to load (the hub)", lambda: current() == "hub", seconds=240)
     time.sleep(2)   # the HUD fills in its panels over a few frames after the date shows
     found["game.hub"] = take("game.hub")
-    for name, keys, screen in INGAME:
-        keys = [keys] if isinstance(keys, str) else keys
-        for key in keys:
-            press(key)
+    for name, steps, screen, close in INGAME:
+        if names and name not in names:
+            continue
+        for s in steps:
+            step(s)
         wait(f"the screen {screen}", lambda: current() == screen)
+        time.sleep(0.5)
         found[name] = take(name)
-        # Escape until the hub: one press per thing opened (a window over a window takes two), each waited out before
-        # the next is pressed, so none goes on to open the in-game menu.
-        for _ in range(len(keys) if len(keys) > 1 else 1):
+        for s in close:
+            step(s)
+        # Escape until the hub, each press waited out before the next, so none goes on to open the in-game menu.
+        for _ in range(6):
+            if current() == "hub":
+                break
             press("escape")
             try:
                 wait("the hub", lambda: current() == "hub", seconds=2)
-                break
             except Stop:
                 continue
         wait("the hub", lambda: current() == "hub")
@@ -255,10 +327,50 @@ def walk_ingame():
 # The multiplayer checksum is on four screens and changes with every game patch: left out of the comparison (it is
 # still in what is recorded), so a patch shows only what it changed in the screens themselves.
 CHECKSUM = re.compile(r"(Checksum:? \(?)[0-9a-f]{4}\b")
+ROLES = ("button", "toggle", "slider", "radio button", "combo box", "tab", "edit", "unlabelled")
+EXPECTED = {}   # name -> the screen it must be read on, from SCREENS and INGAME
 
 
 def steady(text):
     return CHECKSUM.sub(r"\1####", text)
+
+
+def stops(text):
+    return [line[len("-- stop "):].split("   (")[0] for line in text.splitlines() if line.startswith("-- stop ")]
+
+
+def problems(name, text, recorded, gave_up):
+    """What is wrong with a screen's reading, whatever day it is in the game."""
+    out = []
+    expected = EXPECTED.get(name) or EXPECTED.get(name.split(".")[0])   # a tab's reading: its screen's
+    if expected and SCREEN_OF.get(name) != expected:
+        out.append(f"read on {SCREEN_OF.get(name)!r}, not {expected!r} (the fallback, or another screen)")
+    out += [f"its model gave up: {g}" for g in gave_up if g.split(":")[0] == expected]
+    for line in text.splitlines():
+        if line.startswith(("-- stop ", "   under:", "   region:")):
+            continue
+        first = line.strip().split(",")[0].strip()
+        if not line.strip() or first in ROLES:
+            out.append(f"an unlabelled row: {line.strip()!r}")
+    if recorded is not None and stops(text) != stops(recorded):
+        out.append(f"its stops are {stops(text)}, recorded {stops(recorded)}")
+    return out
+
+
+def give_ups():
+    return [line[len("gave up: "):] for line in ck3.core("screens").splitlines() if line.startswith("gave up: ")]
+
+
+def promote(names):
+    """The new snapshots become the replay's, and the replay's outputs for them are recorded."""
+    new = os.path.join(replay.SNAPSHOTS, "new")
+    for name in names:
+        shutil.move(os.path.join(new, name + ".json"), os.path.join(replay.SNAPSHOTS, name + ".json"))
+    os.makedirs(replay.RECORDED, exist_ok=True)
+    for name in names:
+        for keys in replay.cases_of(name):
+            with open(replay.case_file(name, keys), "w") as f:
+                f.write(replay.compared_text(replay.run(name, keys)))
 
 
 def main():
@@ -274,45 +386,61 @@ def main():
         args = args[1:]
     record = args[:1] == ["record"]
     names = args[1:] if args[:1] in (["only"], ["record"]) else []
+    for name, _, screen, _ in SCREENS:
+        EXPECTED[name] = screen
+    for name, _, screen, _ in INGAME:
+        EXPECTED[name] = screen
+    EXPECTED.update({HOME: HOME, "game.hub": "hub"})
     state = ck3.core("status")
     if "unreachable" in state:
         sys.exit("the game is not running (or its dev server does not answer): `ck3.py status`")
     if "MUTED" not in state:
         sys.exit("THE VOICE IS ON: the walk presses keys in the game and the user would hear all of it. `ck3.py voice off` first.")
+    before = give_ups()
     try:
-        found = walk_ingame() if ingame else walk(names)
+        found = walk_ingame(names) if ingame else walk(names)
     except Stop as e:
         sys.exit(f"WALK STOPPED: {e}. Nothing was recorded. Look with `ck3.py nav` and `ck3.py shot`.")
+    gave_up = give_ups()[len(before):]
     base = os.path.join(FOLDER, "recorded")   # FOLDER is the Windows one after --win
     os.makedirs(base, exist_ok=True)
+    failed = changed = 0
+    for name, text in found.items():
+        path = os.path.join(base, name + ".txt")
+        old = open(path).read() if os.path.isfile(path) else None
+        wrong = problems(name, text, old, gave_up)
+        if wrong:
+            failed += 1
+            print(f"FAIL  {name}")
+            for w in wrong:
+                print("        " + w[:300])
+        elif old is None:
+            print(f"NEW   {name}: no recorded reading (`walk.py record` makes one)")
+        elif steady(old) == steady(text):
+            print(f"same  {name}")
+        else:
+            changed += 1
+            print(f"words {name}: the same screen, the game's words changed (the replay checks the code)")
+            for line in list(difflib.unified_diff(steady(old).splitlines(), steady(text).splitlines(), "recorded", "now", lineterm="", n=0))[2:14]:
+                print("        " + line[:200])
     # Each screen was also snapshotted: the replay, with this same code, must read each as the game did.
-    replay.build()
-    unfaithful = replay.fidelity(SNAPPED)
-    if record:
+    unfaithful = 0
+    if SNAPPED:
+        replay.build()
+        unfaithful = replay.fidelity(["new/" + n for n in SNAPPED])
+    if record and not failed and not unfaithful:
         for name, text in found.items():
             with open(os.path.join(base, name + ".txt"), "w") as f:
                 f.write(text)
-        print(f"recorded {len(found)} readings in {base}: " + ", ".join(found))
-        sys.exit(1 if unfaithful else 0)
-    differ = 0
-    for name, text in found.items():
-        path = os.path.join(base, name + ".txt")
-        if not os.path.isfile(path):
-            print(f"NEW   {name}: no recorded reading (`walk.py record` makes one)")
-            differ += 1
-            continue
-        old = steady(open(path).read())
-        text = steady(text)
-        if old == text:
-            print(f"same  {name}")
-            continue
-        differ += 1
-        print(f"DIFF  {name}")
-        for line in list(difflib.unified_diff(old.splitlines(), text.splitlines(), "recorded", "now", lineterm="", n=1))[:60]:
-            print("        " + line[:300])
-    print(f"{len(found) - differ} of {len(found)} readings are as recorded" + ("" if not differ else f"; {differ} DIFFER"))
-    print(f"{len(SNAPPED) - unfaithful} of {len(SNAPPED)} snapshots replay as the game read them")
-    sys.exit(1 if differ or unfaithful else 0)
+        promote(SNAPPED)
+        print(f"recorded {len(found)} readings in {base}, and {len(SNAPPED)} snapshots for the replay")
+    elif record:
+        print("NOTHING RECORDED: fix what failed first")
+    print(f"{len(found) - failed} of {len(found)} screens pass" + (f"; {failed} FAIL" if failed else "")
+          + (f"; {changed} with changed words" if changed else ""))
+    if SNAPPED:
+        print(f"{len(SNAPPED) - unfaithful} of {len(SNAPPED)} snapshots replay as the game read them")
+    sys.exit(1 if failed or unfaithful else 0)
 
 
 if __name__ == "__main__":

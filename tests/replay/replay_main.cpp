@@ -140,7 +140,10 @@ int main(int argc, char** argv) {
   std::printf("== reading in the game\n%s", replay::world().reading.c_str());
   std::printf("== spoken\n%s", spoken.c_str());
   std::printf("== game calls\n");
-  for (std::size_t i = calls_from; i < replay::world().calls.size(); ++i) std::printf("%s\n", replay::world().calls[i].c_str());
+  // A call repeated on every tick (a toast held while it shows) once: how many ticks the replay ran is not the code's.
+  const std::vector<std::string>& calls = replay::world().calls;
+  for (std::size_t i = calls_from; i < calls.size(); ++i)
+    if (i == calls_from || calls[i] != calls[i - 1]) std::printf("%s\n", calls[i].c_str());
   std::printf("== not recorded\n");
   std::vector<std::string> seen;
   for (const std::string& m : replay::world().missing) {

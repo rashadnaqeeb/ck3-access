@@ -66,17 +66,21 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
 
 ## Checking
 
-- `uv run tools/walk.py [record | only NAME...]`: the regression walk (30 s; the game running, muted, at the main
-  menu). It opens every modelled screen, takes the mod's reading of each (`core nav contexts`: stops, what each row
-  is under, regions, every row as spoken) and compares it with the reading recorded before (kept in the dev
-  folder's `walk/`, never in the repo: it is the game's text and this machine's saves). A deliberate change to a
-  screen is followed by `walk.py record`, after reading the diff. The multiplayer checksum (four screens, new with
-  every game patch) is left out. It presses Enter only on a row it has just read back, and reads the main menu last
-  (the game stops suggesting an achievement once the multiplayer screens have been open).
-- `uv run tools/walk.py ingame [record]`: the in-game walk (a few minutes; from the main menu). It loads the fixed
-  save `ck3access_walk` (this machine's save games; make it again with Save Game from any game if it is lost), reads
-  the hub, the mod's Ctrl screens and the character window, and exits to the main menu. Run it after a change to
-  the in-game screens or to shared code; `tools/check.sh` does not run it. It leaves Continue offering that save.
+- `uv run tools/walk.py [record | only NAME...]`: the regression walk of the front end (30 s; the game running,
+  muted, at the main menu). It opens every modelled screen and CHECKS what does not drift: the screen is the
+  model's (not the fallback; no model gave up), it has the Tab-stops recorded, no row is unlabelled or empty.
+  Changed WORDS are only reported ("words"): the game's state moves (the Character of the Week, the save Continue
+  offers), and the words are the replay's to check. It snapshots every screen into `snapshots/new/` and checks the
+  replay reads each as the game did. `record` (after reading what it says) keeps the readings and makes the new
+  snapshots the replay's. It presses Enter only on a row it has just read back, and reads the main menu last (the
+  game stops suggesting an achievement once the multiplayer screens have been open). The multiplayer checksum is
+  left out of the words.
+- `uv run tools/walk.py ingame [record]`: the same in a game (a few minutes; from the main menu). It loads the
+  fixed save `ck3access_walk` (this machine's save games; make it again with Save Game from any game if it is
+  lost), runs each scenario of `INGAME` (keys, and console commands that make a state the save lacks: an event
+  fired with `event debug.0002`, a toast, a message pop-up; a relative's window), and leaves for the main menu
+  WITHOUT SAVING, so nothing a scenario did stays. It never unpauses. A new in-game screen gets a scenario there,
+  set up by console when the save does not show it. It leaves Continue offering that save.
 - The first run after a game patch verifies the game's files for a minute at the main menu: Continue and Load say
   "No Save Game found" and the multiplayer buttons are disabled until it is done. The walk fails then; wait.
 - `core status` shows the cost per frame ("tick cost"). Look at it with a new screen open, and with its longest

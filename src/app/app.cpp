@@ -230,6 +230,7 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
       std::error_code ec;
       std::filesystem::create_directories(folder, ec);
       const std::string path = folder + "/" + snap + ".json";
+      std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);   // "new/main_menu"
       const std::string error = snapshot::write(path, mod);
       sv->out(sink, "%s (%d tooltips asked in %.0f ms)\n", error.empty() ? ("written " + path).c_str() : error.c_str(), tips, ms);
       return true;
@@ -299,6 +300,7 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
     for (core::Screen* s : g->screens.stack())
       sv->out(sink, "%s layer %d%s\n", std::string(s->key()).c_str(), s->layer(), s->deepest() != s ? " (has a child screen)" : "");
     core::Screen* current = g->screens.current();
+    for (const std::string& gave_up : ModelledScreen::give_ups()) sv->out(sink, "gave up: %s\n", gave_up.c_str());
     sv->out(sink, "current: %s; the mod %s the keyboard\n", current ? std::string(current->key()).c_str() : "(none)",
             g->screens.owns_keyboard() ? "owns" : "does not own");
     return true;

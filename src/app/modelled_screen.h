@@ -42,6 +42,9 @@ class ModelledScreen : public core::Screen {
 
   // Dev (`core fail_screen KEY`): the screen with this key reports a missing part in every build, to see it give up.
   static void fail_on_request(std::string key);
+  // Every time a model gave its surface back since the core started: "settings: not found: tabs" (`core screens`
+  // lists them; the walk fails on one).
+  static const std::vector<std::string>& give_ups();
 
  protected:
   // The screen's content, read from `surface` (checked: its widget is on screen).

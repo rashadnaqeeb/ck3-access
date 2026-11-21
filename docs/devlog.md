@@ -1733,3 +1733,17 @@ Five things that were rules without a tool behind them.
 - Moved: the JSON of the launcher into `src/core/json.h` (with a compact writer); `hud.cpp`'s session reads into
   `hud_session.cpp` and `keys.cpp`'s names into `key_names.cpp`, so the replay links what reads the tree alone.
 
+## 2026-11-21: the walk checks what does not drift; in-game scenarios set up by console
+
+- The walk no longer fails on changed words (a child born, another day: the game's state). It fails when a
+  screen is not its model's, a model gave up (`core screens` now lists every give-up since the core started), the
+  Tab-stops differ from the recording, or a row is unlabelled or empty; changed words are reported. It snapshots
+  into `snapshots/new/`, and `record` makes those the replay's.
+- In-game scenarios: steps of keys, console commands, Enter on a row read back, Enter on a stop's last row. New:
+  a relative's window (the last row of the Family tab: the player's half brother), the game's test event
+  `debug.0002` (five options), a toast, a message pop-up (both by `effect send_interface_...`). The walk leaves
+  without saving.
+- Driven: `walk.py ingame record` 11 of 11 pass, 11 of 11 snapshots replay as the game read them; `walk.py
+  record` 16 of 16, 16 of 16; `replay.py` 100 of 100. An event's number keys driven live for the first time
+  (`2`: "Options, One baby please, button, 2 of 5"; `5`: "Surprise me, button, 5 of 5").
+

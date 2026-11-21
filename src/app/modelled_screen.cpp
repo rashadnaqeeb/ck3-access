@@ -6,7 +6,10 @@
 namespace ck3::app {
 namespace {
 std::string g_fail_key;   // dev: see fail_on_request
+std::vector<std::string> g_give_ups;
 }  // namespace
+
+const std::vector<std::string>& ModelledScreen::give_ups() { return g_give_ups; }
 
 void ModelledScreen::fail_on_request(std::string key) { g_fail_key = std::move(key); }
 
@@ -74,6 +77,7 @@ void ModelledScreen::build(core::GraphBuilder& b) {
   if (missing_.empty()) return;   // whole, or waiting for a part to be shown
   b.discard();   // half a reading of a window the model does not fit: the fallback's, from the next render, is the one heard
   given_up_ = true;
+  g_give_ups.push_back(key_ + ": not found: " + missing_);
   for (const auto& [layer, surface] : claims_) release(layer, surface);
   log_line("screen " + key_ + ": THE MODEL DOES NOT FIT what the game shows in " + layer_name_ + "/" + surface_name_ + ": " +
            "not found: " + missing_ +
