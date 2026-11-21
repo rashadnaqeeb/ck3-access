@@ -139,7 +139,8 @@ Two ways to step through the map, both still being thought through (the user: "n
   Europe > West Europe > Britannia, each leaf a list of duchies), then the duchies, counties and baronies; kingdoms
   and empires skipped. Same lists, sections and keys. Every landed county is in a world region; 114 Himalayan and
   Burmese ones are in two (Page Up there goes back the way you came, else the first). A title never has two de jure
-  parents.
+  parents. The five regions the game leaves unnamed get the mod's own names in all nine languages (the user):
+  North-West Africa, North-East Africa, the Western Sahara, the Central Sahara, Asia and India.
 - The camera always glides (the game's pan; measured live, Ireland to Constantinople in about a second) and only
   ever moves the camera: the mod never sets the game's sound itself. Zoom, chosen from the map's sound (`docs/game-facts.md`,
   "The map's audio and the camera") and to be tuned by ear: barony step 0 (its own holding and two or three around
