@@ -76,12 +76,14 @@ Widget first_where_any(Widget w, Is is, int depth = 0) {
   return nullptr;
 }
 // Every visible widget at or under `w`, depth first in the game's order, that `is` says yes to. The OUTERMOST ones:
-// a match's own children are not looked in (the texts of a box, not a text's parts).
+// a match's own children are not looked in (the texts of a box, not a text's parts). No deeper than `max_depth`
+// below `w`. A search that must not go into some part matches that part too and leaves it out of what it uses (the
+// texts but not a grid's: all_where(w, is text or grid), then the texts).
 template <class Is>
-std::vector<Widget> all_where(Widget w, Is is) {
+std::vector<Widget> all_where(Widget w, Is is, int max_depth = 40) {
   std::vector<Widget> out;
   const auto walk = [&](const auto& self, Widget x, int depth) -> void {
-    if (!x || depth > 40 || hidden(x)) return;
+    if (!x || depth > max_depth || hidden(x)) return;
     if (is(x)) { out.push_back(x); return; }
     for (Widget k : children(x)) self(self, k, depth + 1);
   };
@@ -90,10 +92,10 @@ std::vector<Widget> all_where(Widget w, Is is) {
 }
 // The same, and inside each match too: every match at any depth.
 template <class Is>
-std::vector<Widget> every_where(Widget w, Is is) {
+std::vector<Widget> every_where(Widget w, Is is, int max_depth = 40) {
   std::vector<Widget> out;
   const auto walk = [&](const auto& self, Widget x, int depth) -> void {
-    if (!x || depth > 40 || hidden(x)) return;
+    if (!x || depth > max_depth || hidden(x)) return;
     if (is(x)) out.push_back(x);
     for (Widget k : children(x)) self(self, k, depth + 1);
   };

@@ -65,11 +65,9 @@ std::shared_ptr<core::TooltipDoc> doc_of(const game::TooltipText& tip, game::Wid
 }
 
 // The linked words in the texts at and under a row's own widget ("Culture: Polabian" links Culture).
-void row_links(game::Widget w, int depth, std::vector<core::TooltipLink>& out) {
-  if (depth > 40 || game::hidden(w)) return;
-  if (game::is_text(w))
-    for (const core::TextLink& link : core::clean_game_text(game::raw_text(w)).links) out.push_back(link_of(link, w, nullptr));
-  for (game::Widget k : game::children(w)) row_links(k, depth + 1, out);
+void row_links(game::Widget w, std::vector<core::TooltipLink>& out) {
+  for (game::Widget t : game::every_where(w, [](game::Widget x) { return game::is_text(x); }))
+    for (const core::TextLink& link : core::clean_game_text(game::raw_text(t)).links) out.push_back(link_of(link, t, nullptr));
 }
 
 // Whether two lines say the same thing: their punctuation, spacing and case aside ("Achievements, Not Available" is
@@ -138,7 +136,7 @@ std::string ItemNodes::label(const std::vector<game::Item>& items, std::size_t i
 void ItemNodes::open_tooltip(core::Screen& screen, game::Widget tip_from, game::Widget row) {
   std::shared_ptr<core::TooltipDoc> own = game::is_widget(tip_from) ? doc_of(game::tooltip_with_links(tip_from), tip_from) : nullptr;
   std::vector<core::TooltipLink> links;
-  if (row && game::is_widget(row)) row_links(row, 0, links);
+  if (row && game::is_widget(row)) row_links(row, links);
   core::TooltipScreen::follow(screen, std::move(own), std::move(links));
 }
 

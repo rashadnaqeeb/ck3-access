@@ -35,10 +35,10 @@ constexpr const char* kSurface = "jomini_encyclopedia";
 
 // An entry's two texts, in the .gui file's order: the heading, then the body.
 struct Entry { Widget title = nullptr, body = nullptr; };
-void texts_of(Widget w, Entry& out, int depth = 0) {
-  if (depth > 6 || out.body || game::hidden(w)) return;
-  if (game::is_text(w)) { (out.title ? out.body : out.title) = w; return; }
-  for (Widget k : game::children(w)) texts_of(k, out, depth + 1);
+void texts_of(Widget w, Entry& out) {
+  const std::vector<Widget> texts = game::all_where(w, [](Widget x) { return game::is_text(x); }, 6);
+  if (!texts.empty()) out.title = texts[0];
+  if (texts.size() > 1) out.body = texts[1];
 }
 
 class EncyclopediaScreen : public ModelledScreen {

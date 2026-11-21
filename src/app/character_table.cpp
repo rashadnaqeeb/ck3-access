@@ -112,14 +112,9 @@ CharacterTable::~CharacterTable() = default;
 std::vector<CharacterTable::Found> CharacterTable::find(Widget w) {
   std::vector<Found> out;
   if (!lists::available() || !w) return out;
-  std::vector<Widget> grids;
   // depth first, the game's order; a grid's own entries are not searched (a list inside a list's entry is not one)
-  std::function<void(Widget, int)> walk = [&](Widget x, int depth) {
-    if (depth > 60 || game::hidden(x)) return;
-    if (game::is_grid(x) && lists::is_character_grid(x)) { grids.push_back(x); return; }
-    for (Widget k : game::children(x)) walk(k, depth + 1);
-  };
-  walk(w, 0);
+  const std::vector<Widget> grids =
+      game::all_where(w, [](Widget x) { return game::is_grid(x) && lists::is_character_grid(x); }, 60);
   for (Widget grid : grids) {
     // The list's part of the window: the nearest box above the grid that also holds the list's sort order button
     // (lists.gui, `hbox_list_sort_buttons`); without one, the scrolling area around the grid.

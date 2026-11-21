@@ -174,14 +174,13 @@ class GameRulesScreen : public ModelledScreen {
     b.add_item(core::ControlId::referenced(panel, core::Key(key)), vt);
   }
 
-  static void collect_texts(Widget w, std::vector<std::string>& out, int depth = 0) {
-    if (depth > 20 || game::hidden(w)) return;
-    if (game::name(w) == "buttons") return;   // a button's caption is not the panel's text
-    if (game::is_text(w)) {
-      std::string t = game::speakable(game::raw_text(w));
+  // The panel's texts, not the ones in its `buttons` (a button's caption is not the panel's text).
+  static void collect_texts(Widget w, std::vector<std::string>& out) {
+    for (Widget x : game::all_where(w, [](Widget y) { return game::is_text(y) || game::name(y) == "buttons"; }, 20)) {
+      if (game::name(x) == "buttons") continue;
+      std::string t = game::speakable(game::raw_text(x));
       if (!t.empty()) out.push_back(std::move(t));
     }
-    for (Widget k : game::children(w)) collect_texts(k, out, depth + 1);
   }
 
   // The presets (a dropdown the game gives no name, then Save and Delete) or the filter (its title, then the

@@ -66,19 +66,13 @@ std::string without_colon(std::string s) {
 // picture reads: the texts in their groups, the groups last to first.
 std::string character_label(Widget button) {
   std::vector<std::pair<Widget, std::vector<std::string>>> groups;
-  const auto collect = [&](const auto& self, Widget w, int depth) -> void {
-    if (depth > 40 || game::hidden(w)) return;
-    if (game::is_text(w)) {
-      const std::string t = game::speakable(game::raw_text(w));
-      if (t.empty()) return;
-      const Widget p = game::parent(w);
-      if (groups.empty() || groups.back().first != p) groups.push_back({p, {}});
-      groups.back().second.push_back(t);
-      return;
-    }
-    for (Widget k : game::children(w)) self(self, k, depth + 1);
-  };
-  collect(collect, button, 0);
+  for (Widget w : game::texts_under(button)) {
+    const std::string t = game::speakable(game::raw_text(w));
+    if (t.empty()) continue;
+    const Widget p = game::parent(w);
+    if (groups.empty() || groups.back().first != p) groups.push_back({p, {}});
+    groups.back().second.push_back(t);
+  }
   std::vector<std::string> parts;
   for (auto g = groups.rbegin(); g != groups.rend(); ++g)
     for (const std::string& t : g->second) parts.push_back(t);
@@ -338,14 +332,9 @@ class NewGameScreen : public ModelledScreen {
   // list to pick from, each setting with what it does. The game applies it at once here, arrow press by arrow press.
   void add_difficulty(core::GraphBuilder& b, Widget mini) {
     core::Screen* screen = this;
-    std::vector<Widget> texts, arrows;
-    const auto collect = [&](const auto& self, Widget w, int depth) -> void {
-      if (depth > 12 || game::hidden(w)) return;
-      if (game::is_button(w)) { arrows.push_back(w); return; }
-      if (game::is_text(w)) texts.push_back(w);
-      for (Widget k : game::children(w)) self(self, k, depth + 1);
-    };
-    collect(collect, mini, 0);
+    std::vector<Widget> texts, arrows;   // the buttons (not looked inside) and the texts, in order
+    for (Widget w : game::all_where(mini, [](Widget x) { return game::is_button(x) || game::is_text(x); }, 12))
+      (game::is_button(w) ? arrows : texts).push_back(w);
     if (texts.size() < 2) return;
     const std::string label = without_colon(game::speakable(game::raw_text(texts[0])));
     const Widget shown = texts[1];

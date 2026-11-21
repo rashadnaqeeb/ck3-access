@@ -65,15 +65,13 @@ class CreditsScreen : public ModelledScreen {
   }
 
  private:
-  static void find_text(Widget w, Widget& best, std::size_t& longest, int depth = 0) {
-    if (depth > 8 || game::hidden(w)) return;
-    if (game::is_text(w)) {
-      const std::size_t n = game::raw_text(w).size();
-      if (n > longest) { longest = n; best = w; }
-      return;
+  // The longest text at or under `w`, outside the portraits' grid and the scroll bar.
+  static void find_text(Widget w, Widget& best, std::size_t& longest) {
+    for (Widget x : game::all_where(w, [](Widget y) { return game::is_text(y) || game::is_grid(y) || game::is_slider(y); }, 8)) {
+      if (!game::is_text(x)) continue;
+      const std::size_t n = game::raw_text(x).size();
+      if (n > longest) { longest = n; best = x; }
     }
-    if (game::is_grid(w) || game::is_slider(w)) return;   // the portraits; the scroll bar
-    for (Widget k : game::children(w)) find_text(k, best, longest, depth + 1);
   }
 
   void add_credits(core::GraphBuilder& b, const std::string& raw) {

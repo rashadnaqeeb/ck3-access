@@ -41,22 +41,10 @@ std::vector<Widget> entries(Widget feed_surface, Parts& parts) {
 
 // What a message is about: the shown portrait and coat-of-arms buttons in its text area.
 std::vector<Widget> links_of(Widget entry) {
-  std::vector<Widget> out;
   // Built only for an entry the game has folded open (Enter folds it first): absent is no fault.
   const Widget area = Parts::optional(entry, "message_feed_text_area");
-  if (!area) return out;
-  std::function<void(Widget, int)> walk = [&](Widget w, int depth) {
-    if (depth > 30 || game::hidden(w)) return;
-    if (game::is_button(w) && w != area) {
-      if (game::is_portrait_or_coat(w)) {
-        out.push_back(w);
-        return;
-      }
-    }
-    for (Widget k : game::children(w)) walk(k, depth + 1);
-  };
-  walk(area, 0);
-  return out;
+  if (!area) return {};
+  return game::all_where(area, [area](Widget w) { return w != area && game::is_button(w) && game::is_portrait_or_coat(w); }, 30);
 }
 
 class MessagesScreen : public ModScreen {
