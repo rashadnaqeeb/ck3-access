@@ -100,6 +100,29 @@ Two ways to step through the map, both still being thought through (the user: "n
   117 x 117; a 10-pixel step lands in every province); crossing a border names the border's kind (river, large
   river, strait) and what changed. Clustering the whole map by culture costs under a millisecond (346 areas).
 
+### Mode one, the title-tree view (the user's decisions, 2026-11-21; research under way, nothing built)
+
+- Available whenever the game shows the map for picking: free browsing (the hub's Map stop becomes this view) and
+  every pick the game starts, which opens the view by itself: moving an army, travel and activity destinations,
+  interaction and decision targets. Escape leaves it.
+- The de jure tree only: barony (the province, the lowest level and the closest zoom), county, duchy, kingdom,
+  empire, and hegemony where one exists. Page Up goes to the de jure liege; on the highest title a place has
+  (a hegemony, an empire with none above, an orphan kingdom or duchy with nothing above) Page Up says it is the
+  top. Page Down goes back to the child you came up from, else the title's de jure capital child. The camera pans
+  and zooms to suit the level, closest at the barony.
+- One flat list per level, in sections that `Ctrl+Up` / `Ctrl+Down` jump between: the current title, then the
+  action (barony level only: move here, travel here, pick this), the titles under it, the neighbours of the same
+  tier, and during a pick a section of the valid targets near you by distance. Invalid places stay in the other
+  lists, saying so with the game's reason.
+- Each title speaks the game's own tooltip for it. Neighbours go clockwise from north, each with its direction and
+  its distance in the game's own measure (days at full army speed, if that is what the game uses). The camera moves
+  only on Enter (going to a child or neighbour), not while arrowing.
+- Water: sea zones can be stood on (fleets, embarking, sea travel). From barony to duchy the neighbours list the
+  sea zones themselves; from kingdom up, their sea regions. A sea zone's Page Up goes to its region; a zone with
+  no region stands alone at kingdom level and above.
+- Opens where it matters: the selected army's barony, the travel's start; free browsing where you last were,
+  else your capital barony.
+
 Conclusions so far: the game's map modes hold no information of their own (the colours come from getters the mod
 can read); keep the game's current mode as a lens, since the province tooltip follows it, and let the mod supply
 the overview a picture gives. Armies must be filtered by the fog of war (on 2026-11-19 all 19 were hidden from the
