@@ -421,7 +421,7 @@ void MapView::up(bool geography) {
     }
   }
   if (!liege) {
-    speech::speak(loc::text("map.top", {{"name", name(*at)}}), true);
+    speech::speak(loc::text("map.top"), true);
     return;
   }
   came_up_from_[*liege] = *at;
@@ -440,7 +440,7 @@ void MapView::down() {
                      capital());
   }
   if (!child) {
-    speech::speak(loc::text("map.bottom", {{"name", name(*at)}}), true);
+    speech::speak(loc::text("map.bottom"), true);
     return;
   }
   came_down_from_[*child] = *at;

@@ -1914,3 +1914,8 @@ Five things that were rules without a tool behind them.
 - Found on the way: the fallback's rows did not use the caption rule, so Revoke Title's Use a Hook check box was
   unlabelled with its name a row after it. `add_rows` now does (`captions::is_caption`, `label(items, i)`); no other
   recorded screen changed. Walk scenarios `game.grant_titles`, `game.revoke_title` (195 of 195 replays as recorded).
+- The user, on the mod's own words: "blind people are not 5 year olds ... terse, effective communication" (the
+  game's text stays as it is). The map's own messages shortened in all nine languages: "river", "major river",
+  "strait" (were "... crossing"), "Nothing above" and "Nothing below" (without the place's name), "Marching" (was
+  "Order given"), "No army can go there", "Unavailable", "Map unavailable in this game version". The rule is in
+  `.claude/rules/locale.md`.
