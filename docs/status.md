@@ -86,7 +86,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   replayed with no game, as taken and with key sequences; it runs in `tools/check.sh`. Every snapshot replays to
   the game's own reading. The stand-in game does not act on clicks, so a sequence across windows is several
   snapshots. The walk sets up the in-game states it reads with console commands (an event, a toast, a pop-up) and
-  leaves without saving; it fails only on what does not drift (the model fits, the stops, no unlabelled row).
+  leaves without saving; it fails only on what does not drift (the model fits, the stops, no unlabelled row). It reads
+  every modelled screen but four (tools/lint.py `UNWALKED`, with why).
 
 ## Not done
 

@@ -1812,5 +1812,5 @@ Five things that were rules without a tool behind them.
   without CHANGES.md.
 - Driven: walks 18 of 18 and 23 of 23, every snapshot replaying as the game read it; replay 162 of 162.
 - A slip of mine: trying the advice lesson, I pressed Skip Lesson on reactive_advice_tutorial_schemes, which the game
-  wrote into tutorial.txt as completed; that line is to come out of the file once the game is closed.
+  wrote into tutorial.txt as completed; with the game closed, that line was taken out of the file again.
 
