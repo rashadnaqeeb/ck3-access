@@ -468,6 +468,35 @@ here. Offsets are 1.21.0.3's.
   and Thomond 4, Munster 5, Ireland 7, Britannia 13 (files: kingdoms 4 to 20, empires 11 to 20). Steps 0 to 34 are
   distances 70 to 6500; 21 on is the flat map, 34 the paper map on a table (no icons).
 
+## The map's audio and the camera (2026-11-21, Mac; static by a research agent, LIVE where marked, probes `mapaudio`, `cam`)
+
+- Three layers (static): (1) one 2D nature bed, `event:/SFX/Ambience/2D/Nature/masterAmbienceSystem`, mixed by
+  nine global parameters (Desert, Field, Forest, Hills, Mountain, Ocean, River, Steppe, Taiga) from what is ON
+  SCREEN: 80 screen points (`sound/map/ambience/sensor_patterns.txt`) cast into the terrain about five times a
+  second, only after the camera moved (`CSensorRaycastSystem::Update`), nearer points counting more; plains,
+  farmlands, wetlands, floodplains and drylands all give Field, oasis River, impassable nothing. (2) 3D emitters on
+  holdings (city, castle, temple per culture or faith family; sieges, epidemics, winter, units, battles): at most
+  30, the nearest to the listener that were drawn last frame and are inside their own maximum distance
+  (`CHoldingGraphicsManager::CalculateWantedAudioInstances`), each coloured by its own province (terrain, fog,
+  siege, combat, season, disease, settlement size: `CGameAudio::UpdateMapParameters`). (3) `CameraHeight` and
+  `MapHeight`. Music does not follow the camera. The nature emitters in `audio_emitters.txt` are commented out.
+- The listener (static, `CJominiEars::UpdateFromJominiCamera`): above the look-at point at height 10 + 1990 x
+  (distance - 70) / 6430: step 0 10, 4 42, 5 53, 6 66, 7 80, 9 111, 12 166, 20 370, 34 2000.
+- LIVE (muted; FMOD still computes): every holding event (western, nordic and MENA castles; western, tribal and sea
+  cities; church, mosque and pagan temples) has min 8, max 80; the siege ambience max 100, `combat_ambience` 150,
+  winter 20 to 80. So holdings are heard only below step 7 (within about 79 map pixels of the centre at step 0, 68
+  at step 4, 59 at step 5, 46 at step 6; a land province is about 31 wide), sieges to about step 8, battles to
+  about step 11; above that only the nature bed.
+- LIVE: the bed's values are normalized so the strongest terrain is 1.0 (`getParameterByName`'s final value). Over
+  Thomond: Field leads at steps 0 to 4, Ocean from step 6 as the coast comes into view. Over Ravensburg: Field 1,
+  Hills 0.6 at step 0, Mountain 0.5 from step 4 (the Alps on screen). Over Saraychiq (the steppe): Desert and Steppe
+  1 at step 0. Over the Eastern Sahara wasteland at steps 0 to 8 the values did not change from the previous place:
+  an impassable province adds nothing, so a wasteland filling the screen keeps the last mix. `MapHeight` 54 at step
+  0, 154 at 4, 327 at 8, 510 (its cap) from 12; `CameraHeight` keeps rising. The paper map (step 30) still gave a
+  mix (Ocean 1 over Ireland); whether the bed is audible there is the banks' (not read).
+- LIVE: the camera's glide (`PanCameraToProvince`) eases in: Ireland to Constantinople (about 2,200 pixels) in
+  about a second, a neighbour in a fraction of that. Some wastelands are named by key: "ALPS 6", "ALPS 5".
+
 ## Keyboard shortcuts from a key event (read statically 2026-11-20; the direct call LIVE the same day)
 
 - The chain, every function read whole: `CSdlEvents::HandlePdxEventsNormal` (SDL_PollEvent; a key event becomes a

@@ -1828,3 +1828,7 @@ Five things that were rules without a tool behind them.
   spawned with the console effect `spawn_army` showed only as Special Soldiers); the movement tooltip for the
   selected army to Inis, Galway Bay and a wasteland; and the right-click order rebuilt from its parts, accepted while
   paused (the arrow showed).
+- The map's audio, live and muted (probe `mapaudio`: FMOD's own getParameterByName, getEvent, getMinMaxDistance
+  through the context's +0x80): holding sounds reach 80 units, so they fall silent from step 7 up; the nature bed
+  sampled at steps 0 to 30 over Thomond, Ravensburg, Saraychiq and the Eastern Sahara (a wasteland adds nothing).
+  The glide timed: about a second across Europe. Facts in `docs/game-facts.md`, "The map's audio and the camera".
