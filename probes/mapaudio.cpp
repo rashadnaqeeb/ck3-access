@@ -36,6 +36,95 @@ extern "C" void probe_run(const Services* sv, void* sink) {
         return;
     }
     const std::string arg = sv->arg;
+    if (arg == "playing") {
+        // every event description with live instances: System::getBankList, Bank::getEventList,
+        // EventDescription::getInstanceCount / getInstanceList / getPath, EventInstance::getPlaybackState /
+        // getVolume (FMOD's public API; read only)
+        auto banks = (int (*)(const void*, void**, int, int*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio6System11getBankListEPPNS0_4BankEiPi");
+        auto evlist = (int (*)(const void*, void**, int, int*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio4Bank12getEventListEPPNS0_16EventDescriptionEiPi");
+        auto icount = (int (*)(const void*, int*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio16EventDescription16getInstanceCountEPi");
+        auto ilist = (int (*)(const void*, void**, int, int*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio16EventDescription15getInstanceListEPPNS0_13EventInstanceEiPi");
+        auto path = (int (*)(const void*, char*, int, int*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio16EventDescription7getPathEPciPi");
+        auto state = (int (*)(const void*, int*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio13EventInstance16getPlaybackStateEP26FMOD_STUDIO_PLAYBACK_STATE");
+        auto volume = (int (*)(const void*, float*, float*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio13EventInstance9getVolumeEPfS2_");
+        if (!banks || !evlist || !icount || !ilist || !path || !state || !volume) { sv->out(sink, "missing FMOD call\n"); return; }
+        static void* bank[256];
+        static void* ev[4096];
+        static void* inst[256];
+        int nb = 0;
+        banks(sys, bank, 256, &nb);
+        for (int b = 0; b < nb; ++b) {
+            int ne = 0;
+            if (evlist(bank[b], ev, 4096, &ne)) continue;
+            for (int e = 0; e < ne; ++e) {
+                int n = 0;
+                if (icount(ev[e], &n) || n == 0) continue;
+                char p[512] = {};
+                int got = 0;
+                path(ev[e], p, sizeof p, &got);
+                int ni = 0, playing = 0;
+                ilist(ev[e], inst, 256, &ni);
+                float loudest = 0;
+                for (int i = 0; i < ni; ++i) {
+                    int st = -1;
+                    float v = 0, fv = 0;
+                    state(inst[i], &st);
+                    volume(inst[i], &v, &fv);
+                    if (st == 0) ++playing;   // FMOD_STUDIO_PLAYBACK_PLAYING
+                    if (fv > loudest) loudest = fv;
+                }
+                sv->out(sink, "%d instance(s), %d playing, volume %.2f: %s\n", n, playing, loudest, p);
+            }
+        }
+        return;
+    }
+    if (arg == "bed") {
+        // the nature bed's parameters (EventDescription::getParameterDescriptionCount/ByIndex: the name is the
+        // description's first field) and how audible its instance is: EventInstance::getChannelGroup, then the
+        // core's ChannelControl::getAudibility on the group and its sub-groups (ChannelGroup::getNumGroups,
+        // getGroup, getName). FMOD's public API; read only.
+        auto pcount = (int (*)(const void*, int*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio16EventDescription28getParameterDescriptionCountEPi");
+        auto pidx = (int (*)(const void*, int, void*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio16EventDescription30getParameterDescriptionByIndexEiP33FMOD_STUDIO_PARAMETER_DESCRIPTION");
+        auto ilist = (int (*)(const void*, void**, int, int*))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio16EventDescription15getInstanceListEPPNS0_13EventInstanceEiPi");
+        auto group = (int (*)(const void*, void**))dlsym(RTLD_DEFAULT, "_ZNK4FMOD6Studio13EventInstance15getChannelGroupEPPNS_12ChannelGroupE");
+        auto aud = (int (*)(void*, float*))dlsym(RTLD_DEFAULT, "_ZN4FMOD14ChannelControl13getAudibilityEPf");
+        auto ngroups = (int (*)(void*, int*))dlsym(RTLD_DEFAULT, "_ZN4FMOD12ChannelGroup12getNumGroupsEPi");
+        auto sub = (int (*)(void*, int, void**))dlsym(RTLD_DEFAULT, "_ZN4FMOD12ChannelGroup8getGroupEiPPS0_");
+        auto gname = (int (*)(void*, char*, int))dlsym(RTLD_DEFAULT, "_ZN4FMOD12ChannelGroup7getNameEPci");
+        void* d = nullptr;
+        if (!pcount || !pidx || !ilist || !group || !aud || !ngroups || !sub || !gname ||
+            get_event(sys, "event:/SFX/Ambience/2D/Nature/masterAmbienceSystem", &d) || !d) {
+            sv->out(sink, "missing\n");
+            return;
+        }
+        int n = 0;
+        pcount(d, &n);
+        sv->out(sink, "parameters:");
+        for (int i = 0; i < n; ++i) {
+            alignas(8) unsigned char desc[128] = {};
+            if (!pidx(d, i, desc)) { const char* nm; memcpy(&nm, desc, 8); sv->out(sink, " %s", nm ? nm : "?"); }
+        }
+        sv->out(sink, "\n");
+        void* inst[4];
+        int ni = 0;
+        ilist(d, inst, 4, &ni);
+        for (int i = 0; i < ni; ++i) {
+            void* g = nullptr;
+            if (group(inst[i], &g) || !g) { sv->out(sink, "instance %d: no channel group\n", i); continue; }
+            struct Walk {
+                decltype(aud) a; decltype(ngroups) ng; decltype(sub) s; decltype(gname) nm; const Services* sv; void* sink;
+                void go(void* g, int depth) {
+                    float v = -1; char name[128] = {};
+                    a(g, &v); nm(g, name, sizeof name);
+                    sv->out(sink, "%*s%s audibility %.3f\n", depth * 2, "", name, v);
+                    int k = 0; ng(g, &k);
+                    for (int j = 0; j < k && depth < 4; ++j) { void* c = nullptr; if (!s(g, j, &c) && c) go(c, depth + 1); }
+                }
+            } w{aud, ngroups, sub, gname, sv, sink};
+            w.go(g, 0);
+        }
+        return;
+    }
     if (arg == "dist") {
         static const char* events[] = {
             "event:/SFX/Ambience/3DMapEmitters/Holdings/Castle/western_castle",

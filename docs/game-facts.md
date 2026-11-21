@@ -494,6 +494,18 @@ here. Offsets are 1.21.0.3's.
   an impassable province adds nothing, so a wasteland filling the screen keeps the last mix. `MapHeight` 54 at step
   0, 154 at 4, 327 at 8, 510 (its cap) from 12; `CameraHeight` keeps rising. The paper map (step 30) still gave a
   mix (Ocean 1 over Ireland); whether the bed is audible there is the banks' (not read).
+- LIVE, what plays by zoom (probe `mapaudio playing` and `bed`: every event with live instances, and the
+  audibility of the bed's channel groups; over Thomond, paused, muted): at step 0 four western castles, two western
+  cities, a church, two heavy-winter emitters, the bed and the music; at step 12 a gathering army, the bed, the
+  music; from step 20 to 34 only the bed and the music. Inside the bed (parameters: the nine terrains,
+  CameraHeight, MapTableRoom, disease_global) the nine terrain groups are fully audible at step 0, 0.17 at step 12
+  and silent from 20; a wind group (samples `amb_wind_very_light`, `medium`, `heavy`, `wind gust`) is 0.03 at step 0,
+  0.12 at 12, 0.15 at 20, 0.13 at 21, 0.02 at 25 and silent at 34; a room group is silent to step 12 and rises
+  from 0.02 at 21 to 0.59 at 25 and 1.0 at 34: the map table's room tone (samples `room_loop`, `maproom_asian_loop`,
+  chosen by `MapTableRoom`, the player's map-table style). So the paper map plays the room around the table and
+  the music, no land. The terrain samples (`MasterAmbientSystem.bank`): field base, forest base with crows, tree
+  falls and rustling leaves, desert base with sand and debris, steppe bed and gusts, strong waves and seagulls, a
+  river hydrophone.
 - LIVE: the camera's glide (`PanCameraToProvince`) eases in: Ireland to Constantinople (about 2,200 pixels) in
   about a second, a neighbour in a fraction of that. Some wastelands are named by key: "ALPS 6", "ALPS 5".
 
