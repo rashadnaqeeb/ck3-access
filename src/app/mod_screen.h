@@ -9,6 +9,7 @@
 
 #include "core/graph_types.h"
 #include "core/screen.h"
+#include "app/modelled_screen.h"
 
 namespace ck3::app {
 
@@ -34,8 +35,19 @@ class ModScreen : public core::Screen {
   core::NodeVtablePtr leaving(core::NodeVtablePtr vt);
   void open() { open_ = true; }
   void close() { open_ = false; }
+  // The screen's reading, through build_checked (modelled_screen.h): a part of the game's it reads that is gone is
+  // said in a first row, and logged.
+  void build(core::GraphBuilder& b) final {
+    build_checked(b, parts_, key_, [this, &b] { model(b); });
+  }
+
+ protected:
+  virtual void model(core::GraphBuilder& b) = 0;
+  // How the model finds the game's parts (Parts, modelled_screen.h).
+  Parts& parts() { return parts_; }
 
  private:
+  Parts parts_;
   std::string key_;
   bool open_ = false;
 };

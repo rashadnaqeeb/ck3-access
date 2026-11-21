@@ -33,7 +33,9 @@ class ToastScreen : public core::Screen {
   bool is_active() override {
     if (!game::hud::in_game() || game::toasts::count() <= 0) return false;
     const game::Surface s = toast_surface();
-    return game::is_widget(s.widget) && !game::text_named(s.widget, "title").empty();
+    if (!game::is_widget(s.widget)) return false;
+    // up once its title is filled in; up at once when the pop-up has no title at all, to say a part is gone
+    return !game::text_named(s.widget, "title").empty() || !game::find_any(s.widget, "title");   // lint: any (model() finds it)
   }
   void on_push() override { game::toasts::hold(); }
   // Every frame while it shows: a toast that came into the pop-up after the last one was dismissed is held too.
@@ -42,12 +44,16 @@ class ToastScreen : public core::Screen {
     return {{std::string(core::action_ids::Back), [this] { dismiss(); }}};
   }
 
-  void build(core::GraphBuilder& b) override {
-    const game::Surface s = toast_surface();
+  // Through build_checked (modelled_screen.h): a part of the pop-up gone is said in a first row.
+  void build(core::GraphBuilder& b) override { build_checked(b, parts_, key(), [this, &b] { model(b); }); }
+
+ private:
+  void model(core::GraphBuilder& b) {
+    const game::Surface s = hud_rows::part("toasts", "toast_container_widget", parts_);
     if (!game::is_widget(s.widget)) return;
-    const Widget content = game::find(s.widget, "toast_content");
+    const Widget content = parts_.find(s.widget, "toast_content");
     if (!content) return;
-    const std::string title = game::text_named(content, "title"), desc = game::text_named(content, "desc");
+    const std::string title = parts_.text(content, "title"), desc = parts_.text(content, "desc");
     // After a dismiss the next toast comes into the same pop-up, its texts filled in by the game's next frame: once
     // that frame has run, the rows are a new toast's (their identities carry a count of dismisses, so two toasts
     // alike are two), and focus goes to its title, read as the pop-up's first line (the user, 2026-11-20).
@@ -66,7 +72,7 @@ class ToastScreen : public core::Screen {
     title_vt->on_activate = [this] { dismiss(); };
     b.add_item(title_id, title_vt);
     if (!desc.empty()) {
-      const Widget d = game::find(content, "desc");
+      const Widget d = parts_.find(content, "desc");
       const bool links = d && has_links(game::raw_text(d));
       core::Screen* screen = this;
       auto desc_vt = controls::text([desc] { return desc; }, [screen, d] { if (game::is_widget(d)) ItemNodes::open_tooltip(*screen, d, d); });
@@ -76,10 +82,11 @@ class ToastScreen : public core::Screen {
     }
     // What it is about, and its first button, Message Settings (its second is the dismiss, the pop-up's own last row).
     bool settings_seen = false;
+    const Widget actions = parts_.find(content, "button_dismiss_all_toasts");
     for (const game::Item& item : game::items(content)) {
       if (!item.button) continue;
       const bool about = game::is_portrait_or_coat(item.widget);
-      const bool action = game::is_under(item.widget, game::find(content, "button_dismiss_all_toasts"));
+      const bool action = game::is_under(item.widget, actions);
       if (!about && !action) continue;
       if (action && settings_seen) continue;
       if (action) settings_seen = true;
@@ -105,7 +112,6 @@ class ToastScreen : public core::Screen {
     if (land) focus_row(title_id);   // a pending request: applied to this render
   }
 
- private:
   void dismiss() {
     dismissed_ = true;
     dismissed_at_ = game::frame_counter();
@@ -121,6 +127,7 @@ class ToastScreen : public core::Screen {
   bool dismissed_ = false;   // dismissed, and the game has not drawn the next toast yet
   int dismissed_at_ = 0;
   int shown_ = 0;            // toasts shown by this pop-up: part of every row's identity
+  Parts parts_;
 };
 
 }  // namespace

@@ -167,6 +167,7 @@ class NewGameScreen : public ModelledScreen {
     add_characters(b, part(root, "map_characters"));
     add_character_details(b, part(root, "selected_character_info"));
     part(root, "not_selected_character_info");   // read when a date's row is spoken: gone means missing
+    parts().expect(root, "dlc_list_overlay");      // the DLC list's own screen comes up by it (dlc_list.cpp)
     if (const Widget any = part(root, "pick_any_character_button")) {
       b.begin_stop("any");
       add_item(b, game::describe(any, game::path(root, any)));

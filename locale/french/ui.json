@@ -51,6 +51,7 @@
   "sort.ascending": "tri croissant",
   "sort.descending": "tri décroissant",
   "fallback.unlabelled": "sans étiquette",
+  "screen.part_missing": "Une partie de cet écran n'a pas pu être lue : le jeu l'a modifiée, par un correctif ou un mod. Voici ce qui a pu être lu.",
   "time.unpaused": "Reprise",
   "section.character": "Personnage",
   "section.map": "Carte",

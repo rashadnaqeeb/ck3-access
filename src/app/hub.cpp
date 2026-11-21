@@ -98,7 +98,7 @@ constexpr ModEntry kModScreens[] = {
 };
 
 int shown_children_count(game::Widget under, std::string_view name) {
-  const game::Widget w = under ? game::find(under, name) : nullptr;
+  const game::Widget w = under ? game::find(under, name) : nullptr;   // lint: any (a count when spoken; the screens find it)
   return w ? static_cast<int>(game::shown_children(w).size()) : 0;
 }
 // Every shown widget of this name under `w`.
@@ -144,17 +144,20 @@ class HubScreen : public core::Screen {
     return {{std::string(core::action_ids::Back), [] { keys::pass_to_game(keys::Escape); }}};
   }
 
-  void build(core::GraphBuilder& b) override {
+  // What the hub reads of the HUD through build_checked (modelled_screen.h): a part gone is said in a first row.
+  void build(core::GraphBuilder& b) override { build_checked(b, parts_, key(), [this, &b] { model(b); }); }
+
+ private:
+  void model(core::GraphBuilder& b) {
     character(b);
     map(b);
     b.begin_stop("in_progress").push_context(loc::text("section.in_progress"));
-    hud_rows::add_in_progress(b, nodes_, "hub/in_progress/");
+    hud_rows::add_in_progress(b, nodes_, parts_, "hub/in_progress/");
     b.pop_context();
     screens(b);
     others(b);
   }
 
- private:
   void add_items(core::GraphBuilder& b, const game::Surface& s, game::Widget under, const std::string& prefix) {
     if (!under) return;
     const std::vector<game::Item> items = game::items(under);
@@ -169,41 +172,43 @@ class HubScreen : public core::Screen {
 
   void character(core::GraphBuilder& b) {
     b.begin_stop("character").push_context(loc::text("section.character"));
-    const game::Surface bar = hud_rows::part("bottom", "bottom_bar");
+    const game::Surface bar = hud_rows::part("bottom", "bottom_bar", parts_);
     if (game::is_widget(bar.widget)) {
       // The ruler: the portrait says nothing (its tooltip is off), so the name and age come from the text engine.
       const std::string name = hud_rows::engine("[GetPlayer.GetFullNameNoTooltip]");
       if (!name.empty()) {
         const std::string age = hud_rows::engine("[GetPlayer.GetAge]");
         const std::string label = age.empty() ? name : loc::text("hub.ruler", {{"name", name}, {"age", age}});
-        if (const game::Widget portrait = game::find(bar.widget, "tutorial_highlight_bottom_left_portrait_button")) {
+        if (const game::Widget portrait = parts_.find(bar.widget, "tutorial_highlight_bottom_left_portrait_button")) {
           game::Item item = game::describe(portrait, game::path(bar.widget, portrait));
           b.add_item(ItemNodes::id(item, "hub/"), nodes_.node(bar, item, label));
         } else {
           b.add_label(core::ControlId::structural(core::Key("hub/ruler")), [label] { return label; });
         }
       }
-      add_items(b, bar, game::find(bar.widget, "side_bottom_left_tabs"), "hub/");
-      if (const game::Widget left = game::find(bar.widget, "bottom_left_bar")) {
+      add_items(b, bar, parts_.find(bar.widget, "side_bottom_left_tabs"), "hub/");
+      if (const game::Widget left = parts_.find(bar.widget, "bottom_left_bar")) {
         add_items(b, bar, left, "hub/");
-        if (const game::Widget stress = game::find(left, "stress_widget")) hud_rows::add_tip_row(b, nodes_, bar, stress, "hub/");
+        if (const game::Widget stress = parts_.find(left, "stress_widget")) hud_rows::add_tip_row(b, nodes_, bar, stress, "hub/");
       }
     }
-    const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar");
+    const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar", parts_);
     if (game::is_widget(top.widget))
-      if (const game::Widget objective = game::find(top.widget, "ruler_objective_button")) {
+      if (const game::Widget objective = parts_.find(top.widget, "ruler_objective_button")) {
         game::Item item = game::describe(objective, game::path(top.widget, objective));
         const std::string label = nodes_.label(item, current_frame());
         if (!label.empty()) b.add_item(ItemNodes::id(item, "hub/"), nodes_.node(top, item, label));
       }
-    hud_rows::add_resources(b, nodes_, "hub/");
+    hud_rows::add_resources(b, nodes_, parts_, "hub/");
     b.pop_context();
   }
 
   void map(core::GraphBuilder& b) {
-    const game::Surface bar = hud_rows::part("bottom", "bottom_bar");
+    const game::Surface bar = hud_rows::part("bottom", "bottom_bar", parts_);
     if (!game::is_widget(bar.widget)) return;
-    const game::Widget political = game::find_any(bar.widget, "political_map");
+    // hidden or not: the map modes are the buttons beside it
+    const game::Widget political = game::find_any(bar.widget, "political_map");   // lint: any
+    if (!political) parts_.missing("political_map");
     const game::Widget modes = political ? game::parent(political) : nullptr;
     if (!modes) return;
     b.begin_stop("map").push_context(loc::text("section.map"));
@@ -258,6 +263,7 @@ class HubScreen : public core::Screen {
   }
 
   ItemNodes nodes_{*this};
+  Parts parts_;
 };
 
 class RowsScreen : public ModScreen {
@@ -265,12 +271,12 @@ class RowsScreen : public ModScreen {
   RowsScreen(std::string key, std::string name_key, bool resources)
       : ModScreen(std::move(key)), name_key_(std::move(name_key)), resources_(resources) {}
   std::string screen_name() const override { return loc::text(name_key_); }
-  void build(core::GraphBuilder& b) override {
+  void model(core::GraphBuilder& b) override {
     b.begin_stop("rows");
     const std::string prefix = std::string(key()) + "/";
     auto wrap = [this](core::NodeVtablePtr vt) { return leaving(std::move(vt)); };
-    if (resources_) hud_rows::add_resources(b, nodes_, prefix, wrap);
-    else hud_rows::add_in_progress(b, nodes_, prefix, wrap);
+    if (resources_) hud_rows::add_resources(b, nodes_, parts(), prefix, wrap);
+    else hud_rows::add_in_progress(b, nodes_, parts(), prefix, wrap);
   }
  private:
   std::string name_key_;

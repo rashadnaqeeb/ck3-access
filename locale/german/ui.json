@@ -51,6 +51,7 @@
   "sort.ascending": "aufsteigend sortiert",
   "sort.descending": "absteigend sortiert",
   "fallback.unlabelled": "unbeschriftet",
+  "screen.part_missing": "Ein Teil dieses Bildschirms konnte nicht gelesen werden: Das Spiel hat ihn verändert, durch einen Patch oder eine Mod. Es folgt, was gelesen werden konnte.",
   "time.unpaused": "Fortgesetzt",
   "section.character": "Charakter",
   "section.map": "Karte",

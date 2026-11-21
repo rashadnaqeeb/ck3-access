@@ -23,7 +23,7 @@ namespace controls = core::controls;
 
 // The buttons of a dynamicgridbox's entries (each entry a container holding one button), shown ones only.
 std::vector<Widget> grid_buttons(Widget top, std::string_view grid) {
-  return game::entry_buttons(top ? game::find(top, grid) : nullptr);
+  return game::entry_buttons(top ? game::find(top, grid) : nullptr);   // lint: any (on a key; the model finds it)
 }
 
 void right_click_all(const std::vector<Widget>& buttons) {
@@ -56,11 +56,16 @@ class AlertsScreen : public ModScreen {
     opened_tips_ = false;
   }
 
-  void build(core::GraphBuilder& b) override {
-    const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar");
+  void model(core::GraphBuilder& b) override {
+    const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar", parts());
     b.begin_stop("alerts");
     const Widget topw = game::is_widget(top.widget) ? top.widget : nullptr;
-    const std::vector<Widget> offers = grid_buttons(topw, "diplomatic_items"), alerts = grid_buttons(topw, "alert_items");
+    const std::vector<Widget> offers = game::entry_buttons(parts().find(topw, "diplomatic_items")),
+                              alerts = game::entry_buttons(parts().find(topw, "alert_items"));
+    // What on_push and on_pop press to open and close the Tips panel.
+    const game::Surface panel = hud_rows::part("hud_layer", "action_items", parts());
+    parts().expect(panel.widget, "suggestions_button");
+    parts().expect(panel.widget, "action_items_container");
     // One gone (dismissed, timed out) and the rest move up into its place under the same paths: the tooltip lines
     // kept for the paths are then other rows'.
     const std::size_t count = offers.size() * 1000 + alerts.size() * 100 + tip_entries().size();
@@ -84,11 +89,11 @@ class AlertsScreen : public ModScreen {
  private:
   static Widget tips_button() {
     const game::Surface s = hud_rows::part("hud_layer", "action_items");
-    return game::is_widget(s.widget) ? game::find(s.widget, "suggestions_button") : nullptr;
+    return game::is_widget(s.widget) ? game::find(s.widget, "suggestions_button") : nullptr;   // lint: any (model() expects it)
   }
   static Widget tips_container() {
     const game::Surface s = hud_rows::part("hud_layer", "action_items");
-    return game::is_widget(s.widget) ? game::find_any(s.widget, "action_items_container") : nullptr;
+    return game::is_widget(s.widget) ? game::find_any(s.widget, "action_items_container") : nullptr;   // lint: any (model() expects it)
   }
 
   void dismiss_all_row(core::GraphBuilder& b, const std::string& key, std::function<void()> dismiss) {
@@ -131,10 +136,10 @@ class AlertsScreen : public ModScreen {
 
   // The Tips panel's entries: a single tip is a button; a group ("You could declare Wars, 4") is a button that
   // folds open the list under it in the game, read here as a tree item whose Right and Left are that button.
-  static std::vector<Widget> tip_entries() {
+  std::vector<Widget> tip_entries() {
     std::vector<Widget> out;
     const Widget container = tips_container();
-    const Widget list = container && !game::hidden(container) ? game::find(container, "current_situation") : nullptr;
+    const Widget list = container && !game::hidden(container) ? parts().find(container, "current_situation") : nullptr;
     if (!list) return out;
     for (Widget entry : game::shown_children(list))
       if (game::first_where(entry, [](Widget w) { return game::is_button(w); })) out.push_back(entry);
@@ -150,7 +155,8 @@ class AlertsScreen : public ModScreen {
       const Widget head = game::first_where(entry, [](Widget w) { return game::is_button(w); });
       // A single tip's button has a dismiss button in it (button_current_situation_item); a group's has its count
       // instead and folds open `expanded_action_items` (button_current_situation_item_multiple).
-      const Widget expanded = game::find(head, "button_dismiss") ? nullptr : game::find_any(entry, "expanded_action_items");
+      // (tests: only a single tip has the one, only a group the other)
+      const Widget expanded = Parts::optional(head, "button_dismiss") ? nullptr : game::find_any(entry, "expanded_action_items");   // lint: any
       game::Item item = game::describe(head, game::path(s.widget, head));
       const std::string label = nodes_.label(item, current_frame());
       if (!expanded) {
@@ -188,7 +194,7 @@ class AlertsScreen : public ModScreen {
           }
       b.end_group();
     }
-    dismiss_all_row(b, "tips", [] {
+    dismiss_all_row(b, "tips", [this] {
       std::vector<Widget> heads;
       for (Widget entry : tip_entries())
         if (Widget h = game::first_where(entry, [](Widget w) { return game::is_button(w); })) heads.push_back(h);

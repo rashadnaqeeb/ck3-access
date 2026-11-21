@@ -14,6 +14,7 @@
 // part the window has but does not show yet is waited for, for as long as it takes (waiting()): nothing is
 // wrong, and no time limit guesses how long the game will be (.claude/rules/screens.md, "Wait for a thing"). A
 // model that builds nothing has nothing to say yet; only a missing part means it does not fit.
+#include <functional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -37,6 +38,8 @@ class Parts {
   game::Widget find(game::Widget under, std::string_view name);
   // The speakable text of find(under, name); empty when it is hidden, or not a text.
   std::string text(game::Widget under, std::string_view name);
+  // The same, read even while it is hidden (a text the game fills in while its box is folded away).
+  std::string text_any(game::Widget under, std::string_view name);
   // A part the model cannot read the window without: null and `waiting` when the window has it but does not show
   // it yet (asked again next render, however long), `missing` when the window has no such part.
   game::Widget need(game::Widget under, std::string_view name);
@@ -45,6 +48,13 @@ class Parts {
   static game::Widget optional(game::Widget under, std::string_view name) {
     return under ? game::find(under, name) : nullptr;
   }
+  // A part the window always has somewhere under `under`, hidden or shown, though any one entry may lack it (each
+  // portrait's box is looked in with `optional`; the window as a whole must have the kind): missing when there is
+  // none at all.
+  void expect(game::Widget under, std::string_view name);
+  // One of the game's surfaces (showing(), surface_screen.h), checked the same way: its widget null when it is not
+  // showing now; missing when its layer has no child of that name at all.
+  game::Surface surface(const std::string& layer, const std::string& name);
   // `what` is not in the window at all; is in it but not shown yet; one of the two (`in_window`: a find_any of it).
   void missing(std::string_view what);
   void waiting(std::string_view what);
@@ -52,10 +62,21 @@ class Parts {
 
   const std::string& missing_list() const { return missing_; }
   void clear() { missing_.clear(); waiting_.clear(); }
+  // What was last reported for a screen that keeps its window (build_checked), so a give-up is logged once.
+  std::string reported;
 
  private:
   std::string missing_, waiting_;
 };
+
+// For a screen with no fallback to give its window to (the mod's own screens, the HUD's, a pop-up over the game):
+// runs `model` with `parts`; when a part is missing, the reading is built again behind a first row that says part
+// of the screen could not be read (what could be read is still there), said once, and the give-up is logged once and listed in
+// ModelledScreen::give_ups() (`core screens`; the walk fails on one). `key` is the screen's.
+void build_checked(core::GraphBuilder& b, Parts& parts, std::string_view key, const std::function<void()>& model);
+// For what reads the game with no screen of its own (the announcer): when `parts` found something missing, logs it
+// once and lists it in ModelledScreen::give_ups(). Whether anything is missing.
+bool report_missing(Parts& parts, std::string_view key);
 
 class ModelledScreen : public core::Screen {
  public:

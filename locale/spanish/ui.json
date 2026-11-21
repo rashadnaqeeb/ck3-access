@@ -51,6 +51,7 @@
   "sort.ascending": "orden ascendente",
   "sort.descending": "orden descendente",
   "fallback.unlabelled": "sin etiqueta",
+  "screen.part_missing": "No se ha podido leer parte de esta pantalla: el juego la ha cambiado, por un parche o un mod. A continuación, lo que se ha podido leer.",
   "time.unpaused": "Reanudado",
   "section.character": "Personaje",
   "section.map": "Mapa",

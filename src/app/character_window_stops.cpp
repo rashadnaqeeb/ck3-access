@@ -19,6 +19,10 @@ namespace controls = core::controls;
 
 void CharacterWindowScreen::character_stop(core::GraphBuilder& b, Widget window, Widget main, Widget info) {
   const int frame = rows_.frame();
+  // Looked for in each portrait's box, where any one box may lack them (window_rows.cpp): the window as a whole has
+  // them, hidden or shown (every snapshot: is_dead 23 to 26 times, liege_opinion twice, under main_characters).
+  parts().expect(main, "is_dead");
+  parts().expect(main, "liege_opinion");
   b.begin_stop("character");
   // The character: the main portrait, named by the name and age above the traits; how they relate to you after.
   const Widget name = part(info, "character_name");

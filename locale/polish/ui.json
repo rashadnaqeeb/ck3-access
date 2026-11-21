@@ -51,6 +51,7 @@
   "sort.ascending": "sortowanie rosnąco",
   "sort.descending": "sortowanie malejąco",
   "fallback.unlabelled": "bez etykiety",
+  "screen.part_missing": "Części tego ekranu nie udało się odczytać: gra ją zmieniła, przez łatkę lub moda. Poniżej to, co udało się odczytać.",
   "time.unpaused": "Wznowiono",
   "section.character": "Postać",
   "section.map": "Mapa",

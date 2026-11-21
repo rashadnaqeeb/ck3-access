@@ -58,6 +58,7 @@ std::string engine(const std::string& expression) {
 }
 
 game::Surface part(const char* layer, const char* name) { return showing(layer, name); }
+game::Surface part(const char* layer, const char* name, Parts& parts) { return parts.surface(layer, name); }
 
 void add_tip_row(core::GraphBuilder& b, ItemNodes& nodes, const game::Surface& surface, game::Widget w,
                  const std::string& prefix, const Wrap& wrap) {
@@ -91,10 +92,10 @@ void add_tip_row(core::GraphBuilder& b, ItemNodes& nodes, const game::Surface& s
   b.add_item(ItemNodes::id(item, prefix), wrap ? wrap(vt) : vt);
 }
 
-bool add_resources(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix, const Wrap& wrap) {
-  const game::Surface top = part("hud_layer", "ingame_topbar");
+bool add_resources(core::GraphBuilder& b, ItemNodes& nodes, Parts& parts, const std::string& prefix, const Wrap& wrap) {
+  const game::Surface top = part("hud_layer", "ingame_topbar", parts);
   if (!game::is_widget(top.widget)) return false;
-  const game::Widget resources = game::find(top.widget, "resources");
+  const game::Widget resources = parts.find(top.widget, "resources");
   if (!resources) return false;
   std::vector<game::Widget> found;
   collect(resources, found);
@@ -102,9 +103,9 @@ bool add_resources(core::GraphBuilder& b, ItemNodes& nodes, const std::string& p
   return true;
 }
 
-void add_in_progress(core::GraphBuilder& b, ItemNodes& nodes, const std::string& prefix, const Wrap& wrap) {
-  const game::Surface bar = part("bottom", "bottom_bar");
-  const game::Widget systems = game::is_widget(bar.widget) ? game::find(bar.widget, "in_progress_systems") : nullptr;
+void add_in_progress(core::GraphBuilder& b, ItemNodes& nodes, Parts& parts, const std::string& prefix, const Wrap& wrap) {
+  const game::Surface bar = part("bottom", "bottom_bar", parts);
+  const game::Widget systems = game::is_widget(bar.widget) ? parts.find(bar.widget, "in_progress_systems") : nullptr;
   bool any = false;
   if (systems) {
     const std::vector<game::Item> items = game::items(systems);

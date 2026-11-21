@@ -51,6 +51,7 @@
   "sort.ascending": "sorted ascending",
   "sort.descending": "sorted descending",
   "fallback.unlabelled": "unlabelled",
+  "screen.part_missing": "Part of this screen could not be read: the game has changed it, a patch or a mod. What could be read follows.",
   "time.unpaused": "Unpaused",
   "section.character": "Character",
   "section.map": "Map",

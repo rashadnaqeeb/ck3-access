@@ -51,6 +51,7 @@
   "sort.ascending": "昇順で並べ替え",
   "sort.descending": "降順で並べ替え",
   "fallback.unlabelled": "ラベルなし",
+  "screen.part_missing": "この画面の一部を読み取れませんでした。パッチまたはMODによってゲームが変更されています。読み取れた内容は次のとおりです。",
   "time.unpaused": "再開",
   "section.character": "キャラクター",
   "section.map": "マップ",

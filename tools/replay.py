@@ -49,7 +49,12 @@ def cases_of(name):
 
 
 def run(name, keys=""):
+    """One replay. `keys` as `ck3.py key` takes them, space-separated; a case "fail:SCREEN keys..." first makes that
+    screen report a missing part (`core fail_screen`), to replay its giving up."""
     cmd = [BINARY, os.path.join(SNAPSHOTS, name + ".json")]
+    if keys.startswith("fail:"):
+        screen, _, keys = keys[len("fail:"):].partition(" ")
+        cmd += ["--fail", screen]
     if keys:
         cmd += ["--keys", keys]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)

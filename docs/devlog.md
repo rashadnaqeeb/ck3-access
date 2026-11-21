@@ -1763,3 +1763,19 @@ Five things that were rules without a tool behind them.
   tooltip line was kept the same 120 frames, so all were asked again in one frame. Each key now keeps its line 100
   to 140 frames, and a list's cells 0.8 to 1.2 s: the worst tick is 2.7 ms.
 
+## 2026-11-21: `expect`; the mod's own screens through Parts
+
+- `Parts::expect`: `is_dead` and `liege_opinion` are looked for per portrait box (any one may lack them) and
+  expected of the window, under `main_characters` (every character-window snapshot has them, hidden or shown).
+- The mod's screens, the hub, the toast, the DLC list and the announcer find the game's parts through `Parts`
+  (`build_checked`, `report_missing`, `Parts::surface`, `Parts::text_any`); the lint covers them. A part gone: a
+  first row, `screen.part_missing` in nine languages, said once; the rest still read.
+- The replay caught two false alarms before any reached the game: an empty message feed has one child, an empty
+  `expander` (so "children and no header" now counts children with something in them), and
+  `message_feed_text_area` exists only in a message the game has folded open (it stays optional).
+- `ck3replay --fail SCREEN` and `fail:SCREEN` cases in `tools/replay_cases.json`: the giving up of the hub, Alerts,
+  Messages, the toast, the character window and the main menu is replayed with no game. Driven live: `core
+  fail_screen hub` in a game said the notice once, put it as the hub's first row, listed the give-up in `core
+  screens`, and the hub read whole again when the fault was lifted. Replay 106 of 106; walks 16 of 16 and 11 of 11
+  (the relative's window changed words: a nephew's row read as the heir's, the game's order of the day).
+

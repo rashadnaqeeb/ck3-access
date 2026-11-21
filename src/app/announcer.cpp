@@ -24,6 +24,7 @@ struct Seen {
 };
 Seen g;
 int g_tick = 0;
+Parts g_parts;   // what the announcer reads of the HUD (report_missing)
 
 
 // The feed's messages as "title|date|description", and their titles. The description is in the key because the
@@ -31,21 +32,25 @@ int g_tick = 0;
 // Ulf and 2 others ...") with no new entry: that is news too (the user, 2026-11-20).
 std::vector<std::pair<std::string, std::string>> feed() {
   std::vector<std::pair<std::string, std::string>> out;
-  const game::Surface s = hud_rows::part("bottom", "message_feed_widget");
-  const Widget list = game::is_widget(s.widget) ? game::find(s.widget, "message_feed") : nullptr;
+  const game::Surface s = hud_rows::part("bottom", "message_feed_widget", g_parts);
+  const Widget list = g_parts.find(s.widget, "message_feed");
   if (!list) return out;
+  bool filled = false, any_header = false;   // as Messages reads it (messages.cpp, entries)
   for (Widget e : game::shown_children(list)) {
-    const Widget header = game::find(e, "header");
+    filled = filled || !game::children(e).empty();
+    const Widget header = Parts::optional(e, "header");   // a test: which children are messages
     if (!header) continue;
-    const std::string title = game::text_named_any(header, "title");
-    if (!title.empty()) out.emplace_back(title + "|" + game::text_named_any(header, "date") + "|" + game::text_named_any(e, "text"), title);
+    any_header = true;
+    const std::string title = g_parts.text_any(header, "title");
+    if (!title.empty()) out.emplace_back(title + "|" + g_parts.text_any(header, "date") + "|" + g_parts.text_any(e, "text"), title);
   }
+  if (filled && !any_header) g_parts.missing("header");
   return out;
 }
 
 std::vector<Widget> grid_buttons(std::string_view grid) {
-  const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar");
-  return game::entry_buttons(game::is_widget(top.widget) ? game::find(top.widget, grid) : nullptr);
+  const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar", g_parts);
+  return game::entry_buttons(g_parts.find(top.widget, grid));
 }
 
 // CALLS THE ENGINE (tooltips), only when the grid's count changed: the names of its entries now, and what is new.
@@ -87,6 +92,7 @@ void tick(bool in_game) {
   if (!in_game) { if (g.primed) g = Seen{}; return; }
   if (++g_tick % 10 != 0) return;   // a few times a second is soon enough for news
   const bool speak = g.primed;
+  g_parts.clear();
   std::set<std::string> now;
   for (const auto& [key, title] : feed()) {
     now.insert(key);
@@ -96,11 +102,13 @@ void tick(bool in_game) {
   look_at("diplomatic_items", g.offer_count, g.offers, "announce.offer", speak);
   look_at("alert_items", g.alert_count, g.alerts, "announce.alert", speak);
   achievements(true);   // an achievement is news even on the first look
+  report_missing(g_parts, "announcer");
   g.primed = true;
 }
 
 void reset() {
   g = Seen{};
+  g_parts = Parts{};
   g_tick = 0;
 }
 

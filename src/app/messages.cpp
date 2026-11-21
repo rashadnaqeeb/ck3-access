@@ -23,20 +23,27 @@ namespace controls = core::controls;
 namespace keys = game::keys;
 
 
-// The feed's entries: the shown children of `message_feed` that have a header.
-std::vector<Widget> entries(Widget feed_surface) {
+// The feed's entries: the shown children of `message_feed` that have a header. Children with something in them and
+// none with a header: the header is gone (a patch renamed it), not the messages. (An empty feed has one child, an
+// empty `expander`.)
+std::vector<Widget> entries(Widget feed_surface, Parts& parts) {
   std::vector<Widget> out;
-  const Widget list = feed_surface ? game::find(feed_surface, "message_feed") : nullptr;
+  const Widget list = parts.find(feed_surface, "message_feed");
   if (!list) return out;
-  for (Widget e : game::shown_children(list))
-    if (game::find(e, "header")) out.push_back(e);
+  bool filled = false;
+  for (Widget e : game::shown_children(list)) {
+    filled = filled || !game::children(e).empty();
+    if (Parts::optional(e, "header")) out.push_back(e);   // a test: which children are messages
+  }
+  if (filled && out.empty()) parts.missing("header");
   return out;
 }
 
 // What a message is about: the shown portrait and coat-of-arms buttons in its text area.
 std::vector<Widget> links_of(Widget entry) {
   std::vector<Widget> out;
-  const Widget area = game::find_any(entry, "message_feed_text_area");
+  // Built only for an entry the game has folded open (Enter folds it first): absent is no fault.
+  const Widget area = Parts::optional(entry, "message_feed_text_area");
   if (!area) return out;
   std::function<void(Widget, int)> walk = [&](Widget w, int depth) {
     if (depth > 30 || game::hidden(w)) return;
@@ -57,10 +64,10 @@ class MessagesScreen : public ModScreen {
   MessagesScreen() : ModScreen("mod.messages") {}
   std::string screen_name() const override { return loc::text("screen.messages"); }
 
-  void build(core::GraphBuilder& b) override {
-    const game::Surface feed = hud_rows::part("bottom", "message_feed_widget");
+  void model(core::GraphBuilder& b) override {
+    const game::Surface feed = hud_rows::part("bottom", "message_feed_widget", parts());
     b.begin_stop("messages");
-    std::vector<Widget> list = game::is_widget(feed.widget) ? entries(feed.widget) : std::vector<Widget>{};
+    std::vector<Widget> list = game::is_widget(feed.widget) ? entries(feed.widget, parts()) : std::vector<Widget>{};
     if (list.size() != last_count_) nodes_.forget_tips();
     last_count_ = list.size();
     if (list.empty()) {
@@ -76,16 +83,17 @@ class MessagesScreen : public ModScreen {
 
  private:
   void add_entry(core::GraphBuilder& b, const game::Surface& feed, Widget entry) {
-    const Widget header = game::find(entry, "header");
+    const Widget header = parts().find(entry, "header");
     if (!header) return;
+    const std::string title = parts().text_any(header, "title");
     core::MessageBuilder label;
-    label.list_item().fragment(game::text_named_any(header, "title"));
-    label.list_item().fragment(game::text_named_any(entry, "text"));
-    label.list_item().fragment(game::text_named_any(header, "date"));
+    label.list_item().fragment(title);
+    label.list_item().fragment(parts().text_any(entry, "text"));
+    label.list_item().fragment(parts().text_any(header, "date"));
     game::Item item = game::describe(header, game::path(feed.widget, header));
     // The header's own tooltip only says how to click; the message's is on its icon.
     RowExtras extras;
-    if (const Widget icon = game::find(header, "message_type")) extras.tooltip_from = icon;
+    if (const Widget icon = parts().find(header, "message_type")) extras.tooltip_from = icon;
     core::NodeVtablePtr vt = nodes_.node(feed, item, label.build(), extras);
     MessagesScreen* screen = this;
     // Space: the message's tooltip together with the links in its description. A message the game merged others
@@ -129,7 +137,7 @@ class MessagesScreen : public ModScreen {
     };
     // The game reuses an entry's widgets for the next message when one goes: the title is part of the identity, so
     // a dismissed message's place is a new row and is read out.
-    b.add_item(ItemNodes::id(item, "messages/" + game::text_named_any(header, "title") + "/"), vt);
+    b.add_item(ItemNodes::id(item, "messages/" + title + "/"), vt);
   }
 
   ItemNodes nodes_{*this};

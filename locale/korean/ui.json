@@ -51,6 +51,7 @@
   "sort.ascending": "오름차순 정렬",
   "sort.descending": "내림차순 정렬",
   "fallback.unlabelled": "레이블 없음",
+  "screen.part_missing": "이 화면의 일부를 읽을 수 없습니다. 패치나 모드로 게임이 바뀌었습니다. 읽을 수 있는 내용은 다음과 같습니다.",
   "time.unpaused": "재개됨",
   "section.character": "캐릭터",
   "section.map": "지도",

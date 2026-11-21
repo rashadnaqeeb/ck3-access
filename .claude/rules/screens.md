@@ -40,6 +40,14 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
   part some DLC, mod or entry has, said why beside it; `tools/lint.py` fails a bare `game::find` in a modelled
   screen's file (a search that means otherwise says `lint: any` and why). `core fail_screen KEY` makes a screen
   report a missing part, to watch it give up; `core screens` lists every give-up.**
+- **The mod's own screens and the HUD's** (ModScreen: Alerts, Messages, Resources, In progress; the hub, the toast,
+  the DLC list) have no fallback to give a window to: they build through `build_checked` (modelled_screen.h), with
+  the same `Parts`. A part gone puts a first row saying part of the screen could not be read (said once), and the
+  rest is read as it can be; logged, and in `core screens` (the walk fails on it). What reads the game with no
+  screen (the announcer) uses `report_missing`. A HUD surface is found with `hud_rows::part(layer, name, parts)`.
+  A part each entry may lack is `optional` per entry and `expect`ed of the window, once the window has the kind
+  (the character window's `is_dead`); a test of which children are entries reports when there are children and
+  none passes (the message feed's `header`; an empty feed has one empty child).
 - **`src/app/window_rows.h`: the rows of an in-game window** (a widget named by its tooltip, a person from a
   portrait, a resource), and **`src/app/expandable_views.h`: a group whose full list is the game's own view**
   ("+N" opening it in another part of the window). The character window is built from them

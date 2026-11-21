@@ -1,7 +1,8 @@
 // ck3replay: the mod's real screens (src/app) run against a snapshot of the game's interface (app/snapshot.h)
 // with no game. tools/replay.py runs it over every snapshot and compares what it prints with what it printed before.
 //
-//   ck3replay SNAPSHOT.json [--keys "down down enter"] [--locale DIR]
+//   ck3replay SNAPSHOT.json [--keys "down down enter"] [--fail SCREEN] [--locale DIR]
+// (--fail: that screen reports a missing part, as `core fail_screen` makes it: to see it give up)
 //
 // It starts the mod as the game would, lets it run until its reading of the screen stands still, puts back the mod's
 // own state the snapshot recorded (its open screens, the row focus was on), then presses each key (as `ck3.py key`
@@ -86,10 +87,11 @@ std::vector<std::string> split(const std::string& s) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string snapshot, keys, locale = std::string(CK3ACCESS_SOURCE_DIR) + "/locale";
+  std::string snapshot, keys, fail, locale = std::string(CK3ACCESS_SOURCE_DIR) + "/locale";
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     if (a == "--keys" && i + 1 < argc) keys = argv[++i];
+    else if (a == "--fail" && i + 1 < argc) fail = argv[++i];
     else if (a == "--locale" && i + 1 < argc) locale = argv[++i];
     else snapshot = a;
   }
@@ -115,6 +117,7 @@ int main(int argc, char** argv) {
   sv.arg = "";
   sv.dir = "";
   app::start(&sv);
+  if (!fail.empty()) command("fail_screen", fail);   // that screen reports a missing part (`core fail_screen`)
   settle();
   // The mod's own state when the snapshot was taken.
   if (const core::Json* open = mod.get("mod_screens"))

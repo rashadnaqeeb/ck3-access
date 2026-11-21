@@ -1,5 +1,8 @@
 # Unreleased
 
+- When a game patch or an interface mod changes part of the hub, Alerts, Messages, Resources, In progress, a toast
+  or the DLC list, the screen says so once and reads what it still can, instead of leaving that part out without a
+  word.
 - Fix: sorting a list of characters by a heading (Name, Age, Opinion, Prowess) says the new order once, not the old
   one first.
 - Fix: following a name in Memories (with `Enter`) lands on that person's name in the character window.

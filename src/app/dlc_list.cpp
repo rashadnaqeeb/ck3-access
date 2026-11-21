@@ -8,6 +8,7 @@
 // underneath has a shortcut on Escape too, and the mod does not leave it to chance which of them the game picks.
 #include <memory>
 
+#include "app/modelled_screen.h"
 #include "app/screens.h"
 #include "app/surface_screen.h"
 #include "core/controls.h"
@@ -28,7 +29,7 @@ Widget overlay_now() {
   for (const char* host : kHosts) {
     const game::Surface s = showing(kLayer, host);
     if (!game::is_widget(s.widget)) continue;
-    if (const Widget w = game::find(s.widget, kOverlay)) return w;
+    if (const Widget w = game::find(s.widget, kOverlay)) return w;   // lint: any (whether it is up; New Game expects it)
   }
   return nullptr;
 }
@@ -41,22 +42,29 @@ class DlcListScreen : public core::Screen {
   bool wrap() const override { return true; }
   std::string screen_name() const override {
     const Widget overlay = overlay_now();
-    const Widget title = overlay ? game::find(overlay, "header_text") : nullptr;
+    const Widget title = overlay ? game::find(overlay, "header_text") : nullptr;   // lint: any (a name only)
     return title ? game::label_of(title) : std::string();
   }
   std::vector<core::ScreenAction> actions() override {
     return {{std::string(core::action_ids::Back), [] {
                const Widget overlay = overlay_now();
-               const Widget close = overlay ? game::find(overlay, "button_close") : nullptr;
+               const Widget close = overlay ? game::find(overlay, "button_close") : nullptr;   // lint: any (on Escape; model() expects it)
                if (close && game::is_button(close) && !game::disabled(close)) game::click(close);
              }}};
   }
 
-  void build(core::GraphBuilder& b) override {
+  // Through build_checked (modelled_screen.h): a part of the overlay gone is said in a first row.
+  void build(core::GraphBuilder& b) override { build_checked(b, parts_, key(), [this, &b] { model(b); }); }
+
+ private:
+  Parts parts_;
+
+  void model(core::GraphBuilder& b) {
     const Widget overlay = overlay_now();
     if (!overlay) return;
+    parts_.expect(overlay, "button_close");   // what Escape presses
     const Widget list = game::first_where(overlay, [](Widget w) { return game::is_scroll_area(w); });
-    const Widget header = game::find(overlay, "header");
+    const Widget header = parts_.find(overlay, "header");
     const loc::Punctuation& p = loc::current().punctuation();
     if (list) {
       b.begin_stop("list");

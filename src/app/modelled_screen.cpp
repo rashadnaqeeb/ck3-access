@@ -1,6 +1,9 @@
 #include "app/modelled_screen.h"
 
 #include "app/app.h"
+#include "app/speech.h"
+#include "core/controls.h"
+#include "core/loc.h"
 #include "game/keys.h"
 
 namespace ck3::app {
@@ -72,6 +75,63 @@ game::Widget Parts::find(game::Widget under, std::string_view name) {
   if (const game::Widget found = game::find(under, name)) return found;
   if (!game::find_any(under, name)) missing(name);
   return nullptr;
+}
+
+std::string Parts::text_any(game::Widget under, std::string_view name) {
+  if (!under) return {};
+  const game::Widget w = game::find_any(under, name);
+  if (!w) missing(name);
+  return w && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
+}
+
+void Parts::expect(game::Widget under, std::string_view name) {
+  if (under && !game::find_any(under, name)) missing(name);
+}
+
+game::Surface Parts::surface(const std::string& layer, const std::string& name) {
+  const game::Surface s = showing(layer, name);
+  if (s.widget) return s;
+  const game::Widget root = game::root();
+  if (!root) return s;
+  for (game::Widget l : game::children(root)) {
+    if (game::name(l) != layer) continue;
+    for (game::Widget k : game::children(l))
+      if (game::name(k) == name) return s;   // there, hidden
+  }
+  missing(layer + "/" + name);
+  return s;
+}
+
+bool report_missing(Parts& parts, std::string_view key) {
+  const std::string lost = parts.missing_list();
+  if (lost.empty()) {
+    parts.reported.clear();
+    return false;
+  }
+  if (lost != parts.reported) {
+    parts.reported = lost;
+    g_give_ups.push_back(std::string(key) + ": not found: " + lost);
+    log_line(std::string(key) + ": PART OF IT DOES NOT FIT what the game shows: not found: " + lost +
+             ". It reads what it can. (A game patch, or a mod of the game's interface?)");
+  }
+  return true;
+}
+
+void build_checked(core::GraphBuilder& b, Parts& parts, std::string_view key, const std::function<void()>& model) {
+  parts.clear();
+  model();
+  if (!g_fail_key.empty() && g_fail_key == key) parts.missing("a part, on request");
+  const bool news = parts.missing_list() != parts.reported;
+  if (!report_missing(parts, key)) return;
+  // Said once when it is found (the row is there for later): a screen always up, the hub, would not be read from
+  // its first row.
+  if (news) speech::speak(loc::text("screen.part_missing"), false);
+  b.discard();
+  b.begin_stop(core::Key(std::string(key) + ":notice"));
+  b.add_item(core::ControlId::structural(core::Key(std::string(key) + ":notice")),
+             core::controls::text([] { return loc::text("screen.part_missing"); }));
+  parts.clear();
+  model();
 }
 
 std::string Parts::text(game::Widget under, std::string_view name) {

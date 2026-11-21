@@ -4,7 +4,8 @@
     "down down enter",
     "tab",
     "tab tab down space",
-    "e"
+    "e",
+    "fail:main_menu"
   ],
   "settings": [
     "tab",
@@ -55,16 +56,19 @@
     "ctrl+m",
     "ctrl+r",
     "ctrl+w",
-    "space"
+    "space",
+    "fail:hub"
   ],
   "game.alerts": [
     "down",
     "down space",
-    "down enter"
+    "down enter",
+    "fail:mod.alerts"
   ],
   "game.messages": [
     "down",
-    "down enter"
+    "down enter",
+    "fail:mod.messages"
   ],
   "game.resources": [
     "down",
@@ -83,7 +87,8 @@
     "down down space",
     "shift+tab enter",
     "ctrl+down",
-    "ctrl+down ctrl+down"
+    "ctrl+down ctrl+down",
+    "fail:character_window"
   ],
   "game.character_memories": [
     "down",
@@ -101,7 +106,8 @@
   "game.toast": [
     "down",
     "down enter",
-    "space"
+    "space",
+    "fail:mod.toast"
   ],
   "game.message_popup": [
     "down",
