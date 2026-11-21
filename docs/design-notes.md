@@ -122,13 +122,19 @@ Two ways to step through the map, both still being thought through (the user: "n
 - Each title speaks the game's own tooltip for it. Neighbours go clockwise from north, each with its direction and
   its distance in days at the real speed of what is being moved, modifiers included, as the game would give it: an
   army at 100% while browsing freely, the selected army's own speed during a move, character travel speed during
-  travel. Barony to barony follows the game's border costs; above the barony, centre to centre. A sea route is
-  one total marked "by sea" (boarding and landing included); an impassable neighbour is listed as impassable,
-  with no days. The camera moves
+  travel. Barony to barony follows the game's border costs; above the barony, centre to centre. Onto or off the
+  water the total includes boarding or landing; an impassable neighbour says so, with no days. The camera moves
   only on Enter (going to a child or neighbour), not while arrowing.
 - Water: sea zones can be stood on (fleets, embarking, sea travel). From barony to duchy the neighbours list the
   sea zones themselves; from kingdom up, their sea regions. A sea zone's Page Up goes to its region; a zone with
   no region stands alone at kingdom level and above.
+- Every province can be stood on, titled or not: sea zones, major rivers, lakes, wastelands and impassable ones, so
+  the player can always walk across to the other side; one with no title above says so on Page Up (a sea zone goes
+  to its region). Neighbours across a sea are not listed: the sea zones take their place (the user may revisit
+  this). A strait is a neighbour, marked as such.
+- Titles under a title: titular ones (no land) left out; the capital child first, then clockwise round the title's
+  centre. Above the barony a title speaks the game's own de jure title tooltip, with the current map mode's line
+  first as the lens.
 - Opens where it matters: the selected army's barony, the travel's start; free browsing where you last were,
   else your capital barony.
 
