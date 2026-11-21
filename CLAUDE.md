@@ -38,8 +38,9 @@ their licence notices with anything copied):
   `tools/mac/build.sh` builds the core, the loader and the probes into the install folder with `locale/`.
 - **`tools/check.sh` runs every automatic check; run it before a commit that touches code**: the unit tests, a
   warning-free build of the core, the languages (`tools/locale_status.py`), every name asked of the game
-  (`tools/bindings.py`), every offset against its function (`tools/layout_check.py`), the Windows rows
-  (`tools/win_rows.py`, when `build/windows/ck3.exe` is there), then the self-test when the game is down or the
+  (`tools/bindings.py`), every offset against its function (`tools/layout_check.py`), the code's rules a compiler
+  does not check (`tools/lint.py`), the replay (`tools/replay.py`), the Windows rows (`tools/win_rows.py`, when
+  `build/windows/ck3.exe` is there), then the self-test when the game is down or the
   regression walk when it is up. It says which of the last two it skipped.
 - `uv run tools/replay.py` (no game, two seconds) is the first regression check for screens: the real `src/app`
   against snapshots of the game's interface taken on this machine (`tests/replay`), each also replayed with the
