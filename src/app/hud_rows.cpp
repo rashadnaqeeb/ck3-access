@@ -2,6 +2,7 @@
 #include "game/record.h"
 
 #include <chrono>
+#include <functional>
 #include <unordered_map>
 
 #include "app/surface_screen.h"
@@ -48,10 +49,18 @@ std::string before_colon(const std::string& line) {
 std::string engine(const std::string& expression) {
   struct Entry { std::string text; std::chrono::steady_clock::time_point at; int generation; };
   static std::unordered_map<std::string, Entry> cache;
+  // A second, each expression a little longer or shorter, and at most three asked again in one frame (each takes
+  // the game-state lock: the hub's all due together were a 1.5 ms tick every second). One never asked, or one a
+  // recording needs, is asked at once.
+  static int budget_frame = -1, budget_used = 0;
+  if (budget_frame != current_frame()) { budget_frame = current_frame(); budget_used = 0; }
   const auto now = std::chrono::steady_clock::now();
   auto it = cache.find(expression);
-  if (it != cache.end() && now - it->second.at < std::chrono::seconds(1) && it->second.generation == game::record::generation())
+  const auto lifetime = std::chrono::milliseconds(800 + std::hash<std::string>{}(expression) % 400);
+  if (it != cache.end() && it->second.generation == game::record::generation() &&
+      (now - it->second.at < lifetime || budget_used >= 3))
     return it->second.text;
+  if (it != cache.end()) ++budget_used;
   std::string text = core::plain_game_text(game::text::evaluate(expression));
   cache[expression] = {text, now, game::record::generation()};
   return text;

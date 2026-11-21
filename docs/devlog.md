@@ -1779,3 +1779,13 @@ Five things that were rules without a tool behind them.
   screens`, and the hub read whole again when the fault was lifted. Replay 106 of 106; walks 16 of 16 and 11 of 11
   (the relative's window changed words: a nephew's row read as the heir's, the game's order of the day).
 
+## 2026-11-21: the slow ticks traced (`core ticks`)
+
+- `core ticks`: each part of the tick, average and worst over the last 120. In the hub the worst was 2.1 ms every
+  second, all in building the screens: the hub's text-engine expressions (window names, the ruler's name and age)
+  all fell due together each second, then two portrait tooltips at once (0.4 to 0.55 ms each; measured with a probe
+  timing each `game::tooltip` and evaluation on slow frames, removed after). Now expressions are kept 0.8 to 1.2 s
+  with at most three asked again in a frame, and of the tooltip lines due again one is asked per frame (a line never
+  asked, or one a snapshot needs, at once). Worst tick: hub 1.5 ms, character window 1.5 to 1.8 ms (it was 8.5 ms
+  this morning, 2.7 at the last change); average in the character window 0.34 ms (was 0.40).
+

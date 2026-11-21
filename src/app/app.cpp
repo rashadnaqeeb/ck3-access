@@ -41,6 +41,10 @@ struct App {
   core::InputManager input;
   std::unique_ptr<core::GraphNavigator> nav;
   int snapshot_begun = 0;                       // the frame `snapshot begin` came in
+  // What each part of the tick cost, over the last 120 ticks (`core ticks`): where a slow tick goes.
+  static constexpr int kPhases = 5;
+  double phase_ms[kPhases][120] = {};
+  std::chrono::steady_clock::time_point phase_at;
   std::optional<core::ControlId> scrolled_to;   // the focus the game's lists were last scrolled for
   std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now(), last_tick = started;
 };
@@ -113,22 +117,33 @@ void tick() {
   const double dt = std::chrono::duration<double>(now - g->last_tick).count();
   g->last_tick = now;
 
+  // `core ticks`: the cost of each part, measured with the clock as `core status` measures the whole (lint: CLOCKS)
+  g->phase_at = now;
+  auto phase = [](int i) {
+    const auto t = std::chrono::steady_clock::now();
+    g->phase_ms[i][g->frame % 120] = std::chrono::duration<double, std::milli>(t - g->phase_at).count();
+    g->phase_at = t;
+  };
   keys::begin_frame();
   if (g->frame % 3 == 1 || surfaces_stale()) update_surfaces(g->screens, g->frame);   // the windows showing: about 20 times a second
   dropdown_list::tick();
+  phase(0);
   // A screen that reads the keys itself (typing into a text field) may end on this frame's key. That key is then
   // spent: the screen beneath must not also take it as its own (the Escape that ends typing would close the window).
   core::Screen* before = g->screens.current();
   const bool keys_spent = before && before->captures_raw_input();
   g->screens.tick();
+  phase(1);
   keys::set_owner(g->screens.owns_keyboard());
   follow_focus();
+  phase(2);
 
   core::Screen* current = g->screens.current();
   const bool typing = keys_spent || (current && current->captures_raw_input());
   const bool in_game = game::hud::in_game();
   ingame::update_keys(g->input, in_game, typing);
   announcer::tick(in_game && game::is_widget(game::find_surface("top", "timeline_widget").widget));
+  phase(3);
   if (typing) {   // the navigation stands down; the keys that work everywhere (the mod's screens) still do
     g->input.set_live_categories({});
     g->input.tick(seconds, keys::source(), {});
@@ -151,6 +166,7 @@ void tick() {
   typed.down_held = keys::source().held(keys::Down);
   typed.dt = dt;
   g->nav->tick_typeahead(typed);
+  phase(4);
 }
 
 void stop() {
@@ -246,6 +262,17 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
       return true;
     }
     sv->out(sink, "snapshot begin | snapshot write NAME\n");
+    return true;
+  }
+  if (name == "ticks") {
+    // what each part of the tick cost over the last 120: average and worst
+    static const char* const kNames[] = {"surfaces", "screens (build, announce)", "focus follows", "in-game keys, announcer",
+                                         "input, type-ahead"};
+    for (int i = 0; i < App::kPhases; ++i) {
+      double total = 0, worst = 0;
+      for (double ms : g->phase_ms[i]) { total += ms; worst = ms > worst ? ms : worst; }
+      sv->out(sink, "%-28s %.3f ms average, %.2f ms worst\n", kNames[i], total / 120, worst);
+    }
     return true;
   }
   if (name == "fail_screen") {

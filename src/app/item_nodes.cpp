@@ -172,9 +172,16 @@ const std::vector<std::string>& ItemNodes::tip_lines(const std::string& key, gam
   }
   auto it = tip_labels_.find(key);
   // Kept about two seconds: each key a little longer or shorter, so that the lines of a window read together are not
-  // all asked again in the same frame (a window of 60 tooltips cost 8 ms every two seconds).
+  // all asked again in the same frame (a window of 60 tooltips cost 8 ms every two seconds). And of the lines due
+  // again, one is asked in a frame, the rest in the frames after (a portrait's tooltip costs 0.4 to 0.55 ms: a
+  // family's worth due together was a 3 ms tick). A line never asked, or one a recording needs, is asked at once.
+  static int budget_frame = -1, budget_used = 0;
+  if (budget_frame != frame) { budget_frame = frame; budget_used = 0; }
   const int lifetime = 100 + static_cast<int>(std::hash<std::string>{}(key) % 41);
-  if (it == tip_labels_.end() || frame - it->second.frame > lifetime || it->second.generation != game::record::generation()) {
+  const bool fresh_needed = it == tip_labels_.end() || it->second.generation != game::record::generation();
+  const bool due = !fresh_needed && frame - it->second.frame > lifetime;
+  if (fresh_needed || (due && budget_used < 1)) {
+    if (due) ++budget_used;
     std::vector<std::string> lines;
     std::vector<core::TextLine> full = core::clean_game_text(game::tooltip(w)).lines;
     for (const core::TextLine& line : full) lines.push_back(line.text);
