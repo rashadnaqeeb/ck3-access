@@ -87,13 +87,27 @@ std::vector<std::string> split(const std::string& s) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  bool bindings_only = false;
   std::string snapshot, keys, fail, locale = std::string(CK3ACCESS_SOURCE_DIR) + "/locale";
   for (int i = 1; i < argc; ++i) {
     const std::string a = argv[i];
     if (a == "--keys" && i + 1 < argc) keys = argv[++i];
     else if (a == "--fail" && i + 1 < argc) fail = argv[++i];
+    else if (a == "--bindings") bindings_only = true;
     else if (a == "--locale" && i + 1 < argc) locale = argv[++i];
     else snapshot = a;
+  }
+  if (bindings_only) {   // the mod's key bindings, with no snapshot: for tools/lint.py
+    Services sv{};
+    sv.abi = kServicesAbi;
+    sv.out = out;
+    sv.log = log;
+    sv.arg = "";
+    sv.dir = "";
+    app::start(&sv);
+    for (const std::string& b : app::bindings()) std::printf("%s\n", b.c_str());
+    app::stop();
+    return 0;
   }
   if (snapshot.empty()) {
     std::fprintf(stderr, "usage: ck3replay SNAPSHOT.json [--keys \"down enter\"] [--locale DIR]\n");

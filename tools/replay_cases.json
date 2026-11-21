@@ -185,5 +185,13 @@
   "game_rules_preset": [
     "down",
     "tab"
+  ],
+  "credits": [
+    "down",
+    "tab"
+  ],
+  "account": [
+    "down",
+    "tab"
   ]
 }

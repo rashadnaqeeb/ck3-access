@@ -111,7 +111,9 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
   wanted landing: a screen's first stop, or the place the player left, is landed on when it comes, until a key
   is pressed). Not waits, and allowed: a cache's lifetime (a tooltip line asked of the game at most every two
   seconds), the key repeat, and speech's two seconds to shut down.
-- A new modelled screen gets a line in `tools/walk.py`'s `SCREENS` (or `INGAME`), which takes its snapshot, and
-  its key sequences in `tools/replay_cases.json` (Tab through its stops, a row's Space, an Enter: what reaches the
-  game is in the replay's "game calls").
+- A new modelled screen gets a line in `tools/walk.py`'s `SCREENS`, `FRONT` or `INGAME` (a scenario: keys,
+  console commands, rows read back), which takes its snapshot, and its key sequences in `tools/replay_cases.json`
+  (Tab through its stops, a row's Space, an Enter: what reaches the game is in the replay's "game calls"; a
+  `fail:SCREEN` case replays its giving up). `tools/lint.py` fails a registered screen the walk does not read
+  (unless `UNWALKED` says why) and a walked one with no cases.
 - Every player-facing KEY goes in README.md in the same change that adds or rebinds it.

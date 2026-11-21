@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "core/control_id.h"
 
@@ -29,5 +30,8 @@ bool command(const std::string& name, const std::string& arg, void* sink);
 // The screen that has focus runs its action of that id (Screen::actions), if it has one: a key that means something
 // only on some screens, bound once and answered by whichever is current.
 bool act_on_current(std::string_view id);
+// Every key binding of the mod's actions, one line each: "action|scancode|ctrl|shift|alt" (tools/lint.py checks
+// README.md names each: ck3replay --bindings).
+std::vector<std::string> bindings();
 
 }  // namespace ck3::app

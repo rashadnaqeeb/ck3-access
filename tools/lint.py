@@ -17,10 +17,15 @@ The rules (each from .claude/rules/, where the reason is):
 - walked: every screen the mod registers is read by the walk (tools/walk.py: its SCREENS, FRONT, INGAME and the
   screens it reads on its way), which snapshots it for the replay, or is in UNWALKED below with why not. A screen
   whose key is made from a list ("event:" + a window) needs one of its kind walked.
+- keys: every key the mod binds is named in README.md, the player's document (`Ctrl+A`, or a range: `Shift+1` to
+  `Shift+5`). The bindings are the mod's own, as it registers them (build/mac/ck3replay --bindings).
+- cases: every screen the walk reads by name (its SCREENS, FRONT and INGAME) has key sequences in
+  tools/replay_cases.json, so the replay presses keys on it and not only reads it.
+- changes: README.md changed and CHANGES.md not, against the last commit: a key's change is a player's change too.
 - speech: what the mod speaks is localized (.claude/rules/locale.md): no string literal passed straight to
   `speech::speak`, `speak_aloud` or a NavigatorHost speak call in src/app.
 """
-import os, re, sys
+import os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "src", "app")
@@ -54,6 +59,46 @@ LITERAL = re.compile(r'game::(?:find|find_any|text_named|text_named_any)\([^"]*"
 FIND = re.compile(r"\bgame::(find|find_any|text_named|text_named_any)\(")
 TIME = re.compile(r"std::chrono|steady_clock")
 SPEAK = re.compile(r"\b(speech::speak|speak_aloud)\(\s*\"")
+
+
+# The scancodes the mod binds, as README.md names the keys (game/keys.h).
+KEY_NAMES = {40: "Enter", 88: "Enter", 41: "Escape", 42: "Backspace", 43: "Tab", 44: "Space", 54: "Comma",
+             74: "Home", 75: "PageUp", 76: "Delete", 77: "End", 78: "PageDown", 79: "Right", 80: "Left", 81: "Down",
+             82: "Up", 39: "0"}
+
+
+def key_name(code):
+    if 4 <= code <= 29:
+        return chr(ord("A") + code - 4)
+    if 30 <= code <= 38:
+        return str(code - 29)
+    if 58 <= code <= 69:
+        return f"F{code - 57}"
+    return KEY_NAMES.get(code, f"key {code}")
+
+
+def keys_breaches():
+    binary = os.path.join(ROOT, "build", "mac", "ck3replay")
+    build = subprocess.run(["cmake", "--build", os.path.join(ROOT, "build", "mac"), "--target", "ck3replay"],
+                           capture_output=True, text=True)
+    if build.returncode != 0 or not os.path.isfile(binary):
+        return [("README.md", 0, "keys", "could not build ck3replay to list the bindings")]
+    out = subprocess.run([binary, "--bindings"], capture_output=True, text=True).stdout
+    readme = "\n".join(lines(os.path.join(ROOT, "README.md")))
+    named = set(re.findall(r"`([^`]+)`", readme))
+    ranges = re.findall(r"`([A-Za-z+]*?)(\d)` to `\1(\d)`", readme)
+    breaches = []
+    for line in out.splitlines():
+        action, code, ctrl, shift, alt = line.split("|")
+        chord = ("Ctrl+" if ctrl == "1" else "") + ("Shift+" if shift == "1" else "") + ("Alt+" if alt == "1" else "") + \
+            key_name(int(code))
+        if chord in named:
+            continue
+        m = re.fullmatch(r"(.*?)(\d)", chord)
+        if m and any(p == m.group(1) and lo <= m.group(2) <= hi for p, lo, hi in ranges):
+            continue
+        breaches.append(("README.md", 0, "keys", f"`{chord}` ({action}) is bound but README.md does not name it"))
+    return breaches
 
 
 def lines(path):
@@ -122,8 +167,19 @@ def main():
                 if not ok:
                     breaches.append((name, i + 1, "walked", f"the screen {key!r} is not read by tools/walk.py "
                                      "(a scenario for it, or UNWALKED in tools/lint.py with why not)"))
+    breaches += keys_breaches()
+    # cases
+    import json
+    cases = json.load(open(os.path.join(ROOT, "tools", "replay_cases.json")))
+    for n in re.findall(r'^\s*\("([a-z_.]+)",', walk_text, re.M):
+        if n not in cases:
+            breaches.append(("tools/replay_cases.json", 0, "cases", f"the walk reads {n!r}: give it key sequences here"))
+    # changes
+    changed = subprocess.run(["git", "-C", ROOT, "diff", "HEAD", "--name-only"], capture_output=True, text=True).stdout.split()
+    if "README.md" in changed and "CHANGES.md" not in changed:
+        breaches.append(("CHANGES.md", 0, "changes", "README.md changed since the last commit and CHANGES.md did not"))
     for name, line, rule, what in breaches:
-        print(f"src/app/{name}:{line}: [{rule}] {what}")
+        print(f"{name if '/' in name or name.endswith('.md') else 'src/app/' + name}:{line}: [{rule}] {what}")
     if breaches:
         sys.exit(f"{len(breaches)} breaches of the code's rules")
     print("no breach of the code's rules")

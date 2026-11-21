@@ -17,7 +17,8 @@ paths:
   (`g_held`) and has no focus-loss handling; switching app with a modifier down is UNTESTED here.
 - Dev key pushes (`ck3.py key`) go through the same SDL queue as real keys; real key presses are still untested by a
   person (`docs/status.md`).
-- Every player-facing KEY goes in README.md in the same change that adds or rebinds it, and in CHANGES.md.
+- Every player-facing KEY goes in README.md in the same change that adds or rebinds it, and in CHANGES.md
+  (`tools/lint.py` fails a bound key README.md does not name, and README.md changed without CHANGES.md).
 - **Ctrl is Ctrl on the Mac too; Command stands in for it ONLY with the arrows** (the user, 2026-11-20: "otherwise
   we would want ctrl q which would become cmd q and break"). Command with any other key is `KeySource::other()`,
   which matches no chord. `keys.cpp`, `mods_of`. `ck3.py key cmd+down` pushes Command.

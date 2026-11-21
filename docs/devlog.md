@@ -1789,3 +1789,28 @@ Five things that were rules without a tool behind them.
   asked, or one a snapshot needs, at once). Worst tick: hub 1.5 ms, character window 1.5 to 1.8 ms (it was 8.5 ms
   this morning, 2.7 at the last change); average in the character window 0.34 ms (was 0.40).
 
+## 2026-11-21: every screen walked; the rules kept by memory checked
+
+- Walk scenarios for every modelled screen it did not reach: the courtiers' and subjects' tables (`row` steps: Home,
+  then Right along the tab buttons, each read back), a list's filter window, the interaction menu (Backspace on the
+  family's last), the in-game menu, Save Game, the in-game Load, Switch Character, an advice lesson
+  (`start_tutorial_lesson = reactive_advice_tooltip_modes`, closed with Read Later: Skip Lesson marks a lesson done in
+  the player's tutorial.txt for good), the loading screen (taken while the save loads), a letter (`debug.1004`), the
+  exit dialog, the DLC list, Save Preset. Not walked, with why (tools/lint.py `UNWALKED`): Memories alone, typing, the
+  front end being built, the game's small confirmations.
+- Found by the new scenarios: Toggle Filters on the character window's lists never opened the filters as a dialog
+  (the filter window is the character window's own child, beside the list; Arrange Marriage keeps it under the
+  list). Fixed; seen live. And a snapshot taken under a child screen lacked the parent's lists: a snapshot now
+  records every list of characters.
+- Found by the replay before the game: the character table's `sort_options` is not under the list's header (the
+  header's first dropdown is used), so it is not expected.
+- `game::Kept`: a row's Enter, Backspace, toggle and slider act on the widget only when it is still of the class and
+  .gui name it had (what `is_widget` cannot tell). Encyclopedia, 1,249 rows: 0.40 ms a tick without, 0.41 with.
+- tools/lint.py now also fails: a `lint: any` with no why, or one that leans on a check the file does not make (four
+  did: New Game now expects `bookmark_info`); a registered screen the walk does not read; a walked screen with no
+  replay cases; a bound key README.md does not name (`ck3replay --bindings` lists the mod's own); README.md changed
+  without CHANGES.md.
+- Driven: walks 18 of 18 and 23 of 23, every snapshot replaying as the game read it; replay 162 of 162.
+- A slip of mine: trying the advice lesson, I pressed Skip Lesson on reactive_advice_tutorial_schemes, which the game
+  wrote into tutorial.txt as completed; that line is to come out of the file once the game is closed.
+

@@ -199,6 +199,16 @@ void focus_stop(const core::Key& stop) {
   if (g && g->nav) g->nav->focus_stop(stop);
 }
 
+std::vector<std::string> bindings() {
+  std::vector<std::string> out;
+  if (!g) return out;
+  for (const auto& a : g->input.actions())
+    for (const core::Chord& c : a->bindings())
+      out.push_back(a->key() + "|" + std::to_string(c.key) + "|" + (c.ctrl ? "1" : "0") + "|" + (c.shift ? "1" : "0") +
+                    "|" + (c.alt ? "1" : "0"));
+  return out;
+}
+
 bool act_on_current(std::string_view id) {
   core::Screen* s = g ? g->screens.current() : nullptr;
   return s && s->invoke_action(id);
