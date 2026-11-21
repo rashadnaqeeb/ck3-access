@@ -1832,3 +1832,26 @@ Five things that were rules without a tool behind them.
   through the context's +0x80): holding sounds reach 80 units, so they fall silent from step 7 up; the nature bed
   sampled at steps 0 to 30 over Thomond, Ravensburg, Saraychiq and the Eastern Sahara (a wasteland adds nothing).
   The glide timed: about a second across Europe. Facts in `docs/game-facts.md`, "The map's audio and the camera".
+
+## 2026-11-21: the map's title-tree view, first slice (the hub's Map stop)
+
+- The user decided, before it was built: the view is the hub's Map stop itself (Page Up and Page Down there,
+  Ctrl+Up and Ctrl+Down between its sections, Escape still the game's menu); the game's map-mode buttons are dropped
+  from it, kept for the free cursor to come.
+- Built: `core/map_tree.h` (the tree, children in order, neighbours with direction, crossing and days, Page Down's
+  choice, the zoom per level; unit-tested on a small map of its own), `game/map.h` (the game's provinces, titles,
+  names, tooltips, the player's capital and the camera, under the game-state lock; the binding's new `Map` group and
+  layout rows, all found by `bindings.py` and `layout_check.py`), `app/map_view.h` (the stop's rows, the keys), the
+  replay's stand-in for the map and the map's place in a snapshot's mod state.
+- Driven live (muted, the walk save): Tab into the Map stop at Luimneach; Page Up through Thomond, Munster, Ireland
+  and Britannia ("Nothing above Empire of Britannia"); Page Down back the way it came; Enter on Meath and on Galway
+  Bay; Space on a neighbour. The facts are in `docs/game-facts.md`, "The map's tree for the title-tree view". Fixed
+  on the way: the title tooltip's click hints were read; a lake was a neighbour with days (now impassable).
+- The walk has a new scenario, `game.map_county` (Page Up from the capital), and the hub's replay cases go into the
+  Map stop; `walk.py ingame record` retook every in-game snapshot (169 of 169 replays as recorded).
+- FAIL, not explained: once, after `walk.py ingame record` and with the game at the main menu, the front-end walk
+  found the game gone: a crash in the game's own front-end data update (`SPdxDataCallstack::ResolvePromotes` under
+  `CFrontEndInterfaceHandler::Update`, `crashes/ck3_20261121_200831`), as the walk went from Settings to Game Rules.
+  Nothing of the map runs at the front end. Relaunched, the front walk passed; an in-game walk followed by the front
+  walk, the same order, passed too.
+

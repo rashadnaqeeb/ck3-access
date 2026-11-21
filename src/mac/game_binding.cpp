@@ -125,6 +125,50 @@ void layout(Layout& at) {
   at.database_entry_size = 16;       // [-: the shift by 4 in SCharacterListItem::GetCharacter() const]
   at.database_entry_object = 0x8;    // [SCharacterListItem::GetCharacter() const]
   at.character_id = 0x18;            // [SCharacterListItem::GetCharacter() const]
+  // The map (read whole 2026-11-21 for game/map.h; docs/game-facts.md, "The map's tree for the title-tree view").
+  // GetProvinceManager is g_CurrentGameState's +0x88 plus 0x4118; GetProvince(int) reads its array (+0x28) by id,
+  // ids 1 to the count (+0x34) less one. PanCameraToProvince checks a province by its tag and takes its template
+  // (+8) and the template's centre (+0x10, two ints); SetTitleOneWay stores the barony's id at +0x998.
+  at.state_provinces = 0x88;         // [CGameState::GetProvinceManager() const]
+  at.provinces_holder_offset = 0x4118;   // [CGameState::GetProvinceManager() const]
+  at.provinces_array = 0x28;         // [CProvinceManager::GetProvince(int) const]
+  at.provinces_count = 0x34;         // [CProvinceManager::GetProvince(int) const]
+  at.province_tag = 0xafc;           // [CIngameInterfaceHandler::PanCameraToProvince(CProvince const&, bool)]
+  at.province_tag_value = 0x50726f76;   // [-: 'Prov', the two halves PanCameraToProvince compares with]
+  at.province_template = 0x8;        // [CIngameInterfaceHandler::PanCameraToProvince(CProvince const&, bool)]
+  at.province_barony = 0x998;        // [CProvince::SetTitleOneWay(CLandedTitle const*)]
+  at.province_id = 0x10;             // [-: the CJominiProvince at +8 (CCharacter::GetCapitalLocationId adds 8), its id at +8 (CJominiProvince::GetProvinceId)]
+  at.template_centre = 0x10;         // [CIngameInterfaceHandler::PanCameraToProvince(CProvince const&, bool)]
+  // GetSpecialProvinceTypeTooltip tests impassable (+0x1c; with +0x1d a sea it is an impassable sea), a lake
+  // (+0x19), a major river (+0x1e). IsMoveAdjacent walks the adjacencies (+0x48, count +0x54, 0x30 bytes each:
+  // the type at +0, 4 impassable; the neighbour's id at +4); ProcessProvinceNeighbour writes the cost at +0x10.
+  at.template_lake = 0x19;           // [NProvince::GetSpecialProvinceTypeTooltip(CProvince const&)]
+  at.template_impassable = 0x1c;     // [NProvince::GetSpecialProvinceTypeTooltip(CProvince const&)]
+  at.template_sea = 0x1d;            // [NProvince::GetSpecialProvinceTypeTooltip(CProvince const&)]
+  at.template_river = 0x1e;          // [NProvince::GetSpecialProvinceTypeTooltip(CProvince const&)]
+  at.template_adjacencies = 0x48;    // [CJominiProvinceTemplate::IsMoveAdjacent(int) const]
+  at.template_adjacency_count = 0x54;   // [CJominiProvinceTemplate::IsMoveAdjacent(int) const]
+  at.adjacency_size = 0x30;          // [CJominiProvinceTemplate::IsMoveAdjacent(int) const]
+  at.adjacency_type = 0x0;           // [-: the first member; CJominiProvinceTemplate::IsMoveAdjacent(int) const reads it at -4 from the id]
+  at.adjacency_province = 0x4;       // [CJominiProvinceTemplate::IsMoveAdjacent(int) const]
+  at.adjacency_cost = 0x10;          // [CProvinceTemplate::ProcessProvinceNeighbour(CProvinceTemplate*, CProvinceTemplate*, SAdjacency&, CMap const*)]
+  at.fixed_one = 100000;             // [-: CFixedPoint's 1.0, the 0x186a0 CPathfinder::GetMovementCost multiplies by]
+  // A title (GetDeJureLiegeOfTier, read whole): its id +0x10 and tag 'Land' +0x14, its tier [+0x50]+0x5c, its de jure
+  // liege's id +0x148, looked up in TPdxRef<CLandedTitle>'s database (laid out as the characters'); GetProvince
+  // follows a county's first de jure vassal (+0x150, count +0x15c) down and returns a barony's +0x390.
+  at.title_id = 0x10;                // [CLandedTitle::GetDeJureLiegeOfTier(ELandedTitleTier) const]
+  at.title_tag = 0x14;               // [CLandedTitle::GetDeJureLiegeOfTier(ELandedTitleTier) const]
+  at.title_tag_value = 0x4c616e64;   // [-: 'Land', the two halves GetDeJureLiegeOfTier compares with]
+  at.title_type = 0x50;              // [CLandedTitle::GetTier() const]
+  at.title_tier = 0x5c;              // [CLandedTitle::GetTier() const]
+  at.title_liege = 0x148;            // [CLandedTitle::GetDeJureLiegeOfTier(ELandedTitleTier) const]
+  at.title_vassals = 0x150;          // [CLandedTitle::GetProvince() const]
+  at.title_vassal_count = 0x15c;     // [CLandedTitle::GetProvince() const]
+  at.title_capital = 0x124;          // [CLandedTitle::GetPreferredCapitalCounty() const]
+  at.title_province = 0x390;         // [CLandedTitle::GetProvince() const]
+  // PanCameraTo takes the camera at +0x6c8; ZoomToStep writes the step at +0x744.
+  at.handler_camera = 0x6c8;         // [CIngameInterfaceHandler::PanCameraTo(CPixel, int, bool)]
+  at.camera_step = 0x744;            // [CJominiCamera::ZoomToStep(int)]
   // CPdxGuiTooltip
   at.tooltip_size = 0x100;           // [-: room given on the stack, more than CPdxGuiTooltipHandler::GetNextToolTip uses]
   at.tooltip_text = 0x0;             // [-: the first member; CPdxGuiTooltipHandler::GetNextToolTip]
@@ -358,6 +402,44 @@ void bind(const Services* sv) {
   maybe(sdl.ticks, "_SDL_GetTicks");
 
   maybe(g_table.current_language, "_LocalizeGetCurrentLanguage");
+
+  // The map (read whole 2026-11-21; docs/game-facts.md, "The map's tree for the title-tree view"). Every one reads the
+  // simulation (under the game-state lock) except the camera's three, which are the interface's (main thread).
+  // PdxDataLocalizeEx<.., CLandedTitle const*&> and <.., CProvince const*&>: as the character's above (x0 the view,
+  //   x1 null, x2 the scope's name by strlen, x3 a pointer to the object pointer; a CString through x8).
+  // GetTitleDejureTooltip: static, x0 the title, a CString through x8; it posts a CRecalculateSuccessionCommand for
+  //   the holder each time (as each hover does): once per key, never per frame.
+  // GetProvinceTooltip: static, x0 the province, w1 w2 w3 (the hover passes false, mode == 1, mode != 1), two
+  //   CStrings through x8 (the text and the click hint).
+  // GetDejureCenter: member, a CPixel through x8 (a barony's and a county's its province's centre, above the mean).
+  // (anonymous namespace)::GetLocalPlayer: static, no argument; the local player's CCharacter*, or the null
+  //   character (NAsyncLocalPlayer::Detail::LogicGet's id looked up). GetCapitalLocationId: member, the realm
+  //   capital's province id, 0 for none.
+  // PanCameraTo(CPixel, int, bool): member, x1 a pointer to the pixel, w2 the step (negative: none), w3 force: sets
+  //   the camera's target (the camera glides there) and zooms to the step, when not forced only to zoom out.
+  // PanCameraToTitle(CLandedTitle const*, bool): member, checks the title's tag and id, frames its de jure area
+  //   (GrowAABBWithDejureArea) and picks a step from TITLE_ZOOM_LEVEL_EXTENTS / _BY_EXTENT, zooming as PanCameraTo.
+  // CJominiCamera::ZoomToStep(int): member, a step from 0 to the count of steps less one; writes +0x734 and +0x744.
+  Map& map = g_table.map;
+  const Lookup place{sv, &g_table.map_missing};
+  place(map.game_state, "_g_CurrentGameState");
+  place(map.title_database, "__ZN7TPdxRefI12CLandedTitleE10_pDatabaseE");
+  place(map.army_speed, "__ZN8NDefines5NArmy14MOVEMENT_SPEEDE");
+  place(map.fleet_speed, "__ZN8NDefines6NFleet11FLEET_SPEEDE");
+  place(map.embark_cost, "__ZN8NDefines12NPathFinding11EMBARK_COSTE");
+  place(map.disembark_cost, "__ZN8NDefines12NPathFinding14DISEMBARK_COSTE");
+  place(map.localize_title,
+        "__Z17PdxDataLocalizeExIJRA6_KcRPK12CLandedTitleEE7CStringRK14CPdxStringViewP39CPdxDataFactoryMissingStatementCallbackDpOT_");
+  place(map.localize_province,
+        "__Z17PdxDataLocalizeExIJRA9_KcRPK9CProvinceEE7CStringRK14CPdxStringViewP39CPdxDataFactoryMissingStatementCallbackDpOT_");
+  place(map.title_tooltip, "__ZN12NLandedTitle21GetTitleDejureTooltipEPK12CLandedTitle");
+  place(map.province_tooltip, "__ZN18NProvinceInterface18GetProvinceTooltipERK9CProvincebbb");
+  place(map.dejure_center, "__ZNK12CLandedTitle15GetDejureCenterEv");
+  place(map.local_player, "__ZN12_GLOBAL__N_114GetLocalPlayerEv");
+  place(map.capital_location, "__ZNK10CCharacter20GetCapitalLocationIdEv");
+  place(map.pan_to, "__ZN23CIngameInterfaceHandler11PanCameraToE6CPixelib");
+  place(map.pan_to_title, "__ZN23CIngameInterfaceHandler16PanCameraToTitleEPK12CLandedTitleb");
+  place(map.zoom_to_step, "__ZN13CJominiCamera10ZoomToStepEi");
 }
 
 bool is_text_gfx(const void* gfx) {

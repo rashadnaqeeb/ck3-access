@@ -100,8 +100,10 @@ Two ways to step through the map, both still being thought through (the user: "n
   117 x 117; a 10-pixel step lands in every province); crossing a border names the border's kind (river, large
   river, strait) and what changed. Clustering the whole map by culture costs under a millisecond (346 areas).
 
-### Mode one, the title-tree view (the user's decisions, 2026-11-21; research under way, nothing built)
+### Mode one, the title-tree view (the user's decisions, 2026-11-21; free browsing built, `app/map_view.h`)
 
+- Free browsing is the hub's Map stop itself (the user, 2026-11-21): Page Up and Page Down there, Escape still the
+  game's menu; the game's map-mode buttons are not in it (kept for the free cursor, mode two). Built.
 - Available whenever the game shows the map for picking: free browsing (the hub's Map stop becomes this view) and
   every pick the game starts, which opens the view by itself: moving an army, travel and activity destinations,
   interaction and decision targets. Escape leaves it.
@@ -173,7 +175,7 @@ The hub (the main game screen, replacing the fallback there), four Tab-stops in 
   stress, inventory, whatever the government adds), then the resources the game shows (gold, prestige, piety,
   renown, soldiers, domain, and the government's own: treasury, provisions, herd, influence...), each read from
   the game ("Gold: 122, +1.9"), never a fixed list.
-- **Map**: a placeholder until the map is designed: the map-mode buttons the game shows.
+- **Map**: the map's title-tree view ("Mode one" above); the map modes were dropped from it (the user, 2026-11-21).
 - **In progress**: wars with war score, schemes, raids, holy wars, activity or travel, situations, struggles,
   epidemics and the rest, one row each, Enter opens it. A row saying so when there is nothing.
 - **Screens**: the mod's notification screens first, each with its counts, as a reminder to check them; then the

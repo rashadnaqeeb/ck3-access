@@ -8,6 +8,7 @@
 #include "app/announcer.h"
 #include "app/dropdown_list.h"
 #include "app/ingame.h"
+#include "app/map_view.h"
 #include "app/mod_screen.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
@@ -103,6 +104,7 @@ void start(const Services* sv) {
   register_actions(g->input);
   ingame::register_actions(g->input);
   register_event_keys(g->input);
+  map_view::register_keys(g->input);
   register_screens(g->screens);
   std::string error;
   g->keys_installed = keys::install(sv, &error);
@@ -262,6 +264,7 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
       if (const auto f = g->nav->focused_id()) mod.focused_row = f->structural_key().text();
       mod.mod_screens = mod_screens::open_keys();
       mod.language = loc::current().language();
+      mod.map_place = map_view::place();
       const std::string folder = std::string(sv->dir) + "/snapshots";
       std::error_code ec;
       std::filesystem::create_directories(folder, ec);

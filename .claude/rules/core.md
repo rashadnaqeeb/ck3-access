@@ -27,3 +27,5 @@ paths:
 - `typeahead.h`: the tiered type-ahead search and its text folding.
 - `loc.h`, `message_builder.h`: the mod's words (`.claude/rules/locale.md`).
 - `game_text.h`: the game's formatted text made speakable; `TOOLTIP:` tags come out as links.
+- `map_tree.h`: the map as a tree of places (children, neighbours, Page Up and Page Down, zoom per level) over a
+  `MapSource` (the game's is `src/game/map.h`).

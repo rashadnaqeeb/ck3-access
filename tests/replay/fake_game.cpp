@@ -13,6 +13,7 @@
 #include "game/gui.h"
 #include "game/hud.h"
 #include "game/keys.h"
+#include "game/map.h"
 #include "game/memories.h"
 #include "game/rules.h"
 #include "game/text.h"
@@ -326,6 +327,31 @@ namespace frontend {
 bool init(const Services*) { return true; }
 std::optional<bool> saves_listed() { return replay::answer_of<std::optional<bool>>("frontend.saves_listed", "", ""); }
 }  // namespace frontend
+
+namespace map {
+bool available() { return replay::answer_of<bool>("map.available", "", ""); }
+core::map::ProvinceFacts Source::province(int id) {
+  return replay::answer_of<core::map::ProvinceFacts>("map.province", "", std::to_string(id));
+}
+core::map::TitleFacts Source::title(uint32_t id) {
+  return replay::answer_of<core::map::TitleFacts>("map.title", "", std::to_string(id));
+}
+std::pair<int, int> Source::title_centre(uint32_t id) {
+  return replay::answer_of<std::pair<int, int>>("map.title_centre", "", std::to_string(id));
+}
+core::map::Speeds speeds() { return replay::answer_of<core::map::Speeds>("map.speeds", "", ""); }
+uint32_t capital_barony() {
+  return replay::answer_of<std::uint32_t>("map.capital_barony", "", "", core::map::kNoTitle);
+}
+Place place_of_province(int id) {
+  Source source;
+  const core::map::ProvinceFacts f = source.province(id);
+  return f.barony != core::map::kNoTitle ? Place::title(f.barony) : Place::province(static_cast<uint32_t>(id));
+}
+std::string name(const Place& p) { return replay::text_answer("map.name", "", p.key()); }
+std::string tooltip(const Place& p) { return replay::text_answer("map.tooltip", "", p.key()); }
+void show(const Place& p) { replay::call("map.show " + p.key()); }
+}  // namespace map
 
 namespace audio {
 void play(const char* event) { replay::call(std::string("sound ") + (event ? event : "")); }

@@ -57,7 +57,9 @@
     "ctrl+r",
     "ctrl+w",
     "space",
-    "fail:hub"
+    "fail:hub",
+    "tab end",
+    "tab ctrl+down"
   ],
   "game.alerts": [
     "down",
@@ -193,5 +195,11 @@
   "account": [
     "down",
     "tab"
+  ],
+  "game.map_county": [
+    "down",
+    "ctrl+down",
+    "ctrl+down ctrl+down",
+    "space"
   ]
 }

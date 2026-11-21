@@ -145,6 +145,7 @@ std::string write(const std::string& path, const ModState& mod) {
   root.object.emplace_back("focused", focused_id != tree.ids.end() ? number(focused_id->second) : Json{});
   Json mod_json = Json::make_object();
   mod_json.object.emplace_back("language", Json::make_string(mod.language));
+  mod_json.object.emplace_back("map_place", Json::make_string(mod.map_place));
   mod_json.object.emplace_back("screens", strings(mod.screens));
   mod_json.object.emplace_back("current", Json::make_string(mod.current));
   mod_json.object.emplace_back("focused_row", Json::make_string(mod.focused_row));

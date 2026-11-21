@@ -39,6 +39,7 @@ CLOCKS = {
     "character_table.cpp": "a cache's lifetime (a cell asked of the game at most once a second)",
     "character_table.h": "a cache's lifetime",
     "hud_rows.cpp": "a cache's lifetime (an expression asked at most once a second)",
+    "map_view.cpp": "a cache's lifetime (the map's lists and a place's tooltip asked at most every two seconds)",
 }
 
 # The screens the walk does not read, and why.

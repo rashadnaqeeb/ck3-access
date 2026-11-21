@@ -23,6 +23,7 @@ struct ModState {
   std::string focused_row;              // the focused row's structural key
   std::vector<std::string> mod_screens; // the mod's own screens that are open (Ctrl+A ...)
   std::string language;                 // the mod's language
+  std::string map_place;                // where the hub's Map stop stands (app/map_view.h)
 };
 
 void begin();

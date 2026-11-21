@@ -22,6 +22,7 @@
 #include "core/loc.h"
 #include "game/answers_json.h"
 #include "host.h"
+#include "app/map_view.h"
 #include "replay/fake_game.h"
 
 using namespace ck3;
@@ -132,8 +133,9 @@ int main(int argc, char** argv) {
   sv.dir = "";
   app::start(&sv);
   if (!fail.empty()) command("fail_screen", fail);   // that screen reports a missing part (`core fail_screen`)
-  settle();
   // The mod's own state when the snapshot was taken.
+  app::map_view::restore(game::answers::string_of(mod.get("map_place")));
+  settle();
   if (const core::Json* open = mod.get("mod_screens"))
     for (const core::Json& k : open->array) {
       app::mod_screens::toggle(game::answers::string_of(&k));

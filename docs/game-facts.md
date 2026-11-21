@@ -537,6 +537,47 @@ here. Offsets are 1.21.0.3's.
 - LIVE: the camera's glide (`PanCameraToProvince`) eases in: Ireland to Constantinople (about 2,200 pixels) in
   about a second, a neighbour in a fraction of that. Some wastelands are named by key: "ALPS 6", "ALPS 5".
 
+## The map's tree for the title-tree view (read whole 2026-11-21 for `src/game/map.cpp`; LIVE the same day, Mac, the walk save)
+
+What the mod now reads and calls for the hub's Map stop; the offsets are in `src/mac/game_binding.cpp` with the
+function each was read from.
+
+- Provinces: `CGameState::GetProvinceManager` is `[gs+0x88]+0x4118`; `CProvinceManager::GetProvince(int)` reads the
+  array at +0x28 for ids 1 to the count at +0x34 less one (the null province otherwise). A province is checked by its
+  tag 'Prov' at +0xafc (as `PanCameraToProvince` checks it); its template at +8; the template's centre at +0x10 (two
+  ints: what `PanCameraToProvince` pans to and `ProcessProvinceNeighbour` measures from); its barony's id at +0x998
+  (`CProvince::SetTitleOneWay`); its id at +0x10 (the `CJominiProvince` at +8, `GetProvinceId` reads its +8).
+- A template's kinds (`NProvince::GetSpecialProvinceTypeTooltip`, read whole): +0x1c impassable (with +0x1d set an
+  impassable sea, "Mare Incognitum"), +0x19 a lake, +0x1e a major river, +0x1d a sea zone. Its adjacencies
+  (`CJominiProvinceTemplate::IsMoveAdjacent`): +0x48, count +0x54, 0x30 bytes each, the type at +0 (4 impassable:
+  not a move), the neighbour's id at +4; the cost at +0x10 (`ProcessProvinceNeighbour`).
+- Titles: looked up in `TPdxRef<CLandedTitle>::_pDatabase`, laid out as the characters' (entries +0x20, count +0x2c,
+  16 bytes, the object at +8; `GetDeJureLiegeOfTier`); a title's id +0x10 and tag 'Land' +0x14, its tier at
+  `[+0x50]+0x5c` (`GetTier`), de jure liege +0x148, de jure vassals +0x150 (u32 ids, count +0x15c), preferred
+  capital county +0x124, and a barony's `CProvince*` at +0x390 (`CLandedTitle::GetProvince`, which follows a county's
+  first vassal down to it).
+- The player: `(anonymous namespace)::GetLocalPlayer()` (datafactoryhooks.cpp, the text engine's `GetPlayer`):
+  static, the local player's `CCharacter*` or the null character. `CCharacter::GetCapitalLocationId`: member, the
+  realm capital's province id. LIVE: Luimneach (Thomond's capital barony).
+- The camera: `CIngameInterfaceHandler::PanCameraTo(CPixel, int step, bool force)` (member; the pixel by pointer)
+  sets the camera's target (it glides) and zooms to the step (not forced: only to zoom out); `PanCameraToTitle`
+  frames the title's de jure area with the game's step for its extent; `CJominiCamera::ZoomToStep` writes the step
+  at +0x744 at once (so it can be read straight after). LIVE: the barony at step 0, the county 4, the duchy 6,
+  Ireland 9 (the game's 7, raised to the floor), Britannia 15 (the game's 13, raised).
+- LIVE, the readings: Luimneach's neighbours Inis (north, 14 days, river), Kincora (north-east, 20, river),
+  Aonach Urmhumhan (east, 19), Kilmallock (south-east, 11), Tralee (south-west, 22), Galway Bay (north-west, 30:
+  boarding); Galway Bay's are Donegal Bay (8 days), nine coastal baronies (10 days each: landing), Dingle Bay and the
+  Atlantic (impassable, "Mare Incognitum"). Ireland's only neighbour of its tier is Scotland, across a strait;
+  Britannia's, Scandinavia across a strait. The Duchy of Meath borders "IRISH LAKES", a lake named by its key (no
+  localization, like the wastelands "ALPS 6"), three sea zones all called "Irish Sea", and its four neighbouring
+  duchies. Britannia's capital child is England (its preferred capital county is Middle Seaxe).
+- LIVE, the tooltips: `GetTitleDejureTooltip` ends with the click hints (`COA_TOOLTIP_CLICK_INFO`: a `#I` line "Click
+  to view" and, on the next line, `GO_TO_RIGHT_CLICK` "Right-click to go to location"), which the mod leaves out. A
+  barony's province tooltip begins with "Barony of Luimneach", its name. `[TITLE.GetNameNoTooltip]` gives "Barony of
+  Luimneach", "Earldom of Thomond", "Bishopric of Ros Cré", "City of Tuam" (the holding's kind).
+- Cost (LIVE): the Map stop's lists asked again every two seconds at the empire (every barony's borders of
+  Britannia) made the worst tick 1.3 ms.
+
 ## Keyboard shortcuts from a key event (read statically 2026-11-20; the direct call LIVE the same day)
 
 - The chain, every function read whole: `CSdlEvents::HandlePdxEventsNormal` (SDL_PollEvent; a key event becomes a

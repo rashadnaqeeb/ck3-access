@@ -98,7 +98,15 @@ The main game screen has four sections, `Tab` between them:
   lifestyle, inventory, stress, your objective when you have one, then each resource the game shows you (gold with
   its monthly change, prestige, piety, renown, soldiers, domain, and whatever your government adds). The tooltip of
   each is read after it; `Space` opens it as a page.
-- Map: the map modes.
+- Map: the map as places within places, from a barony up through its county, duchy, kingdom and empire. It starts
+  at your capital, then stays where you left it. First the place you are on, then the places under it, then its
+  neighbours of the same kind, clockwise from north, each with its direction, the days an army takes to get there
+  and the river or strait on the way. Sea zones, rivers and wastelands are places too, so you can always walk
+  across. `Ctrl+Up` and `Ctrl+Down` jump between those three parts. Each place's own tooltip is read after it;
+  `Space` opens it as a page.
+  - `Enter` on a place under this one, or beside it, goes there. The camera follows.
+  - `PageUp`: up to the place this one is part of (a barony's county, a county's duchy...).
+  - `PageDown`: back down to the place you came up from, else the one holding your capital, else its capital.
 - In progress: your wars, schemes, raids, situations and the rest, one item each; `Enter` opens it.
 - Screens: the mod's screens with how many things are in each, then the game's windows with their keys; `Enter`
   opens one.

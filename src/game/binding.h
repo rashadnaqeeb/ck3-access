@@ -158,6 +158,38 @@ struct Audio {
   void (*play_event)(const GameString* path) = nullptr;   // PlaySfxEvent(CString const&) (a static function of the game's)
 };
 
+// The map: provinces, the de jure tree, the camera (game/map.h). Under the game-state lock (TextEngine's), main
+// thread. All of these or game/map.h answers nothing.
+// A CPixel as these functions take and give it: two ints, a class the game copies by hand, so it travels by pointer
+// and comes back through the caller's buffer (the destructor makes the compiler call it that way too).
+struct Pixel {
+  int32_t x = 0, y = 0;
+  Pixel() = default;
+  Pixel(int32_t px, int32_t py) : x(px), y(py) {}
+  Pixel(const Pixel&) = default;
+  ~Pixel() {}
+};
+struct TwoStrings { GameString text, hint; };
+struct Map {
+  void* const* game_state = nullptr;          // g_CurrentGameState (CGameState*)
+  const void* const* title_database = nullptr;   // TPdxRef<CLandedTitle>::_pDatabase
+  const int64_t* army_speed = nullptr;        // NDefines::NArmy::MOVEMENT_SPEED (CFixedPoint)
+  const int64_t* fleet_speed = nullptr;       // NDefines::NFleet::FLEET_SPEED
+  const int64_t* embark_cost = nullptr;       // NDefines::NPathFinding::EMBARK_COST
+  const int64_t* disembark_cost = nullptr;    // NDefines::NPathFinding::DISEMBARK_COST
+  // PdxDataLocalizeEx<char const(&)[6], CLandedTitle const*&> and <char const(&)[9], CProvince const*&>
+  GameString (*localize_title)(const StringView* text, void* callback, const char* scope, const void* const* title) = nullptr;
+  GameString (*localize_province)(const StringView* text, void* callback, const char* scope, const void* const* province) = nullptr;
+  GameString (*title_tooltip)(const void* title) = nullptr;           // NLandedTitle::GetTitleDejureTooltip
+  TwoStrings (*province_tooltip)(const void* province, bool, bool, bool) = nullptr;   // NProvinceInterface::GetProvinceTooltip
+  Pixel (*dejure_center)(const void* title) = nullptr;                // CLandedTitle::GetDejureCenter() const
+  const void* (*local_player)() = nullptr;                            // (anonymous namespace)::GetLocalPlayer()
+  int (*capital_location)(const void* character) = nullptr;           // CCharacter::GetCapitalLocationId() const
+  void (*pan_to)(void* handler, const Pixel* at, int step, bool force) = nullptr;   // CIngameInterfaceHandler::PanCameraTo
+  void (*pan_to_title)(void* handler, const void* title, bool force) = nullptr;     // CIngameInterfaceHandler::PanCameraToTitle
+  void (*zoom_to_step)(void* camera, int step) = nullptr;             // CJominiCamera::ZoomToStep(int)
+};
+
 // SDL, which the game links statically. All but `ticks` or the keyboard layer is off.
 struct Sdl {
   int (*get_event_filter)(int (**filter)(void*, void*), void** userdata) = nullptr;
@@ -242,6 +274,37 @@ struct Layout {
   size_t database_entry_size = 0;          // bytes per entry
   size_t database_entry_object = kUnknown; // the entry's CCharacter*
   size_t character_id = kUnknown;          // u32, CCharacter: its id (equal to the id asked for, or the entry is stale)
+  // The map (game/map.h)
+  size_t state_provinces = kUnknown;       // CGameState: the holder at +x, the province manager at +y inside it
+  size_t provinces_holder_offset = kUnknown;
+  size_t provinces_array = kUnknown;       // CProvinceManager: CProvince* by id
+  size_t provinces_count = kUnknown;       // int
+  size_t province_tag = kUnknown;          // u32 'Prov', CProvince
+  uint32_t province_tag_value = 0;
+  size_t province_template = kUnknown;     // CJominiProvinceTemplate*, CProvince
+  size_t province_barony = kUnknown;       // u32 title id, CProvince: the barony standing on it
+  size_t province_id = kUnknown;           // int, CProvince
+  size_t template_centre = kUnknown;       // two ints, CJominiProvinceTemplate
+  size_t template_lake = kUnknown, template_impassable = kUnknown, template_sea = kUnknown, template_river = kUnknown;   // bytes
+  size_t template_adjacencies = kUnknown;  // SAdjacency array
+  size_t template_adjacency_count = kUnknown;
+  size_t adjacency_size = 0;
+  size_t adjacency_type = kUnknown;        // int EAdjacencyType
+  size_t adjacency_province = kUnknown;    // int
+  size_t adjacency_cost = kUnknown;        // CFixedPoint int64
+  int64_t fixed_one = 0;                   // CFixedPoint's 1.0
+  size_t title_id = kUnknown;              // u32, CLandedTitle
+  size_t title_tag = kUnknown;             // u32 'Land'
+  uint32_t title_tag_value = 0;
+  size_t title_type = kUnknown;            // pointer, CLandedTitle: its tier at +title_tier
+  size_t title_tier = kUnknown;            // int
+  size_t title_liege = kUnknown;           // u32 de jure liege id
+  size_t title_vassals = kUnknown;         // u32 ids, de jure vassals
+  size_t title_vassal_count = kUnknown;    // int
+  size_t title_capital = kUnknown;         // u32 preferred capital county id
+  size_t title_province = kUnknown;        // CProvince*, a barony's
+  size_t handler_camera = kUnknown;        // CJominiCamera*, CIngameInterfaceHandler
+  size_t camera_step = kUnknown;           // int, CJominiCamera: the zoom step
 };
 
 struct Table {
@@ -252,13 +315,14 @@ struct Table {
   Toasts toasts;
   CharacterLists lists;
   Audio audio;
+  Map map;
   Sdl sdl;
   Layout at;
   // The game's current language as a C string, or null before its localization exists; null when not found.
   const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
   // What bind() could not find, by group; empty = that group is whole.
   std::string gui_missing, rules_missing, sdl_missing, text_missing, toasts_missing, lists_missing,
-      audio_missing;
+      audio_missing, map_missing;
   // What the GUI layer runs WITHOUT on this platform and build: abilities not found yet. For the log.
   std::string gui_unavailable;
 };

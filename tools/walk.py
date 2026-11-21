@@ -66,6 +66,8 @@ SCREENS = [
 #   "wait SCREEN"       until the mod's current screen is that one
 WALK_SAVE = "ck3access_walk"
 INGAME = [
+    # the hub's Map stop a level up from the capital barony: its county, the baronies under it and its neighbours
+    ("game.map_county", ["key tab", "key pageup"], "hub", []),
     ("game.alerts", ["key ctrl+a"], "mod.alerts", []),
     ("game.messages", ["key ctrl+m"], "mod.messages", []),
     ("game.resources", ["key ctrl+r"], "mod.resources", []),

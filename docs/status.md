@@ -66,6 +66,12 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   A character event (the game's test event `debug.0002`, its number keys) seen 2026-11-21.
   NOT SEEN: a war, a raid or a situation in progress, a full-screen event, an alert arriving, the
   ruler objective, an achievement pop-up (off in debug mode), typing in a field with the in-game keys.
+- The map's title-tree view, free browsing (Mac, 2026-11-21, `app/map_view.h`, `core/map_tree.h`, `game/map.h`): the
+  hub's Map stop is where you stand, the places under it and its neighbours (direction, an army's days at 100%, the
+  river or strait), Page Up and Page Down through the de jure tree, Enter to go, the camera gliding and zooming by
+  level; sea zones, rivers, lakes and wastelands as places. Driven from Luimneach up to Britannia, onto Meath and
+  Galway Bay; `walk.py ingame` reads it (`game.hub`, `game.map_county`). NOT SEEN: a hegemony, a wasteland stood
+  on, a title whose de jure chain was changed in play.
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
   character of the list from the game's data, sortable from the headings, type-ahead by name, the game's list
   scrolled to follow, the filter window as a dialog. Driven in Arrange Marriage and the character window's Courtiers
@@ -91,8 +97,10 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 
 ## Not done
 
-- Key rebinding and its labels; the mod's own settings; the map (the hub's Map stop is only the map modes); most of
-  the game's windows (all but the character window are read by the fallback).
+- Key rebinding and its labels; the mod's own settings; most of the game's windows (all but the character window
+  are read by the fallback).
+- The map, beyond its first slice: every pick the game starts (army moves, travel, title picks) and the valid-targets
+  section, sea regions above the duchy (a sea zone's Page Up), the geography tree, the free cursor.
 - Open research: the engine's own controller navigation.
 - Open from the character-window work (2026-11-21):
   - The war overview (Enter on a war in Diplomacy) is read by the fallback.

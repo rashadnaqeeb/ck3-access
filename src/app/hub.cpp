@@ -1,12 +1,14 @@
 // The hub: the in-game main screen (the map with the HUD around it), read as four stops instead of the HUD's
-// panels: Character (the ruler, then the resources), Map (the map modes, until the map is designed), In progress,
+// panels: Character (the ruler, then the resources), Map (the map as a tree of places, app/map_view.h), In progress,
 // and Screens (the mod's own screens with their counts, then the game's windows with their keys). Any other panel
 // the HUD shows (the outliner) follows as a stop of its own, read the fallback's way, so nothing is unreachable.
 // docs/design-notes.md, "The in-game hub". Coming back to it says only the row focus lands on.
 #include <cstdlib>
 
 #include "app/hud_rows.h"
+#include "app/app.h"
 #include "app/ingame.h"
+#include "app/map_view.h"
 #include "app/mod_screen.h"
 #include "app/screens.h"
 #include "app/speech.h"
@@ -131,7 +133,11 @@ class HubScreen : public core::Screen {
   // Up once the HUD shows the game: its top bar, and a date (a loaded game's HUD shows for a moment before its
   // texts are filled in; read then, the hub said "Fastest, Paused" without a date and then its rows twice).
   bool is_active() override {
-    return game::hud::in_game() && game::is_widget(hud_rows::part("hud_layer", "ingame_topbar").widget) &&
+    if (!game::hud::in_game()) {
+      map_.reset();   // a game left: its places are not the next one's
+      return false;
+    }
+    return game::is_widget(hud_rows::part("hud_layer", "ingame_topbar").widget) &&
            game::is_widget(hud_rows::part("bottom", "bottom_bar").widget) && !game::hud::date().empty();
   }
   int layer() const override { return 1; }   // over the fallback's base screen, under every window
@@ -140,8 +146,20 @@ class HubScreen : public core::Screen {
   // No name: arriving, and coming back from a window, says the row focus lands on (the user, 2026-11-20: not the
   // date and the pause, which Shift+T says).
   // Escape is the game's: the in-game menu.
+  // Page Up and Page Down move up and down the map's tree while focus is in the Map stop.
   std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [] { keys::pass_to_game(keys::Escape); }}};
+    return {{std::string(core::action_ids::Back), [] { keys::pass_to_game(keys::Escape); }},
+            {std::string(map_view::kUp), [this] { if (in_map()) map_.up(); }},
+            {std::string(map_view::kDown), [this] { if (in_map()) map_.down(); }}};
+  }
+  std::vector<core::InputCategory> input_categories() const override {
+    return {core::InputCategory::UI, core::InputCategory::Map};
+  }
+  // Focus coming into the Map stop takes the camera to where you stand there.
+  void on_update() override {
+    const bool now = in_map();
+    if (now && !was_in_map_) map_.entered();
+    was_in_map_ = now;
   }
 
   // What the hub reads of the HUD through build_checked (modelled_screen.h): a part gone is said in a first row.
@@ -203,16 +221,12 @@ class HubScreen : public core::Screen {
     b.pop_context();
   }
 
+  // The map as a tree of places (app/map_view.h). The game's map-mode buttons are not read (the user, 2026-11-21:
+  // kept for the free cursor to come).
   void map(core::GraphBuilder& b) {
     const game::Surface bar = hud_rows::part("bottom", "bottom_bar", parts_);
-    if (!game::is_widget(bar.widget)) return;
-    // hidden or not: the map modes are the buttons beside it
-    const game::Widget political = game::find_any(bar.widget, "political_map");   // lint: any (the check itself: missing below)
-    if (!political) parts_.missing("political_map");
-    const game::Widget modes = political ? game::parent(political) : nullptr;
-    if (!modes) return;
     b.begin_stop("map").push_context(loc::text("section.map"));
-    add_items(b, bar, modes, "hub/");
+    map_.build(b, "hub/map/", game::is_widget(bar.widget) ? bar.widget : nullptr);
     b.pop_context();
   }
 
@@ -262,8 +276,15 @@ class HubScreen : public core::Screen {
     }
   }
 
+  static bool in_map() {
+    const std::optional<core::Key> stop = focused_stop();
+    return stop && *stop == core::Key("map");
+  }
+
   ItemNodes nodes_{*this};
   Parts parts_;
+  MapView map_{*this};
+  bool was_in_map_ = false;
 };
 
 class RowsScreen : public ModScreen {

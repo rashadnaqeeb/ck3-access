@@ -1,5 +1,10 @@
 # Unreleased
 
+- The main game screen's Map section is now the map itself: places within places, from baronies up to empires,
+  starting at your capital. It lists where you are, what is under it, and its neighbours (clockwise from north, with
+  the direction, an army's days to get there, and any river or strait on the way). `Enter` goes to a place, `PageUp`
+  up a level, `PageDown` back down; the camera follows. The map-mode buttons are no longer listed there.
+  - Sea zones are listed as neighbours up to the duchy; seas around kingdoms and empires are not listed yet.
 - Fix: Toggle Filters on the character window's Courtiers and Subjects lists opens the filters as a dialog, as it
   does in Arrange Marriage.
 - When a game patch or an interface mod changes part of the hub, Alerts, Messages, Resources, In progress, a toast

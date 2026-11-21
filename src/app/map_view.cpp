@@ -1,0 +1,269 @@
+#include "app/map_view.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+
+#include "app/app.h"
+#include "app/item_nodes.h"
+#include "app/speech.h"
+#include "core/controls.h"
+#include "core/game_text.h"
+#include "core/loc.h"
+#include "core/message_builder.h"
+#include "game/gui.h"
+#include "game/keys.h"
+#include "game/map.h"
+#include "game/record.h"
+#include "game/text.h"
+
+namespace ck3::app {
+namespace {
+
+namespace cm = core::map;
+using cm::Place;
+
+// How long the lists and a tooltip are kept while you stay on a place: a cache's lifetime, not a wait.
+constexpr double kKeep = 2.0;
+
+double now_seconds() {
+  return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+const char* direction_key(cm::Compass c) {
+  switch (c) {
+    case cm::Compass::North: return "map.north";
+    case cm::Compass::NorthEast: return "map.north_east";
+    case cm::Compass::East: return "map.east";
+    case cm::Compass::SouthEast: return "map.south_east";
+    case cm::Compass::South: return "map.south";
+    case cm::Compass::SouthWest: return "map.south_west";
+    case cm::Compass::West: return "map.west";
+    case cm::Compass::NorthWest: return "map.north_west";
+  }
+  return "map.north";
+}
+
+const char* crossing_key(cm::Crossing c) {
+  switch (c) {
+    case cm::Crossing::Strait: return "map.strait";
+    case cm::Crossing::River: return "map.river";
+    case cm::Crossing::LargeRiver: return "map.large_river";
+    default: return nullptr;
+  }
+}
+
+std::string days_text(double days) {
+  const int n = std::max(1, static_cast<int>(std::lround(days)));
+  return loc::text("map.days", {{"count", std::to_string(n)}});
+}
+
+// A neighbour as it is read after its name: "north-east, 14 days, across a river".
+std::string neighbour_text(const cm::Neighbour& n) {
+  core::MessageBuilder m;
+  m.list_item().fragment(loc::text(direction_key(n.direction)));
+  if (n.impassable) {
+    m.list_item().fragment(loc::text("map.impassable"));
+  } else {
+    m.list_item().fragment(days_text(n.days));
+    if (const char* k = crossing_key(n.crossing)) m.list_item().fragment(loc::text(k));
+  }
+  return m.build();
+}
+
+// The game's tooltip as one spoken run, without the line that only repeats the place's name.
+std::string summary(const std::string& raw, const std::string& name) {
+  const core::GameText tip = core::clean_game_text(raw);
+  const loc::Punctuation& p = loc::current().punctuation();
+  // the click hints (`#I Click to view` and, on the next line, GO_TO_RIGHT_CLICK): the mouse's, not this view's
+  const std::string go_to = core::plain_game_text(game::localize("GO_TO_RIGHT_CLICK"));
+  std::string out;
+  for (const core::TextLine& line : tip.lines) {
+    if (line.text == name || (!go_to.empty() && line.text == go_to)) continue;
+    if (!line.tags.empty() && std::all_of(line.tags.begin(), line.tags.end(), [](const std::string& t) { return t == "I"; }))
+      continue;
+    if (!out.empty()) {
+      const char last = out.back();
+      out += last == '.' || last == '!' || last == '?' || last == ':' ? p.words : p.sentence;
+    }
+    out += line.text;
+  }
+  return out;
+}
+
+// Free browsing's place: one for the whole core, kept until the game is left.
+std::optional<Place> g_free_place;
+
+}  // namespace
+
+MapView::MapView(core::Screen& screen) : screen_(screen), here_(g_free_place) {}
+
+uint32_t MapView::capital() {
+  if (capital_generation_ != game::record::generation()) {
+    capital_ = game::map::capital_barony();
+    capital_generation_ = game::record::generation();
+  }
+  return capital_;
+}
+
+std::optional<Place> MapView::here() {
+  if (!game::map::available()) return std::nullopt;
+  game::text::Locked lock;
+  game::map::Source source;
+  const uint32_t capital = this->capital();
+  if (here_ && cm::exists(source, *here_)) return here_;
+  if (capital == cm::kNoTitle) return std::nullopt;
+  here_ = Place::title(capital);
+  return here_;
+}
+
+const MapView::Lists& MapView::lists(const Place& p) {
+  const double now = now_seconds();
+  if (lists_.place == p && lists_.at >= 0 && now - lists_.at < kKeep && lists_.generation == game::record::generation())
+    return lists_;
+  game::text::Locked lock;
+  game::map::Source source;
+  lists_.place = p;
+  lists_.children = cm::children(source, p);
+  lists_.neighbours = cm::neighbours(source, p, game::map::speeds());
+  lists_.at = now;
+  lists_.generation = game::record::generation();
+  return lists_;
+}
+
+std::string MapView::tooltip(const Place& p) {
+  const double now = now_seconds();
+  auto it = tips_.find(p);
+  if (it != tips_.end() && now - it->second.at < kKeep && it->second.generation == game::record::generation())
+    return it->second.text;
+  const std::string text = game::map::tooltip(p);
+  tips_[p] = {text, now, game::record::generation()};
+  return text;
+}
+
+core::ControlId MapView::here_id(const Place& p) const {
+  return core::ControlId::structural(core::Key(prefix_ + "here/" + p.key()));
+}
+
+void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widget near) {
+  prefix_ = prefix;
+  const std::optional<Place> at = here();
+  if (!at) {
+    b.add_label(core::ControlId::structural(core::Key(prefix + "unavailable")),
+                [] { return loc::text("map.unavailable"); });
+    return;
+  }
+  const Place here = *at;
+  const Lists& l = lists(here);
+
+  // A place's row: its name, then whatever is said after it, then the game's tooltip; Space opens the tooltip.
+  auto row = [this, near](const Place& p, std::function<std::string()> after, std::function<void()> activate) {
+    auto label = [p, after] {
+      core::MessageBuilder m;
+      m.list_item().fragment(game::map::name(p));
+      if (after) m.list_item().fragment(after());
+      return m.build();
+    };
+    core::NodeVtablePtr vt = core::controls::text(label, [this, p, near] {
+      ItemNodes::open_text(screen_, tooltip(p), near);
+    });
+    vt->announcements.push_back(core::controls::tooltip_part([this, p] { return summary(tooltip(p), game::map::name(p)); }));
+    vt->search_text = [p] { return game::map::name(p); };
+    if (activate) vt->on_activate = std::move(activate);
+    return vt;
+  };
+
+  b.set_region(core::Key(prefix + "region/here"));
+  b.add_item(here_id(here), row(here, {}, {}));
+
+  if (!l.children.empty()) {
+    b.set_region(core::Key(prefix + "region/under"));
+    b.push_context(loc::text("map.under"));
+    for (const Place& c : l.children)
+      b.add_item(core::ControlId::structural(core::Key(prefix + "under/" + c.key())),
+                 row(c, {}, [this, here, c] {
+                   came_up_from_.erase(here);
+                   go(c);
+                 }));
+    b.pop_context();
+  }
+  if (!l.neighbours.empty()) {
+    b.set_region(core::Key(prefix + "region/neighbours"));
+    b.push_context(loc::text("map.neighbours"));
+    for (const cm::Neighbour& n : l.neighbours)
+      b.add_item(core::ControlId::structural(core::Key(prefix + "neighbour/" + n.place.key())),
+                 row(n.place, [n] { return neighbour_text(n); }, [this, n] { go(n.place); }));
+    b.pop_context();
+  }
+  b.set_region({});
+}
+
+void MapView::go(const Place& p) {
+  here_ = p;
+  lists_.at = -1;
+  game::map::show(p);
+  focus_row(here_id(p));
+}
+
+void MapView::up() {
+  const std::optional<Place> at = here();
+  if (!at) return;
+  std::optional<Place> liege;
+  {
+    game::text::Locked lock;
+    game::map::Source source;
+    liege = cm::up(source, *at);
+  }
+  if (!liege) {
+    speech::speak(loc::text("map.top", {{"name", game::map::name(*at)}}), true);
+    return;
+  }
+  came_up_from_[*liege] = *at;
+  go(*liege);
+}
+
+void MapView::down() {
+  const std::optional<Place> at = here();
+  if (!at) return;
+  std::optional<Place> child;
+  {
+    game::text::Locked lock;
+    game::map::Source source;
+    const auto remembered = came_up_from_.find(*at);
+    child = cm::down(source, *at, remembered == came_up_from_.end() ? std::nullopt : std::optional<Place>(remembered->second),
+                     capital());
+  }
+  if (!child) {
+    speech::speak(loc::text("map.bottom", {{"name", game::map::name(*at)}}), true);
+    return;
+  }
+  go(*child);
+}
+
+void MapView::entered() {
+  if (const std::optional<Place> at = here()) game::map::show(*at);
+}
+
+void MapView::reset() {
+  here_.reset();
+  came_up_from_.clear();
+  capital_generation_ = -1;
+  lists_ = {};
+  tips_.clear();
+}
+
+namespace map_view {
+std::string place() { return g_free_place ? g_free_place->key() : std::string(); }
+void restore(const std::string& key) {
+  if (key.size() < 2 || (key[0] != 't' && key[0] != 'p')) return;
+  const uint32_t id = static_cast<uint32_t>(std::stoul(key.substr(1)));
+  g_free_place = key[0] == 't' ? Place::title(id) : Place::province(id);
+}
+void register_keys(core::InputManager& m) {
+  m.register_action(std::string(kUp), {}, core::InputCategory::Map, [] { act_on_current(kUp); }).bind(game::keys::PageUp);
+  m.register_action(std::string(kDown), {}, core::InputCategory::Map, [] { act_on_current(kDown); })
+      .bind(game::keys::PageDown);
+}
+}  // namespace map_view
+
+}  // namespace ck3::app

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/json.h"
+#include "core/map_tree.h"
 #include "game/character_list.h"
 #include "game/gui.h"
 #include "game/rules.h"
@@ -97,6 +98,51 @@ inline core::Json to_json(const std::vector<character_list::Entry>& v) {
   return j;
 }
 
+inline core::Json to_json(std::uint32_t v) { return number(v); }
+inline core::Json to_json(const std::pair<int, int>& v) {
+  core::Json j = core::Json::make_array();
+  j.array.push_back(number(v.first));
+  j.array.push_back(number(v.second));
+  return j;
+}
+inline core::Json to_json(const core::map::Speeds& v) {
+  core::Json j = core::Json::make_array();
+  for (double d : {v.army, v.fleet, v.embark, v.disembark}) j.array.push_back(number(d));
+  return j;
+}
+// A province: [exists, barony, x, y, flags (1 sea, 2 river, 4 lake, 8 impassable), [[id, crossing, cost]...]]
+inline core::Json to_json(const core::map::ProvinceFacts& v) {
+  core::Json j = core::Json::make_array();
+  j.array.push_back(boolean(v.exists));
+  j.array.push_back(number(v.barony));
+  j.array.push_back(number(v.x));
+  j.array.push_back(number(v.y));
+  j.array.push_back(number((v.sea ? 1 : 0) | (v.river ? 2 : 0) | (v.lake ? 4 : 0) | (v.impassable ? 8 : 0)));
+  core::Json adjacent = core::Json::make_array();
+  for (const auto& a : v.adjacent) {
+    core::Json e = core::Json::make_array();
+    e.array.push_back(number(a.province));
+    e.array.push_back(number(static_cast<int>(a.crossing)));
+    e.array.push_back(number(a.cost));
+    adjacent.array.push_back(std::move(e));
+  }
+  j.array.push_back(std::move(adjacent));
+  return j;
+}
+// A title: [exists, tier, liege, [children], capital, province]
+inline core::Json to_json(const core::map::TitleFacts& v) {
+  core::Json j = core::Json::make_array();
+  j.array.push_back(boolean(v.exists));
+  j.array.push_back(number(v.tier));
+  j.array.push_back(number(v.liege));
+  core::Json children = core::Json::make_array();
+  for (std::uint32_t c : v.children) children.array.push_back(number(c));
+  j.array.push_back(std::move(children));
+  j.array.push_back(number(v.capital));
+  j.array.push_back(number(v.province));
+  return j;
+}
+
 // ---- from JSON (a missing or mistyped value reads as empty) ----
 template <class T>
 T from_json(const core::Json& j);
@@ -162,6 +208,55 @@ inline std::vector<character_list::Entry> from_json<std::vector<character_list::
     if (pair.array.size() == 2)
       out.push_back({static_cast<std::uint32_t>(number_of(&pair.array[0])), static_cast<int>(number_of(&pair.array[1]))});
   return out;
+}
+
+template <>
+inline std::uint32_t from_json<std::uint32_t>(const core::Json& j) {
+  return static_cast<std::uint32_t>(number_of(&j, core::map::kNoTitle));
+}
+template <>
+inline std::pair<int, int> from_json<std::pair<int, int>>(const core::Json& j) {
+  if (j.array.size() != 2) return {};
+  return {static_cast<int>(number_of(&j.array[0])), static_cast<int>(number_of(&j.array[1]))};
+}
+template <>
+inline core::map::Speeds from_json<core::map::Speeds>(const core::Json& j) {
+  core::map::Speeds s;
+  if (j.array.size() == 4)
+    s = {number_of(&j.array[0]), number_of(&j.array[1]), number_of(&j.array[2]), number_of(&j.array[3])};
+  return s;
+}
+template <>
+inline core::map::ProvinceFacts from_json<core::map::ProvinceFacts>(const core::Json& j) {
+  core::map::ProvinceFacts f;
+  if (j.array.size() != 6) return f;
+  f.exists = bool_of(&j.array[0]);
+  f.barony = static_cast<std::uint32_t>(number_of(&j.array[1], core::map::kNoTitle));
+  f.x = static_cast<int>(number_of(&j.array[2]));
+  f.y = static_cast<int>(number_of(&j.array[3]));
+  const int flags = static_cast<int>(number_of(&j.array[4]));
+  f.sea = flags & 1;
+  f.river = flags & 2;
+  f.lake = flags & 4;
+  f.impassable = flags & 8;
+  for (const core::Json& e : j.array[5].array)
+    if (e.array.size() == 3)
+      f.adjacent.push_back({static_cast<int>(number_of(&e.array[0])),
+                            static_cast<core::map::Crossing>(static_cast<int>(number_of(&e.array[1]))),
+                            number_of(&e.array[2])});
+  return f;
+}
+template <>
+inline core::map::TitleFacts from_json<core::map::TitleFacts>(const core::Json& j) {
+  core::map::TitleFacts f;
+  if (j.array.size() != 6) return f;
+  f.exists = bool_of(&j.array[0]);
+  f.tier = static_cast<int>(number_of(&j.array[1]));
+  f.liege = static_cast<std::uint32_t>(number_of(&j.array[2], core::map::kNoTitle));
+  for (const core::Json& c : j.array[3].array) f.children.push_back(static_cast<std::uint32_t>(number_of(&c)));
+  f.capital = static_cast<std::uint32_t>(number_of(&j.array[4], core::map::kNoTitle));
+  f.province = static_cast<int>(number_of(&j.array[5]));
+  return f;
 }
 
 }  // namespace ck3::game::answers

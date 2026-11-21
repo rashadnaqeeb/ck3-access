@@ -85,3 +85,4 @@ Changes from Grimdark's files are listed here as they are made.
 - `NodeVtable::on_reveal` and `GraphNavigator::reveal_focused` (CK3 addition, 2026-11-21): a row with no widget
   of its own (read from the game's data) brings itself into view when focus lands on it; a table's cells inherit
   their row's. It replaced the per-screen hooks the host called.
+- `map_tree.h` (new, 2026-11-21): the map's title tree for the hub's Map stop; nothing of Grimdark's or wotr-access's.
