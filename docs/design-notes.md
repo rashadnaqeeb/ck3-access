@@ -112,11 +112,19 @@ Two ways to step through the map, both still being thought through (the user: "n
   capital if it lies inside, else the title's de jure capital child. The camera pans
   and zooms to suit the level, closest at the barony.
 - One flat list per level, in sections that `Ctrl+Up` / `Ctrl+Down` jump between: the current title, then the
-  action (barony level only: move here, travel here, pick this), the titles under it, the neighbours of the same
-  tier, and during a pick a section of the valid targets near you by distance. Invalid places stay in the other
-  lists, saying so with the game's reason.
+  action (move here, travel here, pick this: at the barony, or at the tier a title pick takes, such as the title
+  selector's tier or grant/revoke's county), the titles under it, the neighbours of the same tier, and during a
+  pick a section of the valid targets near you by distance. Invalid places stay in the other lists, saying so with
+  the game's reason. A pick that already holds its own list (the title selector, the activity planner's
+  destinations, grant and revoke title) opens on the valid-targets section, filled from that list. An army move:
+  Enter orders it, `Shift+Enter` adds a waypoint, `Ctrl+Enter` moves without gathering (the game's Shift and Ctrl
+  right-click).
 - Each title speaks the game's own tooltip for it. Neighbours go clockwise from north, each with its direction and
-  its distance in the game's own measure (days at full army speed, if that is what the game uses). The camera moves
+  its distance in days at the real speed of what is being moved, modifiers included, as the game would give it: an
+  army at 100% while browsing freely, the selected army's own speed during a move, character travel speed during
+  travel. Barony to barony follows the game's border costs; above the barony, centre to centre. A sea route is
+  one total marked "by sea" (boarding and landing included); an impassable neighbour is listed as impassable,
+  with no days. The camera moves
   only on Enter (going to a child or neighbour), not while arrowing.
 - Water: sea zones can be stood on (fleets, embarking, sea travel). From barony to duchy the neighbours list the
   sea zones themselves; from kingdom up, their sea regions. A sea zone's Page Up goes to its region; a zone with
