@@ -1,5 +1,4 @@
 #include "app/app.h"
-#include "app/character_table.h"
 
 #include <chrono>
 #include <memory>
@@ -74,7 +73,7 @@ void follow_focus() {
   g->scrolled_to = focus;
   const game::Widget w = const_cast<game::Widget>(focus->reference());
   if (w && game::is_widget(w)) game::scroll_into_view(w);
-  else if (!w) { follow_game_rules(*focus); CharacterTable::follow(*focus); }
+  else if (!w) g->nav->reveal_focused();   // a row of the game's data: it knows how to bring itself into view
 }
 
 }  // namespace
@@ -177,6 +176,11 @@ void place_focus(const core::ControlId& id) {
 
 void focus_stop(const core::Key& stop) {
   if (g && g->nav) g->nav->focus_stop(stop);
+}
+
+bool act_on_current(std::string_view id) {
+  core::Screen* s = g ? g->screens.current() : nullptr;
+  return s && s->invoke_action(id);
 }
 
 void log_line(const std::string& line) {

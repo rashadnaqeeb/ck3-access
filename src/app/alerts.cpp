@@ -23,12 +23,7 @@ namespace controls = core::controls;
 
 // The buttons of a dynamicgridbox's entries (each entry a container holding one button), shown ones only.
 std::vector<Widget> grid_buttons(Widget top, std::string_view grid) {
-  std::vector<Widget> out;
-  const Widget g = top ? game::find(top, grid) : nullptr;
-  if (!g) return out;
-  for (Widget entry : game::shown_children(g))
-    if (Widget b = game::first_where(entry, [](Widget w) { return game::is_button(w); })) out.push_back(b);
-  return out;
+  return game::entry_buttons(top ? game::find(top, grid) : nullptr);
 }
 
 void right_click_all(const std::vector<Widget>& buttons) {

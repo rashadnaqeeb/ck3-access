@@ -35,8 +35,4 @@ void register_toast(core::ScreenManager& screens);        // toast.cpp: a toast 
 void register_alerts(core::ScreenManager& screens);       // alerts.cpp: Ctrl+A
 void register_hub(core::ScreenManager& screens);          // hub.cpp: the hub, Ctrl+R and Ctrl+W
 
-// Focus moved to a row that has no widget behind it (a row read from the game's data, not from the screen): the
-// screen that made the row scrolls the game's own list to it, so what is on screen is what is being read.
-void follow_game_rules(const core::ControlId& focus);    // game_rules.cpp
-
 }  // namespace ck3::app

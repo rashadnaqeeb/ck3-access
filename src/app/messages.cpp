@@ -22,10 +22,6 @@ using game::Widget;
 namespace controls = core::controls;
 namespace keys = game::keys;
 
-std::string text_of(Widget under, std::string_view name) {
-  const Widget w = under ? game::find_any(under, name) : nullptr;
-  return w && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
-}
 
 // The feed's entries: the shown children of `message_feed` that have a header.
 std::vector<Widget> entries(Widget feed_surface) {
@@ -45,9 +41,7 @@ std::vector<Widget> links_of(Widget entry) {
   std::function<void(Widget, int)> walk = [&](Widget w, int depth) {
     if (depth > 30 || game::hidden(w)) return;
     if (game::is_button(w) && w != area) {
-      const std::string c = game::class_name(w);
-      // a portrait, or a coat of arms (a button group around `coa_` buttons; another group shows an opinion)
-      if (c == "CGuiPortraitButton" || (c == "CPdxGuiButtonGroup" && game::find(w, "coa_overlay"))) {
+      if (game::is_portrait_or_coat(w)) {
         out.push_back(w);
         return;
       }
@@ -85,9 +79,9 @@ class MessagesScreen : public ModScreen {
     const Widget header = game::find(entry, "header");
     if (!header) return;
     core::MessageBuilder label;
-    label.list_item().fragment(text_of(header, "title"));
-    label.list_item().fragment(text_of(entry, "text"));
-    label.list_item().fragment(text_of(header, "date"));
+    label.list_item().fragment(game::text_named_any(header, "title"));
+    label.list_item().fragment(game::text_named_any(entry, "text"));
+    label.list_item().fragment(game::text_named_any(header, "date"));
     game::Item item = game::describe(header, game::path(feed.widget, header));
     // The header's own tooltip only says how to click; the message's is on its icon.
     RowExtras extras;
@@ -135,7 +129,7 @@ class MessagesScreen : public ModScreen {
     };
     // The game reuses an entry's widgets for the next message when one goes: the title is part of the identity, so
     // a dismissed message's place is a new row and is read out.
-    b.add_item(ItemNodes::id(item, "messages/" + text_of(header, "title") + "/"), vt);
+    b.add_item(ItemNodes::id(item, "messages/" + game::text_named_any(header, "title") + "/"), vt);
   }
 
   ItemNodes nodes_{*this};

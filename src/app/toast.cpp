@@ -22,10 +22,6 @@ namespace controls = core::controls;
 
 game::Surface toast_surface() { return hud_rows::part("toasts", "toast_container_widget"); }
 
-std::string text_of(Widget under, std::string_view name) {
-  const Widget w = under ? game::find(under, name) : nullptr;
-  return w && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
-}
 
 class ToastScreen : public core::Screen {
  public:
@@ -37,7 +33,7 @@ class ToastScreen : public core::Screen {
   bool is_active() override {
     if (!game::hud::in_game() || game::toasts::count() <= 0) return false;
     const game::Surface s = toast_surface();
-    return game::is_widget(s.widget) && !text_of(s.widget, "title").empty();
+    return game::is_widget(s.widget) && !game::text_named(s.widget, "title").empty();
   }
   void on_push() override { game::toasts::hold(); }
   // Every frame while it shows: a toast that came into the pop-up after the last one was dismissed is held too.
@@ -51,7 +47,7 @@ class ToastScreen : public core::Screen {
     if (!game::is_widget(s.widget)) return;
     const Widget content = game::find(s.widget, "toast_content");
     if (!content) return;
-    const std::string title = text_of(content, "title"), desc = text_of(content, "desc");
+    const std::string title = game::text_named(content, "title"), desc = game::text_named(content, "desc");
     // After a dismiss the next toast comes into the same pop-up, its texts filled in by the game's next frame: once
     // that frame has run, the rows are a new toast's (their identities carry a count of dismisses, so two toasts
     // alike are two), and focus goes to its title, read as the pop-up's first line (the user, 2026-11-20).
@@ -82,8 +78,7 @@ class ToastScreen : public core::Screen {
     bool settings_seen = false;
     for (const game::Item& item : game::items(content)) {
       if (!item.button) continue;
-      const std::string c = game::class_name(item.widget);
-      const bool about = c == "CGuiPortraitButton" || (c == "CPdxGuiButtonGroup" && game::find(item.widget, "coa_overlay"));
+      const bool about = game::is_portrait_or_coat(item.widget);
       const bool action = game::is_under(item.widget, game::find(content, "button_dismiss_all_toasts"));
       if (!about && !action) continue;
       if (action && settings_seen) continue;
@@ -94,11 +89,11 @@ class ToastScreen : public core::Screen {
       // tooltip starts with an opinion ("+83") is named by the line after it, the opinion read after the name.
       std::string label = action ? hud_rows::engine("MESSAGE_SETTINGS_WINDOW_NAME") : nodes_.label(item, current_frame());
       RowExtras extras;
-      if (c == "CGuiPortraitButton" && is_opinion(label)) {
+      if (game::is_portrait(item.widget) && core::is_opinion(label)) {
         const std::string opinion = label;
         label.clear();
         for (const std::string& line : nodes_.tip_lines(it.key, item.widget, current_frame()))
-          if (!is_opinion(line)) { label = line; break; }
+          if (!core::is_opinion(line)) { label = line; break; }
         extras.description = opinion;
         extras.named_from = opinion;   // the tooltip's opinion line is said already; its name line is the label
       }
@@ -115,12 +110,6 @@ class ToastScreen : public core::Screen {
     dismissed_ = true;
     dismissed_at_ = game::frame_counter();
     game::toasts::dismiss();
-  }
-  static bool is_opinion(const std::string& s) {
-    if (s.size() < 2 || (s[0] != '+' && s[0] != '-')) return false;
-    for (std::size_t i = 1; i < s.size(); ++i)
-      if (s[i] < '0' || s[i] > '9') return false;
-    return true;
   }
   static bool has_links(const std::string& raw) {
     for (const core::TextLine& line : core::clean_game_text(raw).lines)

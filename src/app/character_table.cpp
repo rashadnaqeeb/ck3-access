@@ -87,17 +87,10 @@ int column_count(bool kills) { return kills ? kKillColumnCount : kColumnCount; }
 // Read after the name as the row's whole readout, down the first column: age, relation, opinion; how they died.
 std::vector<int> readout(bool kills) { return kills ? std::vector<int>{1} : std::vector<int>{1, 2, 3}; }
 
-std::vector<CharacterTable*>& tables() {
-  static auto* all = new std::vector<CharacterTable*>();   // never destroyed: no static destructor in the core
-  return *all;
-}
-
 // A row's identity in the sheet: the character's id, made into a reference that is never null.
 const void* row_ref(std::uint32_t id) {
   return reinterpret_cast<const void*>(static_cast<std::uintptr_t>(id) | (std::uintptr_t{1} << 40));
 }
-
-bool is_portrait(Widget w) { return game::class_name(w) == "CGuiPortraitButton"; }
 
 // The skill sort button is sorting the list when the arrow inside it shows: the last icon among the button's own
 // children (lists.gui, `hbox_list_sort_buttons`: the skill's picture first, then `skillitem_sort_icon`, visible while
@@ -111,12 +104,9 @@ bool sorting_by(Widget button) {
 
 }  // namespace
 
-CharacterTable::CharacterTable(core::Screen& screen) : screen_(screen), nodes_(screen) { tables().push_back(this); }
+CharacterTable::CharacterTable(core::Screen& screen) : screen_(screen), nodes_(screen) {}
 
-CharacterTable::~CharacterTable() {
-  auto& all = tables();
-  all.erase(std::remove(all.begin(), all.end(), this), all.end());
-}
+CharacterTable::~CharacterTable() = default;
 
 std::vector<CharacterTable::Found> CharacterTable::find(Widget w) {
   std::vector<Found> out;
@@ -319,7 +309,7 @@ void CharacterTable::act(std::uint32_t id, int how) {
   const std::string name = cell(id, 0);
   for (const game::Item& item : game::items(entry)) {
     if (!item.button) continue;
-    if (!portrait && is_portrait(item.widget)) { portrait = item.widget; continue; }
+    if (!portrait && game::is_portrait(item.widget)) { portrait = item.widget; continue; }
     if (main || item.disabled || name.empty()) continue;
     if (game::first_where(item.widget, [&name](Widget w) {
           return game::is_text(w) && game::speakable(game::raw_text(w)) == name;
@@ -480,6 +470,7 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
     for (const int c : readout(kills_)) primary->announcements.push_back(core::NodeAnnouncement{[this, id, c] { return cell(id, c); }});
     primary->on_secondary = [this, id] { act(id, 1); };
     primary->on_tooltip = [this, id] { act(id, 2); };
+    primary->on_reveal = [this, id] { scroll_to(id); };   // the game's list follows focus, built or not
     primary->search_text = name;
     std::vector<core::GraphSheet::Text> cells;
     for (int c = 1; c <= column_count(kills_); ++c) cells.push_back([this, id, c] { return cell(id, c); });
@@ -517,21 +508,6 @@ void CharacterTable::sort_step(Widget area) {
   pending_sort_ = -1;
   sort_opened_ = false;
   nodes_.refresh_after_press(key_ + "order");
-}
-
-void CharacterTable::follow(const core::ControlId& focus) {
-  const std::string& key = focus.structural_key().text();
-  for (CharacterTable* t : tables()) {
-    const std::string prefix = t->key_ + "row";
-    if (t->key_.empty() || key.compare(0, prefix.size(), prefix) != 0) continue;
-    // the sheet's key: "<prefix>row<reference in hex>c<column>"; the hex itself may hold a 'c'
-    const std::size_t c = key.rfind('c');
-    if (c == std::string::npos || c <= prefix.size()) return;
-    const std::uintptr_t ref = std::strtoull(key.substr(prefix.size(), c - prefix.size()).c_str(), nullptr, 16);
-    const auto id = static_cast<std::uint32_t>(ref & 0xffffffffu);
-    if (std::find(t->ids_.begin(), t->ids_.end(), id) != t->ids_.end()) t->scroll_to(id);
-    return;
-  }
 }
 
 }  // namespace ck3::app

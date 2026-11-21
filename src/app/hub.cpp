@@ -102,11 +102,8 @@ int shown_children_count(game::Widget under, std::string_view name) {
   return w ? static_cast<int>(game::shown_children(w).size()) : 0;
 }
 // Every shown widget of this name under `w`.
-int count_named(game::Widget w, std::string_view name, int depth = 0) {
-  if (depth > 40 || game::hidden(w)) return 0;
-  int n = game::name(w) == name ? 1 : 0;
-  for (game::Widget k : game::children(w)) n += count_named(k, name, depth + 1);
-  return n;
+int count_named(game::Widget w, std::string_view name) {
+  return static_cast<int>(game::every_where(w, [name](game::Widget x) { return game::name(x) == name; }).size());
 }
 // How many things each of the mod's screens holds now; -1 = it has no count.
 int count_of(std::string_view screen) {

@@ -31,8 +31,7 @@ class MessagePopupScreen : public ModelledScreen {
     }
     for (const game::Item& item : game::items(surface.widget)) {
       if (!item.button) continue;
-      const std::string c = game::class_name(item.widget);
-      if (c == "CGuiPortraitButton" || (c == "CPdxGuiButtonGroup" && game::find(item.widget, "coa_overlay"))) about.push_back(item);
+      if (game::is_portrait_or_coat(item.widget)) about.push_back(item);
       else if (game::name(item.widget) != "button_close" && item.widget != confirm) buttons.push_back(item);
     }
     for (const game::Item& item : about) {

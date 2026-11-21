@@ -1,7 +1,9 @@
 #pragma once
 // The mod's running state: the screens, the navigator, the input actions, and the order they run in each frame.
 // Created in ck3a_start, destroyed in ck3a_stop; nothing here outlives a core load.
+#include <optional>
 #include <string>
+#include <string_view>
 
 #include "core/control_id.h"
 
@@ -24,5 +26,8 @@ void place_focus(const core::ControlId& id);
 // Focus moves to this Tab-stop of the current screen (where it would land), read as any move is.
 void focus_stop(const core::Key& stop);
 bool command(const std::string& name, const std::string& arg, void* sink);
+// The screen that has focus runs its action of that id (Screen::actions), if it has one: a key that means something
+// only on some screens, bound once and answered by whichever is current.
+bool act_on_current(std::string_view id);
 
 }  // namespace ck3::app

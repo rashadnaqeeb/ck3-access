@@ -18,9 +18,6 @@ constexpr const char* kLayer = "_layer_";
 constexpr const char* kSurface = "mainmenu_panel_bottom";
 
 bool contains(const std::string& s, std::string_view part) { return s.find(part) != std::string::npos; }
-bool ends_with(const std::string& s, std::string_view end) {
-  return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
-}
 std::string parent_path(const std::string& key) { return key.substr(0, key.rfind('/')); }
 
 class MainMenuScreen : public ModelledScreen {
@@ -49,9 +46,9 @@ class MainMenuScreen : public ModelledScreen {
       if (contains(item.key, "/menu_portrait_")) continue;   // the three portraits behind the menu: decoration
       if (contains(item.key, "/left_panel/")) {
         (past_exit ? more : menu).push_back(item);
-        if (ends_with(item.key, "/exit_game_button")) past_exit = true;
+        if (item.key.ends_with("/exit_game_button")) past_exit = true;
       } else if (contains(item.key, "/challenge_character/")) character.push_back(std::move(item));
-      else if (ends_with(item.key, "/copy_build_version")) version.push_back(std::move(item));
+      else if (item.key.ends_with("/copy_build_version")) version.push_back(std::move(item));
       else links.push_back(std::move(item));
     }
     // The menu fades in after the links and the version line (coming back from Credits; at start-up in the VM, many
@@ -89,7 +86,7 @@ class MainMenuScreen : public ModelledScreen {
     // also the case for a moment each time the menu comes back). One identity for both keeps focus on Continue.
     game::Item same = item;
     constexpr std::string_view kNoSave = "/continue_button_disabled";
-    if (ends_with(same.key, kNoSave)) same.key = same.key.substr(0, same.key.size() - kNoSave.size()) + "/continue_button";
+    if (same.key.ends_with(kNoSave)) same.key = same.key.substr(0, same.key.size() - kNoSave.size()) + "/continue_button";
     // Account is a button around a small picture and a caption. The picture (`account`, a green dot on it while
     // logged in) carries the tooltip that says which: "Logged in" or "Open Login window".
     RowExtras extras;

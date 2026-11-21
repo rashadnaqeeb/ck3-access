@@ -56,4 +56,11 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
 // The text alone.
 std::string plain_game_text(std::string_view raw);
 
+// A number as the game prints one on its own: digits, a decimal point allowed, after an optional sign ("+", "-", or
+// U+2212, the minus sign the game writes). "12", "-3.5", "\u221212".
+bool is_number(std::string_view s);
+// An opinion as the game prints it beside a portrait or as a tooltip's first line: a signed whole number, or "0"
+// (an opinion of nothing has no sign). "+100", "-8", "\u22128", "0"; not "12" or "+1.5".
+bool is_opinion(std::string_view s);
+
 }  // namespace ck3::core

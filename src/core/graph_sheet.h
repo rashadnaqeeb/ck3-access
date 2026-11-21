@@ -70,7 +70,7 @@ class GraphSheet {
   std::vector<CellRef> prev_row_, row_cells_;
   Text row_name_, prev_row_name_;  // the row's primary label, for vertical edge labels
   const void* row_ref_ = nullptr;
-  std::function<void()> row_activate_, row_secondary_;  // the primary's actions, inherited by the row's cells
+  std::function<void()> row_activate_, row_secondary_, row_reveal_;  // the primary's actions, inherited by the row's cells
 };
 
 }  // namespace ck3::core

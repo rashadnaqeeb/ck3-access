@@ -82,3 +82,6 @@ Changes from Grimdark's files are listed here as they are made.
   (`GraphBuilder::row_landing`, CK3 addition 2026-11-20; wotr lands on the first).
 - `Screen::before_tab` (CK3 addition, 2026-11-20): a screen can take Tab or Shift+Tab before focus moves, and move
   focus itself once its parts have changed (the character window's full lists hide the tabs, the next stop).
+- `NodeVtable::on_reveal` and `GraphNavigator::reveal_focused` (CK3 addition, 2026-11-21): a row with no widget
+  of its own (read from the game's data) brings itself into view when focus lands on it; a table's cells inherit
+  their row's. It replaced the per-screen hooks the host called.

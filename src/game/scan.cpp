@@ -296,6 +296,38 @@ Widget find_any(Widget w, std::string_view wanted) {
   return nullptr;
 }
 
+std::vector<Widget> texts_under(Widget w) { return all_where(w, [](Widget x) { return is_text(x); }); }
+
+std::vector<Widget> named_under(Widget w, std::string_view wanted) {
+  return all_where(w, [wanted](Widget x) { return name(x) == wanted; });
+}
+
+bool is_portrait(Widget w) { return class_name(w) == "CGuiPortraitButton"; }
+
+bool is_coat_of_arms(Widget w) { return class_name(w) == "CPdxGuiButtonGroup" && find(w, "coa_overlay"); }
+
+bool is_portrait_or_coat(Widget w) { return is_portrait(w) || is_coat_of_arms(w); }
+
+std::vector<Widget> portraits_under(Widget w) { return all_where(w, [](Widget x) { return is_portrait(x); }); }
+
+std::string text_named(Widget under, std::string_view wanted) {
+  const Widget w = under ? find(under, wanted) : nullptr;
+  return w && is_text(w) ? speakable(raw_text(w)) : std::string();
+}
+
+std::string text_named_any(Widget under, std::string_view wanted) {
+  const Widget w = under ? find_any(under, wanted) : nullptr;
+  return w && is_text(w) ? speakable(raw_text(w)) : std::string();
+}
+
+std::vector<Widget> entry_buttons(Widget list) {
+  std::vector<Widget> out;
+  if (!list) return out;
+  for (Widget entry : shown_children(list))
+    if (Widget b = first_where(entry, [](Widget w) { return is_button(w); })) out.push_back(b);
+  return out;
+}
+
 std::string label_of(Widget w) {
   std::vector<std::string> texts;
   if (is_widget(w)) button_texts(w, 0, texts);

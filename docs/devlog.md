@@ -1706,3 +1706,15 @@ Five things that were rules without a tool behind them.
   menu. The front-end walk differed only in Settings' Mouse Pan (Disabled, the user's change); the in-game walk in
   the dead family members now saying how they died: both recorded. `tools/check.sh` then passed whole (16 of 16);
   the game quit through Exit to Desktop; the self-test with the game down.
+
+## 2026-11-21: structure review, step 1 (shared searches, on_reveal)
+
+- A review of the code's structure (the user: "catch code structure problems early") found widget searches
+  written again in each screen (texts, portraits, names, a text of a name, a grid's buttons, opinions: four
+  different opinion tests), hooks in `app.cpp` for two screens' lists, and a global pointer for the event screen
+  with focus. The searches moved into `src/game/scan.h` (and `core::is_number` / `core::is_opinion`, tested); a
+  row with no widget now carries `on_reveal`; the event number keys go through `app::act_on_current`.
+- Driven: the front-end walk 16 of 16 as recorded, the in-game walk 7 of 7 as recorded; Game Rules' End and Home
+  scroll the game's list to the last and first rule (`core dump`: the grid's first entry was "Impact of Advantage"
+  after End, "Difficulty" after Home). Not driven: an event's number keys (no event in the walk's save).
+

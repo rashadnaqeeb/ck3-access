@@ -232,7 +232,7 @@ namespace {
 struct Claims : Screen {
   struct Claim { std::string who, title, strength; };
   std::vector<Claim> claims{{"Matilda", "Tuscany", "strong"}, {"Robert", "Apulia", ""}, {"Sancho", "Navarre", "weak"}};
-  std::string picked, sorted;
+  std::string picked, sorted, revealed;
   bool with_headings = false;
   std::string_view key() const override { return "claims"; }
   bool is_active() override { return true; }
@@ -247,8 +247,9 @@ struct Claims : Screen {
                       controls::text([] { return std::string("Strength"); })});
     for (Claim& c : claims) {
       Claim* p = &c;
-      sheet.row(controls::button([p] { return p->who; }, [this, p] { picked = p->who; }), p,
-                {[p] { return p->title; }, [p] { return p->strength; }});
+      auto primary = controls::button([p] { return p->who; }, [this, p] { picked = p->who; });
+      primary->on_reveal = [this, p] { revealed = p->who; };
+      sheet.row(primary, p, {[p] { return p->title; }, [p] { return p->strength; }});
     }
     sheet.finish();
   }
@@ -562,4 +563,32 @@ TEST_CASE("a silent level counts its rows among themselves and says nothing") {
   h.act(ui_actions::Down);
   CHECK(h.act(ui_actions::Down) == "Copy, 1 of 3");
   CHECK(h.act(ui_actions::Up) == "Your Memories, Rivals, 2 of 2");
+}
+
+TEST_CASE("a table's cells bring their row into view: on_reveal is the row's, from any column") {
+  Host h;
+  auto* claims = new Claims;
+  h.screens.register_screen(std::unique_ptr<Screen>(claims));
+  h.tick();
+  CHECK(h.nav.reveal_focused());
+  CHECK(claims->revealed == "Matilda");
+  h.act(ui_actions::Right);
+  h.act(ui_actions::Down);   // Robert's title
+  CHECK(h.nav.reveal_focused());
+  CHECK(claims->revealed == "Robert");
+}
+
+TEST_CASE("a node with nothing to reveal says so") {
+  Host h;
+  struct One : Screen {
+    std::string_view key() const override { return "one"; }
+    bool is_active() override { return true; }
+    void build(GraphBuilder& b) override {
+      b.begin_stop("s");
+      b.add_item(ControlId::structural(Key("x")), controls::text([] { return std::string("x"); }));
+    }
+  };
+  h.screens.register_screen(std::make_unique<One>());
+  h.tick();
+  CHECK_FALSE(h.nav.reveal_focused());
 }

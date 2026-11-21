@@ -61,9 +61,6 @@ class CharacterTable {
   // Whether a row of the screen is the area's (the fallback leaves those to the table).
   static bool under(const Found& f, game::Widget w);
 
-  // The game's list scrolled to show the row that has focus, when focus is on a row of one of these tables.
-  static void follow(const core::ControlId& focus);
-
  private:
   std::string cell(std::uint32_t id, int column);
   game::Widget grid_now() const;

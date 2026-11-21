@@ -77,6 +77,8 @@ class GraphNavigator {
   void focus_stop(Key stop_key);
   std::optional<Key> focused_stop_key() const;
   std::optional<ControlId> focused_id() const;  // identity of the focused node, if any
+  // Runs the focused node's on_reveal (NodeVtable), if it has one: false when it has none.
+  bool reveal_focused() const;
 
   // Input: returns true when consumed. Called by InputManager's UI dispatch with the action key.
   bool on_action(std::string_view action_key);

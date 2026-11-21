@@ -117,6 +117,10 @@ struct NodeVtable {
   /// Optional. Open the control's tooltip (Space). The action owns the whole behavior (it opens the tooltip
   /// reader), so the core stays game-agnostic.
   std::function<void()> on_tooltip;
+  /// Optional. Brings the control into view in the game when focus lands on it: for a row with no widget of its
+  /// own (read from the game's data), scroll the game's list to it. The host calls it once per focus change
+  /// (GraphNavigator::reveal_focused); a row with a widget is scrolled to by the host without it.
+  std::function<void()> on_reveal;
   /// Optional. Horizontal value adjust (a slider): sign is -1 (decrease) / +1 (increase), large
   /// requests a coarse step. When set, left/right do NOT navigate.
   std::function<void(int sign, bool large)> on_adjust;

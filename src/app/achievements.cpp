@@ -42,12 +42,6 @@ std::string without_colon(std::string s) {
   return s;
 }
 
-void texts_under(Widget w, std::vector<Widget>& out, int depth = 0) {
-  if (depth > 20 || game::hidden(w)) return;
-  if (game::is_text(w)) { out.push_back(w); return; }
-  for (Widget k : game::children(w)) texts_under(k, out, depth + 1);
-}
-
 class AchievementsScreen : public ModelledScreen {
  public:
   AchievementsScreen() : ModelledScreen("achievements", kLayer, kSurface) {}
@@ -120,8 +114,7 @@ class AchievementsScreen : public ModelledScreen {
   }
 
   void add_entry(core::GraphBuilder& b, Widget entry, const std::string& key) {
-    std::vector<Widget> texts;
-    texts_under(entry, texts);
+    std::vector<Widget> texts = game::texts_under(entry);
     if (texts.empty()) return;
     const Widget name = texts[0];
     const Widget about = texts.size() > 1 ? texts[1] : nullptr;

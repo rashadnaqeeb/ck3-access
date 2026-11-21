@@ -25,9 +25,6 @@ using game::Widget;
 constexpr const char* kLayer = "frontend";
 constexpr const char* kSurface = "ingame_pausemenu";
 
-bool ends_with(const std::string& s, std::string_view end) {
-  return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
-}
 
 class PauseMenuScreen : public ModelledScreen {
  public:
@@ -44,7 +41,7 @@ class PauseMenuScreen : public ModelledScreen {
     const Widget small_row = parent_of(root, "settings");   // Account, Settings, Achievements, Game Rules
     std::vector<game::Item> menu, more, version;
     for (game::Item& item : game::items(root)) {
-      if (ends_with(item.key, "/copy_build_version")) version.push_back(std::move(item));
+      if (item.key.ends_with("/copy_build_version")) version.push_back(std::move(item));
       else if (small_row && game::is_under(item.widget, small_row)) more.push_back(std::move(item));
       else menu.push_back(std::move(item));
     }

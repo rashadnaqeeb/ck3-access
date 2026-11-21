@@ -62,7 +62,7 @@ class LobbyScreen : public ModelledScreen {
 
       std::string label = nodes_.label(items, i, frame);
       RowExtras extras;
-      if (item.button && game::class_name(item.widget) == "CGuiPortraitButton") {
+      if (item.button && game::is_portrait(item.widget)) {
         // a portrait's tooltip opens with the opinion of the character shown ("+100"), then names them
         for (const std::string& line : nodes_.tip_lines(item.key, item.widget, frame))
           if (!is_figure(line)) { label = line; extras.named_from = line; break; }

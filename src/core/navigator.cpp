@@ -202,6 +202,13 @@ std::optional<ControlId> GraphNavigator::focused_id() const {
   return n->id;
 }
 
+bool GraphNavigator::reveal_focused() const {
+  const GraphNode* n = graph_ ? graph_->current_node() : nullptr;
+  if (!n || !n->vtable || !n->vtable->on_reveal) return false;
+  n->vtable->on_reveal();
+  return true;
+}
+
 bool GraphNavigator::on_action(std::string_view key) {
   quiet_screen_ = nullptr;
   using namespace ui_actions;

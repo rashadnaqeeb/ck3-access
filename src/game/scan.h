@@ -75,6 +75,50 @@ Widget first_where_any(Widget w, Is is, int depth = 0) {
     if (Widget found = first_where_any(k, is, depth + 1)) return found;
   return nullptr;
 }
+// Every visible widget at or under `w`, depth first in the game's order, that `is` says yes to. The OUTERMOST ones:
+// a match's own children are not looked in (the texts of a box, not a text's parts).
+template <class Is>
+std::vector<Widget> all_where(Widget w, Is is) {
+  std::vector<Widget> out;
+  const auto walk = [&](const auto& self, Widget x, int depth) -> void {
+    if (!x || depth > 40 || hidden(x)) return;
+    if (is(x)) { out.push_back(x); return; }
+    for (Widget k : children(x)) self(self, k, depth + 1);
+  };
+  walk(walk, w, 0);
+  return out;
+}
+// The same, and inside each match too: every match at any depth.
+template <class Is>
+std::vector<Widget> every_where(Widget w, Is is) {
+  std::vector<Widget> out;
+  const auto walk = [&](const auto& self, Widget x, int depth) -> void {
+    if (!x || depth > 40 || hidden(x)) return;
+    if (is(x)) out.push_back(x);
+    for (Widget k : children(x)) self(self, k, depth + 1);
+  };
+  walk(walk, w, 0);
+  return out;
+}
+// The visible text widgets at or under `w` (all_where of is_text).
+std::vector<Widget> texts_under(Widget w);
+// The outermost visible widgets of that .gui name at or under `w`.
+std::vector<Widget> named_under(Widget w, std::string_view name);
+// A character's portrait (CGuiPortraitButton): a button whose tooltip is the character's.
+bool is_portrait(Widget w);
+// A coat of arms as a button: a button group around `coa_` buttons (another such group shows an opinion).
+bool is_coat_of_arms(Widget w);
+// What a message, a toast or a pop-up is about: a character's portrait or a title's coat of arms.
+bool is_portrait_or_coat(Widget w);
+// The visible portraits at or under `w`.
+std::vector<Widget> portraits_under(Widget w);
+// The speakable text of the first visible text widget of that name under `under`; empty when there is none.
+std::string text_named(Widget under, std::string_view name);
+// The same, a hidden text included (a text the game fills in while its box is folded away).
+std::string text_named_any(Widget under, std::string_view name);
+// For a list of entries (a grid, a feed): the first button of each of its shown children, in order.
+std::vector<Widget> entry_buttons(Widget list);
+
 // The visible texts under a widget, cleaned, joined the way the language joins a list.
 std::string label_of(Widget w);
 

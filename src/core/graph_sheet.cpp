@@ -60,6 +60,7 @@ GraphSheet& GraphSheet::headings(std::vector<NodeVtablePtr> cells) {
   row_name_ = {};            // landing on a heading from a row says the heading alone
   row_activate_ = nullptr;   // a heading does only what it does itself
   row_secondary_ = nullptr;
+  row_reveal_ = nullptr;
   for (std::size_t i = 1; i < cells.size(); i++)
     if (cells[i]) emit_cell(cells[i], static_cast<int>(i));
   // Up from any heading leaves the table where Up from the first one does (to what stands above it).
@@ -86,6 +87,7 @@ void GraphSheet::begin_row(const NodeVtablePtr& primary, const void* row_ref) {
   // The row IS its primary: every cell in it answers Enter and Backspace like the primary (inherited in emit_cell).
   row_activate_ = primary->on_activate;
   row_secondary_ = primary->on_secondary;
+  row_reveal_ = primary->on_reveal;
   emit_cell(primary, 0);
 }
 
@@ -99,6 +101,7 @@ void GraphSheet::emit_cell(const NodeVtablePtr& vt, int col) {
   if (col > 0) {
     if (!vt->on_activate) vt->on_activate = row_activate_;
     if (!vt->on_secondary) vt->on_secondary = row_secondary_;
+    if (!vt->on_reveal) vt->on_reveal = row_reveal_;   // a cell is in view when its row is
   }
   vt->column = col;  // the engine keeps the column across a vanished row and a type-ahead landing
   // DATA rows join this sheet's landing group (a vanished row lands on a neighbouring row of the same list, never

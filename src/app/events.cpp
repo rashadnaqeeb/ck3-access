@@ -3,6 +3,7 @@
 // description and whatever the window adds, the characters and coats of arms in it as rows whose Enter opens
 // them), then the options (`option_grid`). The number keys 1 to 9 move to that option and do not pick it (the user,
 // 2026-11-20, as in wotr-access); Enter picks. The game's debug tools (`debug_stuff`, in debug mode) are left out.
+#include "core/game_text.h"
 #include "app/app.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
@@ -23,18 +24,8 @@ constexpr const char* kEventWindows[] = {
     "scheme_failed_event",  "scheme_conclusion_event_no_header", "visit_settlement_window",
 };
 
-// "-12", "+5", "40": a text that is only a number.
-bool is_number(const std::string& s) {
-  std::size_t i = (!s.empty() && (s[0] == '-' || s[0] == '+')) ? 1 : 0;
-  if (s.rfind("\xE2\x88\x92", 0) == 0) i = 3;   // U+2212, the minus sign the game writes
-  if (i >= s.size()) return false;
-  for (; i < s.size(); i++)
-    if (!(s[i] >= '0' && s[i] <= '9') && s[i] != '.') return false;
-  return true;
-}
-
-class EventScreen;
-EventScreen* g_focused = nullptr;   // the event screen that has focus now, for the number keys
+// The number keys' actions: "event.option_1" to "event.option_9", answered by the event screen that has focus.
+std::string option_action(int n) { return "event.option_" + std::to_string(n); }
 
 class EventScreen : public ModelledScreen {
  public:
@@ -50,9 +41,11 @@ class EventScreen : public ModelledScreen {
   }
   bool allows_typeahead() const override { return false; }   // the number keys are the options'
   core::Key initial_focus_stop() const override { return core::Key("event"); }
-  void on_focus() override { g_focused = this; ModelledScreen::on_focus(); }
-  void on_unfocus() override { if (g_focused == this) g_focused = nullptr; }
-  void on_pop() override { if (g_focused == this) g_focused = nullptr; }
+  std::vector<core::ScreenAction> actions() override {
+    std::vector<core::ScreenAction> out = ModelledScreen::actions();
+    for (int n = 1; n <= 9; n++) out.push_back({option_action(n), [this, n] { go_to_option(n); }});
+    return out;
+  }
 
   // The number key n: focus goes to option n, read as any move is.
   void go_to_option(int n) {
@@ -80,14 +73,12 @@ class EventScreen : public ModelledScreen {
       if (label.empty() || captions::is_caption(text, i)) continue;
       // A portrait (or the button around one) says nothing of its own but its opinion of you, and an opinion text
       // only its number: both are named by their tooltip's first line (the character; "...'s Opinion of you").
-      const bool portrait = game::first_where_any(text[i].widget, [](Widget w) {
-        return game::class_name(w) == "CGuiPortraitButton";
-      }) != nullptr;
-      if (portrait || is_number(label)) {
+      const bool portrait = game::first_where_any(text[i].widget, [](Widget w) { return game::is_portrait(w); }) != nullptr;
+      if (portrait || core::is_number(label)) {
         // (a portrait's tooltip begins with the opinion, "-12", and names the character after it)
         std::string who;
         for (const std::string& line : nodes_.tip_lines(text[i].key, text[i].widget, current_frame()))
-          if (!is_number(line)) { who = line; break; }
+          if (!core::is_number(line)) { who = line; break; }
         if (!who.empty() && who.find(label) == std::string::npos) {
           core::MessageBuilder m;
           m.list_item().fragment(captions::without_colon(who));
@@ -123,9 +114,8 @@ void register_events(core::ScreenManager& screens) {
 
 void register_event_keys(core::InputManager& m) {
   for (int n = 1; n <= 9; n++)
-    m.register_action("event.option_" + std::to_string(n), {}, core::InputCategory::Windows, [n] {
-      if (g_focused) g_focused->go_to_option(n);
-    }).bind(keys::Digit1 + n - 1);
+    m.register_action(option_action(n), {}, core::InputCategory::Windows, [n] { act_on_current(option_action(n)); })
+        .bind(keys::Digit1 + n - 1);
 }
 
 }  // namespace ck3::app

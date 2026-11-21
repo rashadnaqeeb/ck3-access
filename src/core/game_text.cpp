@@ -180,4 +180,26 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
 
 std::string plain_game_text(std::string_view raw) { return clean_game_text(raw).text; }
 
+namespace {
+// How many bytes of `s` are its sign: 0, 1 ("+", "-") or 3 (U+2212).
+std::size_t sign_size(std::string_view s) {
+  if (s.starts_with("\xE2\x88\x92")) return 3;
+  return !s.empty() && (s[0] == '+' || s[0] == '-') ? 1 : 0;
+}
+bool all_digits(std::string_view s, bool point) {
+  if (s.empty()) return false;
+  for (char c : s)
+    if (!(c >= '0' && c <= '9') && !(point && c == '.')) return false;
+  return true;
+}
+}  // namespace
+
+bool is_number(std::string_view s) { return all_digits(s.substr(sign_size(s)), true); }
+
+bool is_opinion(std::string_view s) {
+  if (s == "0") return true;
+  const std::size_t sign = sign_size(s);
+  return sign > 0 && all_digits(s.substr(sign), false);
+}
+
 }  // namespace ck3::core

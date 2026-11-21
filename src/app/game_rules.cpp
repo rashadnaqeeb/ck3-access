@@ -266,6 +266,7 @@ class GameRulesScreen : public ModelledScreen {
       vt->search_text = [name] { return name; };
     }
     vt->on_tooltip = tooltip;
+    vt->on_reveal = [this, key] { follow(key); };   // the row has no widget: the game's list is scrolled to it
     vt->announcements.push_back(controls::tooltip_part(description));
     b.add_item(core::ControlId::structural(core::Key(kRuleKey + key)), vt);
   }
@@ -330,24 +331,13 @@ class PresetScreen : public core::Screen {
   int order_ = 0;
 };
 
-GameRulesScreen* g_screen = nullptr;   // owned by the screen manager, which lives as long as the core runs
-
 }  // namespace
 
 void register_game_rules(core::ScreenManager& screens) {
-  g_screen = nullptr;
   if (!rules::ready()) return;   // the fallback reads what is on screen instead
-  auto screen = std::make_unique<GameRulesScreen>();
-  g_screen = screen.get();
-  screens.register_screen(std::move(screen));
+  screens.register_screen(std::make_unique<GameRulesScreen>());
   screens.register_screen(std::make_unique<PresetScreen>());
 }
 
-void follow_game_rules(const core::ControlId& focus) {
-  if (!g_screen) return;
-  const std::string& key = focus.structural_key().text();
-  const std::string_view prefix = kRuleKey;
-  if (key.compare(0, prefix.size(), prefix) == 0) g_screen->follow(key.substr(prefix.size()));
-}
 
 }  // namespace ck3::app

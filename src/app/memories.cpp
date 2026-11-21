@@ -7,6 +7,7 @@
 //
 // One Tab-stop (the user, 2026-11-20): the text, the character, the sort order; the memories, a region whose context
 // is the title, each "sentence, date" (Enter opens the person in it, Space their tooltip); copy, pin, close.
+#include "core/game_text.h"
 #include "app/memories.h"
 
 #include <algorithm>
@@ -25,12 +26,6 @@ using game::Widget;
 
 constexpr const char* kLayer = "top";
 constexpr const char* kSurface = "memories_window";
-
-void texts_under(Widget w, std::vector<Widget>& out, int depth = 0) {
-  if (depth > 20 || game::hidden(w)) return;
-  if (game::is_text(w)) { out.push_back(w); return; }
-  for (Widget k : game::children(w)) texts_under(k, out, depth + 1);
-}
 
 // The list's entries: each memory is a box with its sentence and its date as texts of its own (and its icon in a box
 // beside them); the outermost such boxes under the paper, in order.
@@ -83,7 +78,7 @@ bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const st
     item.key = game::path(window, it.widget);
     if (header && game::is_under(it.widget, header)) { last.push_back(item); continue; }
     if (it.button && game::name(it.widget) == "sort_order") add_sort(b, item);
-    else if (it.button && game::class_name(it.widget) == "CGuiPortraitButton") add_portrait(b, item);
+    else if (it.button && game::is_portrait(it.widget)) add_portrait(b, item);
     else if (it.button) add(b, item, nodes_.label(item, frame_));
     else if (game::is_text(it.widget)) add_text(b, it.widget);
   }
@@ -96,8 +91,7 @@ bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const st
   const std::string prefix = "mem:" + name + "/";
   bool first_memory = true;
   for (Widget entry : entries(paper)) {
-    std::vector<Widget> texts;
-    texts_under(entry, texts);
+    std::vector<Widget> texts = game::texts_under(entry);
     Widget sentence = nullptr;
     std::string date;
     for (Widget t : texts) {
@@ -164,9 +158,7 @@ void MemoriesPart::add_sort(core::GraphBuilder& b, const game::Item& item) {
 void MemoriesPart::add_portrait(core::GraphBuilder& b, const game::Item& item) {
   std::string name, opinion;
   for (const std::string& line : nodes_.tip_lines(item.key, item.widget, frame_)) {
-    const bool is_opinion = line.size() > 1 && (line[0] == '+' || line[0] == '-') &&
-                            line.find_first_not_of("0123456789", 1) == std::string::npos;
-    if (is_opinion && opinion.empty() && name.empty()) opinion = line;
+    if (core::is_opinion(line) && opinion.empty() && name.empty()) opinion = line;
     else if (name.empty()) name = line;
   }
   if (name.empty()) return;

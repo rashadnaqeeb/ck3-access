@@ -172,3 +172,21 @@ TEST_CASE("each line keeps the tags opened on it") {
   CHECK(t.lines[1].tags[0] == "ck3access_personality");
   CHECK(t.lines[1].text == "Balanced");
 }
+
+TEST_CASE("numbers and opinions as the game prints them") {
+  CHECK(is_number("12"));
+  CHECK(is_number("-3.5"));
+  CHECK(is_number("+4"));
+  CHECK(is_number("\xE2\x88\x92" "12"));
+  CHECK_FALSE(is_number(""));
+  CHECK_FALSE(is_number("-"));
+  CHECK_FALSE(is_number("12a"));
+  CHECK(is_opinion("+100"));
+  CHECK(is_opinion("-8"));
+  CHECK(is_opinion("\xE2\x88\x92" "8"));
+  CHECK(is_opinion("0"));
+  CHECK_FALSE(is_opinion("12"));
+  CHECK_FALSE(is_opinion("+1.5"));
+  CHECK_FALSE(is_opinion("+"));
+  CHECK_FALSE(is_opinion("Friend"));
+}

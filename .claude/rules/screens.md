@@ -51,8 +51,17 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
   the primary cell carrying the row's readout as extra parts, the other cells as texts, the headings from the
   game's own column buttons.
 - `src/app/game_rules.cpp`: a list the game does not build whole: rows made from the game's data
-  (`src/game/rules.h`), identified by a key and no widget, with a `follow_...` function `app.cpp` calls to scroll
-  the game's list.
+  (`src/game/rules.h`), identified by a key and no widget, each with an `on_reveal` (`core/graph_types.h`) that
+  scrolls the game's list to it; `app.cpp` calls the focused row's when focus lands on a row with no widget. A
+  table's cells inherit their row's. Never a hook in `app.cpp` for one screen.
+- A key that means something only on some screens (an event's number keys) is bound once and answered through
+  `app::act_on_current(id)`: the focused screen's `actions()` has it or not. No global pointer to "the screen
+  that has focus".
+- **The widget searches are in `src/game/scan.h`**: `find`, `find_any`, `first_where`, `all_where` (the outermost
+  matches), `every_where` (every match), `texts_under`, `named_under`, `portraits_under`, `is_portrait`,
+  `is_coat_of_arms`, `is_portrait_or_coat`, `text_named`, `text_named_any`, `entry_buttons`. Number and opinion
+  texts: `core::is_number`, `core::is_opinion`. Add a search there rather than writing one more recursive walk in a
+  screen.
 - `src/app/dialogs.cpp`: one screen class for every small dialog. `src/app/text_entry.h`: typing into a game text
   field (the field gets the game's focus and the keys; the mod echoes what changed and keeps only Enter, Escape and
   Tab, which end it).

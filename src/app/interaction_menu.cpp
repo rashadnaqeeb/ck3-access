@@ -28,12 +28,6 @@ using game::Widget;
 constexpr const char* kLayer = "top";
 constexpr const char* kSurface = "character_interaction_menu_window";
 
-void collect_named(Widget w, std::string_view name, std::vector<Widget>& out, int depth = 0) {
-  if (depth > 30 || game::hidden(w)) return;
-  if (game::name(w) == name) { out.push_back(w); return; }
-  for (Widget k : game::children(w)) collect_named(k, name, out, depth + 1);
-}
-
 Widget first_text(Widget w) { return game::first_where(w, [](Widget x) { return game::is_text(x); }); }
 
 class InteractionMenuScreen : public ModelledScreen {
@@ -63,14 +57,12 @@ class InteractionMenuScreen : public ModelledScreen {
       const std::string title = name ? game::speakable(game::raw_text(name)) : std::string();
       b.set_region(core::Key("im:cat:" + title));
       b.push_context(title);
-      std::vector<Widget> items;
-      collect_named(category, "interaction_widget", items);
+      std::vector<Widget> items = game::named_under(category, "interaction_widget");
       for (Widget item : items) {
         const bool is_more = add_interaction(b, item);
         // "N more..." pressed: the rest of the category, read under it.
         if (is_more && more && opened_more_ == game::path(window, item)) {
-          std::vector<Widget> rest;
-          collect_named(more, "interaction_widget", rest);
+          std::vector<Widget> rest = game::named_under(more, "interaction_widget");
           bool first = true;
           for (Widget r : rest) {
             const std::optional<core::ControlId> id = add_interaction_id(b, r);

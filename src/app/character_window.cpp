@@ -48,29 +48,6 @@ namespace controls = core::controls;
 constexpr const char* kLayer = "middle";
 constexpr const char* kSurface = "character_window";
 
-bool is_portrait(Widget w) { return game::class_name(w) == "CGuiPortraitButton"; }
-
-// "+100", "-8": an opinion as the game prints it beside a portrait.
-bool is_opinion(const std::string& s) {
-  if (s == "0") return true;   // an opinion of nothing has no sign (seen: "0, button, Atabeg Qawurd...")
-  if (s.size() < 2 || (s[0] != '+' && s[0] != '-')) return false;
-  for (std::size_t i = 1; i < s.size(); ++i)
-    if (!std::isdigit(static_cast<unsigned char>(s[i]))) return false;
-  return true;
-}
-
-void texts_under(Widget w, std::vector<Widget>& out, int depth = 0) {
-  if (depth > 12 || game::hidden(w)) return;
-  if (game::is_text(w)) { out.push_back(w); return; }
-  for (Widget k : game::children(w)) texts_under(k, out, depth + 1);
-}
-
-void portraits_under(Widget w, std::vector<Widget>& out, int depth = 0) {
-  if (depth > 20 || game::hidden(w)) return;
-  if (is_portrait(w)) { out.push_back(w); return; }
-  for (Widget k : game::children(w)) portraits_under(k, out, depth + 1);
-}
-
 class CharacterWindowScreen : public ModelledScreen {
  public:
   CharacterWindowScreen() : ModelledScreen("character_window", kLayer, kSurface) { also_claim(kLayer, "kill_list"); }
@@ -235,7 +212,7 @@ class CharacterWindowScreen : public ModelledScreen {
     // read (a stranger's grandfather) has it second.
     std::vector<std::string> lines;
     for (const core::TextLine& l : nodes_.tip_text_lines(item.key, portrait, frame_)) {
-      if (is_opinion(l.text)) continue;
+      if (core::is_opinion(l.text)) continue;
       bool personality = false;
       for (const std::string& tag : l.tags)
         if (tag == "ck3access_personality") personality = true;   // game/gui.cpp, collect_texts
@@ -247,25 +224,22 @@ class CharacterWindowScreen : public ModelledScreen {
     // holds several people holds their opinions too).
     Widget own = portrait;
     for (Widget p = game::parent(portrait); p && p != around; p = game::parent(p)) {
-      std::vector<Widget> people;
-      portraits_under(p, people);
+      std::vector<Widget> people = game::portraits_under(p);
       if (people.size() > 1) break;
       own = p;
     }
     if (around && own == portrait) own = around;
     std::string opinion;
-    std::vector<Widget> texts;
-    texts_under(own, texts);
+    std::vector<Widget> texts = game::texts_under(own);
     for (Widget t : texts) {
       const std::string s = game::speakable(game::raw_text(t));
-      if (is_opinion(s)) { opinion = s; break; }
+      if (core::is_opinion(s)) { opinion = s; break; }
     }
     // The spouse's or co-ruler's opinion sits in a box of its own beside the portrait (`secondary_widget`).
     if (opinion.empty() && opinion_elsewhere) {
-      std::vector<Widget> other;
-      texts_under(opinion_elsewhere, other);
+      std::vector<Widget> other = game::texts_under(opinion_elsewhere);
       for (Widget t : other)
-        if (const std::string s = game::speakable(game::raw_text(t)); is_opinion(s)) { opinion = s; break; }
+        if (const std::string s = game::speakable(game::raw_text(t)); core::is_opinion(s)) { opinion = s; break; }
     }
     core::NodeVtablePtr vt = row(item, lines[0]);
     vt->announcements.pop_back();   // not the whole tooltip: Space reads it
@@ -281,16 +255,15 @@ class CharacterWindowScreen : public ModelledScreen {
     Widget liege_box = !caption.empty() && around ? game::find(around, "liege_opinion") : nullptr;
     if (liege_box) {
       std::vector<Widget> near;
-      for (Widget p = game::parent(liege_box); p && near.empty(); p = game::parent(p)) portraits_under(p, near);
+      for (Widget p = game::parent(liege_box); p && near.empty(); p = game::parent(p)) near = game::portraits_under(p);
       if (!(near.size() == 1 && near.front() == portrait)) liege_box = nullptr;
     }
     if (liege_box)
       if (const Widget box = liege_box) {
-        std::vector<Widget> more;
-        texts_under(box, more);
+        std::vector<Widget> more = game::texts_under(box);
         for (Widget t : more) {
           const std::string s = game::speakable(game::raw_text(t));
-          if (!is_opinion(s)) continue;
+          if (!core::is_opinion(s)) continue;
           std::string said;
           for (Widget h = t; h && h != around && said.empty(); h = game::parent(h))
             said = nodes_.tip_line(game::path(surface_.widget, h), h, frame_);
@@ -332,8 +305,7 @@ class CharacterWindowScreen : public ModelledScreen {
     const Widget name = game::find(info, "character_name");
     const Widget age = game::find(info, "character_age");
     const Widget relation = game::find(info, "character_relation_to_you");
-    std::vector<Widget> portraits;
-    portraits_under(game::find(main, "tutorial_highlight_main_character_button"), portraits);
+    std::vector<Widget> portraits = game::portraits_under(game::find(main, "tutorial_highlight_main_character_button"));
     if (!portraits.empty() && name) {
       game::Item item = item_of(portraits.front());
       item.kind = game::Kind::Button;
@@ -372,21 +344,19 @@ class CharacterWindowScreen : public ModelledScreen {
     // The people around them: every other portrait at the top (spouse, heir, liege, superior, host...), and the
     // empty spouse slot ("Find Spouse").
     for (std::size_t i = 1; i < portraits.size(); ++i) add_person(b, portraits[i], game::parent(portraits[i]));
-    std::vector<Widget> others;
-    portraits_under(main, others);
+    std::vector<Widget> others = game::portraits_under(main);
     // The box beside the spouse's or co-ruler's portrait with their opinion and what they are ("Co-Emperor"): a child
     // of the main area with no portrait in it (window_character.gui, `secondary_widget`).
     Widget secondary = nullptr;
     for (Widget k : game::shown_children(main)) {
-      std::vector<Widget> in;
-      portraits_under(k, in);
-      std::vector<Widget> texts;
-      texts_under(k, texts);
+      std::vector<Widget> in = game::portraits_under(k);
+      std::vector<Widget> texts = game::texts_under(k);
       if (in.empty() && !texts.empty()) { secondary = k; break; }
     }
     if (const Widget top = game::find(window, "main_content")) {
       for (Widget k : game::shown_children(top))
-        if (k != main && k != info && game::find(k, "liege_etc_area")) portraits_under(k, others);
+        if (k != main && k != info && game::find(k, "liege_etc_area"))
+          for (Widget p : game::portraits_under(k)) others.push_back(p);
     }
     for (Widget w : others) {
       if (std::find(portraits.begin(), portraits.end(), w) != portraits.end()) continue;
@@ -395,11 +365,10 @@ class CharacterWindowScreen : public ModelledScreen {
       std::string caption;
       Widget around = game::parent(w);
       for (int up = 0; up < 4 && around && caption.empty(); ++up, around = game::parent(around)) {
-        std::vector<Widget> texts;
-        texts_under(around, texts);
+        std::vector<Widget> texts = game::texts_under(around);
         for (Widget t : texts) {
           const std::string said = game::speakable(game::raw_text(t));
-          if (!said.empty() && !is_opinion(said)) { caption = said; break; }
+          if (!said.empty() && !core::is_opinion(said)) { caption = said; break; }
         }
         if (!caption.empty()) break;
       }
@@ -412,7 +381,7 @@ class CharacterWindowScreen : public ModelledScreen {
     // Traits: every trait icon shown, in the window's order.
     std::vector<Widget> traits;
     if (const Widget box = game::find(info, "tutorial_highlight_traits"))
-      collect_named(box, "trait_icon", traits, true);
+      for (Widget icon : game::named_under(box, "trait_icon")) traits.push_back(game::parent(icon));
     add_icon_group(b, "traits", game::speakable(game::localize("game_concept_traits")), traits);
     // Skills on one row: each skill's name (its icon's tooltip, up to a colon) and number.
     skills_row(b, info);
@@ -438,9 +407,7 @@ class CharacterWindowScreen : public ModelledScreen {
     Widget modifiers_toggle = nullptr;
     if (const Widget grid = game::find(info, "modifiers_grid")) {
       for (Widget k : game::shown_children(grid)) {
-        std::vector<Widget> icons;
-        collect_class(k, "CPdxGuiIcon", icons);
-        if (!icons.empty()) modifiers.push_back(k);
+        if (game::first_where(k, [](Widget w) { return game::class_name(w) == "CPdxGuiIcon"; })) modifiers.push_back(k);
       }
       for (Widget p = game::parent(grid); p && p != info; p = game::parent(p))
         if (game::class_name(p) == "CPdxGuiButtonGroup") { modifiers_toggle = p; break; }
@@ -449,17 +416,6 @@ class CharacterWindowScreen : public ModelledScreen {
                      modifiers_toggle, game::find(window, "modifiers_expanded"), true);
   }
 
-  static void collect_named(Widget w, std::string_view name, std::vector<Widget>& out, bool parent_of = false,
-                            int depth = 0) {
-    if (depth > 20 || game::hidden(w)) return;
-    if (game::name(w) == name) { out.push_back(parent_of ? game::parent(w) : w); return; }
-    for (Widget k : game::children(w)) collect_named(k, name, out, parent_of, depth + 1);
-  }
-  static void collect_class(Widget w, std::string_view cls, std::vector<Widget>& out, int depth = 0) {
-    if (depth > 20 || game::hidden(w)) return;
-    if (game::class_name(w) == cls) out.push_back(w);
-    for (Widget k : game::children(w)) collect_class(k, cls, out, depth + 1);
-  }
 
   void skills_row(core::GraphBuilder& b, Widget info) {
     const Widget box = game::find(info, "skills_culture_religion");
@@ -563,8 +519,7 @@ class CharacterWindowScreen : public ModelledScreen {
             if (k == box) { after = true; continue; }
             if (!after) continue;
             for (Widget g : game::shown_children(k)) {
-              std::vector<Widget> texts;
-              texts_under(g, texts);
+              std::vector<Widget> texts = game::texts_under(g);
               if (!texts.empty()) resource_row(b, g);
             }
           }
@@ -583,8 +538,7 @@ class CharacterWindowScreen : public ModelledScreen {
   // game concept (`icon_gold`: "Gold"), else by its tooltip's first line up to a colon; the number after. The
   // tooltip sits on the box around the icon and the number (`hbox = { tooltip = ... }`).
   void resource_row(core::GraphBuilder& b, Widget entry) {
-    std::vector<Widget> texts;
-    texts_under(entry, texts);
+    std::vector<Widget> texts = game::texts_under(entry);
     if (texts.empty()) return;
     Widget holder = nullptr;
     std::vector<Widget> look{entry};
@@ -616,11 +570,9 @@ class CharacterWindowScreen : public ModelledScreen {
   // "3 Titles" or "1 Claim": its count text names the group; each coat of arms is a row.
   void titles_group(core::GraphBuilder& b, Widget window, Widget box, const std::string& key, std::string_view coat) {
     if (!box) return;
-    std::vector<Widget> coats;
-    collect_named(box, coat, coats);
+    std::vector<Widget> coats = game::named_under(box, coat);
     if (coats.empty()) return;
-    std::vector<Widget> texts;
-    texts_under(box, texts);
+    std::vector<Widget> texts = game::texts_under(box);
     std::string title;
     for (Widget t : texts) {
       const std::string s = game::speakable(game::raw_text(t));
@@ -668,8 +620,7 @@ class CharacterWindowScreen : public ModelledScreen {
     const Widget toggle = toggle_widget(window, "diplomacy");
     std::string title;
     if (toggle) {
-      std::vector<Widget> texts;
-      texts_under(toggle, texts);
+      std::vector<Widget> texts = game::texts_under(toggle);
       for (Widget t : texts)
         if (const std::string str = game::speakable(game::raw_text(t)); !str.empty()) { title = str; break; }
     }
@@ -687,8 +638,7 @@ class CharacterWindowScreen : public ModelledScreen {
     const Widget group = game::first_where(entry, [](Widget w) { return game::class_name(w) == "CPdxGuiButtonGroup"; });
     if (!group) { add_entry(b, entry, false); return; }
     std::string first;
-    std::vector<Widget> texts;
-    texts_under(group, texts);
+    std::vector<Widget> texts = game::texts_under(group);
     for (Widget t : texts) {
       if (game::name(t) == "warscore") continue;   // the tooltip says it, with its name
       const core::GameText text = core::clean_game_text(game::raw_text(t));
@@ -706,8 +656,7 @@ class CharacterWindowScreen : public ModelledScreen {
   // The "+N" on the button: how many are not shown; 0 when it is not shown.
   static int extras_on(Widget toggle) {
     if (!toggle) return 0;
-    std::vector<Widget> texts;
-    texts_under(toggle, texts);
+    std::vector<Widget> texts = game::texts_under(toggle);
     for (Widget t : texts) {
       const std::string s = game::speakable(game::raw_text(t));
       if (s.size() > 1 && s[0] == '+' && std::isdigit(static_cast<unsigned char>(s[1]))) return std::atoi(s.c_str() + 1);
@@ -796,8 +745,7 @@ class CharacterWindowScreen : public ModelledScreen {
       for (Widget k : game::shown_children(look[i])) look.push_back(k);
     }
     if (tip && !by_text) { add_tip(b, entry); return; }
-    std::vector<Widget> texts;
-    texts_under(entry, texts);
+    std::vector<Widget> texts = game::texts_under(entry);
     Widget first = nullptr;
     std::string label;
     core::MessageBuilder rest;
@@ -864,8 +812,7 @@ class CharacterWindowScreen : public ModelledScreen {
     }
     const Widget box = game::find(window, key == "titles" ? "char_view_titles" : "claims");
     if (!box) return nullptr;
-    std::vector<Widget> texts;
-    texts_under(box, texts);
+    std::vector<Widget> texts = game::texts_under(box);
     for (Widget t : texts)
       if (game::speakable(game::raw_text(t)).rfind('+', 0) == 0)
         for (Widget p = game::parent(t); p && p != box; p = game::parent(p))
@@ -945,7 +892,7 @@ class CharacterWindowScreen : public ModelledScreen {
       game::Item& item = items[i];
       item.key = game::path(surface_.widget, item.widget);
       if (item.kind == game::Kind::Text) {
-        if (is_opinion(item.label)) {   // a portrait's opinion is read with the person; "+2" by a heading is more
+        if (core::is_opinion(item.label)) {   // a portrait's opinion is read with the person; "+2" by a heading is more
           if (heading_box && game::parent(item.widget) == heading_box) more = std::atoi(item.label.c_str() + 1);
           continue;
         }
@@ -961,12 +908,12 @@ class CharacterWindowScreen : public ModelledScreen {
         slots.clear();
         continue;
       }
-      if (is_portrait(item.widget)) {
+      if (game::is_portrait(item.widget)) {
         // An empty slot is a portrait too, whose tooltip says what clicking it does ("Find Spouse"): read once
         // under its heading. People have names of their own.
         std::string first;
         for (const std::string& l : nodes_.tip_lines(item.key, item.widget, frame_))
-          if (!is_opinion(l)) { first = l; break; }
+          if (!core::is_opinion(l)) { first = l; break; }
         if (!first.empty() && !slots.insert(first).second) continue;
         add_person(b, item.widget, game::parent(game::parent(item.widget)));
         if (expanded && shown == 0 && !land) land = ItemNodes::id(item, "cw:");
@@ -979,8 +926,7 @@ class CharacterWindowScreen : public ModelledScreen {
       bool beside_portrait = false;
       Widget up = game::parent(item.widget);
       for (int depth = 0; depth < 4 && up && !beside_portrait; ++depth, up = game::parent(up)) {
-        std::vector<Widget> people;
-        portraits_under(up, people);
+        std::vector<Widget> people = game::portraits_under(up);
         if (people.size() > 1) break;
         beside_portrait = people.size() == 1;
       }
