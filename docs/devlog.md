@@ -1892,4 +1892,7 @@ Five things that were rules without a tool behind them.
   here ("Predicted arrival: 11 days (1 Feb)"), Enter: the window said "Ennis, 11 days left"; Athenry with
   Shift+Enter: "Athenry, 27 days left"; Ctrl+Enter on Inis in a fresh load: "Moving: 11 days left" (no gathering). A walk scenario, `game.army_window` (185 of 185
   replays as recorded).
+- The army window's neighbour days at the selected army's own speed (`CUnit::GetLandSpeed` and `GetWaterSpeed`, read
+  whole: getters only), rounded up as the game counts arrival: Inis 11 days and Kincora 15, the same as the game's
+  own forecast in March here (at 100% they were 14 and 20).
 

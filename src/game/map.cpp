@@ -381,6 +381,23 @@ static int unit_province_read(uint32_t unit) {
   return u ? province_id_of(at<const void*>(u, binding::table().at.unit_location)) : 0;
 }
 
+static cm::Speeds unit_speeds_read(uint32_t unit) {
+  cm::Speeds s = speeds();
+  if (!orders_bound()) return s;
+  const binding::Table& t = binding::table();
+  text::Locked lock;
+  const void* u = unit_ptr(unit);
+  if (!u) return s;
+  const double one = static_cast<double>(t.at.fixed_one);
+  const double land = static_cast<double>(t.orders.land_speed(u)) / one;
+  const double water = static_cast<double>(t.orders.water_speed(u)) / one;
+  if (land > 0) s.army = land;
+  if (water > 0) s.fleet = water;
+  return s;
+}
+
+cm::Speeds unit_speeds(uint32_t unit) { return record::kept("map.unit_speeds", nullptr, std::to_string(unit), unit_speeds_read(unit)); }
+
 int unit_province(uint32_t unit) { return record::kept("map.unit_province", nullptr, std::to_string(unit), unit_province_read(unit)); }
 
 static std::string movement_read(int province) {

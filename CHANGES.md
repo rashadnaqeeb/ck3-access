@@ -8,7 +8,8 @@
     English Channel). `PageUp` on a sea zone goes to its sea, and on up to the ocean.
 - The army window opens on the map, at the army's barony (the window's own rows are the section before it). Every
   barony and sea zone there offers "March here" with the game's forecast of the march: `Enter` orders it,
-  `Shift+Enter` adds a waypoint, `Ctrl+Enter` marches without gathering.
+  `Shift+Enter` adds a waypoint, `Ctrl+Enter` marches without gathering. The neighbours' days there are at the army's
+  own speed.
   - `Shift+PageUp` climbs the world's geography instead of the titles: from a duchy, kingdom or empire to its part of
     the world (Britannia), then Western Europe, then Europe, each listing what is in it and what borders it.
 - Fix: Toggle Filters on the character window's Courtiers and Subjects lists opens the filters as a dialog, as it

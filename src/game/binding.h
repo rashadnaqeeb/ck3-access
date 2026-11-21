@@ -213,6 +213,8 @@ struct Orders {
   void (*play)(void* game_audio, int event) = nullptr;                // CGameAudio::PlayGameAudioEvent
   void (*calc_movement)(void* info, const void* province) = nullptr;  // SSelectedMovementInfo::CalcForProvince
   TwoStrings (*movement_tooltip)(const void* info) = nullptr;         // SSelectedMovementInfo::BuildMovementTooltip() const
+  int64_t (*land_speed)(const void* unit) = nullptr;                  // CUnit::GetLandSpeed() const (CFixedPoint)
+  int64_t (*water_speed)(const void* unit) = nullptr;                 // CUnit::GetWaterSpeed() const (CFixedPoint)
 };
 inline constexpr size_t kMoveCommandRoom = 0x170;
 

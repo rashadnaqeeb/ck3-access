@@ -503,6 +503,11 @@ void bind(const Services* sv) {
   order(orders.play, "__ZN10CGameAudio18PlayGameAudioEventENS_15EGameAudioEventE");
   order(orders.calc_movement, "__ZN21SSelectedMovementInfo15CalcForProvinceERK9CProvince");
   order(orders.movement_tooltip, "__ZNK21SSelectedMovementInfo20BuildMovementTooltipEv");
+  // GetLandSpeed, GetWaterSpeed (read whole 2026-11-21): members, x0 the unit; the speed as a CFixedPoint in x0 (the
+  //   define's 3 a day with the army's modifiers, the province it stands in, winter, roads, its raid intent; a
+  //   fleet's or an embarked army's on water); call only getters and write nothing but their stack.
+  order(orders.land_speed, "__ZNK5CUnit12GetLandSpeedEv");
+  order(orders.water_speed, "__ZNK5CUnit13GetWaterSpeedEv");
 }
 
 bool is_text_gfx(const void* gfx) {

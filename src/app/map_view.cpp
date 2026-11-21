@@ -56,7 +56,7 @@ const char* crossing_key(cm::Crossing c) {
 }
 
 std::string days_text(double days) {
-  const int n = std::max(1, static_cast<int>(std::lround(days)));
+  const int n = std::max(1, static_cast<int>(std::ceil(days - 1e-6)));   // a day begun is a day, as the game counts arrival
   return loc::text("map.days", {{"count", std::to_string(n)}});
 }
 
@@ -206,7 +206,8 @@ const MapView::Lists& MapView::lists(const Place& p) {
   game::map::Source source = this->source();
   lists_.place = p;
   lists_.children = cm::children(source, p);
-  lists_.neighbours = cm::neighbours(source, p, game::map::speeds());
+  // the days at the real speed of what is moved: the selected army's own, else an army at 100%
+  lists_.neighbours = cm::neighbours(source, p, units_.empty() ? game::map::speeds() : game::map::unit_speeds(units_.front()));
   lists_.at = now;
   lists_.generation = game::record::generation();
   return lists_;
@@ -245,6 +246,7 @@ void MapView::follow_selection() {
   if (units == units_) return;
   units_ = units;
   readout_ = {};
+  lists_.at = -1;   // the days are at the army's speed
   if (units_.empty()) return;
   // a new selection: the view goes to where the army stands
   const int province = game::map::unit_province(units_.front());

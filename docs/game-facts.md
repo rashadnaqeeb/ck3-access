@@ -612,6 +612,8 @@ function each was read from.
   supply, the click hints (`#I` lines, left out), "Predicted arrival: 11 days (1 Feb)" for the first army only.
   `CalcForProvince` runs a path search per selected army and reads the real Shift (the append preview); the game
   runs it every frame for the province under the mouse (+0x704) while anything is selected.
+- LIVE: a border's days at the army's own speed (`CUnit::GetLandSpeed`, a CFixedPoint) rounded up match the game's
+  forecast: Luimneach to Inis 41.4 / 3.76 = 11 days, to Kincora 15 ("Predicted arrival: 15 days").
 - Cost (LIVE): the Map stop's lists asked again every two seconds at the empire (every barony's borders of
   Britannia) made the worst tick 1.3 ms.
 

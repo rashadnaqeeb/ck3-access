@@ -49,6 +49,9 @@ void show(const Place& p, Source& source);
 // ---- the selected armies and their orders (OnRightMouseUp's way) ----
 // The units the player has selected on the plain map, by id; empty for none, or while a pick has the map.
 std::vector<uint32_t> selected_units();
+// How fast a unit moves where it stands now (its land and water speed, with its modifiers; boarding and landing the
+// defines'). The defines' for a unit that is not there.
+core::map::Speeds unit_speeds(uint32_t unit);
 // The province a unit stands in; 0 for none.
 int unit_province(uint32_t unit);
 // The game's own readout of marching the selected units to the province, as its hover shows it (the predicted

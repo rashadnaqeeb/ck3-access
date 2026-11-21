@@ -72,7 +72,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   level; sea zones, rivers, lakes and wastelands as places; the sea regions above the sea zones, bordering kingdoms
   and empires; the geography tree on `Shift+PageUp` (world regions up to the continents). The army window has the
   map as its last Tab-stop, opening at the army's barony, with March here (Enter, Shift+Enter a waypoint, Ctrl+Enter
-  without gathering: the game's right-click order). Driven from Luimneach up to Britannia, onto Meath and
+  without gathering: the game's right-click order); there the neighbours' days are at the army's own speed. Driven from Luimneach up to Britannia, onto Meath and
   Galway Bay and up its sea regions; `walk.py ingame` reads it (`game.hub`, `game.map_county`, `game.map_world`, `game.map_sea`, `game.army_window`). NOT SEEN: a hegemony, a wasteland stood
   on, a title whose de jure chain was changed in play.
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
@@ -103,8 +103,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - Key rebinding and its labels; the mod's own settings; most of the game's windows (all but the character window
   are read by the fallback).
 - The map, beyond what is built: the other picks (travel, activities, title picks) and the valid-targets section;
-  days at the selected army's own speed (the neighbours say 100%; March here has the game's own forecast); the free
-  cursor.
+  the free cursor.
 - Open research: the engine's own controller navigation.
 - Open from the character-window work (2026-11-21):
   - The war overview (Enter on a war in Diplomacy) is read by the fallback.
