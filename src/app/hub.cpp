@@ -274,7 +274,7 @@ class HubScreen : public core::Screen {
 
   ItemNodes nodes_{*this};
   Parts parts_;
-  MapView map_{*this};
+  MapView map_{*this, true, "map"};
 };
 
 class RowsScreen : public ModScreen {

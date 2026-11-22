@@ -9,6 +9,7 @@
 #include "app/dropdown_list.h"
 #include "app/ingame.h"
 #include "app/map_view.h"
+#include "app/mod_settings.h"
 #include "app/mod_screen.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
@@ -105,6 +106,7 @@ void start(const Services* sv) {
   ingame::register_actions(g->input);
   register_event_keys(g->input);
   map_view::register_keys(g->input);
+  mod_settings::register_keys(g->input);
   register_screens(g->screens);
   std::string error;
   g->keys_installed = keys::install(sv, &error);
@@ -175,6 +177,7 @@ void stop() {
   if (!g) return;
   if (g->keys_installed) keys::remove();
   dropdown_list::reset();
+  mod_settings::reset();
   text_entry::reset();
   ingame::reset();
   announcer::reset();
@@ -215,10 +218,14 @@ std::vector<std::string> bindings() {
   return out;
 }
 
+core::Screen* current_screen() { return g ? g->screens.current() : nullptr; }
+
 bool act_on_current(std::string_view id) {
   core::Screen* s = g ? g->screens.current() : nullptr;
   return s && s->invoke_action(id);
 }
+
+std::string folder() { return g && g->sv && g->sv->dir ? std::string(g->sv->dir) : std::string(); }
 
 void log_line(const std::string& line) {
   if (g && g->sv) g->sv->log("core: %s", line.c_str());

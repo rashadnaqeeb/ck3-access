@@ -9,6 +9,7 @@
 
 #include "app/app.h"
 #include "app/item_nodes.h"
+#include "app/mod_settings.h"
 #include "app/speech.h"
 #include "core/controls.h"
 #include "core/game_text.h"
@@ -25,6 +26,7 @@ namespace ck3::app {
 namespace {
 
 namespace cm = core::map;
+namespace mf = core::map_fields;
 using cm::Place;
 
 // How long the lists and a tooltip are kept while you stay on a place: a cache's lifetime, not a wait.
@@ -60,19 +62,6 @@ const char* crossing_key(cm::Crossing c) {
 std::string days_text(double days) {
   const int n = std::max(1, static_cast<int>(std::ceil(days - 1e-6)));   // a day begun is a day, as the game counts arrival
   return loc::text("map.days", {{"count", std::to_string(n)}});
-}
-
-// A neighbour as it is read after its name: "north-east, 14 days, across a river".
-std::string neighbour_text(const cm::Neighbour& n) {
-  core::MessageBuilder m;
-  m.list_item().fragment(loc::text(direction_key(n.direction)));
-  if (n.impassable) {
-    m.list_item().fragment(loc::text("map.impassable"));
-  } else {
-    m.list_item().fragment(days_text(n.days));
-    if (const char* k = crossing_key(n.crossing)) m.list_item().fragment(loc::text(k));
-  }
-  return m.build();
 }
 
 // Whether a tooltip's line says who holds the place: a title's "Holder: Earl X" (opening with the game's concept
@@ -173,7 +162,8 @@ std::string MapView::name(const Place& p) {
   return n;
 }
 
-MapView::MapView(core::Screen& screen, bool free) : screen_(screen), here_(free ? g_free_place : own_), free_(free) {}
+MapView::MapView(core::Screen& screen, bool free, std::string context)
+    : screen_(screen), here_(free ? g_free_place : own_), free_(free), context_(std::move(context)) {}
 
 namespace {
 bool focus_in(const core::Key& stop) {
@@ -196,7 +186,12 @@ std::vector<core::ScreenAction> MapView::actions(core::Key stop) {
           {std::string(kDownGeography), [this, stop] { if (focus_in(stop)) down(); }},
           {std::string(kWaypoint), [this, stop] { if (focus_in(stop) && on_march()) order(true, true); }},
           {std::string(kNoGathering), [this, stop] { if (focus_in(stop) && on_march()) order(false, false); }},
-          {std::string(kCapital), [this, stop] { if (focus_in(stop)) to_capital(); }}};
+          {std::string(kCapital), [this, stop] { if (focus_in(stop)) to_capital(); }},
+          // F12 in the map: this map's own layout; elsewhere in the window, the settings list
+          {std::string(mod_settings::kOpen), [this, stop] {
+             if (focus_in(stop)) mod_settings::open_map(screen_, context_);
+             else mod_settings::open(screen_);
+           }}};
 }
 
 void MapView::update(const core::Key& stop) {
@@ -281,6 +276,76 @@ std::string MapView::readout(int province) {
   readout_ = {province, picking_ ? game::map::title_pick_tooltip(province) : game::map::movement_readout(province), now,
               game::record::generation()};
   return readout_.text;
+}
+
+MapView::Sorted MapView::sorted(const Place& p) {
+  const std::string raw = tooltip(p);
+  const std::string own = name(p);
+  const int province = province_of(p);
+  const std::string terrain = province > 0 ? game::map::terrain(province) : std::string();
+  // the game's own words before each line's value ("Prosperity: ", "Winter Severity: "), in the game's language
+  auto head = [](const char* key) {
+    std::string t = game::localize(key);
+    t = core::plain_game_text(t.substr(0, t.find('[')));
+    while (!t.empty() && t.back() == ' ') t.pop_back();
+    return t;
+  };
+  const std::string prosperity = head("PROVINCE_TOOLTIP_PROSPERITY"), winter = head("PROVINCE_TOOLTIP_WINTER");
+  auto starts = [](const std::string& line, const std::string& h) { return !h.empty() && line.compare(0, h.size(), h) == 0; };
+  const core::GameText tip = core::clean_game_text(raw);
+  const std::string go_to = core::plain_game_text(game::localize("GO_TO_RIGHT_CLICK"));
+  Sorted out;
+  for (const core::TextLine& line : tip.lines) {
+    if (line.text == own || (!go_to.empty() && line.text == go_to)) continue;
+    if (!line.tags.empty() && std::all_of(line.tags.begin(), line.tags.end(), [](const std::string& t) { return t == "I"; }))
+      continue;   // the mouse's click hints
+    std::optional<mf::Field> f;
+    if (holder_line(line)) f = mf::Field::Holder;
+    else if (starts(line.text, prosperity)) f = mf::Field::Prosperity;
+    else if (starts(line.text, winter)) f = mf::Field::Winter;
+    else if (!terrain.empty() && line.text == terrain) f = mf::Field::Terrain;
+    join(f ? out.lines[*f] : out.rest, line.text);
+  }
+  return out;
+}
+
+std::string MapView::row_text(const Place& p, const cm::Neighbour* n) {
+  core::MessageBuilder m;
+  m.list_item().fragment(name(p));
+  const Sorted s = sorted(p);
+  const int county = county_province(p);
+  for (const mf::Entry& e : mod_settings::map_layout(context_)) {
+    if (!e.on) continue;
+    std::string said;
+    switch (e.field) {
+      case mf::Field::Direction:
+        if (n) said = loc::text(direction_key(n->direction));
+        break;
+      case mf::Field::Days:
+        if (n) said = n->impassable ? loc::text("map.impassable") : days_text(n->days);
+        break;
+      case mf::Field::Crossing:
+        if (n && !n->impassable)
+          if (const char* k = crossing_key(n->crossing)) said = loc::text(k);
+        break;
+      case mf::Field::Culture:
+        if (county > 0) said = game::map::county_culture(county);
+        break;
+      case mf::Field::Faith:
+        if (county > 0) said = game::map::county_rite(county);
+        break;
+      case mf::Field::Garrison:
+        if (county > 0 && province_of(p) == county) {   // a barony's holding
+          const auto [now, most] = game::map::garrison(county);
+          if (most > 0) said = loc::text("map.garrison", {{"current", std::to_string(now)}, {"max", std::to_string(most)}});
+        }
+        break;
+      default:
+        if (const auto it = s.lines.find(e.field); it != s.lines.end()) said = it->second;
+    }
+    m.list_item().fragment(said);
+  }
+  return m.build();
 }
 
 int MapView::county_province(const Place& p) {
@@ -370,28 +435,10 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
   picking_ = picking;
   picks_.titles = picking_ ? game::map::title_pick_titles() : std::vector<uint32_t>{};
 
-  // A place's row: its name, its holder, whatever is said after it, then the rest of the game's tooltip; Space opens
-  // the tooltip.
-  auto row = [this, near](const Place& p, std::function<std::string()> after, std::function<void()> activate) {
-    auto label = [this, p, after] {
-      core::MessageBuilder m;
-      const std::string n = name(p);
-      m.list_item().fragment(n);
-      m.list_item().fragment(runs(tooltip(p), n).lead);
-      // a barony's or a county's people (the user, 2026-11-22), and with an army to move, the barony's garrison
-      if (const int province = county_province(p); province > 0) {
-        m.list_item().fragment(game::map::county_culture(province));
-        m.list_item().fragment(game::map::county_rite(province));
-        if (!units_.empty() && province_of(p) == province) {
-          const auto [now, most] = game::map::garrison(province);
-          if (most > 0)
-            m.list_item().fragment(
-                loc::text("map.garrison", {{"current", std::to_string(now)}, {"max", std::to_string(most)}}));
-        }
-      }
-      if (after) m.list_item().fragment(after());
-      return m.build();
-    };
+  // A place's row: its name, then the items of this map's layout (mod_settings.h) that the place has, then, after
+  // its position, the rest of the game's tooltip; Space opens the tooltip.
+  auto row = [this, near](const Place& p, std::optional<cm::Neighbour> n, std::function<void()> activate) {
+    auto label = [this, p, n] { return row_text(p, n ? &*n : nullptr); };
     core::NodeVtablePtr vt = core::controls::text(label, [this, p, near] {
       const std::string tip = tooltip(p);
       if (tip.empty()) return;   // a region has none
@@ -399,7 +446,7 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
       if (doc) lend_holder(p, tip, *doc, near);
       core::TooltipScreen::follow(screen_, std::move(doc), {});
     });
-    vt->announcements.push_back(core::controls::tooltip_part([this, p] { return runs(tooltip(p), name(p)).rest; }));
+    vt->announcements.push_back(core::controls::tooltip_part([this, p] { return sorted(p).rest; }));
     vt->search_text = [this, p] { return name(p); };
     if (activate) vt->on_activate = std::move(activate);
     return vt;
@@ -407,7 +454,7 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
 
   b.set_region(core::Key(prefix + "region/here"));
   // Enter on the place opens its title's view, as a click on the title's name does; a sea or a region has none
-  b.add_item(here_id(here), row(here, {}, here.is_title() ? std::function<void()>([id = here.id] {
+  b.add_item(here_id(here), row(here, std::nullopt, here.is_title() ? std::function<void()>([id = here.id] {
     game::open_tag("TITLE," + std::to_string(id));
   }) : std::function<void()>()));
 
@@ -441,7 +488,7 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     b.push_context(loc::text("map.under"));
     for (const Place& c : l.children)
       b.add_item(core::ControlId::structural(core::Key(prefix + "under/" + c.key())),
-                 row(c, {}, [this, here, c] {
+                 row(c, std::nullopt, [this, here, c] {
                    came_down_from_[c] = here;
                    go(c);
                  }));
@@ -452,7 +499,7 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     b.push_context(loc::text("map.neighbours"));
     for (const cm::Neighbour& n : l.neighbours)
       b.add_item(core::ControlId::structural(core::Key(prefix + "neighbour/" + n.place.key())),
-                 row(n.place, [n] { return neighbour_text(n); }, [this, n] { go(n.place); }));
+                 row(n.place, n, [this, n] { go(n.place); }));
     b.pop_context();
   }
   // The pick window's own list: the titles it offers, in its order; Enter goes there.
@@ -461,7 +508,7 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     b.push_context(loc::text("map.targets"));
     for (uint32_t id : picks_.titles) {
       const Place t = Place::title(id);
-      b.add_item(core::ControlId::structural(core::Key(prefix + "target/" + t.key())), row(t, {}, [this, t] { go(t); }));
+      b.add_item(core::ControlId::structural(core::Key(prefix + "target/" + t.key())), row(t, std::nullopt, [this, t] { go(t); }));
     }
     b.pop_context();
   }

@@ -18,6 +18,7 @@
 
 #include "core/graph_builder.h"
 #include "core/input.h"
+#include "core/map_fields.h"
 #include "core/map_tree.h"
 #include "core/screen.h"
 #include "game/map.h"
@@ -32,8 +33,8 @@ namespace ck3::app {
 class MapView {
  public:
   // `free`: the hub's free browsing, one place for the whole core; else a pick's own (the army window's), which
-  // opens where the pick is.
-  explicit MapView(core::Screen& screen, bool free = true);
+  // opens where the pick is. `context`: whose layout its rows follow (core/map_fields.h: "map", "army" ...).
+  MapView(core::Screen& screen, bool free, std::string context);
   // The view's keys (PageUp, PageDown, Shift with them, Shift+Enter and Ctrl+Enter on March here) for the screen's
   // actions(): each acts only while focus is in the Tab-stop `stop`.
   std::vector<core::ScreenAction> actions(core::Key stop);
@@ -102,6 +103,15 @@ class MapView {
   std::optional<core::map::Place> own_;     // a pick's place
   std::optional<core::map::Place>& here_;   // free browsing's place (map_view::place), or own_
   bool free_ = true;
+  std::string context_;
+  // A place's tooltip lines that are items of a layout (the holder, terrain, prosperity, winter), and the rest.
+  struct Sorted {
+    std::map<core::map_fields::Field, std::string> lines;
+    std::string rest;
+  };
+  Sorted sorted(const core::map::Place& p);
+  // The row's words before its position: the name, then the layout's items the place has.
+  std::string row_text(const core::map::Place& p, const core::map::Neighbour* n);
   bool picking_ = false;                    // a title pick runs (asked as the rows are built)
   struct Picks { std::vector<uint32_t> titles; } picks_;   // its window's list, as the rows were built
   bool was_in_ = false;

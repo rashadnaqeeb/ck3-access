@@ -364,6 +364,7 @@ std::string county_culture(int province) {
   return replay::text_answer("map.county_culture", "", std::to_string(province));
 }
 std::string county_rite(int province) { return replay::text_answer("map.county_rite", "", std::to_string(province)); }
+std::string terrain(int province) { return replay::text_answer("map.terrain", "", std::to_string(province)); }
 std::pair<int, int> garrison(int province) {
   return replay::answer_of<std::pair<int, int>>("map.garrison", "", std::to_string(province), {-1, -1});
 }

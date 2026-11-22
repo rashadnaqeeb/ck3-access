@@ -329,8 +329,8 @@ Place place_of_province(int id) {
 }
 
 namespace {
-// One of the game's expressions with a barony's province in scope (the caller asks only for one: a barony always has
-// its county and its holding), under the lock.
+// One of the game's expressions with a province in scope, under the lock (the caller asks a county's or a holding's
+// only of a barony's province: a barony always has both).
 std::string county_expression(int province, const char* expression) {
   if (!bound()) return {};
   text::Locked lock;
@@ -363,6 +363,11 @@ std::string county_culture(int province) {
 std::string county_rite(int province) {
   return record::kept("map.county_rite", nullptr, std::to_string(province),
                       county_expression(province, "[PROVINCE.GetCounty.GetRite.GetNameNoTooltip]"));
+}
+
+std::string terrain(int province) {
+  return record::kept("map.terrain", nullptr, std::to_string(province),
+                      county_expression(province, "[PROVINCE.GetTerrain.GetNameNoTooltip]"));
 }
 
 std::pair<int, int> garrison(int province) {

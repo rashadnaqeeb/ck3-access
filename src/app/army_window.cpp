@@ -42,7 +42,7 @@ class ArmyWindowScreen : public ModelledScreen {
 
  private:
   ItemNodes nodes_{*this};
-  MapView map_{*this, false};
+  MapView map_{*this, false, "army"};
 };
 
 }  // namespace

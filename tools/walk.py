@@ -72,6 +72,8 @@ INGAME = [
     ("game.map_world", ["key pageup", "key shift+pageup"], "hub", []),
     # back down to the capital barony, onto the sea zone that is its last neighbour (Galway Bay), up to its sea region
     ("game.map_sea", ["key pagedown", "key pagedown", "key pagedown", "key end", "key enter", "key pageup"], "hub", []),
+    # F12 in the hub's Map stop: the main map's own layout (mod_settings.h)
+    ("game.map_settings", ["key tab", "key f12"], "mod_settings.map", []),
     ("game.alerts", ["key ctrl+a"], "mod.alerts", []),
     ("game.messages", ["key ctrl+m"], "mod.messages", []),
     ("game.resources", ["key ctrl+r"], "mod.resources", []),
@@ -123,6 +125,8 @@ INGAME = [
 ]
 # The front end's screens reached by more than a row of the main menu: (name, steps, screen), read after SCREENS.
 FRONT = [
+    # F12 at the main menu: the mod's settings list
+    ("mod_settings", ["key f12"], "mod_settings"),
     ("dlc_list", ["enter New Game", "wait new_game", "enter Show Full DLC List@dlc"], "dlc_list"),
     # Game Rules' Save Preset (left with Escape: nothing is saved)
     ("game_rules_preset", ["enter Game Rules", "wait game_rules", "enter Save@options:0"], "game_rules_preset"),

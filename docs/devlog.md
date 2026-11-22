@@ -1963,3 +1963,23 @@ Five things that were rules without a tool behind them.
   Earl Muiredach mac Carthach of Desmond, Irish, Insularism, south-west, 22 days, ..."; Luimneach's garrison read
   208 of 208 by probe. The garrison on a row is not driven: the user's game had no army raised, and raising one
   would have changed it.
+
+## 2026-11-22: The mod settings, and the map rows' layouts
+
+- The user: what a place's row says should be the player's to choose, per context the map is opened in, in a mod
+  settings file of its own that will also hold general settings; F12 opens it from anywhere (the user chose F12
+  over Ctrl+M, which is Messages, and over the game's screenshot), and in a map's Tab-stop opens that map's own.
+- `core/map_fields.h`: the ten items (holder, direction, days, crossing, culture, faith, garrison, terrain,
+  prosperity, winter), a layout per context ("map", "army", "grant_titles", "revoke_title"), stored as an array of
+  {id, on}; a stored layout is made whole (a name unknown dropped, an item it lacks appended as the defaults have
+  it). The defaults are the rows as they were with culture and faith after the crossing; the garrison on in the
+  army's only. `app/mod_settings.cpp`: `settings.json` in the install folder, read on first use, written whole
+  through a `.new` file at each change; the replay (no folder) writes nothing.
+- The row now says every item of the layout before its position: terrain, prosperity and winter (lines of the
+  game's hover, told by PROVINCE_TOOLTIP_PROSPERITY's and PROVINCE_TOOLTIP_WINTER's words and the terrain's own
+  name, `[PROVINCE.GetTerrain.GetNameNoTooltip]`) moved before "1 of 6"; what no item claims (a title's de jure
+  line, succession) is still read after it.
+- Driven live (muted, the user's game): F12 in the Map stop: "Map: Main map | Holder, toggle, on, 1 of 10";
+  Culture Shift+Up twice "4 of 10", "3 of 10", Enter "off", Escape: Inis read without "Irish"; put back the same
+  way. F12 in the character stop: "Mod settings | Map: Main map, button, 1 of 4"; Enter on Army window opened its
+  layout; F12 there closed it. The walk's two new scenarios are not run yet (the user was in a game).

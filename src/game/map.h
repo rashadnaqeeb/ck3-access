@@ -43,6 +43,8 @@ std::string name(const Place& p);
 // Faiths map modes show first). Ask only of a barony's province.
 std::string county_culture(int province);
 std::string county_rite(int province);
+// The province's terrain, as the game names it ("Wetlands", "Coastal Sea"): the line of its hover that says it.
+std::string terrain(int province);
 // The garrison of a barony's holding, now and at most; {-1, -1} where it has none (an empty holding).
 std::pair<int, int> garrison(int province);
 // The game's own tooltip for it, as formatted text (core/game_text.h makes it speakable): a title's de jure tooltip

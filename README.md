@@ -83,6 +83,10 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - `Space`: open the item's tooltip as a page you can arrow through. `Space` on a line of it follows that line's
   links; `Escape` goes back one page.
 - `Escape`: back, or close the window.
+- `F12`: the mod's settings, from anywhere (it takes the game's screenshot key). In a map it opens that map's own
+  settings: what a place says after its name, and in what order, kept separately for the main map, the army window,
+  Grant Titles and Revoke Title. `Enter` turns an item on or off; `Shift+Up` and `Shift+Down` move it. A place
+  leaves out an item it has not (a kingdom has no garrison). `F12` or `Escape` closes them.
 - Letters: jump to the item whose name starts with what you type. `Up` and `Down` then move among the matches;
   `Escape` clears the search.
 - While the game is starting up or going back to the main menu (the mod says "Loading" until the main menu is
