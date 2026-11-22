@@ -165,6 +165,7 @@ void TooltipScreen::build(GraphBuilder& b) {
     vt->search_text = [text] { return text; };
     // Every row answers Space: its links are followed, or "no tooltip" is spoken.
     vt->on_tooltip = [this, row_index] { follow(*this, nullptr, doc_.rows[row_index].links); };
+    if (doc_.rows[row_index].activate) vt->on_activate = [this, row_index] { doc_.rows[row_index].activate(*this); };
     b.add_item(ControlId::structural(Key(k + "r" + std::to_string(n++))), vt);
   };
   for (std::size_t r = 0; r < doc_.rows.size(); r++) {

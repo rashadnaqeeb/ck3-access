@@ -333,6 +333,7 @@ TEST_CASE("type-ahead from a table's row finds rows only, not the controls above
 
 namespace {
 struct Page : Screen {
+  int clicked = 0;
   std::string_view key() const override { return "page"; }
   bool is_active() override { return true; }
   static std::shared_ptr<TooltipDoc> concept_doc() {
@@ -348,6 +349,7 @@ struct Page : Screen {
       d.rows.push_back({"Levies", 1, {}, true});
       d.rows.push_back({"Costs Prestige and Gold", 0, {{"Prestige", [] { return concept_doc(); }}, {"Gold", [] { return std::shared_ptr<TooltipDoc>(); }}}, false});
       d.rows.push_back({"Raised from holdings", 0, {{"holdings", [] { return concept_doc(); }}}, false});
+      d.rows.push_back({"Holder: Earl Ormond", 0, {}, false, [this](Screen&) { ++clicked; }});
       TooltipScreen::open(*this, std::move(d));
     }));
     b.add_item(id("bare"), controls::text([] { return std::string("Nameless"); }, [this] {
@@ -364,9 +366,9 @@ TEST_CASE("the tooltip reader: rows to arrow through, links to follow, Back step
   auto* page = new Page;
   h.screens.register_screen(std::unique_ptr<Screen>(page));
   h.tick();
-  CHECK(h.act(ui_actions::Tooltip) == "Levies, heading level 1, 1 of 3");
+  CHECK(h.act(ui_actions::Tooltip) == "Levies, heading level 1, 1 of 4");
   CHECK(h.act(ui_actions::Tooltip) == "No tooltip");                         // a row with nothing to follow
-  CHECK(h.act(ui_actions::Down) == "Costs Prestige and Gold, 2 of 3");
+  CHECK(h.act(ui_actions::Down) == "Costs Prestige and Gold, 2 of 4");
   // two targets: the chooser, each entry read with its page summarized after it
   CHECK(h.act(ui_actions::Tooltip) == "Tooltips, Prestige, button, 1 of 2, A measure of fame. Spent on decisions.");
   CHECK(h.act(ui_actions::Activate) == "Prestige, heading level 1, 1 of 3");
@@ -380,10 +382,13 @@ TEST_CASE("the tooltip reader: rows to arrow through, links to follow, Back step
   CHECK(h.act(ui_actions::Tooltip) == "Prestige, heading level 1, 1 of 3");  // Space on an entry opens it too
   h.act(ui_actions::Back);
   h.act(ui_actions::Down);
-  CHECK(h.act(ui_actions::Back) == "Costs Prestige and Gold, 2 of 3");       // back on the first page, same row
+  CHECK(h.act(ui_actions::Back) == "Costs Prestige and Gold, 2 of 4");       // back on the first page, same row
   h.act(ui_actions::Down);
   CHECK(h.act(ui_actions::Tooltip) == "Prestige, heading level 1, 1 of 3");  // a single target opens directly
   h.act(ui_actions::Back);
+  CHECK(h.act(ui_actions::Down) == "Holder: Earl Ormond, 4 of 4");
+  h.act(ui_actions::Activate);                                               // Enter clicks the row's words
+  CHECK(page->clicked == 1);
   CHECK(h.act(ui_actions::Back) == "Levies 1200, 1 of 2");                   // out of the reader, where we were
   CHECK(page->active_child() == nullptr);
   h.act(ui_actions::Down);

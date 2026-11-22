@@ -59,6 +59,30 @@ std::shared_ptr<core::TooltipDoc> doc_of(const game::TooltipText& tip, game::Wid
     row.heading_level = text.lines[i].heading_level;
     row.header = i == 0 && row.heading_level != 0;
     for (const core::TextLink& link : text.lines[i].links) row.links.push_back(link_of(link, near, answers));
+    // The words the game makes clickable on the line (`ONCLICK:CHARACTER,38838` around a holder's name): Enter does
+    // what the game's click on them does, as on a text's row (the user, 2026-11-22); with several, a list of them.
+    std::vector<core::TextLink> clicks;
+    for (const std::string& tag : text.lines[i].tags) {
+      if (tag.rfind("ONCLICK:", 0) != 0) continue;
+      const std::string what = tag.substr(8);
+      for (const core::TextLink& c : text.clicks)
+        if ((c.key.empty() ? c.kind : c.kind + "," + c.key) == what) {
+          clicks.push_back(c);
+          break;
+        }
+    }
+    if (!clicks.empty())
+      row.activate = [clicks, spoken = row.text](core::Screen& page) {
+        auto click = [clicks](int k) {
+          if (k < 0 || k >= static_cast<int>(clicks.size())) return;
+          const core::TextLink& c = clicks[static_cast<std::size_t>(k)];
+          game::open_tag(c.key.empty() ? c.kind : c.kind + "," + c.key);
+        };
+        if (clicks.size() == 1) { click(0); return; }
+        std::vector<std::string> labels;
+        for (const core::TextLink& c : clicks) labels.push_back(c.label);
+        core::ChoiceScreen::open(page, spoken, labels, -1, click);
+      };
     doc->rows.push_back(std::move(row));
   }
   return doc;
@@ -146,8 +170,12 @@ core::TooltipLink ItemNodes::tooltip_link(std::string label, game::Widget tip_fr
           }};
 }
 
+std::shared_ptr<core::TooltipDoc> ItemNodes::text_doc(const std::string& raw, game::Widget near) {
+  return doc_of(game::TooltipText{raw, {}}, near);
+}
+
 void ItemNodes::open_text(core::Screen& screen, const std::string& raw, game::Widget near) {
-  core::TooltipScreen::follow(screen, doc_of(game::TooltipText{raw, {}}, near), {});
+  core::TooltipScreen::follow(screen, text_doc(raw, near), {});
 }
 
 std::string ItemNodes::tooltip_summary(game::Widget tip_from, const std::string& label, const std::string& also) {

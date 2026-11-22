@@ -23,6 +23,10 @@
 #include "game/map.h"
 #include "game/scan.h"
 
+namespace ck3::core {
+struct TooltipDoc;
+}
+
 namespace ck3::app {
 
 class MapView {
@@ -40,6 +44,8 @@ class MapView {
   // Page Up and Page Down (with Shift, the geography tree's way up). Each says where it led, or why it could not.
   void up(bool geography = false);
   void down();
+  // A barony's page gets its county holder's link and click from the county's own tooltip.
+  void lend_holder(const core::map::Place& p, const std::string& tip, core::TooltipDoc& doc, game::Widget near);
   // To the player's capital barony (Shift+S).
   void to_capital();
   // Focus came into the stop: the camera goes to where you stand.

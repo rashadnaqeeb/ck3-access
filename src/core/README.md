@@ -88,3 +88,5 @@ Changes from Grimdark's files are listed here as they are made.
 - `map_tree.h` (new, 2026-11-21): the map's title tree for the hub's Map stop; nothing of Grimdark's or wotr-access's.
 - Type-ahead ignores letters typed with Shift held (CK3 change, 2026-11-22, the user's): Shift with a letter is a
   shortcut's (the map's Shift+S), never a capital to search for. wotr-access searches them.
+- `TooltipRow::activate` (CK3 addition, 2026-11-22): Enter on a tooltip page's row clicks what the game made
+  clickable in its line (a holder's name opens his window); wotr-access's page rows only follow links.

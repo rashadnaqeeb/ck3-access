@@ -55,6 +55,9 @@ struct TooltipRow {
   int heading_level = 0;           // 1 to 6 for a heading row: read as "<text>, heading level N"
   std::vector<TooltipLink> links;  // what Space on this row can follow
   bool header = false;             // the name line: a document with nothing else says so
+  // What Enter on the row does: a click on the words the game makes clickable in it ("Holder: Earl X" opens his
+  // window); given the page, for a chooser of several. Null: Enter does nothing.
+  std::function<void(Screen&)> activate;
 };
 struct TooltipDoc {
   std::vector<TooltipRow> rows;

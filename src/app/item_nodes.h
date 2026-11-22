@@ -82,6 +82,8 @@ class ItemNodes {
   // Space on a row whose description is a text of the game's and not a widget's tooltip: `raw` (formatted source,
   // one row per line) in the tooltip reader, its linked words followable. `near` is any widget of the window, for
   // the game's link handler to act for.
+  // The page Space opens for a tooltip's formatted text, for a caller that adds to it before opening it.
+  static std::shared_ptr<core::TooltipDoc> text_doc(const std::string& raw, game::Widget near);
   static void open_text(core::Screen& screen, const std::string& raw, game::Widget near);
   // A link (for the tooltip reader's chooser) that opens `tip_from`'s tooltip under the name `label`; the widget is
   // checked when the link is followed.

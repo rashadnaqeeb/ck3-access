@@ -5,6 +5,7 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <optional>
 
 #include "app/app.h"
 #include "app/item_nodes.h"
@@ -13,6 +14,7 @@
 #include "core/game_text.h"
 #include "core/loc.h"
 #include "core/message_builder.h"
+#include "core/overlay_screens.h"
 #include "game/gui.h"
 #include "game/keys.h"
 #include "game/map.h"
@@ -372,7 +374,10 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     };
     core::NodeVtablePtr vt = core::controls::text(label, [this, p, near] {
       const std::string tip = tooltip(p);
-      if (!tip.empty()) ItemNodes::open_text(screen_, tip, near);   // a region has none
+      if (tip.empty()) return;   // a region has none
+      std::shared_ptr<core::TooltipDoc> doc = ItemNodes::text_doc(tip, near);
+      if (doc) lend_holder(p, tip, *doc, near);
+      core::TooltipScreen::follow(screen_, std::move(doc), {});
     });
     vt->announcements.push_back(core::controls::tooltip_part([this, p] { return runs(tooltip(p), name(p)).rest; }));
     vt->search_text = [this, p] { return name(p); };
@@ -490,6 +495,29 @@ void MapView::down() {
   }
   came_down_from_[*child] = *at;
   go(*child);
+}
+
+void MapView::lend_holder(const Place& p, const std::string& tip, core::TooltipDoc& doc, game::Widget near) {
+  if (!p.is_title()) return;
+  game::map::Source source = this->source();
+  const core::map::TitleFacts f = source.title(p.id);
+  if (f.tier != 1 || f.liege == core::map::kNoTitle) return;
+  // A barony's hover names its county's holder without a link ("County Holder: You"); the county's own tooltip
+  // carries him as one ("Holder: Petty King Murchad", ONCLICK and TOOLTIP): its row lends the barony's the link
+  // Space follows and the click Enter makes. Both documents have a row per line of their text.
+  auto holder_row = [](const core::GameText& text) -> std::optional<std::size_t> {
+    for (std::size_t i = 0; i < text.lines.size(); ++i)
+      if (holder_line(text.lines[i])) return i;
+    return std::nullopt;
+  };
+  const std::optional<std::size_t> mine = holder_row(core::clean_game_text(tip));
+  if (!mine || *mine >= doc.rows.size() || doc.rows[*mine].activate) return;
+  const std::string county_tip = tooltip(Place::title(f.liege));
+  const std::optional<std::size_t> theirs = holder_row(core::clean_game_text(county_tip));
+  const std::shared_ptr<core::TooltipDoc> county = theirs ? ItemNodes::text_doc(county_tip, near) : nullptr;
+  if (!county || *theirs >= county->rows.size()) return;
+  doc.rows[*mine].links = county->rows[*theirs].links;
+  doc.rows[*mine].activate = county->rows[*theirs].activate;
 }
 
 void MapView::to_capital() {

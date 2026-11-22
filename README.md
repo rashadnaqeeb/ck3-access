@@ -107,6 +107,8 @@ The main game screen has four sections, `Tab` between them:
   `Space` opens it as a page.
   - `Enter` on a place under this one, or beside it, goes there. The camera follows.
   - `Enter` on the place you are on opens its title's window (a barony's, a county's, a kingdom's).
+  - In a place's tooltip page (`Space`), `Enter` on the holder's line opens his character window; `Space` there
+    follows his tooltip.
   - `PageUp`: up to the place this one is part of (a barony's county, a county's duchy, a sea zone's sea).
   - `PageDown`: back down to the place you came up from, else the one holding your capital, else its capital.
   - `Shift+S`: back to your capital.

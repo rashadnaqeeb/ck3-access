@@ -1945,3 +1945,13 @@ Five things that were rules without a tool behind them.
   Wetlands. ..." and "Barony of Inis, County Holder: You, north, 14 days, river, 1 of 6, ..."; Enter on Earldom of
   Thomond opened `middle/title_view_window` (the fallback reads it, 38 rows), Escape back to the map; from Petty
   Kingdom of Munster Shift+S went to Barony of Luimneach; Shift+D said nothing (no search).
+- The user: "how would I click on a character holder?" Tooltip pages now take Enter on a row whose line the game
+  made clickable (`ONCLICK:` tags of the line, `TooltipRow::activate`, `game::open_tag`; HandleCharacterTag read
+  whole: it reads only the tag). A barony's hover names its county holder with no link (GetUINameNoTooltip), so
+  its page borrows the county tooltip's Holder row's link and click (`MapView::lend_holder`). Driven live: Tralee's
+  page, Enter on "County Holder: Earl Muiredach mac Carthach of Desmond" opened his character window, Escape back to
+  the line, Space there the chooser (Holder, him); Thomond's page, Enter on its Holder line opened yours.
+- The user asked why faith and culture are not read. NProvinceInterface::GetProvinceTooltip (read whole) adds the
+  CURRENT map mode's `barony_description` (CMapMode::GetBaronyDescription, a scripted dynamic description,
+  gfx/map/map_modes/map_modes.txt) to its fixed lines; the realms mode has none. Cultures, faiths, terrain,
+  prosperity, popular opinion, houses, governments, de jure tiers and court languages each have one. Not built yet.
