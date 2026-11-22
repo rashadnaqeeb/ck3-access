@@ -44,6 +44,8 @@ class MapView {
   // Page Up and Page Down (with Shift, the geography tree's way up). Each says where it led, or why it could not.
   void up(bool geography = false);
   void down();
+  // Where a place's county is read from: a barony's province, a county's capital barony's; 0 for anything else.
+  int county_province(const core::map::Place& p);
   // A barony's page gets its county holder's link and click from the county's own tooltip.
   void lend_holder(const core::map::Place& p, const std::string& tip, core::TooltipDoc& doc, game::Widget near);
   // To the player's capital barony (Shift+S).

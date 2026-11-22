@@ -1,6 +1,7 @@
 # Unreleased
 
-- Map: each place now says its holder right after its name, before the direction and days. "Under it" is now
+- Map: each place now says its holder right after its name, then a barony's or county's culture and faith, then
+  the direction and days. With an army to move, a barony also says its garrison. "Under it" is now
   "Contains". `Enter` on the place you are on opens its title's window. `Shift+S` goes back to your capital.
 - Letters typed with `Shift` held no longer start a search, so they are free for shortcuts.
 - In any tooltip page, `Enter` on a line with a clickable name (a holder, a title) does what clicking it does: the

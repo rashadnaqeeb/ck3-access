@@ -360,6 +360,13 @@ Place place_of_province(int id) {
 }
 std::string name(const Place& p) { return replay::text_answer("map.name", "", p.key()); }
 std::string tooltip(const Place& p) { return replay::text_answer("map.tooltip", "", p.key()); }
+std::string county_culture(int province) {
+  return replay::text_answer("map.county_culture", "", std::to_string(province));
+}
+std::string county_rite(int province) { return replay::text_answer("map.county_rite", "", std::to_string(province)); }
+std::pair<int, int> garrison(int province) {
+  return replay::answer_of<std::pair<int, int>>("map.garrison", "", std::to_string(province), {-1, -1});
+}
 std::vector<uint32_t> selected_units() { return replay::answer_of<std::vector<uint32_t>>("map.selected_units", "", ""); }
 core::map::Speeds unit_speeds(uint32_t unit) {
   return replay::answer_of<core::map::Speeds>("map.unit_speeds", "", std::to_string(unit));

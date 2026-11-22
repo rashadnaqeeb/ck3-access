@@ -80,6 +80,7 @@
   "event.options": "Варианты",
   "map.under": "Содержит",
   "map.no_capital": "Нет столицы",
+  "map.garrison": "Гарнизон {current}/{max}",
   "map.neighbours": "Соседи",
   "map.north": "север",
   "map.north_east": "северо-восток",

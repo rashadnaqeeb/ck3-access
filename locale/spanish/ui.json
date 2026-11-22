@@ -80,6 +80,7 @@
   "event.options": "Opciones",
   "map.under": "Contiene",
   "map.no_capital": "Sin capital",
+  "map.garrison": "Guarnición {current}/{max}",
   "map.neighbours": "Vecinos",
   "map.north": "norte",
   "map.north_east": "noreste",

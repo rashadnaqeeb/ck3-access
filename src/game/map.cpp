@@ -328,6 +328,47 @@ Place place_of_province(int id) {
   return f.barony != kNoTitle ? Place::title(f.barony) : Place::province(static_cast<uint32_t>(id));
 }
 
+namespace {
+// One of the game's expressions with a barony's province in scope (the caller asks only for one: a barony always has
+// its county and its holding), under the lock.
+std::string county_expression(int province, const char* expression) {
+  if (!bound()) return {};
+  text::Locked lock;
+  const void* pr = province_ptr(province);
+  return pr ? evaluate("PROVINCE", pr, expression, false) : std::string();
+}
+
+int number(const std::string& s) {
+  if (s.empty() || s.find_first_not_of("0123456789") != std::string::npos || s.size() > 9) return -1;
+  return std::stoi(s);
+}
+
+std::pair<int, int> garrison_read(int province) {
+  if (!bound()) return {-1, -1};
+  text::Locked lock;
+  const void* pr = province_ptr(province);
+  if (!pr) return {-1, -1};
+  const int most = number(evaluate("PROVINCE", pr, "[PROVINCE.GetHolding.GetMaxGarrisonSize|0]", false));
+  const int now = number(evaluate("PROVINCE", pr, "[PROVINCE.GetHolding.GetCurrentGarrisonSize|0]", false));
+  if (most <= 0 || now < 0) return {-1, -1};
+  return {now, most};
+}
+}  // namespace
+
+std::string county_culture(int province) {
+  return record::kept("map.county_culture", nullptr, std::to_string(province),
+                      county_expression(province, "[PROVINCE.GetCounty.GetCulture.GetNameNoTooltip]"));
+}
+
+std::string county_rite(int province) {
+  return record::kept("map.county_rite", nullptr, std::to_string(province),
+                      county_expression(province, "[PROVINCE.GetCounty.GetRite.GetNameNoTooltip]"));
+}
+
+std::pair<int, int> garrison(int province) {
+  return record::kept("map.garrison", nullptr, std::to_string(province), garrison_read(province));
+}
+
 std::string name(const Place& p) { return record::kept("map.name", nullptr, p.key(), name_read(p)); }
 
 std::string tooltip(const Place& p) { return record::kept("map.tooltip", nullptr, p.key(), tooltip_read(p)); }

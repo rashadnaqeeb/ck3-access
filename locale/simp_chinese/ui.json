@@ -80,6 +80,7 @@
   "event.options": "选项",
   "map.under": "包含",
   "map.no_capital": "无首都",
+  "map.garrison": "驻军 {current}/{max}",
   "map.neighbours": "邻接",
   "map.north": "北",
   "map.north_east": "东北",

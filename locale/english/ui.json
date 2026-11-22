@@ -80,6 +80,7 @@
   "event.options": "Options",
   "map.under": "Contains",
   "map.no_capital": "No capital",
+  "map.garrison": "Garrison {current}/{max}",
   "map.neighbours": "Neighbours",
   "map.north": "north",
   "map.north_east": "north-east",

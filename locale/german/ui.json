@@ -80,6 +80,7 @@
   "event.options": "Optionen",
   "map.under": "Enthält",
   "map.no_capital": "Keine Hauptstadt",
+  "map.garrison": "Garnison {current}/{max}",
   "map.neighbours": "Nachbarn",
   "map.north": "Norden",
   "map.north_east": "Nordosten",

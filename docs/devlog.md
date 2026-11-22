@@ -1955,3 +1955,11 @@ Five things that were rules without a tool behind them.
   CURRENT map mode's `barony_description` (CMapMode::GetBaronyDescription, a scripted dynamic description,
   gfx/map/map_modes/map_modes.txt) to its fixed lines; the realms mode has none. Cultures, faiths, terrain,
   prosperity, popular opinion, houses, governments, de jure tiers and court languages each have one. Not built yet.
+- The user picked culture and faith for the row, and the garrison while moving an army ("development" is
+  prosperity now: game_concept_county_prosperity is "a measure of the local infrastructure and economic
+  development"). Read with the game's own expressions, the barony's province in scope:
+  `PROVINCE.GetCounty.GetCulture.GetNameNoTooltip`, `.GetRite.` (the Faiths map mode's "County Rite"),
+  `PROVINCE.GetHolding.GetCurrentGarrisonSize` and `GetMaxGarrisonSize`. Live: "Barony of Tralee, County Holder:
+  Earl Muiredach mac Carthach of Desmond, Irish, Insularism, south-west, 22 days, ..."; Luimneach's garrison read
+  208 of 208 by probe. The garrison on a row is not driven: the user's game had no army raised, and raising one
+  would have changed it.

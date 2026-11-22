@@ -6,6 +6,7 @@
 // a place is an identity, looked up again each time.
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/map_tree.h"
@@ -38,6 +39,12 @@ Place place_of_province(int id);
 // The game's name for the place ("Earldom of Thomond", "Galway Bay", "the Irish Sea"); a region the game has no
 // name for comes back as its key.
 std::string name(const Place& p);
+// The culture and rite of a barony's county, as the game names them ("Irish", "Insularism": what the Cultures and
+// Faiths map modes show first). Ask only of a barony's province.
+std::string county_culture(int province);
+std::string county_rite(int province);
+// The garrison of a barony's holding, now and at most; {-1, -1} where it has none (an empty holding).
+std::pair<int, int> garrison(int province);
 // The game's own tooltip for it, as formatted text (core/game_text.h makes it speakable): a title's de jure tooltip
 // above the barony, the province's hover tooltip for a barony and a province with no barony; nothing for a region.
 // CALLS THE ENGINE; a title's posts a recalculation of its holder's succession (as a hover does): once per key.

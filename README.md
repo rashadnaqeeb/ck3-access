@@ -100,8 +100,8 @@ The main game screen has four sections, `Tab` between them:
   each is read after it; `Space` opens it as a page.
 - Map: the map as places within places, from a barony up through its county, duchy, kingdom and empire. It starts
   at your capital, then stays where you left it. First the place you are on, then what it contains ("Contains"),
-  then its neighbours of the same kind, clockwise from north. Each place says its name, its holder, then its
-  direction, the days an army takes to get there and the river or strait on the way. Sea zones, rivers and wastelands are places too, so you can always walk
+  then its neighbours of the same kind, clockwise from north. Each place says its name, its holder, a barony's
+  or county's culture and faith (and its garrison while you move an army), then its direction, the days an army takes to get there and the river or strait on the way. Sea zones, rivers and wastelands are places too, so you can always walk
   across, and the seas they make up (the Irish Sea, the Atlantic Ocean) are places above the sea zones, bordering
   kingdoms and empires. `Ctrl+Up` and `Ctrl+Down` jump between those three parts. Each place's own tooltip is read after it;
   `Space` opens it as a page.

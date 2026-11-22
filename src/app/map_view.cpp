@@ -283,6 +283,15 @@ std::string MapView::readout(int province) {
   return readout_.text;
 }
 
+int MapView::county_province(const Place& p) {
+  if (!p.is_title()) return 0;
+  game::map::Source source = this->source();
+  const core::map::TitleFacts f = source.title(p.id);
+  if (f.tier == 1) return f.province;
+  if (f.tier != 2 || f.children.empty()) return 0;
+  return source.title(f.children.front()).province;   // a county's capital barony
+}
+
 int MapView::pick_province(const Place& p) {
   if (!p.is_title()) return 0;
   game::map::Source source = this->source();
@@ -369,6 +378,17 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
       const std::string n = name(p);
       m.list_item().fragment(n);
       m.list_item().fragment(runs(tooltip(p), n).lead);
+      // a barony's or a county's people (the user, 2026-11-22), and with an army to move, the barony's garrison
+      if (const int province = county_province(p); province > 0) {
+        m.list_item().fragment(game::map::county_culture(province));
+        m.list_item().fragment(game::map::county_rite(province));
+        if (!units_.empty() && province_of(p) == province) {
+          const auto [now, most] = game::map::garrison(province);
+          if (most > 0)
+            m.list_item().fragment(
+                loc::text("map.garrison", {{"current", std::to_string(now)}, {"max", std::to_string(most)}}));
+        }
+      }
       if (after) m.list_item().fragment(after());
       return m.build();
     };

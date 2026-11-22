@@ -80,6 +80,7 @@
   "event.options": "選択肢",
   "map.under": "含む",
   "map.no_capital": "首都なし",
+  "map.garrison": "守備隊 {current}/{max}",
   "map.neighbours": "隣接",
   "map.north": "北",
   "map.north_east": "北東",

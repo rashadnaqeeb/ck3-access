@@ -80,6 +80,7 @@
   "event.options": "선택지",
   "map.under": "포함",
   "map.no_capital": "수도 없음",
+  "map.garrison": "수비대 {current}/{max}",
   "map.neighbours": "인접",
   "map.north": "북",
   "map.north_east": "북동",
