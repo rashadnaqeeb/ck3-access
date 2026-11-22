@@ -1,9 +1,10 @@
 # Unreleased
 
-- `F12` opens the mod's settings, from anywhere. In a map it opens that map's settings: which items a place says
-  after its name (holder, direction, days, crossing, culture, faith, garrison, terrain, prosperity, winter
-  severity) and in what order, separately for the main map, the army window, Grant Titles and Revoke Title. `Enter`
-  turns an item on or off, `Shift+Up` and `Shift+Down` move it. Culture and faith now come after the days.
+- `F12` opens the mod's settings, from anywhere, in tabs. Map: which items a place says after its name (holder,
+  direction, days, crossing, culture, faith, garrison, terrain, prosperity, winter severity) and in what order,
+  separately for the main map, the army window, Grant Titles and Revoke Title; `Enter` turns an item on or off,
+  `Shift+Up` and `Shift+Down` move it. In a map, `F12` opens on that map's items. UI: turn off the role ("button")
+  or the position ("2 of 6") every control says. Culture and faith now come after the days.
 - Map: each place now says its holder right after its name, then a barony's or county's culture and faith, then
   the direction and days. With an army to move, a barony also says its garrison. "Under it" is now
   "Contains". `Enter` on the place you are on opens its title's window. `Shift+S` goes back to your capital.

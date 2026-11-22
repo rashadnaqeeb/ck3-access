@@ -11,7 +11,7 @@ paths:
   player needs most often comes first, because the fifth thing said is heard only after the four before it; and
   every word the mod adds is terse ("blind people are not 5 year olds ... terse, effective communication").
   - Order: lead with what the player came for. Where players differ, the player sets it: a place's row on the map
-    is its name, then the items of that map's layout in the mod settings (F12; `core/map_fields.h`, one per map
+    is its name, then the items of that map's layout in the mod settings (F12, Map tab; `core/map_fields.h`, one per map
     context, each new map context gets one), then its position, then the rest of its tooltip. A pick's row says
     what the pick would do before the realm it is in. Pulling the line that matters to the front of the game's
     tooltip is allowed; rewording it is not.

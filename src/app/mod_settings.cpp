@@ -67,92 +67,151 @@ void save() {
 std::string context_name(std::string_view context) { return loc::text("map_context." + std::string(context)); }
 std::string field_name(mf::Field f) { return loc::text("map_field." + std::string(mf::id(f))); }
 
-// A list over another screen: Escape or F12 closes it, back where the player was.
-class Page : public core::Screen {
+bool flag(std::string_view group, std::string_view name, bool fallback) {
+  const core::Json* g = file().get(group);
+  const core::Json* v = g ? g->get(name) : nullptr;
+  return v && v->type == core::Json::Type::Bool ? v->boolean : fallback;
+}
+
+void set_flag(std::string_view group, std::string_view name, bool value) {
+  core::Json& f = file();
+  core::Json g = f.get(group) && f.get(group)->type == core::Json::Type::Object ? *f.get(group) : core::Json::make_object();
+  core::Json v;
+  v.type = core::Json::Type::Bool;
+  v.boolean = value;
+  g.set(std::string(name), std::move(v));
+  f.set(std::string(group), std::move(g));
+  save();
+}
+
+void forget(std::string_view group) {
+  core::Json& f = file();
+  core::Json out = core::Json::make_object();
+  for (auto& [k, v] : f.object)
+    if (k != group) out.object.emplace_back(k, v);
+  f = std::move(out);
+  save();
+}
+
+// The tabs, after wotr-access's ModSettingsScreen: the categories as the first stop, the selected one's settings,
+// then Reset this tab and Reset all. Alphabetical by their English names.
+constexpr std::string_view kTabs[] = {"map", "ui"};
+
+core::ControlId field_id(std::string_view context, mf::Field f) {
+  return core::ControlId::structural(core::Key("set:map:" + std::string(context) + ":" + std::string(mf::id(f))));
+}
+
+class SettingsScreen : public core::Screen {
  public:
+  // `context`: opened from a map, on the Map tab at that map's items; empty for the first tab.
+  explicit SettingsScreen(std::string context) : context_(std::move(context)) {
+    if (!context_.empty()) start_ = field_id(context_, map_layout(context_).front().field);
+  }
+  std::string_view key() const override { return "mod_settings"; }
+  std::string screen_name() const override { return loc::text("settings.title"); }
   bool is_active() override { return false; }
-  bool wrap() const override { return true; }
+  core::Key initial_focus_stop() const override { return core::Key(context_.empty() ? "tabs" : "content"); }
   std::vector<core::ScreenAction> actions() override {
-    return {{std::string(core::action_ids::Back), [this] { close(); }}, {std::string(kOpen), [this] { close(); }}};
+    return {{std::string(core::action_ids::Back), [this] { close(); }},
+            {std::string(kOpen), [this] { close(); }},
+            {std::string(kEarlier), [this] { move(-1); }},
+            {std::string(kLater), [this] { move(1); }}};
   }
 
- protected:
-  void close() {
-    if (core::Screen* p = parent()) p->remove_child();
-  }
-};
-
-// One map context's items, in the order a row says them: Enter turns one on or off, Shift+Up and Shift+Down move it.
-class MapPage : public Page {
- public:
-  explicit MapPage(std::string context) : context_(std::move(context)) {}
-  std::string_view key() const override { return "mod_settings.map"; }
-  std::string screen_name() const override {
-    return loc::text("settings.map", {{"context", context_name(context_)}});
-  }
-  std::vector<core::ScreenAction> actions() override {
-    std::vector<core::ScreenAction> out = Page::actions();
-    out.push_back({std::string(kEarlier), [this] { move(-1); }});
-    out.push_back({std::string(kLater), [this] { move(1); }});
-    return out;
-  }
   void build(core::GraphBuilder& b) override {
-    const mf::Layout layout = map_layout(context_);
-    for (const mf::Entry& e : layout) {
-      const mf::Field f = e.field;
-      auto vt = core::controls::toggle([f] { return field_name(f); },
-                                       [this, f] {
-                                         for (const mf::Entry& x : map_layout(context_))
-                                           if (x.field == f) return x.on;
-                                         return false;
-                                       },
-                                       [this, f] {
-                                         mf::Layout l = map_layout(context_);
-                                         for (mf::Entry& x : l)
-                                           if (x.field == f) x.on = !x.on;
-                                         set_map_layout(context_, l);
-                                       });
-      b.add_item(id_of(f), vt);
+    b.begin_stop("tabs");
+    for (std::size_t i = 0; i < std::size(kTabs); ++i)
+      b.add_item(core::ControlId::structural(core::Key("set:tab:" + std::string(kTabs[i]))),
+                 core::controls::tab([i] { return tab_name(i); }, [this, i] { return tab_ == i; }, [this, i] { tab_ = i; }));
+    b.begin_stop("content");
+    if (kTabs[tab_] == "map") build_map(b);
+    else build_ui(b);
+    if (start_) {
+      b.set_start(*start_);
+      start_.reset();
     }
+    b.begin_stop("reset_tab").add_item(
+        core::ControlId::structural(core::Key("set:reset_tab")),
+        core::controls::button([this] { return loc::text("settings.reset_tab", {{"name", tab_name(tab_)}}); },
+                               [this] {
+                                 forget(kTabs[tab_]);
+                                 speech::speak(loc::text("settings.reset_done"), true);
+                               }));
+    b.begin_stop("reset_all").add_item(core::ControlId::structural(core::Key("set:reset_all")),
+                                       core::controls::button([] { return loc::text("settings.reset_all"); }, [] {
+                                         file() = core::Json::make_object();
+                                         save();
+                                         speech::speak(loc::text("settings.reset_done"), true);
+                                       }));
   }
 
  private:
-  static core::ControlId id_of(mf::Field f) {
-    return core::ControlId::structural(core::Key("field:" + std::string(mf::id(f))));
-  }
-  void move(int by) {
-    const std::optional<core::ControlId> row = focused_row();
-    if (!row) return;
-    mf::Layout l = map_layout(context_);
-    for (std::size_t i = 0; i < l.size(); ++i) {
-      if (id_of(l[i].field) != *row) continue;
-      std::size_t at = i;
-      if (mf::move(l, i, by)) {
-        set_map_layout(context_, l);
-        at = by < 0 ? i - 1 : i + 1;
-      }
-      // where it is now (at an end, where it stays): focus does not move, so nothing else says it
-      speech::speak(loc::text("nav.position", {{"index", std::to_string(at + 1)}, {"count", std::to_string(l.size())}}),
-                    true);
-      return;
-    }
-  }
-  std::string context_;
-};
+  static std::string tab_name(std::size_t i) { return loc::text("settings.tab." + std::string(kTabs[i])); }
 
-// Everything the mod lets the player set: for now, each map context's layout.
-class ListPage : public Page {
- public:
-  std::string_view key() const override { return "mod_settings"; }
-  std::string screen_name() const override { return loc::text("settings.title"); }
-  void build(core::GraphBuilder& b) override {
+  // Each map's items, under its name: Enter turns one on or off, Shift+Up and Shift+Down move it within its map.
+  void build_map(core::GraphBuilder& b) {
     for (std::string_view c : mf::contexts()) {
       const std::string context(c);
-      b.add_item(core::ControlId::structural(core::Key("map:" + context)),
-                 core::controls::button([context] { return loc::text("settings.map", {{"context", context_name(context)}}); },
-                                        [this, context] { open_map(*this, context); }));
+      b.set_region(core::Key("set:map:" + context)).push_context(context_name(context));
+      for (const mf::Entry& e : map_layout(context)) {
+        const mf::Field f = e.field;
+        b.add_item(field_id(context, f),
+                   core::controls::toggle(
+                       [f] { return field_name(f); },
+                       [context, f] {
+                         for (const mf::Entry& x : map_layout(context))
+                           if (x.field == f) return x.on;
+                         return false;
+                       },
+                       [context, f] {
+                         mf::Layout l = map_layout(context);
+                         for (mf::Entry& x : l)
+                           if (x.field == f) x.on = !x.on;
+                         set_map_layout(context, l);
+                       }));
+      }
+      b.pop_context();
+    }
+    b.set_region({});
+  }
+
+  // What every control says besides its name: its role ("button") and its place in the list ("2 of 6").
+  void build_ui(core::GraphBuilder& b) {
+    for (const char* name : {"role", "position"}) {
+      const std::string n = name;
+      b.add_item(core::ControlId::structural(core::Key("set:ui:" + n)),
+                 core::controls::toggle([n] { return loc::text("settings.ui." + n); }, [n] { return flag("ui", n, true); },
+                                        [n] { set_flag("ui", n, !flag("ui", n, true)); }));
     }
   }
+
+  void move(int by) {
+    const std::optional<core::ControlId> row = focused_row();
+    if (!row || kTabs[tab_] != "map") return;
+    for (std::string_view c : mf::contexts()) {
+      mf::Layout l = map_layout(c);
+      for (std::size_t i = 0; i < l.size(); ++i) {
+        if (field_id(c, l[i].field) != *row) continue;
+        std::size_t at = i;
+        if (mf::move(l, i, by)) {
+          set_map_layout(c, l);
+          at = by < 0 ? i - 1 : i + 1;
+        }
+        // where it is now (at an end, where it stays): focus does not move, so nothing else says it
+        speech::speak(
+            loc::text("nav.position", {{"index", std::to_string(at + 1)}, {"count", std::to_string(l.size())}}), true);
+        return;
+      }
+    }
+  }
+
+  void close() {
+    if (core::Screen* p = parent()) p->remove_child();
+  }
+
+  std::string context_;
+  std::optional<core::ControlId> start_;
+  std::size_t tab_ = 0;
 };
 
 }  // namespace
@@ -171,11 +230,13 @@ void set_map_layout(std::string_view context, const mf::Layout& layout) {
   save();
 }
 
-void open(core::Screen& from) { from.deepest()->push_child(std::make_unique<ListPage>()); }
+void open(core::Screen& from) { from.deepest()->push_child(std::make_unique<SettingsScreen>(std::string())); }
 
 void open_map(core::Screen& from, std::string_view context) {
-  from.deepest()->push_child(std::make_unique<MapPage>(std::string(context)));
+  from.deepest()->push_child(std::make_unique<SettingsScreen>(std::string(context)));
 }
+
+bool announces(std::string_view part) { return flag("ui", part, true); }
 
 void register_keys(core::InputManager& m) {
   // F12 is the game's screenshot key; the mod takes it (the user, 2026-11-22)

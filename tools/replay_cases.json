@@ -234,14 +234,18 @@
     "tab end enter"
   ],
   "mod_settings": [
-    "down",
-    "enter"
+    "tab",
+    "tab down enter",
+    "right",
+    "right tab",
+    "tab tab"
   ],
   "game.map_settings": [
     "down",
     "shift+down",
     "shift+up",
     "enter",
-    "escape"
+    "ctrl+down",
+    "shift+tab"
   ]
 }

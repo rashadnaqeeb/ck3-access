@@ -83,6 +83,51 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - `Space`: open the item's tooltip as a page you can arrow through. `Space` on a line of it follows that line's
   links; `Escape` goes back one page.
 - `Escape`: back, or close the window.
+- `F12`: the mod's settings, from anywhere (it takes the game's screenshot key). The tabs come first, then the
+  selected tab's settings, then Reset for that tab and Reset all. In a map, `F12` opens the Map tab at that map's
+  items. `F12` or `Escape` closes them.
+  - Map: for the main map, the army window, Grant Titles and Revoke Title, what a place says after its name and in
+    what order. `Enter` turns an item on or off; `Shift+Up` and `Shift+Down` move it. A place leaves out an item it
+    has not (a kingdom has no garrison).
+  - UI: whether every control says its role ("button") and its position ("2 of 6").
+- Letters: jump to the item whose name starts with them, as in any list.
+
+In the Playsets window:
+
+- `Enter` or `Space` on a playset: use it, and go back to the main window.
+- `Tab` to `New playset`, `Rename playset` and `Delete playset`. A new playset starts with every DLC on and no
+  mods.
+- `Escape`: back to the main window. (In the main window `Escape` does nothing; close it as any window, or quit with
+  `Cmd+Q` on a Mac.)
+
+The first time, the launcher's playset is what Paradox's launcher last started the game with. Paradox's launcher
+keeps working beside it: each launcher sets up the game's mod files when you press Play in it. The file
+Paradox's launcher had written is kept, the first time, in the game's folder in Documents, as
+`ck3access/dlc_load.before.json`; the launcher's own playsets are `ck3access/playsets.json` there.
+
+## Keys
+
+These work wherever the mod has the keyboard (the main menu and the game's windows, so far).
+
+- `Up` and `Down`: previous and next item.
+- `Left` and `Right`: across a row or a table; change a slider; open and close a group.
+- `Tab` and `Shift+Tab`: next and previous section of the screen.
+- `Home` and `End`: first and last item of the list.
+- `Ctrl+Up` and `Ctrl+Down` (`Cmd+Up` and `Cmd+Down` on a Mac): previous and next group under a heading (a section
+  of Settings or of the main menu), or region of a table.
+- In a table (a list of characters): `Up` and `Down` go through the rows, and down the first column each row is read
+  whole; `Left` and `Right` go through its columns. `Up` from the first row reaches the column headings: `Enter` on
+  one sorts by it, and again for the other order. Typing a name jumps among the rows only.
+- `Enter`: activate the item: press a button, flip a check box, open a dropdown's options, switch to a tab, start
+  typing in a text field.
+- In a text field, after `Enter`: type as usual; every key goes to the game's field. What you type is left to your
+  screen reader to echo; the mod says the character `Backspace` or `Delete` removed, anything pasted, and the
+  character under the caret after `Left`, `Right`, `Home` or `End`. `Enter`, `Escape` or `Tab` ends typing.
+- `Backspace` or `Delete`: the item's second action, where it has one: the game's right-click (in a game it
+  dismisses an alert, a tip or a message).
+- `Space`: open the item's tooltip as a page you can arrow through. `Space` on a line of it follows that line's
+  links; `Escape` goes back one page.
+- `Escape`: back, or close the window.
 - `F12`: the mod's settings, from anywhere (it takes the game's screenshot key). In a map it opens that map's own
   settings: what a place says after its name, and in what order, kept separately for the main map, the army window,
   Grant Titles and Revoke Title. `Enter` turns an item on or off; `Shift+Up` and `Shift+Down` move it. A place

@@ -10,6 +10,7 @@
 #include "app/ingame.h"
 #include "app/map_view.h"
 #include "app/mod_settings.h"
+#include "core/graph_announcer.h"
 #include "app/mod_screen.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
@@ -107,6 +108,13 @@ void start(const Services* sv) {
   register_event_keys(g->input);
   map_view::register_keys(g->input);
   mod_settings::register_keys(g->input);
+  // the UI tab's role and position announcements (mod_settings.h): parts the player turned off are not said
+  core::GraphAnnouncer::part_filter = [](const core::ControlType*, const core::NodeAnnouncement& a) {
+    namespace k = core::announcement_kinds;
+    if (a.kind == k::kRole) return mod_settings::announces("role");
+    if (a.kind == k::kPosition) return mod_settings::announces("position");
+    return true;
+  };
   register_screens(g->screens);
   std::string error;
   g->keys_installed = keys::install(sv, &error);
@@ -178,6 +186,7 @@ void stop() {
   if (g->keys_installed) keys::remove();
   dropdown_list::reset();
   mod_settings::reset();
+  core::GraphAnnouncer::part_filter = {};
   text_entry::reset();
   ingame::reset();
   announcer::reset();

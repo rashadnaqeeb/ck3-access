@@ -1983,3 +1983,9 @@ Five things that were rules without a tool behind them.
   Culture Shift+Up twice "4 of 10", "3 of 10", Enter "off", Escape: Inis read without "Irish"; put back the same
   way. F12 in the character stop: "Mod settings | Map: Main map, button, 1 of 4"; Enter on Army window opened its
   layout; F12 there closed it. The walk's two new scenarios are not run yet (the user was in a game).
+- The user: modelled on wotr-access's settings instead, with tabs; F12 in a map only opens it on the right tab.
+  `SettingsScreen` (mod_settings.cpp) after wotr's ModSettingsScreen: the tabs stop, the selected tab's settings,
+  Reset this tab, Reset all; Escape or F12 closes. Map tab: each map context under its name (a context and a
+  region), its ten items. UI tab, the first general settings: role and position announcements, through
+  `GraphAnnouncer::part_filter`. Driven live: F12 in the Map stop "Mod settings | Main map, Holder, toggle, on, 1 of
+  10"; the UI tab, Role off: "Position, on, 2 of 2"; put back on.
