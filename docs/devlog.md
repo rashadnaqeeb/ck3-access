@@ -1941,3 +1941,7 @@ Five things that were rules without a tool behind them.
 - "Under it" is now "Contains" (the user). Shift+S goes to the capital barony (`map.capital`); type-ahead now
   ignores letters typed with Shift held (the user: "shift modifiers are more important"). Neither driven yet: the
   user was playing. 195 of 195 replays as recorded.
+- Driven live after a reload (muted, the user's game): the hub's Map read "Barony of Luimneach, County Holder: You,
+  Wetlands. ..." and "Barony of Inis, County Holder: You, north, 14 days, river, 1 of 6, ..."; Enter on Earldom of
+  Thomond opened `middle/title_view_window` (the fallback reads it, 38 rows), Escape back to the map; from Petty
+  Kingdom of Munster Shift+S went to Barony of Luimneach; Shift+D said nothing (no search).
