@@ -234,6 +234,11 @@ bool click_tag(Widget text, std::string_view tag) {
   replay::call("click_tag " + replay::path_of(text) + " " + std::string(tag));
   return true;
 }
+
+bool open_tag(std::string_view tag) {
+  replay::call("open_tag " + std::string(tag));
+  return true;
+}
 bool trigger_state(Widget w, std::string_view state) {
   replay::call("trigger_state " + replay::path_of(w) + " " + std::string(state));
   return true;

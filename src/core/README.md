@@ -86,3 +86,5 @@ Changes from Grimdark's files are listed here as they are made.
   of its own (read from the game's data) brings itself into view when focus lands on it; a table's cells inherit
   their row's. It replaced the per-screen hooks the host called.
 - `map_tree.h` (new, 2026-11-21): the map's title tree for the hub's Map stop; nothing of Grimdark's or wotr-access's.
+- Type-ahead ignores letters typed with Shift held (CK3 change, 2026-11-22, the user's): Shift with a letter is a
+  shortcut's (the map's Shift+S), never a capital to search for. wotr-access searches them.

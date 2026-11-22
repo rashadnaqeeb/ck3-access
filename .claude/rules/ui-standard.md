@@ -7,6 +7,15 @@ paths:
 
 # The UI standard (decided 2026-11-18)
 
+- **Speech is heard in order; a listener cannot skim it** (the user, 2026-11-21 and 2026-11-22). Whatever the
+  player needs most often comes first, because the fifth thing said is heard only after the four before it; and
+  every word the mod adds is terse ("blind people are not 5 year olds ... terse, effective communication").
+  - Order: lead with what the player came for. A place's row is its name, its holder, then where it is (direction,
+    days, crossing), then the rest of its tooltip; a pick's row says what the pick would do before the realm it is
+    in. Pulling the line that matters to the front of the game's tooltip is allowed; rewording it is not.
+  - Terse: the fact, not a sentence about it ("Marching", "Nothing above", "river"; not "Order given", "Nothing
+    above Munster", "river crossing"). No "you", no restating what the player just did or where they are. Every
+    language the same. The GAME'S text is never shortened or reworded: it passes through.
 - **The wotr-access standard**, through its C++ form in Grimdark's `src/core`. One `Screen` per game window: an
   activity predicate polled every frame, a layer, and an immediate-mode `Build(GraphBuilder)` that declares the
   window's controls fresh from the live widgets on every render. Focus persists by two-tier `ControlId` (the widget,

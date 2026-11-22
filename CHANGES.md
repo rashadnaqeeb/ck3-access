@@ -1,5 +1,9 @@
 # Unreleased
 
+- Map: each place now says its holder right after its name, before the direction and days. "Under it" is now
+  "Contains". `Enter` on the place you are on opens its title's window. `Shift+S` goes back to your capital.
+- Letters typed with `Shift` held no longer start a search, so they are free for shortcuts.
+- Grant Titles and Revoke Title: the map's pick row says whether you can grant or revoke before the realm it is in.
 - The main game screen's Map section is now the map itself: places within places, from baronies up to empires,
   starting at your capital. It lists where you are, what is under it, and its neighbours (clockwise from north, with
   the direction, an army's days to get there, and any river or strait on the way). `Enter` goes to a place, `PageUp`

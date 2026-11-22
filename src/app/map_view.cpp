@@ -73,24 +73,61 @@ std::string neighbour_text(const cm::Neighbour& n) {
   return m.build();
 }
 
-// The game's tooltip as one spoken run, without the line that only repeats the place's name.
-std::string summary(const std::string& raw, const std::string& name) {
+// Whether a tooltip's line says who holds the place: a title's "Holder: Earl X" (opening with the game's concept
+// of a holder) or a barony's "County Holder: You" (the game's MAP_COUNTY_HOLDER_MAIN_TEXT, in the game's language).
+bool holder_line(const core::TextLine& line) {
+  if (!line.links.empty() && line.links.front().kind == "GAME_CONCEPT" && line.links.front().key == "holder" &&
+      line.text.compare(0, line.links.front().label.size(), line.links.front().label) == 0)
+    return true;
+  std::string county = game::localize("MAP_COUNTY_HOLDER_MAIN_TEXT");   // "County Holder: [CHARACTER...]"
+  county = core::plain_game_text(county.substr(0, county.find('[')));
+  while (!county.empty() && county.back() == ' ') county.pop_back();
+  return !county.empty() && line.text.compare(0, county.size(), county) == 0;
+}
+
+// The game's tooltip as spoken runs, without the line that only repeats the place's name and the mouse's hints:
+// `lead` who holds the place, said first (a listener hears in order: the user, 2026-11-22), `rest` the other lines
+// in the game's order, with its heading (`#T`) moved to the end when `heading_last`.
+struct Runs {
+  std::string lead, rest;
+};
+
+void join(std::string& out, const std::string& text) {
+  if (text.empty()) return;
+  if (!out.empty()) {
+    const loc::Punctuation& p = loc::current().punctuation();
+    const char last = out.back();
+    out += last == '.' || last == '!' || last == '?' || last == ':' ? p.words : p.sentence;
+  }
+  out += text;
+}
+
+Runs runs(const std::string& raw, const std::string& name, bool heading_last = false) {
   const core::GameText tip = core::clean_game_text(raw);
-  const loc::Punctuation& p = loc::current().punctuation();
   // the click hints (`#I Click to view` and, on the next line, GO_TO_RIGHT_CLICK): the mouse's, not this view's
   const std::string go_to = core::plain_game_text(game::localize("GO_TO_RIGHT_CLICK"));
-  std::string out;
+  Runs out;
+  std::string headings;
   for (const core::TextLine& line : tip.lines) {
     if (line.text == name || (!go_to.empty() && line.text == go_to)) continue;
     if (!line.tags.empty() && std::all_of(line.tags.begin(), line.tags.end(), [](const std::string& t) { return t == "I"; }))
       continue;
-    if (!out.empty()) {
-      const char last = out.back();
-      out += last == '.' || last == '!' || last == '?' || last == ':' ? p.words : p.sentence;
-    }
-    out += line.text;
+    if (holder_line(line))
+      join(out.lead, line.text);
+    else if (heading_last && line.heading_level == 1)
+      join(headings, line.text);
+    else
+      join(out.rest, line.text);
   }
+  join(out.rest, headings);
   return out;
+}
+
+// The pick's or the march's readout as one run: what the pick or the order would do first, its realm heading last.
+std::string summary(const std::string& raw) {
+  Runs r = runs(raw, {}, true);
+  join(r.lead, r.rest);
+  return r.lead;
 }
 
 // Free browsing's place: one for the whole core, kept until the game is left.
@@ -144,6 +181,7 @@ bool focus_in(const core::Key& stop) {
 }  // namespace
 
 std::vector<core::ScreenAction> MapView::actions(core::Key stop) {
+  using map_view::kCapital;
   using map_view::kDown;
   using map_view::kDownGeography;
   using map_view::kNoGathering;
@@ -155,7 +193,8 @@ std::vector<core::ScreenAction> MapView::actions(core::Key stop) {
           {std::string(kUpGeography), [this, stop] { if (focus_in(stop)) up(true); }},
           {std::string(kDownGeography), [this, stop] { if (focus_in(stop)) down(); }},
           {std::string(kWaypoint), [this, stop] { if (focus_in(stop) && on_march()) order(true, true); }},
-          {std::string(kNoGathering), [this, stop] { if (focus_in(stop) && on_march()) order(false, false); }}};
+          {std::string(kNoGathering), [this, stop] { if (focus_in(stop) && on_march()) order(false, false); }},
+          {std::string(kCapital), [this, stop] { if (focus_in(stop)) to_capital(); }}};
 }
 
 void MapView::update(const core::Key& stop) {
@@ -264,7 +303,7 @@ void MapView::pick_title() {
   if (province <= 0) return;
   game::map::title_pick_select(at->id);
   readout_ = {};
-  const std::string said = summary(readout(province), {});
+  const std::string said = summary(readout(province));
   speech::speak(said.empty() ? loc::text("map.not_pickable") : said, true);
 }
 
@@ -320,11 +359,14 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
   picking_ = picking;
   picks_.titles = picking_ ? game::map::title_pick_titles() : std::vector<uint32_t>{};
 
-  // A place's row: its name, then whatever is said after it, then the game's tooltip; Space opens the tooltip.
+  // A place's row: its name, its holder, whatever is said after it, then the rest of the game's tooltip; Space opens
+  // the tooltip.
   auto row = [this, near](const Place& p, std::function<std::string()> after, std::function<void()> activate) {
     auto label = [this, p, after] {
       core::MessageBuilder m;
-      m.list_item().fragment(name(p));
+      const std::string n = name(p);
+      m.list_item().fragment(n);
+      m.list_item().fragment(runs(tooltip(p), n).lead);
       if (after) m.list_item().fragment(after());
       return m.build();
     };
@@ -332,14 +374,17 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
       const std::string tip = tooltip(p);
       if (!tip.empty()) ItemNodes::open_text(screen_, tip, near);   // a region has none
     });
-    vt->announcements.push_back(core::controls::tooltip_part([this, p] { return summary(tooltip(p), name(p)); }));
+    vt->announcements.push_back(core::controls::tooltip_part([this, p] { return runs(tooltip(p), name(p)).rest; }));
     vt->search_text = [this, p] { return name(p); };
     if (activate) vt->on_activate = std::move(activate);
     return vt;
   };
 
   b.set_region(core::Key(prefix + "region/here"));
-  b.add_item(here_id(here), row(here, {}, {}));
+  // Enter on the place opens its title's view, as a click on the title's name does; a sea or a region has none
+  b.add_item(here_id(here), row(here, {}, here.is_title() ? std::function<void()>([id = here.id] {
+    game::open_tag("TITLE," + std::to_string(id));
+  }) : std::function<void()>()));
 
   // The selected armies' march, where they can be ordered: a barony, or a province with no barony.
   if (!units_.empty() && !here.is_region() && province_of(here) > 0) {
@@ -348,7 +393,7 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     auto label = [this, province] {
       core::MessageBuilder m;
       m.list_item().fragment(loc::text("map.march_here"));
-      m.list_item().fragment(summary(readout(province), {}));
+      m.list_item().fragment(summary(readout(province)));
       return m.build();
     };
     b.add_item(march_id(), core::controls::button(label, [this] { order(false, true); }));
@@ -360,7 +405,7 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     b.set_region(core::Key(prefix + "region/action"));
     const int province = pick_province(here);
     auto label = [this, province] {
-      const std::string said = summary(readout(province), {});
+      const std::string said = summary(readout(province));
       return said.empty() ? loc::text("map.not_pickable") : said;
     };
     b.add_item(core::ControlId::structural(core::Key(prefix + "pick")), core::controls::button(label, [this] { pick_title(); }));
@@ -447,6 +492,15 @@ void MapView::down() {
   go(*child);
 }
 
+void MapView::to_capital() {
+  const uint32_t capital = this->capital();
+  if (capital == cm::kNoTitle) {
+    speech::speak(loc::text("map.no_capital"), true);
+    return;
+  }
+  go(Place::title(capital));
+}
+
 void MapView::entered() {
   if (const std::optional<Place> at = here()) {
     game::map::Source source = this->source();
@@ -485,6 +539,8 @@ void register_keys(core::InputManager& m) {
       .bind(game::keys::Return, false, true);
   m.register_action(std::string(kNoGathering), {}, core::InputCategory::Map, [] { act_on_current(kNoGathering); })
       .bind(game::keys::Return, true, false);
+  m.register_action(std::string(kCapital), {}, core::InputCategory::Map, [] { act_on_current(kCapital); })
+      .bind(game::keys::S, false, true);
 }
 
 std::string describe_regions() {

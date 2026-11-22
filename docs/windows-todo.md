@@ -86,7 +86,8 @@ worked through only when the user calls for Windows to be brought level.
 - **Memories' sort order (2026-11-20)**: the layout's `memories_view` and `memories_descending` have no Windows rows:
   the sort-order button there says no order.
 - **Clickable words (2026-11-20)**: `Gui::click_tag` (NClickableTag::ClickableTagCallback) has no Windows row:
-  Enter on a text with a clickable name does nothing there.
+  Enter on a text with a clickable name does nothing there, nor does Enter on the map's own place (`open_tag`, the
+  title's view, 2026-11-22).
 - **The map (2026-11-21)**: `binding::Map` and the layout's `state_provinces` to `camera_step` (provinces, titles,
   templates, adjacencies, the camera, the regions and the framing defines) have no Windows rows: the hub's Map stop
   there says the map cannot be read. `binding::Orders` and the layout's selection, unit and movement rows likewise:

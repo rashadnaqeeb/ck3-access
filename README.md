@@ -99,15 +99,17 @@ The main game screen has four sections, `Tab` between them:
   its monthly change, prestige, piety, renown, soldiers, domain, and whatever your government adds). The tooltip of
   each is read after it; `Space` opens it as a page.
 - Map: the map as places within places, from a barony up through its county, duchy, kingdom and empire. It starts
-  at your capital, then stays where you left it. First the place you are on, then the places under it, then its
-  neighbours of the same kind, clockwise from north, each with its direction, the days an army takes to get there
-  and the river or strait on the way. Sea zones, rivers and wastelands are places too, so you can always walk
+  at your capital, then stays where you left it. First the place you are on, then what it contains ("Contains"),
+  then its neighbours of the same kind, clockwise from north. Each place says its name, its holder, then its
+  direction, the days an army takes to get there and the river or strait on the way. Sea zones, rivers and wastelands are places too, so you can always walk
   across, and the seas they make up (the Irish Sea, the Atlantic Ocean) are places above the sea zones, bordering
   kingdoms and empires. `Ctrl+Up` and `Ctrl+Down` jump between those three parts. Each place's own tooltip is read after it;
   `Space` opens it as a page.
   - `Enter` on a place under this one, or beside it, goes there. The camera follows.
+  - `Enter` on the place you are on opens its title's window (a barony's, a county's, a kingdom's).
   - `PageUp`: up to the place this one is part of (a barony's county, a county's duchy, a sea zone's sea).
   - `PageDown`: back down to the place you came up from, else the one holding your capital, else its capital.
+  - `Shift+S`: back to your capital.
   - `Shift+PageUp`: up the geography tree instead: a duchy, kingdom or empire goes to the part of the world it is in
     (Britannia), and on up through Western Europe to Europe. Below the duchy it is the same as `PageUp`.
   - `Shift+PageDown`: the same as `PageDown`.

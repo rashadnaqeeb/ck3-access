@@ -40,6 +40,8 @@ class MapView {
   // Page Up and Page Down (with Shift, the geography tree's way up). Each says where it led, or why it could not.
   void up(bool geography = false);
   void down();
+  // To the player's capital barony (Shift+S).
+  void to_capital();
   // Focus came into the stop: the camera goes to where you stand.
   void entered();
   // Forget where you were (the game was left).
@@ -117,6 +119,7 @@ inline constexpr std::string_view kUpGeography = "map.up_geography";
 inline constexpr std::string_view kDownGeography = "map.down_geography";
 inline constexpr std::string_view kWaypoint = "map.waypoint";          // Shift+Enter on March here
 inline constexpr std::string_view kNoGathering = "map.no_gathering";   // Ctrl+Enter on March here
+inline constexpr std::string_view kCapital = "map.capital";            // Shift+S: to the capital barony
 // The geography tree as the mod nests it, for `core map_regions`: every world region with its size.
 std::string describe_regions();
 // Where free browsing stands ("t123", "p45"; empty for nowhere yet), and putting it back: the mod's own state a

@@ -76,7 +76,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   Tab-stop: the pick's row at a county and its baronies (the window's own GetProvinceTooltip, Enter its SelectTitle,
   as the map's click), and "In the list", the window's titles (`game.grant_titles`, `game.revoke_title`). Driven from Luimneach up to Britannia, onto Meath and
   Galway Bay and up its sea regions; `walk.py ingame` reads it (`game.hub`, `game.map_county`, `game.map_world`, `game.map_sea`, `game.army_window`). NOT SEEN: a hegemony, a wasteland stood
-  on, a title whose de jure chain was changed in play.
+  on, a title whose de jure chain was changed in play. A place's row leads with its holder; Enter on the place you
+  stand on opens its title's view; Shift+S goes to the capital (2026-11-22, NOT DRIVEN yet).
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
   character of the list from the game's data, sortable from the headings, type-ahead by name, the game's list
   scrolled to follow, the filter window as a dialog. Driven in Arrange Marriage and the character window's Courtiers

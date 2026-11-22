@@ -135,6 +135,9 @@ void right_click(Widget button);
 // text carries after `ONCLICK:` ("CHARACTER,32650": that character's window opens). In a game only. False when the
 // game took no such tag or the binding lacks it.
 bool click_tag(Widget text, std::string_view tag);
+// CALLS THE ENGINE: the same with no text around the words: what a click on a link to the object does ("TITLE,616":
+// the Earldom of Thomond's title view opens, with the link's sound). Every handler the tag reaches reads only the tag.
+bool open_tag(std::string_view tag);
 // CALLS THE ENGINE: runs the widget's state of that name as the game would (a hover state's on_finish, which shows a
 // part the game shows only under the mouse). False when the widget has no such state or the binding lacks it.
 bool trigger_state(Widget w, std::string_view name);

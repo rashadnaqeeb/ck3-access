@@ -1919,3 +1919,25 @@ Five things that were rules without a tool behind them.
   "strait" (were "... crossing"), "Nothing above" and "Nothing below" (without the place's name), "Marching" (was
   "Order given"), "No army can go there", "Unavailable", "Map unavailable in this game version". The rule is in
   `.claude/rules/locale.md`.
+
+## 2026-11-22: The map's rows lead with the holder; Enter opens the title; Shift+S
+
+- The user, playing: speech is heard in order and cannot be skimmed, so what the player needs most goes first. A
+  place's row was "Barony of Kincora, north-east, 20 days, river, 2 of 6, Wetlands. County Holder: You. ..."; the
+  holder line of the game's tooltip now follows the name, before the direction and days: "Barony of Kincora, County
+  Holder: You, north-east, 20 days, river, 2 of 6, Wetlands. Prosperity: 6. ..." The rule is in
+  `.claude/rules/ui-standard.md` ("Speech is heard in order"), with the terse rule folded into it.
+- The holder line is told by the game's own marks: a title's opens with the `holder` game concept's link, a
+  barony's with MAP_COUNTY_HOLDER_MAIN_TEXT's words before its `[`. The recorded snapshots never asked that key, so
+  the replay still has the barony's holder in its old place until the walk retakes them; the titles' moved.
+- The pick row says what the pick does before its realm heading: "You cannot grant your Realm Capital. Your Domain".
+- The position ("2 of 6") stays before the rest of the tooltip: the core reads every description after the position
+  (graph_announcer.cpp), and moving it for the map alone was not done.
+- The old OCR mod's order, for comparison (reference/ck3-ocr, window_county_view.gui): a neighbour was hostility,
+  name, distance and direction, its relation to you, then "held by"; a county "In your County of X, held by Y".
+- Enter on the place you stand on opens its title's view: `game::open_tag("TITLE,<id>")`, the same
+  ClickableTagCallback as a text's link with no text around it; its TITLE handler (`HandlePdxRefTag<CLandedTitle,
+  37>`, read whole) reads only the tag (the id, OpenViewData(37, title), the link's sound). Not driven yet.
+- "Under it" is now "Contains" (the user). Shift+S goes to the capital barony (`map.capital`); type-ahead now
+  ignores letters typed with Shift held (the user: "shift modifiers are more important"). Neither driven yet: the
+  user was playing. 195 of 195 replays as recorded.

@@ -207,6 +207,10 @@ TEST_CASE("type-ahead: only letters start a search, a miss is spoken from the lo
   CHECK(tick(u"\u0435") == "\xD0\x81\xD0\xBB\xD0\xBA\xD0\xB0");   // small ie finds capital Io
   nav.on_action(ui_actions::Activate);
   CHECK(tick(u"q") == "q, no match");
+  nav.on_action(ui_actions::Activate);
+  TypeaheadInput shifted; shifted.typed = u"D"; shifted.shift = true; shifted.dt = 0.016; ++frame;
+  spoken.clear(); nav.tick_typeahead(shifted);
+  CHECK(spoken.empty());                      // Shift+letter is a shortcut's, not a search
 }
 
 // Regression (2026-08-26): the search scope used to hold GraphNode* from the render you typed in; every arrow

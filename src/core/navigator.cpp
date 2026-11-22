@@ -431,6 +431,9 @@ void GraphNavigator::tick_typeahead(const TypeaheadInput& in) {
   } else {
     search_held_dir_ = 0;
   }
+  // Shift with a letter is the mod's own shortcuts' (Shift+S), never a capital to search for (the user,
+  // 2026-11-22: "we don't need capital letters for type ahead ... shift modifiers are more important").
+  if (in.shift) return;
   // Typed text is UTF-16: a non-ASCII letter ("é", "ü", Cyrillic) is searched as itself -- it used to become '?'
   // and match nothing (a non-English player's report, 2026-09-22). A surrogate pair is combined into one code point.
   for (size_t k = 0; k < in.typed.size(); ++k) {

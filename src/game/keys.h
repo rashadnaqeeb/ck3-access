@@ -12,7 +12,7 @@ namespace ck3::game::keys {
 
 // SDL scancodes of the keys the mod binds by default.
 enum Scancode : int {
-  A = 4, C = 6, M = 16, Q = 20, R = 21, T = 23, V = 25, W = 26, Z = 29, Digit1 = 30, Digit0 = 39, Return = 40, Escape = 41, Backspace = 42, Tab = 43, Space = 44, Comma = 54,
+  A = 4, C = 6, M = 16, Q = 20, R = 21, S = 22, T = 23, V = 25, W = 26, Z = 29, Digit1 = 30, Digit0 = 39, Return = 40, Escape = 41, Backspace = 42, Tab = 43, Space = 44, Comma = 54,
   F1 = 58, Home = 74, PageUp = 75, Delete = 76, End = 77, PageDown = 78, Right = 79, Left = 80, Down = 81, Up = 82, KeypadEnter = 88,
   LeftCtrl = 224, LeftShift = 225, LeftAlt = 226, LeftGui = 227, RightCtrl = 228, RightShift = 229, RightAlt = 230,
   RightGui = 231,
