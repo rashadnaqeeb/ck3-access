@@ -38,11 +38,12 @@ const ControlType radio_button = typed("radio_button", "role.radio_button");
 const ControlType combo_box = typed("combo_box", "role.combo_box");
 const ControlType tab = typed("tab", "role.tab");
 const ControlType edit = typed("edit", "role.edit");
+const ControlType key_binding = typed("key_binding", "role.key_binding");
 const ControlType group = typed("group", nullptr);
 const ControlType text = typed("text", nullptr);
 const std::vector<const ControlType*>& all() {
   static const std::vector<const ControlType*> list = {&button, &toggle, &slider, &radio_button,
-                                                       &combo_box, &tab, &edit, &group, &text};
+                                                       &combo_box, &tab, &edit, &key_binding, &group, &text};
   return list;
 }
 }  // namespace types
@@ -171,6 +172,16 @@ NodeVtablePtr dropdown(Text label, Text value, Action open_list, Flag enabled, T
     if (open_list) open_list();
   };
   v->on_tooltip = std::move(tooltip);
+  return v;
+}
+
+NodeVtablePtr key_binding(Text label, Text keys, Action change, Action more) {
+  auto v = std::make_shared<NodeVtable>();
+  v->control_type = &types::key_binding;
+  v->announcements = {label_part(label), NodeAnnouncement(std::move(keys), true, announcement_kinds::kValue)};
+  v->search_text = label;
+  v->on_activate = std::move(change);
+  v->on_secondary = std::move(more);
   return v;
 }
 

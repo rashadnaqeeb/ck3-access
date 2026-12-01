@@ -2039,3 +2039,16 @@ Five things that were rules without a tool behind them.
   reset, Shift+Up and Shift+Down live only on it (InputCategory::Settings). Snapshots record the screen's state and
   the settings, and the replay restores both. Driven live at the main menu (muted): F12, a move, toggles, both
   tabs, Reset Map, the file after each; a broken file and an unversioned one set aside on reload.
+- The Input tab, after wotr-access's (BindingSetting, ModKeyCaptureScreen): `core::settings::Binding` (an action's
+  chords as a setting; its defaults are the registered keys: `mod_settings::init` runs after every registration and
+  then reads the file), every action labelled (`InputAction::labelled`, 45 actions, the key names for every
+  bindable key in `game::keys::spoken_name`, nine languages), `controls::key_binding`, and the capture screen
+  (`Screen::captures_all_keys`: not even F12 gets past it). The hub's Screens stop says each screen's and window's
+  keys from the actions, so a rebind shows there. Live (muted, main menu): Pause rebound to Ctrl+P, Speed 1 then took
+  Ctrl+P ("Ctrl+P taken from Pause"), Clear keys, F12 taken as an event option's key (another category: allowed),
+  Escape cancelling, the keys kept through a reload, Reset all. The capture's own "bound" line was dropped: the row,
+  read again as focus returns, says the new key.
+- A snapshot records a view's window as the widget itself (`views.window` about that widget, true), no longer by its
+  path, so the replay's `mod:rename:character_window:...` keeps the model as the game would; both walks retaken and
+  recorded (49 screens pass, every snapshot replays as the game read it). The hub also notes the top bar's
+  Constructions button (its Screens stop lists that window); the "Other: Constructions" of the commit before is gone.

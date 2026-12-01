@@ -9,6 +9,8 @@
   you close them, whatever the game opens meanwhile. The tabs are read as "Categories"; a reset says what it reset.
   `Shift+Up` and `Shift+Down` are taken only on the settings screen.
   - Settings saved by the earlier test version are not carried over.
+- The settings have an Input tab: every key of the mod can be changed there (`Enter` on a command, then the new
+  key), added to or cleared (`Backspace`). The main game screen's list of screens says the keys you chose.
 - The character window's Traits group shows every trait: opening it presses the game's own "show all traits".
 
 - `F12` opens the mod's settings, from anywhere, in tabs. Map: which items a place says after its name (holder,

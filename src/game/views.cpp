@@ -5,7 +5,6 @@
 
 #include "game/binding.h"
 #include "game/record.h"
-#include "game/scan.h"
 #include "host.h"
 
 namespace ck3::game::views {
@@ -89,11 +88,9 @@ std::optional<bool> character_traits_expanded() {
 
 std::optional<Widget> window(std::string_view cls) {
   const std::optional<Widget> w = window_read(cls);
-  if (record::on()) {   // for the replay: the window by its path from the root
-    std::optional<std::string> where;
-    if (w) where = *w && root() ? path(root(), *w) : std::string();
-    record::kept("views.window", nullptr, cls, where);
-  }
+  // for the replay: the window itself (a snapshot names it by its place in the tree, not by its name, which a mod
+  // may change), true; false for no window; nothing to say, null
+  if (record::on()) record::kept("views.window", w && *w ? *w : nullptr, cls, w ? std::optional<bool>(*w != nullptr) : std::nullopt);
   return w;
 }
 

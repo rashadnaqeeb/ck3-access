@@ -56,7 +56,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   the main menu, an event); no real interface mod tried. Whether a game is being played is the engine's answer
   (Mac; Windows still tests the HUD's widget). Every modelled window that is one of the game's views (the
   front end's views, the character, army, interaction, title-pick, menu, save, load, exit, tutorial, memories and
-  pop-up windows) is found by that view, not by its name (Mac; walked front end and in game 2026-12-01). The hub
+  pop-up windows) is found by that view, not by its name (Mac; walked front end and in game 2026-12-01; replayed
+  with the character window and the main menu renamed: each still read by its own model). The hub
   sweeps the bottom and top bars too: in the game as it ships that reads one button the hub had missed,
   Constructions, in "Other".
 - **The launcher** (`src/launcher/`; `CK3 Access.app` on the Mac, `CK3Access.exe` on Windows): playsets, DLC and
@@ -94,7 +95,12 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   another version set aside, never overwritten. The screen is one of its own over everything (open until closed),
   tabs as "Categories", Map (each map context's layout: ten items, on or off, Shift+Up and Shift+Down to move; F12
   in a map opens there) and UI (role and position). Driven live at the main menu 2026-12-01: toggling, moving,
-  both tabs, Reset Map, F12 closing, a broken file and an old one set aside. Not built yet: the Input tab.
+  both tabs, Reset Map, F12 closing, a broken file and an old one set aside. The Input tab (wotr-access's
+  bindings): every action labelled in nine languages, in sections and groups, Enter takes a new key
+  (`KeyCapture`, which no other key gets past: `Screen::captures_all_keys`), Backspace adds or clears, a key of the
+  same category taken from its action and said; saved as each action's chords. Driven live at the main menu: a
+  rebind, a key taken from another action, clearing, F12 taken as a key, Escape cancelling, Reset all; the saved
+  keys applied after a reload.
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
   character of the list from the game's data, sortable from the headings, type-ahead by name, the game's list
   scrolled to follow, the filter window as a dialog. Driven in Arrange Marriage and the character window's Courtiers
@@ -120,7 +126,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 
 ## Not done
 
-- Key rebinding and its labels (the settings' Input tab); most of the game's windows (all but the character window
+- Most of the game's windows (all but the character window
   are read by the fallback).
 - The map, beyond what is built: the other picks (travel, activities, title picks) and the valid-targets section;
   the free cursor.

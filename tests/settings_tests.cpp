@@ -1,6 +1,7 @@
 // core/settings.h: the settings tree and its file (after wotr-access's ModSettings).
 #include <doctest/doctest.h>
 
+#include "core/loc.h"
 #include "core/map_fields.h"
 #include "core/settings.h"
 
@@ -93,4 +94,30 @@ TEST_CASE("map fields: an item saved without its on/off is as the defaults have 
   const map_fields::Layout l = map_fields::from_json(saved, "map");
   CHECK(l.front().field == map_fields::Field::Garrison);
   CHECK(!l.front().on);   // the main map's default
+}
+
+TEST_CASE("settings: an action's keys are a setting: saved, loaded, reset, any change saves") {
+  InputManager input;
+  InputAction& pause = input.register_action("time.pause", ck3::loc::Message::raw("Pause"), InputCategory::InGame).bind(44, false, true);
+  Store store;
+  int saves = 0;
+  store.on_save = [&] { ++saves; };
+  // a grouping on the screen only: not in the name
+  Category& general = store.root().add<Category>("input", "x").add<Category>("general", "x", false);
+  Binding& b = general.add<Binding>(pause);
+  CHECK(b.full_path() == "input.time.pause");
+  CHECK(b.label() == "Pause");
+  pause.clear_bindings();
+  pause.bind(Chord{19, true, false, false});
+  CHECK(saves == 2);
+  const std::string text = store.save_text();
+  CHECK(text.find("\"input.time.pause\"") != std::string::npos);
+  b.reset_to_default();
+  CHECK(pause.bindings() == std::vector<Chord>{Chord{44, false, true, false}});
+  CHECK(saves == 3);
+  CHECK(store.load(text) == Store::Loaded::Applied);
+  CHECK(pause.bindings() == std::vector<Chord>{Chord{19, true, false, false}});
+  CHECK(saves == 3);   // loading is not a change
+  CHECK(store.load(R"({"settings_version": 1, "input.time.pause": []})") == Store::Loaded::Applied);
+  CHECK(pause.bindings().empty());   // unbound on purpose stays unbound
 }

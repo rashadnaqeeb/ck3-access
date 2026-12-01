@@ -597,3 +597,31 @@ TEST_CASE("a node with nothing to reveal says so") {
   h.tick();
   CHECK_FALSE(h.nav.reveal_focused());
 }
+
+// CK3 addition (after wotr-access's ModBinding): a key binding row says its keys, live; Enter changes, Backspace more.
+TEST_CASE("a key binding reads its keys; Enter and Backspace are its own") {
+  struct Keys : Screen {
+    std::string keys = "Shift+Space";
+    int changes = 0, more = 0;
+    std::string_view key() const override { return "keys"; }
+    bool is_active() override { return true; }
+    void build(GraphBuilder& b) override {
+      b.begin_stop("items");
+      b.add_item(id("pause"), controls::key_binding([] { return std::string("Pause"); }, [this] { return keys; },
+                                                    [this] { ++changes; }, [this] { ++more; }));
+    }
+  };
+  Host h;
+  auto* s = new Keys;
+  h.screens.register_screen(std::unique_ptr<Screen>(s));
+  h.spoken.clear();
+  h.tick();
+  REQUIRE(!h.spoken.empty());
+  CHECK(h.spoken.back() == "Pause, key binding, Shift+Space");
+  h.act(ui_actions::Activate);
+  h.act(ui_actions::Secondary);
+  CHECK(s->changes == 1);
+  CHECK(s->more == 1);
+  s->keys = "Ctrl+P";
+  CHECK(h.act(ui_actions::Activate) == "Ctrl+P");   // the live value, when it changes under focus
+}

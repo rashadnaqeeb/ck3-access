@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/control_id.h"
+#include "core/input.h"
 
 struct Services;
 
@@ -22,6 +23,8 @@ void stop();
 // Dev-server commands that need the app (key, type, nav, screens). False = not one of them.
 // The install folder (the loader's own); empty in the replay, which writes nothing.
 std::string folder();
+// The mod's action of that id ("screen.alerts"), with its keys as the player has them; null when there is none.
+const core::InputAction* action(std::string_view id);
 // A line in the loader's log, from anywhere in the app ("screen settings: the model does not fit ...").
 void log_line(const std::string& line);
 // Focus moves to this row of the current screen, read as any move is (a screen's own keys: an event's numbers).

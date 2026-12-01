@@ -72,6 +72,8 @@ class InputAction {
   // Whether this action auto-repeats while held (nav directions + Tab).
   InputAction& repeating() { repeats_ = true; return *this; }
   bool repeats() const { return repeats_; }
+  // What the command is called in the key settings (set after registering: `.labelled(...)`).
+  InputAction& labelled(loc::Message l) { label_ = std::move(l); return *this; }
   // Display-only subgroup within the category's settings tree; dispatch ignores it.
   InputAction& grouped(loc::Message g) { group_ = std::move(g); return *this; }
   const loc::Message& group() const { return group_; }

@@ -64,5 +64,8 @@ bool push(int scancode, bool ctrl, bool shift, bool alt, bool cmd = false);
 bool push_text(const std::string& utf8);
 // A scancode by name ("up", "enter", "a"...), or -1.
 int by_name(const std::string& name);
+// A key's name as the player hears it ("A", "F12", "Page Up", the locale's input table); empty for a key the mod
+// has no name for, which the key settings will not bind.
+std::string spoken_name(int scancode);
 
 }  // namespace ck3::game::keys

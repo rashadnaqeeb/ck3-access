@@ -115,7 +115,8 @@ void register_events(core::ScreenManager& screens) {
 
 void register_event_keys(core::InputManager& m) {
   for (int n = 1; n <= 9; n++)
-    m.register_action(option_action(n), {}, core::InputCategory::Windows, [n] { act_on_current(option_action(n)); })
+    m.register_action(option_action(n), loc::Message::localized("ui", "action.event.option", {{"n", loc::Message::number(n)}}),
+                      core::InputCategory::Windows, [n] { act_on_current(option_action(n)); })
         .bind(keys::Digit1 + n - 1);
 }
 

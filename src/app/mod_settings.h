@@ -6,8 +6,9 @@
 // all. F12 opens it from anywhere, over everything, and closes it; in a map's Tab-stop it opens on the Map tab at
 // that map's items.
 //
-// Tabs: Map (each map context's layout, core/map_fields.h: the items a place's row says after its name, on or off and
-// in order); UI (whether every control says its role and its position).
+// Tabs: Input (every action's keys, rebindable: wotr-access's bindings), Map (each map context's layout,
+// core/map_fields.h: the items a place's row says after its name, on or off and in order), UI (whether every control
+// says its role and its position).
 #include <string>
 #include <string_view>
 
@@ -32,6 +33,9 @@ void close();
 // The settings screen (registered once) and its keys: F12, and Shift+Up and Shift+Down moving an item of a layout.
 void register_screen(core::ScreenManager& screens);
 void register_keys(core::InputManager& m);
+// Once every action is registered: the settings are made, the Input tab with every action's keys (their defaults as
+// registered), and the file is read, so the keys a player chose apply from the start.
+void init(core::InputManager& m);
 // The settings are read again from the file when next asked (a new core).
 void reset();
 

@@ -71,7 +71,7 @@ void register_actions(core::InputManager& m) {
   };
   for (const Bind& b : kBinds) {
     core::InputAction* a = m.find(b.id);
-    if (!a) a = &m.register_action(std::string(b.id), {}, InputCategory::UI);
+    if (!a) a = &m.register_action(std::string(b.id), loc::Message::localized("ui", "action." + std::string(b.id)), InputCategory::UI);
     a->bind(b.key, b.ctrl, b.shift, false);
     if (b.repeat) a->repeating();
   }
@@ -109,6 +109,7 @@ void start(const Services* sv) {
   register_event_keys(g->input);
   map_view::register_keys(g->input);
   mod_settings::register_keys(g->input);
+  mod_settings::init(g->input);   // after every action: the keys a player chose replace the defaults
   // the UI tab's role and position announcements (mod_settings.h): parts the player turned off are not said
   core::GraphAnnouncer::part_filter = [](const core::ControlType*, const core::NodeAnnouncement& a) {
     namespace k = core::announcement_kinds;
@@ -145,6 +146,7 @@ void tick() {
   // spent: the screen beneath must not also take it as its own (the Escape that ends typing would close the window).
   core::Screen* before = g->screens.current();
   const bool keys_spent = before && before->captures_raw_input();
+  const bool capturing = before && before->captures_all_keys();
   g->screens.tick();
   phase(1);
   keys::set_owner(g->screens.owns_keyboard());
@@ -157,6 +159,10 @@ void tick() {
   ingame::update_keys(g->input, in_game, typing);
   announcer::tick(in_game && game::hud::shown() && game::hud::ready());
   phase(3);
+  if (capturing || (current && current->captures_all_keys())) {   // a new key being taken: no key does anything else
+    g->input.set_live_categories({});
+    return;
+  }
   if (typing) {   // the navigation stands down; the keys that work everywhere (the mod's screens) still do
     g->input.set_live_categories({});
     g->input.tick(seconds, keys::source(), {});
@@ -234,6 +240,8 @@ bool act_on_current(std::string_view id) {
   core::Screen* s = g ? g->screens.current() : nullptr;
   return s && s->invoke_action(id);
 }
+
+const core::InputAction* action(std::string_view id) { return g ? g->input.find(id) : nullptr; }
 
 std::string folder() { return g && g->sv && g->sv->dir ? std::string(g->sv->dir) : std::string(); }
 

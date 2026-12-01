@@ -623,18 +623,18 @@ void restore(const std::string& key) {
   if (const std::optional<Place> p = Place::parse(key)) g_free_place = p;
 }
 void register_keys(core::InputManager& m) {
-  m.register_action(std::string(kUp), {}, core::InputCategory::Map, [] { act_on_current(kUp); }).bind(game::keys::PageUp);
-  m.register_action(std::string(kDown), {}, core::InputCategory::Map, [] { act_on_current(kDown); })
+  m.register_action(std::string(kUp), loc::Message::localized("ui", "action." + std::string(kUp)), core::InputCategory::Map, [] { act_on_current(kUp); }).bind(game::keys::PageUp);
+  m.register_action(std::string(kDown), loc::Message::localized("ui", "action." + std::string(kDown)), core::InputCategory::Map, [] { act_on_current(kDown); })
       .bind(game::keys::PageDown);
-  m.register_action(std::string(kUpGeography), {}, core::InputCategory::Map, [] { act_on_current(kUpGeography); })
+  m.register_action(std::string(kUpGeography), loc::Message::localized("ui", "action." + std::string(kUpGeography)), core::InputCategory::Map, [] { act_on_current(kUpGeography); })
       .bind(game::keys::PageUp, false, true);
-  m.register_action(std::string(kDownGeography), {}, core::InputCategory::Map, [] { act_on_current(kDownGeography); })
+  m.register_action(std::string(kDownGeography), loc::Message::localized("ui", "action." + std::string(kDownGeography)), core::InputCategory::Map, [] { act_on_current(kDownGeography); })
       .bind(game::keys::PageDown, false, true);
-  m.register_action(std::string(kWaypoint), {}, core::InputCategory::Map, [] { act_on_current(kWaypoint); })
+  m.register_action(std::string(kWaypoint), loc::Message::localized("ui", "action." + std::string(kWaypoint)), core::InputCategory::Map, [] { act_on_current(kWaypoint); })
       .bind(game::keys::Return, false, true);
-  m.register_action(std::string(kNoGathering), {}, core::InputCategory::Map, [] { act_on_current(kNoGathering); })
+  m.register_action(std::string(kNoGathering), loc::Message::localized("ui", "action." + std::string(kNoGathering)), core::InputCategory::Map, [] { act_on_current(kNoGathering); })
       .bind(game::keys::Return, true, false);
-  m.register_action(std::string(kCapital), {}, core::InputCategory::Map, [] { act_on_current(kCapital); })
+  m.register_action(std::string(kCapital), loc::Message::localized("ui", "action." + std::string(kCapital)), core::InputCategory::Map, [] { act_on_current(kCapital); })
       .bind(game::keys::S, false, true);
 }
 

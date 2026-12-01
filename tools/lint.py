@@ -46,6 +46,8 @@ CLOCKS = {
 UNWALKED = {
     "memories": "read as the character window's last stop (game.character_memories); alone only when the window closes under it",
     "overlay.text_entry": "typing into a game's field: the walk does not type",
+    "mod_settings.capture": "taking a new key for an action: it waits for the next real key and would rebind one; "
+                            "driven by hand (devlog 2026-12-01)",
     "building": "the front end being built: over before the walk can reach anything",
     "dialog:": "the game's small confirmations (delete a save, overwrite one, rename): every way the walk knows to open "
                "one is a step from changing a save; the exit dialog, a dialog of its own, is walked",

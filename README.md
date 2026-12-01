@@ -86,6 +86,9 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
 - `F12`: the mod's settings, from anywhere (it takes the game's screenshot key). The tabs come first, then the
   selected tab's settings, then Reset for that tab and Reset all. In a map, `F12` opens the Map tab at that map's
   items. `F12` or `Escape` closes them.
+  - Input: every key of the mod, in sections (General, Menus, Map). `Enter` on a command takes the next key you
+    press as its key (`Escape` cancels); `Backspace` adds another key or clears them. A key another command of the
+    same kind had is taken from it, and that is said. Reset Input puts every key back.
   - Map: for the main map, the army window, Grant Titles and Revoke Title, what a place says after its name and in
     what order. `Enter` turns an item on or off; `Shift+Up` and `Shift+Down` move it. A place leaves out an item it
     has not (a kingdom has no garrison).

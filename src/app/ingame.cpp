@@ -66,6 +66,7 @@ auto in_game(F f) {
 
 void register_actions(core::InputManager& m) {
   // The mod's screens: kept even while a game text field is typed into.
+  // (each labelled in the key settings by the screen's own name: the loc key of its id)
   struct Screen { const char* id; const char* screen; int key; };
   static const Screen kScreens[] = {
       {"screen.alerts", "mod.alerts", keys::A},
@@ -75,15 +76,20 @@ void register_actions(core::InputManager& m) {
   };
   for (const Screen& s : kScreens) {
     const std::string screen = s.screen;
-    m.register_action(s.id, {}, InputCategory::Global, in_game([screen] { mod_screens::toggle(screen); }))
+    m.register_action(s.id, loc::Message::localized("ui", s.id), InputCategory::Global,
+                      in_game([screen] { mod_screens::toggle(screen); }))
         .bind(s.key, true);
   }
   // The time.
-  m.register_action("time.pause", {}, InputCategory::InGame, in_game(toggle_pause)).bind(keys::Space, false, true);
+  m.register_action("time.pause", loc::Message::localized("ui", "action.time.pause"), InputCategory::InGame, in_game(toggle_pause))
+      .bind(keys::Space, false, true);
   for (int n = 1; n <= 5; n++)
-    m.register_action("time.speed_" + std::to_string(n), {}, InputCategory::InGame, in_game([n] { set_speed(n); }))
+    m.register_action("time.speed_" + std::to_string(n),
+                      loc::Message::localized("ui", "action.time.speed", {{"n", loc::Message::number(n)}}),
+                      InputCategory::InGame, in_game([n] { set_speed(n); }))
         .bind(keys::Digit1 + n - 1, false, true);
-  m.register_action("time.read", {}, InputCategory::InGame, in_game(read_time)).bind(keys::T, false, true);
+  m.register_action("time.read", loc::Message::localized("ui", "action.time.read"), InputCategory::InGame, in_game(read_time))
+      .bind(keys::T, false, true);
   // The game's window keys that are bare letters (gui/shortcuts.shortcuts), with Ctrl. The rest (F1 to F10,
   // Shift+F1, Shift+F2, Alt+...) reach the game as they are (keys::set_game_keys).
   struct Window { const char* id; int key; bool shift; int game_key; };
@@ -97,7 +103,8 @@ void register_actions(core::InputManager& m) {
   };
   for (const Window& w : kWindows) {
     const int game_key = w.game_key;
-    m.register_action(w.id, {}, InputCategory::InGame, in_game([game_key] { keys::give_shortcut(game_key, 0); }))
+    m.register_action(w.id, loc::Message::localized("ui", "action." + std::string(w.id)), InputCategory::InGame,
+                      in_game([game_key] { keys::give_shortcut(game_key, 0); }))
         .bind(w.key, true, w.shift);
   }
 }
@@ -129,15 +136,7 @@ void tick() {
 }
 
 std::string key_text(const core::Chord& chord) {
-  return chord.display([](int code) -> std::string {
-    if (code >= keys::A && code <= keys::Z) return std::string(1, static_cast<char>('A' + (code - keys::A)));
-    if (code >= keys::Digit1 && code < keys::Digit0) return std::string(1, static_cast<char>('1' + (code - keys::Digit1)));
-    if (code == keys::Digit0) return "0";
-    if (code >= keys::F1 && code < keys::F1 + 12) return "F" + std::to_string(code - keys::F1 + 1);
-    if (code == keys::Comma) return loc::current().get("input", "key.comma");
-    if (code == keys::Space) return loc::current().get("input", "key.space");
-    return std::to_string(code);
-  });
+  return chord.display([](int code) { return keys::spoken_name(code); });
 }
 
 void reset() {

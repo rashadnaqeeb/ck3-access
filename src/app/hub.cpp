@@ -62,6 +62,7 @@ struct GameWindow {
   bool ctrl, shift, alt;
   int game_key;           // the key the game's shortcut has
   unsigned game_mods;     // 1 Shift, 2 Ctrl, 4 Alt
+  const char* action = nullptr;   // the mod's action for it (app/ingame.cpp), whose keys the player may have changed
 };
 constexpr GameWindow kWindows[] = {
     {"game_concept_character", keys::F1, false, false, false, keys::F1, 0},
@@ -82,22 +83,31 @@ constexpr GameWindow kWindows[] = {
     {"ACTIVITY_LIST_BUTTON", keys::A, false, false, true, keys::A, 4},
     {"game_concept_wars", keys::W, false, false, true, keys::W, 4},
     {"game_concept_domicile", keys::A + 3, false, false, true, keys::A + 3, 4},   // D
-    {"SITUATION_LIST_WINDOW_HEADER", keys::Digit0, true, false, false, keys::Digit0, 0},
-    {"TOGGLE_OUTLINER", keys::Q, true, false, false, keys::Q, 0},
-    {"BUILD_QUEUE_WINDOW_TITLE", keys::Comma, true, false, false, keys::Comma, 0},
-    {"FIND_CHARACTER", keys::C, true, false, false, keys::C, 0},
-    {"FIND_TITLE", keys::V, true, false, false, keys::V, 0},
-    {"MESSAGE_SETTINGS_WINDOW_NAME", keys::M, true, true, false, keys::M, 0},
+    {"SITUATION_LIST_WINDOW_HEADER", keys::Digit0, true, false, false, keys::Digit0, 0, "window.situations"},
+    {"TOGGLE_OUTLINER", keys::Q, true, false, false, keys::Q, 0, "window.outliner"},
+    {"BUILD_QUEUE_WINDOW_TITLE", keys::Comma, true, false, false, keys::Comma, 0, "window.constructions"},
+    {"FIND_CHARACTER", keys::C, true, false, false, keys::C, 0, "window.find_character"},
+    {"FIND_TITLE", keys::V, true, false, false, keys::V, 0, "window.find_title"},
+    {"MESSAGE_SETTINGS_WINDOW_NAME", keys::M, true, true, false, keys::M, 0, "window.message_settings"},
 };
 
 // The mod's screens, first in the Screens stop, each with how many things are in it.
-struct ModEntry { const char* screen; const char* name_key; int key; };
+// (each `name_key` is also the id of its action, app/ingame.cpp, whose keys are said)
+struct ModEntry { const char* screen; const char* name_key; };
 constexpr ModEntry kModScreens[] = {
-    {"mod.alerts", "screen.alerts", keys::A},
-    {"mod.messages", "screen.messages", keys::M},
-    {"mod.resources", "screen.resources", keys::R},
-    {"mod.in_progress", "screen.in_progress", keys::W},
+    {"mod.alerts", "screen.alerts"},
+    {"mod.messages", "screen.messages"},
+    {"mod.resources", "screen.resources"},
+    {"mod.in_progress", "screen.in_progress"},
 };
+
+// The keys of the mod's action `id` as the player has them, the first of them; `fallback` when it has none or there
+// is no such action.
+std::string keys_of(const char* id, const core::Chord& fallback) {
+  const core::InputAction* a = id ? app::action(id) : nullptr;
+  if (!a) return ingame::key_text(fallback);
+  return a->bindings().empty() ? std::string() : ingame::key_text(a->bindings().front());
+}
 
 int shown_children_count(game::Widget under, std::string_view name) {
   const game::Widget w = under ? game::find(under, name) : nullptr;   // lint: any (a count when spoken; the screens find it)
@@ -239,20 +249,20 @@ class HubScreen : public core::Screen {
   }
 
   void screens(core::GraphBuilder& b) {
-    // The top bar's window tabs and the outliner's button are the windows listed here by their keys; its tips are the
-    // Alerts screen's (Ctrl+A). Noted for the sweep.
+    // The top bar's window tabs and its outliner and constructions buttons are windows listed here by their keys; its
+    // tips are the Alerts screen's (Ctrl+A). Noted for the sweep.
     const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar");
     if (game::is_widget(top.widget))
-      for (const char* n : {"main_tabs", "outliner_button", "alert_items"}) b.note_reference(Parts::optional(top.widget, n));
+      for (const char* n : {"main_tabs", "outliner_button", "build_queue_button_tutorial_uses_this", "alert_items"})
+        b.note_reference(Parts::optional(top.widget, n));
     b.begin_stop("screens").push_context(loc::text("section.screens"));
     for (const ModEntry& e : kModScreens) {
       const std::string screen = e.screen, name_key = e.name_key;
-      const core::Chord chord{e.key, true, false, false};
-      auto label = [screen, name_key, chord] {
+      auto label = [screen, name_key] {
         core::MessageBuilder m;
         m.list_item().fragment(loc::text(name_key));
         if (const int n = count_of(screen); n >= 0) m.list_item().fragment(std::to_string(n));
-        m.list_item().fragment(ingame::key_text(chord));
+        m.list_item().fragment(keys_of(name_key.c_str(), core::Chord{}));
         return m.build();
       };
       b.add_item(core::ControlId::structural(core::Key("hub/screen/" + screen)),
@@ -264,10 +274,11 @@ class HubScreen : public core::Screen {
       const core::Chord chord{w.key, w.ctrl, w.shift, w.alt};
       const int game_key = w.game_key;
       const unsigned mods = w.game_mods;
-      auto label = [name_key, chord] {
+      const char* action = w.action;
+      auto label = [name_key, chord, action] {
         core::MessageBuilder m;
         m.list_item().fragment(hud_rows::engine(name_key));
-        m.list_item().fragment(ingame::key_text(chord));
+        m.list_item().fragment(keys_of(action, chord));
         return m.build();
       };
       auto open = [game_key, mods] {

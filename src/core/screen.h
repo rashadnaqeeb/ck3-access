@@ -50,6 +50,9 @@ class Screen {
   virtual bool start_unfocused() const { return false; }
   // Stand down input dispatch entirely while focused (a key-capture dialog reads raw keys itself).
   virtual bool captures_raw_input() const { return false; }
+  // CK3 addition: not even the keys that work everywhere (the Global category) fire while it has focus: the key
+  // settings' capture of a new key, which must be able to take F12 or Ctrl+A for its own.
+  virtual bool captures_all_keys() const { return false; }
   // Whether typing letters runs type-ahead over the focused stop (off in-game: letters are hotkeys).
   virtual bool allows_typeahead() const { return true; }
   // Input categories this screen uses while it is the top screen, in priority order.

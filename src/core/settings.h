@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/input.h"
 #include "core/json.h"
 
 namespace ck3::core::settings {
@@ -39,7 +40,7 @@ class Setting {
 
   const std::string& key() const { return key_; }
   // The label in the player's language (loc::text of the label key).
-  std::string label() const;
+  virtual std::string label() const;
   const std::string& label_key() const { return label_key_; }
   Category* parent() const { return parent_; }
   // The dotted keys from the root down: the name in the file.
@@ -69,7 +70,11 @@ class Setting {
 
 class Category : public Setting {
  public:
-  using Setting::Setting;
+  // `in_path` false: a grouping on the screen only, not part of its settings' names in the file (wotr-access's
+  // IncludeInPath), so the screen can be regrouped without losing what a player saved.
+  Category(std::string key, std::string label_key, bool in_path = true)
+      : Setting(std::move(key), std::move(label_key)), in_path_(in_path) {}
+  bool in_path() const { return in_path_; }
   // Adds a child and returns it: `auto& role = ui.add<Bool>("role", "settings.ui.role", true);`.
   template <class T, class... Args>
   T& add(Args&&... args) {
@@ -90,6 +95,7 @@ class Category : public Setting {
  private:
   void adopt(std::unique_ptr<Setting> child);
   std::vector<std::unique_ptr<Setting>> children_;
+  bool in_path_ = true;
 };
 
 class Bool : public Setting {
@@ -142,6 +148,27 @@ class Choice : public Setting {
  private:
   std::vector<Option> options_;
   std::string default_, value_;
+};
+
+// An input action's keys (core/input.h) as a setting (wotr-access's BindingSetting): saved as its chords
+// (Chord::serialize), loaded by replacing them; the defaults are the chords it had when the setting was made, which
+// is after registration and before the file is loaded. Any change of its keys, from anywhere, saves.
+class Binding : public Setting {
+ public:
+  // The action must outlive the setting (the tree is dropped before the input manager).
+  // Its label is the action's own (InputAction::label).
+  explicit Binding(InputAction& action);
+  ~Binding() override;
+  std::string label() const override { return action_.label().resolve(); }
+  InputAction& action() const { return action_; }
+  void reset_to_default() override;
+  std::optional<Json> value() const override;
+  void load(const Json& saved) override;
+
+ private:
+  InputAction& action_;
+  std::vector<Chord> defaults_;
+  bool loading_ = false;
 };
 
 class Store {

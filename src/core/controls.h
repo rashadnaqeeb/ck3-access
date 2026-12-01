@@ -20,7 +20,7 @@ using Action = std::function<void()>;
 
 // The control types. Each owns its settings key, the speak order of its parts and its role word.
 namespace types {
-extern const ControlType button, toggle, slider, radio_button, combo_box, tab, edit, group, text;
+extern const ControlType button, toggle, slider, radio_button, combo_box, tab, edit, key_binding, group, text;
 const std::vector<const ControlType*>& all();
 }  // namespace types
 
@@ -56,6 +56,9 @@ NodeVtablePtr group(Text label);
 // not Left/Right, which in a tree mean collapse and ascend.
 NodeVtablePtr dropdown(Text label, Text value, Action open_list, Flag enabled = {}, Text description = {},
                        Action tooltip = {}, std::optional<NodeAnnouncement> position = {});
+// "label, key binding, keys" (wotr-access's ModBinding): the keys LIVE, so a new key is read when focus comes back.
+// Enter `change` (take a new key), Backspace `more` (add a key, clear them).
+NodeVtablePtr key_binding(Text label, Text keys, Action change, Action more);
 // "label, tab[, selected]". Activation selects it and says "selected". Pass announce_on_activate false for a tab
 // whose selected state only follows a frame later: the live watch then says "selected" when it becomes true.
 NodeVtablePtr tab(Text label, Flag selected, Action select, bool announce_on_activate = true);

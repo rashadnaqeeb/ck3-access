@@ -338,10 +338,19 @@ std::vector<std::string> text_tags(Widget text) {
 namespace views {
 // A snapshot from before the views were asked has no answer: the screens find their windows by name, as they did.
 std::optional<Widget> window(std::string_view cls) {
-  const std::optional<std::string> where =
-      replay::answer_of<std::optional<std::string>>("views.window", "", std::string(cls));
-  if (!where) return std::nullopt;
-  return where->empty() ? nullptr : game::resolve(root(), *where);
+  // recorded about the window itself (true), or about nothing (false: no window; null: the game could not say)
+  const std::string tail = "|" + std::string(cls);
+  for (const auto& [key, value] : g_world.answers) {
+    if (key.rfind("views.window|", 0) != 0 || key.size() < tail.size() || key.compare(key.size() - tail.size(), tail.size(), tail) != 0)
+      continue;
+    const std::string about = key.substr(13, key.size() - 13 - tail.size());
+    if (value.type != core::Json::Type::Bool) return std::nullopt;
+    if (!value.boolean || about.size() < 2 || about[0] != 'w') return nullptr;
+    const std::size_t id = std::stoul(about.substr(1));
+    return id < g_world.widgets.size() ? g_world.widgets[id].get() : nullptr;
+  }
+  replay::answer_of<bool>("views.window", "", std::string(cls));   // written down as not recorded
+  return std::nullopt;
 }
 std::optional<bool> character_traits_expanded() {
   return replay::answer_of<std::optional<bool>>("views.traits_expanded", "", "");

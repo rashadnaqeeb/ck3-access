@@ -11,7 +11,8 @@ std::string Setting::label() const { return loc::text(label_key_); }
 
 std::string Setting::full_path() const {
   std::string path = key_;
-  for (const Category* p = parent_; p && p->parent_; p = p->parent_) path = p->key_ + "." + path;
+  for (const Category* p = parent_; p && p->parent_; p = p->parent_)
+    if (p->in_path()) path = p->key_ + "." + path;
   return path;
 }
 
@@ -97,6 +98,44 @@ void Choice::load(const Json& saved) {
   if (saved.type != Json::Type::String) return;
   if (std::any_of(options_.begin(), options_.end(), [&](const Option& o) { return o.id == saved.string; }))
     value_ = saved.string;
+}
+
+Binding::Binding(InputAction& action)
+    : Setting(action.key(), std::string()), action_(action), defaults_(action.bindings()) {
+  action_.on_bindings_changed([this] {
+    if (!loading_) changed();
+  });
+}
+
+Binding::~Binding() { action_.on_bindings_changed({}); }
+
+void Binding::reset_to_default() {
+  if (action_.bindings() == defaults_) return;
+  loading_ = true;   // one save, not one per chord
+  action_.clear_bindings();
+  for (const Chord& c : defaults_) action_.bind(c);
+  loading_ = false;
+  changed();
+}
+
+std::optional<Json> Binding::value() const {
+  Json out = Json::make_array();
+  for (const Chord& c : action_.bindings()) out.array.push_back(Json::make_string(c.serialize()));
+  return out;
+}
+
+void Binding::load(const Json& saved) {
+  if (saved.type != Json::Type::Array) return;
+  std::vector<Chord> chords;
+  for (const Json& j : saved.array) {
+    if (j.type != Json::Type::String) continue;
+    const Chord c = Chord::deserialize(j.string);
+    if (c.key >= 0) chords.push_back(c);
+  }
+  loading_ = true;
+  action_.clear_bindings();
+  for (const Chord& c : chords) action_.bind(c);
+  loading_ = false;
 }
 
 // ---- Store ----
