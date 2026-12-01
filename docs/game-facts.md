@@ -746,6 +746,20 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   or more later. The date's tooltip (`CURRENT_DATE_TOOLTIP`) ends with the event's pause reason when an event
   paused the game, and with "Click to toggle pause" otherwise. The date as shown: `date_text_sp` in
   `timeline_widget`.
+- **The views behind the windows** (read whole 2026-12-01; LIVE the same day, `core views`): every in-game and
+  front-end view is a `CPdxGuiReloadableWidgetBase`, whose +0x60 is the root widget of its .gui file
+  (`Clear` destroys it; `CJominiReloadableView::IsShown` and `CJominiFrontEndView::IsShown` test its hidden flag).
+  In-game views are `[CIngameInterfaceHandler+0x90+v*8]` by EIngameView (Setup: army 6, character 8, interaction
+  menu 0xa, Grant Titles 0xf, Revoke Title 0x10, in-game menu 0x29, Load 0x2a, Save 0x2b, Exit 0x2c, tutorial 0x2f,
+  kill list 0x52, memories 0x62, message pop-up 0x8a, the HUD's top bar 0x7b, outliner 0x46, ...). The front end's
+  handler keeps nine at +0x10 to +0x50 (main view +0x10, multiplayer +0x20, load +0x28, game setup +0x30, MP game
+  setup +0x38, credits +0x48, Ironman save +0x50). LIVE: each view's widget IS the surface the modelled screen reads
+  (character_window in middle; mainmenu_panel_bottom in _layer_; ...), hidden while the window is closed. Two
+  views make windows of one name: `save_game_window` is CSaveGameWindow's in a game and
+  CFrontendIronmanSaveGameWindow's in the front end.
+- **The character window's traits** (read whole 2026-12-01; LIVE): `CCharacterWindow`+0xb28 is how many trait icons
+  it shows, 5, or 0 for all; `ToggleExpandedTraits` (the "Click to expand" button after the icons) flips it, and
+  `Show` sets 5 when the window was not already shown.
 - **A game is being played** when `GetCurrentIngameInterfaceHandlerIfIngame()` is not null (read whole
   2026-11-20 for the toasts: null outside a game, the application's state not 4 or the idler's gfx not a
   `CIngameInterfaceIdlerGfx`): the mod's test, `game::hud::in_game` (2026-12-01; an interface mod cannot change

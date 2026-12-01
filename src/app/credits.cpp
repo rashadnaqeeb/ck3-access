@@ -32,7 +32,10 @@ constexpr const char* kWindow = "JominiCreditsWindow";
 
 class CreditsScreen : public ModelledScreen {
  public:
-  CreditsScreen() : ModelledScreen("credits", kLayer, kView, 1) { also_claim(kLayer, kWindow); }
+  CreditsScreen() : ModelledScreen("credits", kLayer, kView, 1) {
+    known_by({"CJominiFrontEndCreditsView"});
+    also_claim(kLayer, kWindow);
+  }
   // Both parts: the game takes the text away a moment before the screen when it closes, and a screen left with
   // only Back would say "Back, button" on the way out.
   bool ready(const game::Surface&) override { return showing(kLayer, kWindow).widget != nullptr; }

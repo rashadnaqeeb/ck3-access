@@ -15,7 +15,9 @@ namespace {
 
 class TitlePickScreen : public ModelledScreen {
  public:
-  TitlePickScreen(const char* key, const char* surface) : ModelledScreen(key, "middle", surface) {}
+  TitlePickScreen(const char* key, const char* surface, const char* view) : ModelledScreen(key, "middle", surface) {
+    known_by({view});
+  }
   std::vector<core::ScreenAction> actions() override {
     std::vector<core::ScreenAction> out = ModelledScreen::actions();
     for (core::ScreenAction& a : map_.actions(core::Key("map"))) out.push_back(std::move(a));
@@ -47,8 +49,10 @@ class TitlePickScreen : public ModelledScreen {
 }  // namespace
 
 void register_title_picks(core::ScreenManager& screens) {
-  screens.register_screen(std::make_unique<TitlePickScreen>("grant_titles", "grant_titles_interaction_window"));
-  screens.register_screen(std::make_unique<TitlePickScreen>("revoke_title", "revoke_titles_interaction_window"));
+  screens.register_screen(std::make_unique<TitlePickScreen>("grant_titles", "grant_titles_interaction_window",
+                                                                   "CGrantTitlesInteractionWindow"));
+  screens.register_screen(std::make_unique<TitlePickScreen>("revoke_title", "revoke_titles_interaction_window",
+                                                                   "CRevokeTitleInteractionWindow"));
 }
 
 }  // namespace ck3::app

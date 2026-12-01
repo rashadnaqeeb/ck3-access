@@ -128,6 +128,11 @@ class ModelledScreen : public core::Screen {
   virtual bool sweeps() const { return true; }
   // A second surface this screen reads, to be taken from the fallback and given back with the first.
   void also_claim(std::string layer, std::string surface);
+  // The game's views whose window this screen is ("CCharacterWindow"; game/views.h), the first the game answers for
+  // winning (Save Game is CSaveGameWindow in a game, CFrontendIronmanSaveGameWindow in the front end). Known by its
+  // view, the screen finds its surface by the game's own object, whatever a mod names the window or another window it
+  // gives that name; where the game cannot say (the binding, an older snapshot), by the surface's name.
+  void known_by(std::vector<std::string> view_classes);
   // The model's part finder (Parts above), and its calls by their old names.
   Parts& parts() { return parts_; }
   void missing(std::string_view what) { parts_.missing(what); }
@@ -139,11 +144,12 @@ class ModelledScreen : public core::Screen {
   std::string part_text(game::Widget under, std::string_view name) { return parts_.text(under, name); }
   static game::Widget optional_part(game::Widget under, std::string_view name) { return Parts::optional(under, name); }
   // The screen's surface as last read; its widget is null when it is not showing.
-  game::Surface surface_now() const { return showing(layer_name_, surface_name_); }
+  game::Surface surface_now() const;
 
  private:
   std::string key_, layer_name_, surface_name_;
   std::vector<std::pair<std::string, std::string>> claims_;
+  std::vector<std::string> views_;   // known_by
   int fixed_layer_ = 0, order_ = 0;
   void sweep(core::GraphBuilder& b);
   Parts parts_;                     // what the build in progress found missing

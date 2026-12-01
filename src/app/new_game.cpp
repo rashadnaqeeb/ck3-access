@@ -139,7 +139,7 @@ std::string recommended_mark(Widget button) {
 
 class NewGameScreen : public ModelledScreen {
  public:
-  NewGameScreen() : ModelledScreen("new_game", kLayer, kSurface, 1) {}
+  NewGameScreen() : ModelledScreen("new_game", kLayer, kSurface, 1) { known_by({"CFrontEndGameSetupView"}); }
   // The screen's own heading: "Select Start Date and Character".
   std::string screen_name() const override {
     const game::Surface s = surface_now();

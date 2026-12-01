@@ -113,16 +113,25 @@ void ExpandableViews::add_entry(core::GraphBuilder& b, Widget entry, bool by_tex
 }
 
 void ExpandableViews::icon_group(core::GraphBuilder& b, const std::string& key, const std::string& title,
-                                 const std::vector<Widget>& icons) {
+                                 const std::vector<Widget>& icons, std::function<std::optional<bool>()> shows_all) {
   if (icons.empty()) return;
   const std::string label = title + loc::current().punctuation().list + std::to_string(icons.size());
   auto header = controls::group([label] { return label; });
   b.note_reference(toggle_of_(key));   // the header stands for it
-  header->on_expand = [this, key] {
-    open_.insert(key);
+  // Pressed when the group opens, and once more in a window that opens with the group already open (the game shows
+  // the first few again each time the window opens); never twice in one window, which would fold them again.
+  auto show_all = [this, key, shows_all] {
     const Widget toggle = toggle_of_(key);
-    if (toggle && game::is_button(toggle) && !game::disabled(toggle) && !game::describe(toggle, "").selected.value_or(false))
+    if (!shown_all_.count(key) && toggle && game::is_button(toggle) && !game::disabled(toggle) && shows_all &&
+        shows_all() == false) {
       game::click(toggle);
+      shown_all_.insert(key);
+    }
+  };
+  if (open_.count(key)) show_all();
+  header->on_expand = [this, key, show_all] {
+    open_.insert(key);
+    show_all();
   };
   header->on_collapse = [this, key] { open_.erase(key); };
   b.begin_group(core::ControlId::structural(core::Key(rows_.prefix() + "group:" + key)), header, open_.count(key) != 0);
@@ -166,6 +175,7 @@ void ExpandableViews::leave(const std::optional<core::Key>& stop) {
 
 void ExpandableViews::reset() {
   for (const std::string& k : view_groups_) open_.erase(k);
+  shown_all_.clear();
   expanded_key_.clear();
   closing_key_.clear();
   opened_at_ = 0;

@@ -24,6 +24,23 @@ ModelledScreen::ModelledScreen(std::string key, std::string layer, std::string s
   claim(layer_name_, surface_name_);
 }
 
+void ModelledScreen::known_by(std::vector<std::string> view_classes) {
+  views_ = std::move(view_classes);
+  for (const std::string& cls : views_) claim_view(cls);
+}
+
+game::Surface ModelledScreen::surface_now() const {
+  for (const std::string& cls : views_) {
+    const std::optional<game::Widget> w = view_now(cls);
+    if (!w) continue;   // the game cannot say for this one
+    if (!*w) return {};   // the view has no window now
+    for (const game::Surface& s : surfaces_now())
+      if (s.widget == *w) return s;
+    return {};   // not showing
+  }
+  return showing(layer_name_, surface_name_);
+}
+
 void ModelledScreen::also_claim(std::string layer, std::string surface) {
   claim(layer, surface);
   claims_.emplace_back(std::move(layer), std::move(surface));
@@ -36,8 +53,10 @@ bool ModelledScreen::is_active() {
   if (s.widget && (!game::is_widget(s.widget) || game::hidden(s.widget))) s.widget = nullptr;
   if (!s.widget) {
     // Closed. Whatever was wrong, the next time it opens is a new try (another page of it may fit the model).
-    if (given_up_)
+    if (given_up_) {
       for (const auto& [layer, surface] : claims_) claim(layer, surface);
+      for (const std::string& cls : views_) claim_view(cls);
+    }
     given_up_ = false;
     return false;
   }
@@ -172,8 +191,10 @@ void ModelledScreen::sweep(core::GraphBuilder& b) {
   };
   std::string logged;
   bool begun = false;
-  for (const auto& [layer, name] : claims_) {
-    const game::Surface s = showing(layer, name);
+  for (std::size_t c = 0; c < claims_.size(); ++c) {
+    const game::Surface s = c == 0 ? surface_now() : showing(claims_[c].first, claims_[c].second);
+    const std::string& layer = s.layer;
+    const std::string& name = s.name;
     if (!game::is_widget(s.widget) || game::hidden(s.widget)) continue;
     const std::vector<game::Item> items = game::items(s.widget);
     for (std::size_t i = 0; i < items.size(); i++) {
@@ -219,6 +240,7 @@ void ModelledScreen::build(core::GraphBuilder& b) {
   given_up_ = true;
   g_give_ups.push_back(key_ + ": not found: " + lost);
   for (const auto& [layer, surface] : claims_) release(layer, surface);
+  for (const std::string& cls : views_) release_view(cls);
   log_line("screen " + key_ + ": THE MODEL DOES NOT FIT what the game shows in " + layer_name_ + "/" + surface_name_ + ": " +
            "not found: " + lost +
            ". The fallback reads the surface until it closes. (A game patch, or a mod of the game's interface?)");

@@ -32,7 +32,10 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
 
 - **`src/app/modelled_screen.h`: the base class of every screen modelled on a surface.** It claims the surface, is
   active while it shows, is named by the window's `header_text`, sends Escape to the game, and calls the screen's
-  `model(builder, surface)`. **A model finds every part by name through `Parts` (`part`, `part_text`, `need`,
+  `model(builder, surface)`. **A screen whose window is one of the game's views says so in its constructor,
+  `known_by({"CCharacterWindow"})` (`game/views.h`; the class and its EIngameView in the binding): it then finds its
+  surface by the game's own object, whatever a mod names the window, and the fallback leaves that window alone.**
+  **A model finds every part by name through `Parts` (`part`, `part_text`, `need`,
   `essential`; `parts()` for a helper that builds a piece of the window). What a part NOT IN THE WINDOW AT ALL
   (hidden or shown) costs depends on the part (the user, 2026-12-01: a minor change by a mod costs a row, not the
   window): an ESSENTIAL one (`need`, which also waits for one not shown yet, however long; `essential`, which gives

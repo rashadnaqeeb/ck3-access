@@ -42,7 +42,9 @@ class ExpandableViews {
   // window has a button of its own that shows them all (the traits' "Click to expand", `toggle_of(key)`), opening
   // the group presses it in if it is not, so the group reads every one; otherwise it opens and closes in the mod
   // alone.
-  void icon_group(core::GraphBuilder& b, const std::string& key, const std::string& title, const std::vector<game::Widget>& icons);
+  // `shows_all`: whether the window shows them all now (nullopt: it cannot be known, and nothing is pressed).
+  void icon_group(core::GraphBuilder& b, const std::string& key, const std::string& title, const std::vector<game::Widget>& icons,
+                  std::function<std::optional<bool>()> shows_all = {});
 
   // Focus is in `stop` now: a view the mod opened for a group of another stop is closed.
   void leave(const std::optional<core::Key>& stop);
@@ -70,6 +72,7 @@ class ExpandableViews {
   std::vector<std::string> keys_;
   std::unordered_set<std::string> open_;   // the groups opened, the icon groups too
   std::unordered_set<std::string> view_groups_;   // the groups with a view (reset() closes them)
+  std::unordered_set<std::string> shown_all_;     // icon groups whose show-all the mod pressed in this window
   std::string expanded_key_;               // the group whose full list the mod opened
   std::string expanded_stop_;              // its Tab-stop
   int opened_at_ = 0;                      // the game's frame when the mod pressed its button

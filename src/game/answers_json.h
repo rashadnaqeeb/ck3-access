@@ -43,6 +43,7 @@ inline core::Json to_json(bool v) { return boolean(v); }
 inline core::Json to_json(int v) { return number(v); }
 inline core::Json to_json(const std::optional<bool>& v) { return v ? boolean(*v) : core::Json{}; }
 inline core::Json to_json(const std::optional<int>& v) { return v ? number(*v) : core::Json{}; }
+inline core::Json to_json(const std::optional<std::string>& v) { return v ? core::Json::make_string(*v) : core::Json{}; }
 inline core::Json to_json(const std::vector<std::string>& v) {
   core::Json j = core::Json::make_array();
   for (const std::string& s : v) j.array.push_back(core::Json::make_string(s));
@@ -172,6 +173,10 @@ template <>
 inline std::optional<bool> from_json<std::optional<bool>>(const core::Json& j) {
   if (j.type != core::Json::Type::Bool) return std::nullopt;
   return j.boolean;
+}
+template <>
+inline std::optional<std::string> from_json<std::optional<std::string>>(const core::Json& j) {
+  return j.type == core::Json::Type::String ? std::optional<std::string>(j.string) : std::nullopt;
 }
 template <>
 inline std::optional<int> from_json<std::optional<int>>(const core::Json& j) {

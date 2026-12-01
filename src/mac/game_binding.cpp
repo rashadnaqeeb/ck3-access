@@ -105,6 +105,27 @@ void layout(Layout& at) {
   //   the same +0x90 + v*8). IsListOrderDescending returns the byte +0x10d; ToggleListOrder flips it and reloads.
   at.memories_view = 0x62;           // [CIngameInterfaceHandler::Setup()]
   at.memories_descending = 0x10d;    // [CMemoriesWindow::IsListOrderDescending() const; CMemoriesWindow::ToggleListOrder()]
+  // The views' windows (read whole 2026-12-01): CPdxGuiReloadableWidgetBase::Clear destroys the widget at +0x60 and
+  //   clears it; CJominiReloadableView::IsShown (the in-game views') and CJominiFrontEndView::IsShown (the front
+  //   end's) read it as a CPdxGuiWidget* and test its flags +0xd0 bit 3 (hidden). The front end's handler keeps its
+  //   views at +0x10 to +0x50, nine pointers (HideAll hides each that is not null; the constructor makes the main
+  //   view at +0x10, the multiplayer view at +0x20, the load view at +0x28, the game setup view at +0x30, the
+  //   Ironman save window at +0x50). The in-game views: each EIngameView below is w1 at its StoreManageableView<T>
+  //   call in CIngameInterfaceHandler::Setup(); the class is checked before the view is read.
+  at.view_widget = 0x60;             // [CPdxGuiReloadableWidgetBase::Clear(); CJominiReloadableView::IsShown() const]
+  at.frontend_views = 0x10;          // [CFrontEndInterfaceHandler::HideAll()]
+  at.frontend_view_count = 9;        // [-: +0x10 to +0x50 in CFrontEndInterfaceHandler::HideAll()]
+  static constexpr IngameView kWindowViews[] = {
+      {"CArmyWindow", 6}, {"CCharacterWindow", 8}, {"CCharacterInteractionMenuWindow", 0xa},
+      {"CGrantTitlesInteractionWindow", 0xf}, {"CRevokeTitleInteractionWindow", 0x10}, {"CPauseMenu", 0x29},
+      {"CLoadIngameWindow", 0x2a}, {"CSaveGameWindow", 0x2b}, {"CResignConfirmationWindow", 0x2c},
+      {"CTutorialWindow", 0x2f}, {"CKillListWindow", 0x52}, {"CMemoriesWindow", 0x62},
+      {"CMessagePopupWindow", 0x8a}};
+  // CCharacterWindow::ToggleExpandedTraits flips the int +0xb28 between 5 and 0 (all); Show sets it to 5 when the
+  // window was not shown already (read whole 2026-12-01).
+  at.character_traits_limit = 0xb28; // [CCharacterWindow::ToggleExpandedTraits(); CCharacterWindow::Show()]
+  at.window_views = kWindowViews;    // [-: w1 at each StoreManageableView<T> call in CIngameInterfaceHandler::Setup()]
+  at.window_view_count = std::size(kWindowViews);
   // The data behind a grid (read whole 2026-11-20, probe `grid`): CPdxGuiGridBox::GetDataModel returns the first member
   // of the holder at +0x410; the collection's constructor and its two lambdas keep the CPdxArray& at +0x78 (the
   // count lambda reads its +0xc). SCharacterListItem::GetCharacter looks its id (+8) up in TPdxRef<CCharacter>'s

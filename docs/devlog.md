@@ -2014,3 +2014,13 @@ Five things that were rules without a tool behind them.
   pin renamed, its house frame removed and a button added reads the added button in its actions, Pin and the house
   in "Other", and logs the two lost parts; with `main_characters` renamed it falls back. The main menu and an event
   read an added button where it was added.
+- Screens known by their views (`game/views.h`, `ModelledScreen::known_by`, `surface_screen.h` `claim_view`): the
+  view classes and EIngameViews read from `CIngameInterfaceHandler::Setup()`, the widget at
+  `CPdxGuiReloadableWidgetBase`+0x60, the front end's nine views from `CFrontEndInterfaceHandler::HideAll()`. LIVE
+  (`core views`, the user's game, muted): every one of the twenty resolves, at the main menu and in the walk save,
+  and its widget is the surface the screen reads by name; the class check stands between the index and the read.
+  `walk.py` and `walk.py ingame`: every screen passes and every new snapshot replays as the game read it, except the
+  mod settings' two (rebuilt next).
+- The Traits group: the "Click to expand" state is read from the view (`CCharacterWindow`+0xb28), pressed in when
+  the group opens or when the window opens with it open, never twice. LIVE: the button's tooltip turned from "Click
+  to expand" to "Click to hide expanded Traits items", and stayed so through closing and opening the group.

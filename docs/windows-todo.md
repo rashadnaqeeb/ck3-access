@@ -71,6 +71,9 @@ worked through only when the user calls for Windows to be brought level.
   Windows rows: toasts there are not opened as a pop-up and hide themselves after the game's 11 seconds.
   `Toasts::ingame_handler` is also what `game::hud::in_game` asks (2026-12-01): without its row Windows still tells
   a game being played by the HUD's `ingame_topbar`, which an interface mod could rename.
+- **The views behind the windows (2026-12-01)**: `at.view_widget`, `frontend_views`, `frontend_view_count`,
+  `window_views` (EIngameView per class) and `character_traits_limit` have no Windows rows: the screens there find
+  their windows by name, as before, and the character window's Traits group reads only the traits shown.
 - **The loader's fault report (2026-11-20)**: the Mac's names the faulting pc and return address; the Windows guard
   does not yet (`src/win/loader.cpp`). `Services::guarded` (abi 5) is shared and builds there, not tried in the VM.
 - **Format links (2026-11-20)**: `Gui::text_tag_at`, `local_to_screen`, `tooltip_tag_kind`, `text_layout`, `is_text_gfx`,

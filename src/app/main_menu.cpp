@@ -22,7 +22,7 @@ std::string parent_path(const std::string& key) { return key.substr(0, key.rfind
 
 class MainMenuScreen : public ModelledScreen {
  public:
-  MainMenuScreen() : ModelledScreen("main_menu", kLayer, kSurface, 1) {}
+  MainMenuScreen() : ModelledScreen("main_menu", kLayer, kSurface, 1) { known_by({"CFrontEndMainView"}); }
   std::string screen_name() const override { return loc::text("screen.main_menu"); }
   // Nothing is behind the main menu: Escape does nothing here.
   std::vector<core::ScreenAction> actions() override { return {}; }

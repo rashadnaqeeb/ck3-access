@@ -12,7 +12,7 @@ using game::Widget;
 
 class TutorialScreen : public ModelledScreen {
  public:
-  TutorialScreen() : ModelledScreen("tutorial", "tutorial", "tutorial_window") {}
+  TutorialScreen() : ModelledScreen("tutorial", "tutorial", "tutorial_window") { known_by({"CTutorialWindow"}); }
   std::string screen_name() const override {
     const game::Surface s = surface_now();
     if (!game::is_widget(s.widget)) return {};

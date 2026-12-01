@@ -27,6 +27,7 @@
 #include "game/gui.h"
 #include "game/hud.h"
 #include "game/scan.h"
+#include "game/views.h"
 #include "game/keys.h"
 #include "host.h"
 
@@ -379,6 +380,30 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
       to = to == std::string::npos ? dump.size() : to + 1;
       sv->out(sink, "%.*s", static_cast<int>(to - from), dump.data() + from);
       from = to;
+    }
+    return true;
+  }
+  if (name == "views") {   // each view the screens may know their windows by, and the surface its window is
+    static const char* const kClasses[] = {
+        "CFrontEndMainView", "CJominiFrontEndMultiplayerView", "CFrontEndLoadView", "CFrontEndGameSetupView",
+        "CFrontEndMpGameSetupView", "CJominiFrontEndCreditsView", "CFrontendIronmanSaveGameWindow", "CArmyWindow",
+        "CCharacterWindow", "CCharacterInteractionMenuWindow", "CGrantTitlesInteractionWindow",
+        "CRevokeTitleInteractionWindow", "CPauseMenu", "CLoadIngameWindow", "CSaveGameWindow",
+        "CResignConfirmationWindow", "CTutorialWindow", "CKillListWindow", "CMemoriesWindow", "CMessagePopupWindow"};
+    for (const char* cls : kClasses) {
+      const std::optional<game::Widget> w = game::views::window(cls);
+      std::string where = !w ? "cannot be known" : !*w ? "no window" : "";
+      if (w && *w) {
+        const game::Widget up = game::parent(*w);
+        where = game::name(*w) + " (" + game::class_name(*w) + ") in " + (up ? game::name(up) : std::string("?")) +
+                (game::hidden(*w) ? ", hidden" : "");
+        for (const game::Surface& sf : surfaces_now()) {
+          if (sf.widget == *w) where += "; IS the surface " + sf.layer + "/" + sf.name;
+          else if (game::is_under(*w, sf.widget)) where += "; under the surface " + sf.layer + "/" + sf.name;
+          else if (game::is_under(sf.widget, *w)) where += "; over the surface " + sf.layer + "/" + sf.name;
+        }
+      }
+      sv->out(sink, "%s: %s\n", cls, where.c_str());
     }
     return true;
   }

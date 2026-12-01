@@ -179,7 +179,7 @@ namespace {
 // The memories window left open without the character window (closed under it): a screen of its own, the one stop.
 class MemoriesScreen : public ModelledScreen {
  public:
-  MemoriesScreen() : ModelledScreen("memories", kLayer, kSurface) {}
+  MemoriesScreen() : ModelledScreen("memories", kLayer, kSurface) { known_by({"CMemoriesWindow"}); }
   core::Key initial_focus_stop() const override { return core::Key("memories"); }
   std::string screen_name() const override { return MemoriesPart::title(surface_now()); }
   void on_pop() override {

@@ -32,7 +32,9 @@ Widget first_text(Widget w) { return game::first_where(w, [](Widget x) { return 
 
 class InteractionMenuScreen : public ModelledScreen {
  public:
-  InteractionMenuScreen() : ModelledScreen("interaction_menu", kLayer, kSurface) {}
+  InteractionMenuScreen() : ModelledScreen("interaction_menu", kLayer, kSurface) {
+    known_by({"CCharacterInteractionMenuWindow"});
+  }
   core::Key initial_focus_stop() const override { return core::Key("interactions"); }
   // The window's title is the character's name in its header.
   std::string screen_name() const override {

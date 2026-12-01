@@ -61,7 +61,7 @@ std::string chosen_text(Widget window) {
 
 class HostGameScreen : public ModelledScreen {
  public:
-  HostGameScreen() : ModelledScreen("host_game", kLayer, kSurface) {}
+  HostGameScreen() : ModelledScreen("host_game", kLayer, kSurface) { known_by({"CFrontEndMpGameSetupView"}); }
   core::Key initial_focus_stop() const override { return core::Key("start"); }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {

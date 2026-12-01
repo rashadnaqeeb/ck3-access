@@ -9,6 +9,7 @@
 #include "core/loc.h"
 #include "core/message_builder.h"
 #include "core/overlay_screens.h"
+#include "game/views.h"
 
 namespace ck3::app {
 
@@ -101,7 +102,8 @@ void CharacterWindowScreen::character_stop(core::GraphBuilder& b, Widget window,
   std::vector<Widget> traits;
   if (const Widget box = part(info, "tutorial_highlight_traits"))
     for (Widget icon : game::named_under(box, "trait_icon")) traits.push_back(game::parent(icon));
-  views_.icon_group(b, "traits", game::speakable(game::localize("game_concept_traits")), traits);
+  views_.icon_group(b, "traits", game::speakable(game::localize("game_concept_traits")), traits,
+                    [] { return game::views::character_traits_expanded(); });
   // Skills on one row: each skill's name (its icon's tooltip, up to a colon) and number.
   skills_row(b, info);
   // Faith and culture: the buttons beside the faith's icon.

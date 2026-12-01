@@ -23,6 +23,7 @@ CharacterWindowScreen::CharacterWindowScreen()
       views_(rows_, [this](const std::string& key) { return toggle_of(key); },
              [this](const std::string& key) { return view_of(key); },
              {"traits", "titles", "claims", "diplomacy", "modifiers"}) {
+  known_by({"CCharacterWindow"});
   also_claim(kLayer, "kill_list");
 }
 

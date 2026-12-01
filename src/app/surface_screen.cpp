@@ -1,17 +1,23 @@
 #include "app/surface_screen.h"
 
 #include <chrono>
+#include <map>
 #include <set>
 
 #include "app/app.h"
 #include "core/graph_builder.h"
 #include "game/keys.h"
+#include "game/views.h"
 
 namespace ck3::app {
 namespace {
 
 std::vector<game::Surface> g_surfaces;
 std::set<std::string> g_known, g_claimed;
+// The views the modelled screens know their windows by: each class, whether its claim stands (not given up), and its
+// window as read this tick.
+struct ViewClaim { bool claimed = true; std::optional<game::Widget> window; };
+std::map<std::string, ViewClaim> g_views;
 bool g_base_registered = false;
 int g_frame = 0;
 bool g_stale = false;   // a surface was released: the fallback needs its screen before the next resolve
@@ -60,7 +66,12 @@ const PanelWindow* panel_window(const std::string& layer, const std::string& nam
     if (layer == p.layer && name == p.name) return &p;
   return nullptr;
 }
-bool claimed(const game::Surface& s) { return g_claimed.count(surface_key(s.layer, s.name)) != 0; }
+bool claimed(const game::Surface& s) {
+  if (g_claimed.count(surface_key(s.layer, s.name))) return true;
+  for (const auto& [cls, v] : g_views)
+    if (v.claimed && v.window && *v.window == s.widget) return true;
+  return false;
+}
 
 // Escape is the game's to answer on something the mod does not model: hand it over.
 std::vector<core::ScreenAction> escape_to_game() {
@@ -182,6 +193,7 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
   }
   for (game::Surface& s : now)
     if (panel_window(s.layer, s.name)) s.window = true;
+  for (auto& [cls, v] : g_views) v.window = game::views::window(cls);
   g_surfaces = std::move(now);
   for (const game::Surface& s : g_surfaces) {
     if (!s.window || claimed(s) || !g_known.insert(surface_key(s.layer, s.name)).second) continue;
@@ -190,6 +202,15 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
 }
 
 void claim(const std::string& layer, const std::string& name) { g_claimed.insert(surface_key(layer, name)); }
+void claim_view(const std::string& cls) { g_views[cls].claimed = true; }
+void release_view(const std::string& cls) {
+  g_views[cls].claimed = false;
+  g_stale = true;
+}
+std::optional<game::Widget> view_now(const std::string& cls) {
+  const auto it = g_views.find(cls);
+  return it == g_views.end() ? std::nullopt : it->second.window;
+}
 void release(const std::string& layer, const std::string& name) {
   g_claimed.erase(surface_key(layer, name));
   g_stale = true;
@@ -212,6 +233,7 @@ void reset_surfaces() {
   g_surfaces.clear();
   g_known.clear();
   g_claimed.clear();
+  g_views.clear();
   g_base_registered = false;
   g_stale = false;
   g_started = g_awaiting_gui = g_building = false;

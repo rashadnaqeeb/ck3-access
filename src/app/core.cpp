@@ -22,6 +22,7 @@
 #include "game/text.h"
 #include "game/gui.h"
 #include "game/frontend.h"
+#include "game/views.h"
 #include "game/rules.h"
 #include "game/scan.h"
 #include "host.h"
@@ -107,6 +108,7 @@ extern "C" CK3A_EXPORT int ck3a_start(const Services* sv) {
   if (!game::init(sv, &gui_error)) sv->log("core: the GUI layer is off: %s", gui_error.c_str());
   else if (!game::rules::init(sv, &gui_error)) sv->log("core: the game rules are off: %s", gui_error.c_str());
   game::frontend::init(sv);
+  game::views::init(sv);
   // A dev run (tools/mac/run.sh sets CK3ACCESS_MUTE) is silent unless the voice was turned on: the game is being
   // driven in the background and must not talk over whoever is at the Mac. The choice is kept in the process's
   // environment so that it survives a reload of this library.

@@ -14,7 +14,7 @@ namespace {
 
 class ArmyWindowScreen : public ModelledScreen {
  public:
-  ArmyWindowScreen() : ModelledScreen("army_window", "middle", "army_window") {}
+  ArmyWindowScreen() : ModelledScreen("army_window", "middle", "army_window") { known_by({"CArmyWindow"}); }
   std::vector<core::ScreenAction> actions() override {
     std::vector<core::ScreenAction> out = ModelledScreen::actions();
     for (core::ScreenAction& a : map_.actions(core::Key("map"))) out.push_back(std::move(a));

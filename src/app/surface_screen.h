@@ -6,6 +6,7 @@
 //  - one BaseScreen for everything else on screen (the menu panels, the in-game bars), each panel a Tab-stop.
 // A modelled screen takes a surface away from the fallback with claim().
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 #include "app/character_table.h"
@@ -58,6 +59,14 @@ void release(const std::string& layer, const std::string& name);
 // A surface was released since the last update_surfaces: run it again before the screens are resolved, or the
 // screen beneath would have the keyboard for a tick or two and announce itself.
 bool surfaces_stale();
+// A surface a modelled screen knows by its VIEW (game/views.h: the game's own object behind the window, which no mod
+// can rename): the fallback stays away from that view's window whatever its name. Released with the screen's other
+// claims when it gives up.
+void claim_view(const std::string& cls);
+void release_view(const std::string& cls);
+// The window of a claimed view as read this tick: null when the view has none now, nullopt when the game cannot say
+// (this platform's binding, an older snapshot): then the screen goes by its surface's name.
+std::optional<game::Widget> view_now(const std::string& cls);
 // The surface with this layer and name as last read; its widget is null when it is not showing.
 game::Surface showing(const std::string& layer, const std::string& name);
 int current_frame();

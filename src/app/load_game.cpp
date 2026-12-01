@@ -85,8 +85,10 @@ bool is_frame(const game::Item& item) {
 
 class LoadGameScreen : public ModelledScreen {
  public:
-  LoadGameScreen(std::string key, std::string layer, std::string surface, int fixed_layer)
-      : ModelledScreen(std::move(key), std::move(layer), std::move(surface), fixed_layer) {}
+  LoadGameScreen(std::string key, std::string layer, std::string surface, int fixed_layer, std::string view)
+      : ModelledScreen(std::move(key), std::move(layer), std::move(surface), fixed_layer) {
+    known_by({std::move(view)});
+  }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     surface_ = surface;
@@ -167,7 +169,10 @@ class LoadGameScreen : public ModelledScreen {
 // own Return is Save).
 class SaveGameScreen : public ModelledScreen {
  public:
-  SaveGameScreen() : ModelledScreen("save_game", "confirmation", "save_game_window") {}
+  // in a game the save window; in the front end the same window, made by another view, for an Ironman game's first save
+  SaveGameScreen() : ModelledScreen("save_game", "confirmation", "save_game_window") {
+    known_by({"CSaveGameWindow", "CFrontendIronmanSaveGameWindow"});
+  }
   core::Key initial_focus_stop() const override { return core::Key("name"); }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
@@ -215,8 +220,9 @@ class SaveGameScreen : public ModelledScreen {
 }  // namespace
 
 void register_load_game(core::ScreenManager& screens) {
-  screens.register_screen(std::make_unique<LoadGameScreen>("load_game", "_layer_", "mainmenu_load", 1));
-  screens.register_screen(std::make_unique<LoadGameScreen>("load_game_ingame", "confirmation", "ingame_load_ingame", 0));
+  screens.register_screen(std::make_unique<LoadGameScreen>("load_game", "_layer_", "mainmenu_load", 1, "CFrontEndLoadView"));
+  screens.register_screen(std::make_unique<LoadGameScreen>("load_game_ingame", "confirmation", "ingame_load_ingame", 0,
+                                                                   "CLoadIngameWindow"));
   screens.register_screen(std::make_unique<SaveGameScreen>());
 }
 

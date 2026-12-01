@@ -54,7 +54,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   every control a model did not read is read in a last stop, "Other" (the sweep). Replayed against the snapshots
   with a renamed, a removed and an added widget (`mod:` cases in `tools/replay_cases.json`: the character window,
   the main menu, an event); no real interface mod tried. Whether a game is being played is the engine's answer
-  (Mac; Windows still tests the HUD's widget).
+  (Mac; Windows still tests the HUD's widget). Every modelled window that is one of the game's views (the
+  front end's views, the character, army, interaction, title-pick, menu, save, load, exit, tutorial, memories and
+  pop-up windows) is found by that view, not by its name (Mac; walked front end and in game 2026-12-01).
 - **The launcher** (`src/launcher/`; `CK3 Access.app` on the Mac, `CK3Access.exe` on Windows): playsets, DLC and
   mods in native lists, Play writes `dlc_load.json` and the Workshop mods' descriptors and starts the game with the
   loader (Mac: `DYLD_INSERT_LIBRARIES`; Windows: loaded into the suspended game, the game's folder untouched). Its

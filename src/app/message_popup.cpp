@@ -13,7 +13,9 @@ using game::Widget;
 
 class MessagePopupScreen : public ModelledScreen {
  public:
-  MessagePopupScreen() : ModelledScreen("message_popup", "middle", "window_message_popup") {}
+  MessagePopupScreen() : ModelledScreen("message_popup", "middle", "window_message_popup") {
+    known_by({"CMessagePopupWindow"});
+  }
 
  protected:
   void model(core::GraphBuilder& b, const game::Surface& surface) override {

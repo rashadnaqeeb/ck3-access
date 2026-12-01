@@ -57,7 +57,10 @@ class DialogScreen : public ModelledScreen {
 // Exit to Main Menu, Exit to Desktop, Cancel. Escape is its Cancel.
 class MenuDialogScreen : public ModelledScreen {
  public:
-  MenuDialogScreen(std::string key, std::string surface) : ModelledScreen(std::move(key), kLayer, std::move(surface)) {}
+  MenuDialogScreen(std::string key, std::string surface, std::string view)
+      : ModelledScreen(std::move(key), kLayer, std::move(surface)) {
+    known_by({std::move(view)});
+  }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     surface_ = surface;
@@ -84,7 +87,7 @@ class MenuDialogScreen : public ModelledScreen {
 void register_dialogs(core::ScreenManager& screens) {
   for (const char* name : kDialogs)
     screens.register_screen(std::make_unique<DialogScreen>(name));
-  screens.register_screen(std::make_unique<MenuDialogScreen>("exit_game", "ingame_resign_confirmation"));
+  screens.register_screen(std::make_unique<MenuDialogScreen>("exit_game", "ingame_resign_confirmation", "CResignConfirmationWindow"));
 }
 
 }  // namespace ck3::app

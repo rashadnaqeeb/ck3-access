@@ -12,10 +12,12 @@
 #include "game/frontend.h"
 #include "game/gui.h"
 #include "game/hud.h"
+#include "game/views.h"
 #include "game/keys.h"
 #include "game/map.h"
 #include "game/memories.h"
 #include "game/rules.h"
+#include "game/scan.h"
 #include "game/text.h"
 #include "game/toasts.h"
 
@@ -333,6 +335,19 @@ std::vector<std::string> text_tags(Widget text) {
 }
 
 // ---- the session's part of the HUD (hud_session.cpp) ----
+namespace views {
+// A snapshot from before the views were asked has no answer: the screens find their windows by name, as they did.
+std::optional<Widget> window(std::string_view cls) {
+  const std::optional<std::string> where =
+      replay::answer_of<std::optional<std::string>>("views.window", "", std::string(cls));
+  if (!where) return std::nullopt;
+  return where->empty() ? nullptr : game::resolve(root(), *where);
+}
+std::optional<bool> character_traits_expanded() {
+  return replay::answer_of<std::optional<bool>>("views.traits_expanded", "", "");
+}
+}  // namespace views
+
 namespace hud {
 // A snapshot from before the engine was asked has no answer: in_game() then reads the widgets, as it did then.
 std::optional<bool> session_in_game() { return replay::answer_of<std::optional<bool>>("hud.in_game", "", ""); }

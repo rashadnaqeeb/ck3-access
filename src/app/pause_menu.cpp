@@ -28,7 +28,7 @@ constexpr const char* kSurface = "ingame_pausemenu";
 
 class PauseMenuScreen : public ModelledScreen {
  public:
-  PauseMenuScreen() : ModelledScreen("pause_menu", kLayer, kSurface) {}
+  PauseMenuScreen() : ModelledScreen("pause_menu", kLayer, kSurface) { known_by({"CPauseMenu"}); }
   std::string screen_name() const override { return game::speakable(game::localize("MENU")); }
   core::Key initial_focus_stop() const override { return core::Key("menu"); }
   // Save, Load, Settings and the rest open over the menu, which stays: come back to where the player was.

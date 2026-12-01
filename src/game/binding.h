@@ -244,6 +244,12 @@ struct Sdl {
 inline constexpr size_t kUnknown = ~size_t{0};
 inline bool known(size_t offset) { return offset != kUnknown; }
 
+// An in-game view by its class and the EIngameView the interface handler keeps it under (Layout::ingame_views).
+struct IngameView {
+  const char* cls;   // "CCharacterWindow"
+  int view;
+};
+
 struct Layout {
   // CPdxGuiContext
   size_t context_root = kUnknown;           // CPdxGuiWidget*: its children are the layers
@@ -299,6 +305,14 @@ struct Layout {
   int toast_view = -1;                     // the EIngameView of the toasts (CToastMessageHandler)
   size_t toast_count = kUnknown;           // int, CToastMessageHandler: the toasts queued, the one shown first
   int memories_view = -1;                  // the EIngameView of the memories window (CMemoriesWindow)
+  // The views' windows (game/views.h): every in-game and front-end view is a CPdxGuiReloadableWidgetBase, which keeps
+  // the root widget of its .gui file
+  size_t view_widget = kUnknown;           // CPdxGuiWidget*, CPdxGuiReloadableWidgetBase
+  size_t frontend_views = kUnknown;        // the first of the front end's views, CFrontEndInterfaceHandler (pointers)
+  int frontend_view_count = 0;             // how many follow it
+  size_t character_traits_limit = kUnknown;   // int, CCharacterWindow: how many traits it shows, 0 for all
+  const IngameView* window_views = nullptr;   // the in-game views of the modelled windows
+  size_t window_view_count = 0;
   size_t memories_descending = kUnknown;   // bool, CMemoriesWindow: the list is in descending order (newest first)
   // The data behind a grid, and the lists of characters
   size_t grid_model = kUnknown;            // CPdxGuiGridBox: a holder whose first member is its CPdxGuiDataModel*
