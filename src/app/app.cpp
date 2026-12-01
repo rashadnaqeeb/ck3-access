@@ -154,7 +154,7 @@ void tick() {
   const bool typing = keys_spent || (current && current->captures_raw_input());
   const bool in_game = game::hud::in_game();
   ingame::update_keys(g->input, in_game, typing);
-  announcer::tick(in_game && game::is_widget(game::find_surface("top", "timeline_widget").widget));
+  announcer::tick(in_game && game::hud::shown() && game::hud::ready());
   phase(3);
   if (typing) {   // the navigation stands down; the keys that work everywhere (the mod's screens) still do
     g->input.set_live_categories({});

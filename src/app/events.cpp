@@ -57,6 +57,7 @@ class EventScreen : public ModelledScreen {
     const Widget grid = need(surface.widget, "option_grid");
     if (!grid) return;
     const Widget debug = optional_part(surface.widget, "debug_stuff");   // the debug mode's own buttons: only in debug mode
+    b.note_reference(debug);   // left out on purpose
     std::vector<game::Item> text, options;
     const std::vector<game::Item> items = game::items(surface.widget);
     for (std::size_t i = 0; i < items.size(); i++) {

@@ -157,8 +157,13 @@ void CharacterWindowScreen::actions_stop(core::GraphBuilder& b, Widget window, W
     revealing_ = false;
   }
   // The character's own buttons (customize, memories, lifestyle, inventory), the kill list, then the window's (pin,
-  // back, me, close). The debug mode's buttons there have no names and are left out.
+  // back, me, close). The debug mode's buttons among the window's (window_character.gui's `extra_buttons`, shown
+  // only in debug mode) have no names and are left out: noted, so the sweep leaves them too.
   std::vector<Widget> buttons;
+  if (const Widget close = part(window, "button_close"))
+    if (const Widget controls = game::parent(close))
+      for (Widget k : game::shown_children(controls))
+        if (game::is_button(k) && game::name(k).empty()) b.note_reference(k);
   if (own)
     for (const game::Item& it : game::items(own))
       if (it.button) buttons.push_back(it.widget);

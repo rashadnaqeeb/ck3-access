@@ -91,3 +91,6 @@ Changes from Grimdark's files are listed here as they are made.
 - `TooltipRow::activate` (CK3 addition, 2026-11-22): Enter on a tooltip page's row clicks what the game made
   clickable in its line (a holder's name opens his window); wotr-access's page rows only follow links.
 - `map_fields.h` (new, 2026-11-22): the map rows' layouts for the mod settings; nothing of Grimdark's or wotr-access's.
+- `GraphBuilder::references` and `note_reference` (CK3 addition, 2026-12-01): every reference a build was handed,
+  a collapsed group's swallowed rows included, and the game objects a screen accounts for without a node: what a
+  modelled screen's sweep (`src/app/modelled_screen.h`) takes as read.

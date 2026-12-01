@@ -58,6 +58,8 @@ void WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
     own = p;
   }
   if (around && own == portrait) own = around;
+  // The person's own box (their title's coat of arms on the picture, their opinion, the skull) is theirs: read.
+  if (game::portraits_under(own).size() <= 1) b.note_reference(own);
   std::string opinion;
   for (Widget t : game::texts_under(own)) {
     const std::string s = game::speakable(game::raw_text(t));

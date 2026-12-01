@@ -32,14 +32,26 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
 
 - **`src/app/modelled_screen.h`: the base class of every screen modelled on a surface.** It claims the surface, is
   active while it shows, is named by the window's `header_text`, sends Escape to the game, and calls the screen's
-  `model(builder, surface)`. **A model finds every part by name through `Parts` (`part`, `part_text`, `need`;
-  `parts()` for a helper that builds a piece of the window): a part NOT IN THE WINDOW AT ALL, hidden or shown, is
-  missing and GIVES THE SURFACE BACK TO THE FALLBACK AT ONCE until it closes, with a line in the log saying what was
-  missing; `part` gives null for a part only hidden now (a state), `need` waits for one not shown yet, however
-  long. So a game patch that renames a widget costs a screen its comfort, not its speech. `optional_part` is for a
-  part some DLC, mod or entry has, said why beside it; `tools/lint.py` fails a bare `game::find` in a modelled
-  screen's file (a search that means otherwise says `lint: any` and why). `core fail_screen KEY` makes a screen
-  report a missing part, to watch it give up; `core screens` lists every give-up.**
+  `model(builder, surface)`. **A model finds every part by name through `Parts` (`part`, `part_text`, `need`,
+  `essential`; `parts()` for a helper that builds a piece of the window). What a part NOT IN THE WINDOW AT ALL
+  (hidden or shown) costs depends on the part (the user, 2026-12-01: a minor change by a mod costs a row, not the
+  window): an ESSENTIAL one (`need`, which also waits for one not shown yet, however long; `essential`, which gives
+  null for one only hidden now) GIVES THE SURFACE BACK TO THE FALLBACK AT ONCE until it closes; any other (`part`,
+  `part_text`, `expect`) is LOST: its row is left out and the rest is read. Use `need` or `essential` only for what
+  the model cannot make sense of the window without (the window's main boxes), never for one row's widget. Both
+  are logged once and listed in `core screens` (the walk fails on either). `optional_part` is for a part some DLC,
+  mod or entry has, said why beside it; `tools/lint.py` fails a bare `game::find` in a modelled screen's file (a
+  search that means otherwise says `lint: any` and why). `core fail_screen KEY` makes a screen report a missing
+  part, to watch it give up.**
+- **THE SWEEP (`ModelledScreen::sweep`): after the model, every control of the screen's surfaces it did not read is
+  read in a last stop, "Other", as the fallback reads it**: a control a mod added, or the widget of a part a patch
+  renamed. A control counts as read when a node refers to it (`ItemNodes::id`, `ControlId::referenced`), to a widget
+  under it or to one above it; a model that accounts for a control without such a node (left out on purpose, read
+  into another row, read from the game's data, shown by a child screen) says so with `b.note_reference(widget)`
+  (`GraphBuilder::references`). A header's controls (title, Close, Back) and a control with nothing to call it by
+  are never swept. In the game as it ships the sweep reads nothing: the replay's log shows "NOT READ BY ITS MODEL"
+  for a model that misses a control, and `tools/replay_cases.json` keeps `mod:` cases (`tests/replay/fake_game.h`,
+  `mutate`: a widget renamed, removed, added) that replay a mod's change to a screen.
 - **The mod's own screens and the HUD's** (ModScreen: Alerts, Messages, Resources, In progress; the hub, the toast,
   the DLC list) have no fallback to give a window to: they build through `build_checked` (modelled_screen.h), with
   the same `Parts`. A part gone puts a first row saying part of the screen could not be read (said once), and the
@@ -95,7 +107,10 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
   any combination of DLC). The mod ships no game file (no .gui, no script, no localization), so it cannot conflict
   with a mod's files or change the checksum; what a DLC or a mod changes is what is on screen, which is read live.
   So: a screen is modelled on the WINDOW (which every DLC and most mods reuse with other data), a part only some DLC
-  or mod has is never a `need`, and a window a mod rebuilt costs its model and gets the fallback.
+  or mod has is never a `need`, a part a mod renamed or removed costs its row (the sweep reads what took its
+  place), a control a mod added is read in "Other" by the sweep, and a window a mod rebuilt (an essential part
+  gone) costs its model and gets the fallback. Whether a game is being played is the engine's answer
+  (`game::hud::in_game`), never a widget's name.
 - **A Tab-stop is named when its first row does not say where Tab came to** (the user, 2026-11-19, "section names"):
   `begin_stop(...).push_context(name)`, the window's own heading when it has one, else a `section.*` key in the
   game's words. Not for a stop of one self-explaining button, nor one whose first row or context is already its

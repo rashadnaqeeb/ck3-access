@@ -1989,3 +1989,28 @@ Five things that were rules without a tool behind them.
   region), its ten items. UI tab, the first general settings: role and position announcements, through
   `GraphAnnouncer::part_filter`. Driven live: F12 in the Map stop "Mod settings | Main map, Holder, toggle, on, 1 of
   10"; the UI tab, Role off: "Position, on, 2 of 2"; put back on.
+
+## 2026-12-01: Review: how the mod knows its screen, and other mods' changes
+
+- The user asked for a review of the mod settings, of how the mod knows which screen it is on, and of how it
+  copes with another mod's minor changes. Found: whether a game is played was a widget's name (`ingame_topbar`);
+  any part a model looked for and did not find gave the whole window to the fallback; a control a model did not
+  look for (a mod's button) was never read.
+- `game::hud::in_game` asks the engine (`GetCurrentIngameInterfaceHandlerIfIngame`, bound since the toasts),
+  recorded for the replay as `hud.in_game`; the widget test stays where the binding cannot ask (Windows, older
+  snapshots). The hub and the announcer wait for the HUD's date only when the HUD has a date text, and for its
+  bars only when they exist (`hud::ready`, `hud::shown`).
+- `Parts`: `need` and the new `essential` are the parts a model cannot do without; `part`, `part_text`, `expect`
+  and `surface` now lose only their rows (logged once as "lost", listed in `core screens`).
+- The sweep (`ModelledScreen::sweep`, `GraphBuilder::references`/`note_reference`): every control of a modelled
+  screen's surfaces that no node refers to (or is above or under) is read in a last stop, "Other". Run against the
+  47 snapshots first, it found what the models account for without a node of their own, now noted: a list's
+  rows and its skills' sort buttons (read from data, `CharacterTable`), the list's filter window (a child screen),
+  the full lists' "+N" buttons (the groups' headers), a person's own box (their title's coat of arms), the faith's
+  repeated icon, the duplicate Find Spouse slots, the events' and the character window's debug buttons. And one
+  real gap: the traits' "Click to expand" (`ToggleExpandedTraits`): the Traits group read only the icons shown;
+  opening it now presses that button in. After the notes the snapshots read exactly as before.
+- The replay takes `--mod` (`mutate`: rename, remove, add a widget) and `mod:` cases: the character window with its
+  pin renamed, its house frame removed and a button added reads the added button in its actions, Pin and the house
+  in "Other", and logs the two lost parts; with `main_characters` renamed it falls back. The main menu and an event
+  read an added button where it was added.

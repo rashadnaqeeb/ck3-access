@@ -1,5 +1,7 @@
 #include "app/modelled_screen.h"
 
+#include <unordered_set>
+
 #include "app/app.h"
 #include "app/speech.h"
 #include "core/controls.h"
@@ -70,7 +72,19 @@ game::Widget Parts::need(game::Widget under, std::string_view name) {
   return found;
 }
 
+void Parts::lost(std::string_view what) {
+  if (!lost_.empty()) lost_ += ", ";
+  lost_ += what;
+}
+
 game::Widget Parts::find(game::Widget under, std::string_view name) {
+  if (!under) return nullptr;
+  if (const game::Widget found = game::find(under, name)) return found;
+  if (!game::find_any(under, name)) lost(name);
+  return nullptr;
+}
+
+game::Widget Parts::essential(game::Widget under, std::string_view name) {
   if (!under) return nullptr;
   if (const game::Widget found = game::find(under, name)) return found;
   if (!game::find_any(under, name)) missing(name);
@@ -80,12 +94,12 @@ game::Widget Parts::find(game::Widget under, std::string_view name) {
 std::string Parts::text_any(game::Widget under, std::string_view name) {
   if (!under) return {};
   const game::Widget w = game::find_any(under, name);
-  if (!w) missing(name);
+  if (!w) lost(name);
   return w && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
 }
 
 void Parts::expect(game::Widget under, std::string_view name) {
-  if (under && !game::find_any(under, name)) missing(name);
+  if (under && !game::find_any(under, name)) lost(name);
 }
 
 game::Surface Parts::surface(const std::string& layer, const std::string& name) {
@@ -98,12 +112,12 @@ game::Surface Parts::surface(const std::string& layer, const std::string& name) 
     for (game::Widget k : game::children(l))
       if (game::name(k) == name) return s;   // there, hidden
   }
-  missing(layer + "/" + name);
+  lost(layer + "/" + name);
   return s;
 }
 
 bool report_missing(Parts& parts, std::string_view key) {
-  const std::string lost = parts.missing_list();
+  const std::string lost = parts.all_lost();
   if (lost.empty()) {
     parts.reported.clear();
     return false;
@@ -121,7 +135,7 @@ void build_checked(core::GraphBuilder& b, Parts& parts, std::string_view key, co
   parts.clear();
   model();
   if (!g_fail_key.empty() && g_fail_key == key) parts.missing("a part, on request");
-  const bool news = parts.missing_list() != parts.reported;
+  const bool news = parts.all_lost() != parts.reported;
   if (!report_missing(parts, key)) return;
   // Said once when it is found (the row is there for later): a screen always up, the hub, would not be read from
   // its first row.
@@ -139,6 +153,50 @@ std::string Parts::text(game::Widget under, std::string_view name) {
   return w && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
 }
 
+void ModelledScreen::sweep(core::GraphBuilder& b) {
+  // Every widget the model read, and each widget above one (a control holding a text the model read).
+  const std::unordered_set<const void*>& read = b.references();
+  std::unordered_set<const void*> holds;
+  for (const void* r : read) {
+    const game::Widget start = const_cast<void*>(r);
+    if (!game::class_key(start)) continue;   // not a widget: a character, a title
+    int guard = 0;
+    for (game::Widget w = start; w && guard < 80 && holds.insert(w).second; w = game::parent(w), guard++) {}
+  }
+  auto covered = [&](game::Widget w) {
+    if (holds.count(w)) return true;   // read, or holds what was read
+    int guard = 0;
+    for (game::Widget p = game::parent(w); p && guard < 80; p = game::parent(p), guard++)
+      if (read.count(p)) return true;   // under what was read
+    return false;
+  };
+  std::string logged;
+  bool begun = false;
+  for (const auto& [layer, name] : claims_) {
+    const game::Surface s = showing(layer, name);
+    if (!game::is_widget(s.widget) || game::hidden(s.widget)) continue;
+    const std::vector<game::Item> items = game::items(s.widget);
+    for (std::size_t i = 0; i < items.size(); i++) {
+      const game::Item& item = items[i];
+      if (!item.button || covered(item.widget)) continue;
+      // A window's header is its title (the screen's name) and its Close or Back (Escape does it).
+      if (item.key.find("/header/") != std::string::npos) continue;
+      // Nothing to call it by (no text, no caption, no tooltip): the button behind a window that closes it on a
+      // click outside, a picture's frame.
+      const std::string label = sweep_nodes_.label(items, i, current_frame());
+      if (label.empty()) continue;
+      if (!begun) b.begin_stop(core::Key(key_ + ":unread")).push_context(loc::text("section.more"));
+      begun = true;
+      b.add_item(ItemNodes::id(item, key_ + ":unread:" + layer + "/" + name), sweep_nodes_.node(s, item, label));
+      logged += (logged.empty() ? "" : ", ") + item.key + (label.empty() ? "" : " (" + label + ")");
+    }
+  }
+  if (begun) b.pop_context();
+  if (logged != swept_ && !logged.empty())
+    log_line("screen " + key_ + ": NOT READ BY ITS MODEL, read in its last stop: " + logged);
+  swept_ = std::move(logged);
+}
+
 void ModelledScreen::build(core::GraphBuilder& b) {
   const game::Surface s = surface_now();
   if (!game::is_widget(s.widget)) return;
@@ -146,7 +204,17 @@ void ModelledScreen::build(core::GraphBuilder& b) {
   model(b, s);
   if (!g_fail_key.empty() && g_fail_key == key_) missing("a part, on request");
   const std::string& lost = parts_.missing_list();
-  if (lost.empty()) return;   // whole, or waiting for a part to be shown
+  if (lost.empty()) {   // it fits, or is waiting for a part to be shown; a part that is not essential may be lost
+    if (!parts_.is_waiting() && !b.empty() && sweeps()) sweep(b);
+    if (!parts_.lost_list().empty() && parts_.lost_list() != parts_.reported) {
+      parts_.reported = parts_.lost_list();
+      g_give_ups.push_back(key_ + ": lost: " + parts_.reported);
+      log_line("screen " + key_ + ": PART OF THE WINDOW IS NOT WHERE THE MODEL LOOKS in " + layer_name_ + "/" +
+               surface_name_ + ": not found: " + parts_.reported +
+               ". Its rows are left out; the rest is read. (A game patch, or a mod of the game's interface?)");
+    }
+    return;
+  }
   b.discard();   // half a reading of a window the model does not fit: the fallback's, from the next render, is the one heard
   given_up_ = true;
   g_give_ups.push_back(key_ + ": not found: " + lost);

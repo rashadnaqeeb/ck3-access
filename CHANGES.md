@@ -1,5 +1,11 @@
 # Unreleased
 
+- Playing with mods that change the game's windows: a button a mod adds to a window the mod reads (the character
+  window, an event, the menus) is read in a last section, "Other", and a part a mod renames or removes costs only
+  its own line instead of the whole window falling back to the plain reading. Whether you are in a game no longer
+  depends on the top bar's name.
+- The character window's Traits group shows every trait: opening it presses the game's own "show all traits".
+
 - `F12` opens the mod's settings, from anywhere, in tabs. Map: which items a place says after its name (holder,
   direction, days, crossing, culture, faith, garrison, terrain, prosperity, winter severity) and in what order,
   separately for the main map, the army window, Grant Titles and Revoke Title; `Enter` turns an item on or off,

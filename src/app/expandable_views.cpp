@@ -53,6 +53,7 @@ void ExpandableViews::group(core::GraphBuilder& b, const std::string& stop, cons
                             const std::vector<Widget>& shown_entries, Widget toggle, Widget view, bool count_in_label,
                             bool always_view, AddEntry add) {
   view_groups_.insert(key);
+  b.note_reference(toggle);   // the group's header stands for it ("+3", "Click to expand")
   if (shown_entries.empty() || title.empty()) return;
   // A group that says no count of the rest opens its full list every time.
   const int extras = always_view ? 1 : extras_on(toggle);
@@ -116,7 +117,13 @@ void ExpandableViews::icon_group(core::GraphBuilder& b, const std::string& key, 
   if (icons.empty()) return;
   const std::string label = title + loc::current().punctuation().list + std::to_string(icons.size());
   auto header = controls::group([label] { return label; });
-  header->on_expand = [this, key] { open_.insert(key); };
+  b.note_reference(toggle_of_(key));   // the header stands for it
+  header->on_expand = [this, key] {
+    open_.insert(key);
+    const Widget toggle = toggle_of_(key);
+    if (toggle && game::is_button(toggle) && !game::disabled(toggle) && !game::describe(toggle, "").selected.value_or(false))
+      game::click(toggle);
+  };
   header->on_collapse = [this, key] { open_.erase(key); };
   b.begin_group(core::ControlId::structural(core::Key(rows_.prefix() + "group:" + key)), header, open_.count(key) != 0);
   for (Widget w : icons) rows_.add_tip(b, w);

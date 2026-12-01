@@ -69,6 +69,8 @@ worked through only when the user calls for Windows to be brought level.
   `Delete` and `Backspace` dismiss nothing there.
 - **The toasts (2026-11-20)**: `binding::Toasts` and the layout's `ingame_views`, `toast_view`, `toast_count` have no
   Windows rows: toasts there are not opened as a pop-up and hide themselves after the game's 11 seconds.
+  `Toasts::ingame_handler` is also what `game::hud::in_game` asks (2026-12-01): without its row Windows still tells
+  a game being played by the HUD's `ingame_topbar`, which an interface mod could rename.
 - **The loader's fault report (2026-11-20)**: the Mac's names the faulting pc and return address; the Windows guard
   does not yet (`src/win/loader.cpp`). `Services::guarded` (abi 5) is shared and builds there, not tried in the VM.
 - **Format links (2026-11-20)**: `Gui::text_tag_at`, `local_to_screen`, `tooltip_tag_kind`, `text_layout`, `is_text_gfx`,

@@ -129,7 +129,7 @@ class GameRulesScreen : public ModelledScreen {
   void add_status(core::GraphBuilder& b, Widget group) {
     core::Screen* screen = this;
     if (const Widget ironman = part(group, "ironman")) {
-      part(ironman, "buttons");   // what ironman_button() reads: gone means missing
+      part(ironman, "buttons");   // what ironman_button() reads: gone, it is reported lost
       std::vector<std::string> texts;
       collect_texts(ironman, texts);
       const std::string name = texts.empty() ? std::string() : texts[0];

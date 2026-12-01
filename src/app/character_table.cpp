@@ -411,6 +411,8 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
       if (game::is_scroll_area(p)) return p;
     return f.grid;
   }();
+  b.note_reference(scroll);   // the list: read from its data, one row per character
+  b.note_reference(f.filters);   // the filter window: a screen of its own over the window (FiltersScreen)
   std::vector<game::Item> items = game::items(f.area);
   const std::string base = game::path(surface.widget, f.area);
   std::vector<game::Item> before;
@@ -418,7 +420,7 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
   bool seen_list = false;
   for (game::Item& item : items) {
     if (game::is_under(item.widget, scroll)) { seen_list = true; continue; }
-    if (game::name(item.widget).rfind("skill_", 0) == 0) continue;
+    if (game::name(item.widget).rfind("skill_", 0) == 0) { b.note_reference(item.widget); continue; }   // the headings
     if (seen_list && item.kind == game::Kind::Text) { if (count.empty()) count = item.label; continue; }
     item.key = base + item.key;
     before.push_back(item);

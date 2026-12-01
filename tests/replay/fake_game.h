@@ -52,6 +52,14 @@ struct World {
 World& world();
 // Reads a snapshot; false with `error` when it cannot.
 bool load(const std::string& path, std::string& error);
+// Another mod's change to the game's interface, made to the loaded snapshot (the user, 2026-12-01: a minor change by
+// a mod must cost a row, not the window). `spec`, steps separated by commas, each
+// on every widget of NAME (the first only for add), or of "WINDOW/NAME": those under the first WINDOW:
+//   rename:NAME:NEW     the widget is renamed (a patch or a mod renamed a part)
+//   remove:NAME         the widget and what is under it are gone
+//   add:PARENT:TEXT     a button with the text TEXT is added as PARENT's last child (a mod added a button)
+// False, with `error`, for a step that names no widget.
+bool mutate(const std::string& spec, std::string& error);
 // A widget's place in the tree as names (or class#index where it has none), for the calls' log.
 std::string path_of(const void* widget);
 

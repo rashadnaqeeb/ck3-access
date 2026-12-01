@@ -746,8 +746,10 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   or more later. The date's tooltip (`CURRENT_DATE_TOOLTIP`) ends with the event's pause reason when an event
   paused the game, and with "Click to toggle pause" otherwise. The date as shown: `date_text_sp` in
   `timeline_widget`.
-- **A game is being played** while the layer `hud_layer` has its child `ingame_topbar` (the mod's test,
-  `game::hud::in_game`). The outliner is `windows_layer/outliner_window`, a panel, not a window class: `q` toggles it.
+- **A game is being played** when `GetCurrentIngameInterfaceHandlerIfIngame()` is not null (read whole
+  2026-11-20 for the toasts: null outside a game, the application's state not 4 or the idler's gfx not a
+  `CIngameInterfaceIdlerGfx`): the mod's test, `game::hud::in_game` (2026-12-01; an interface mod cannot change
+  it). Where the binding cannot ask, the layer `hud_layer` having its child `ingame_topbar` (the test before). The outliner is `windows_layer/outliner_window`, a panel, not a window class: `q` toggles it.
 - **The console's `effect` and the game-state lock** (read 2026-11-20, `ReadAndExecuteEffect`): it turns off the
   humans' read-only switch (`SScopedHumansDisableReadOnly`), then takes `CScopedGameStateLock(2)` around
   `CJominiEffect::Execute`. An effect that FAULTS there leaves the lock held (LIVE: the next save's loading thread

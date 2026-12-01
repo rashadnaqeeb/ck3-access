@@ -50,11 +50,16 @@ def cases_of(name):
 
 def run(name, keys=""):
     """One replay. `keys` as `ck3.py key` takes them, space-separated; a case "fail:SCREEN keys..." first makes that
-    screen report a missing part (`core fail_screen`), to replay its giving up."""
+    screen report a missing part (`core fail_screen`), to replay its giving up; a case "mod:SPEC keys..." first
+    changes the snapshot as another mod of the game's interface would (tests/replay/fake_game.h, mutate: renamed,
+    removed and added widgets), to replay how the screen copes."""
     cmd = [BINARY, os.path.join(SNAPSHOTS, name + ".json")]
     if keys.startswith("fail:"):
         screen, _, keys = keys[len("fail:"):].partition(" ")
         cmd += ["--fail", screen]
+    if keys.startswith("mod:"):
+        spec, _, keys = keys[len("mod:"):].partition(" ")
+        cmd += ["--mod", spec]
     if keys:
         cmd += ["--keys", keys]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)

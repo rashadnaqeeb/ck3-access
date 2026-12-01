@@ -315,3 +315,24 @@ TEST_CASE("discard throws away what was declared: build gives nothing, and the b
   REQUIRE(render != nullptr);
   CHECK(render->contains(ControlId::structural("a")));
 }
+
+// CK3 addition: references() lists what the screen read, a collapsed group's swallowed rows included.
+TEST_CASE("references cover every declared reference, swallowed or noted, until discarded") {
+  int a = 0, b = 0, c = 0, d = 0, e = 0;
+  GraphBuilder builder;
+  builder.add_item(ControlId::referenced(&a, Key("a")), vt("A"));
+  builder.begin_group(ControlId::referenced(&b, Key("g")), vt("G"), false);
+  builder.add_item(ControlId::referenced(&c, Key("c")), vt("C"));   // swallowed: the group is closed
+  builder.end_group();
+  builder.add_node(ControlId::referenced(&d, Key("d")), vt("D"));
+  builder.add_item(id("plain"), vt("P"));
+  builder.note_reference(&e).note_reference(nullptr);
+  const std::unordered_set<const void*> want = {&a, &b, &c, &d, &e};
+  CHECK(builder.references() == want);
+  const GraphRenderPtr render = builder.build();
+  CHECK(render->node_at(ControlId::structural(Key("c"))) == nullptr);
+  GraphBuilder other;
+  other.add_item(ControlId::referenced(&a, Key("a")), vt("A"));
+  other.discard();
+  CHECK(other.references().empty());
+}

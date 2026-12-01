@@ -2,6 +2,8 @@
 // session answers (its speed, its pauses) is in hud_session.cpp.
 #include "game/hud.h"
 
+#include <utility>
+
 #include "core/game_text.h"
 #include "game/gui.h"
 #include "game/scan.h"
@@ -23,7 +25,24 @@ Widget layer_child(std::string_view layer, std::string_view child) {
 
 }  // namespace
 
-bool in_game() { return layer_child("hud_layer", "ingame_topbar") != nullptr; }
+bool in_game() {
+  if (const std::optional<bool> engine = session_in_game()) return *engine;
+  return layer_child("hud_layer", "ingame_topbar") != nullptr;
+}
+
+bool shown() {
+  static constexpr std::pair<const char*, const char*> kBars[] = {
+      {"hud_layer", "ingame_topbar"}, {"bottom", "bottom_bar"}, {"top", "timeline_widget"}};
+  for (const auto& [layer, bar] : kBars)
+    if (layer_child(layer, bar) && !find_surface(layer, bar).widget) return false;
+  return true;
+}
+
+bool ready() {
+  const Widget timeline = layer_child("top", "timeline_widget");
+  if (!timeline || !find_any(timeline, "date_text_sp")) return true;
+  return !date().empty();
+}
 
 std::string date() {
   const Widget timeline = layer_child("top", "timeline_widget");

@@ -38,8 +38,10 @@ class ExpandableViews {
   // its texts (its name, then its description), the tooltip of what has one under Space.
   void add_entry(core::GraphBuilder& b, game::Widget entry, bool by_text);
 
-  // A closed group of things the window shows as icons ("Traits, 6"), each read by its tooltip's first line; it
-  // opens and closes in the mod alone.
+  // A closed group of things the window shows as icons ("Traits, 6"), each read by its tooltip's first line. When the
+  // window has a button of its own that shows them all (the traits' "Click to expand", `toggle_of(key)`), opening
+  // the group presses it in if it is not, so the group reads every one; otherwise it opens and closes in the mod
+  // alone.
   void icon_group(core::GraphBuilder& b, const std::string& key, const std::string& title, const std::vector<game::Widget>& icons);
 
   // Focus is in `stop` now: a view the mod opened for a group of another stop is closed.

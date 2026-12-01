@@ -160,7 +160,7 @@ class NewGameScreen : public ModelledScreen {
     add_buttons(b, "bookmarks", "section.bookmarks", need(root, "bookmarks"), true);
     add_characters(b, part(root, "map_characters"));
     add_character_details(b, part(root, "selected_character_info"));
-    part(root, "not_selected_character_info");   // read when a date's row is spoken: gone means missing
+    part(root, "not_selected_character_info");   // read when a date's row is spoken: gone, it is reported lost
     parts().expect(root, "dlc_list_overlay");      // the DLC list's own screen comes up by it (dlc_list.cpp)
     parts().expect(root, "bookmark_info");         // what character_lines() leaves out of a panel
     if (const Widget any = part(root, "pick_any_character_button")) {

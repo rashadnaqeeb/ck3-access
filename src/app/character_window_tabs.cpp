@@ -106,7 +106,7 @@ void CharacterWindowScreen::people(core::GraphBuilder& b, Widget tab) {
       std::string first;
       for (const std::string& l : rows_.nodes().tip_lines(item.key, item.widget, frame))
         if (!core::is_opinion(l)) { first = l; break; }
-      if (!first.empty() && !slots.insert(first).second) continue;
+      if (!first.empty() && !slots.insert(first).second) { b.note_reference(item.widget); continue; }
       rows_.add_person(b, item.widget, game::parent(game::parent(item.widget)));
       if (expanded && shown == 0 && !land) land = rows_.id(item);
       ++shown;
@@ -122,7 +122,7 @@ void CharacterWindowScreen::people(core::GraphBuilder& b, Widget tab) {
       if (people > 1) break;
       beside_portrait = people == 1;
     }
-    if (beside_portrait) continue;
+    if (beside_portrait) { b.note_reference(item.widget); continue; }
     const std::string label = rows_.nodes().label(item, frame);
     if (label.empty()) {
       // The button over a heading (its parent also holds the heading's text): the group's show-all, read last.

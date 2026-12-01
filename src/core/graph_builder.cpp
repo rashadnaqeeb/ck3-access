@@ -90,6 +90,7 @@ GraphBuilder& GraphBuilder::pop_context() {
 GraphBuilder& GraphBuilder::begin_group(ControlId id, NodeVtablePtr vtable, std::optional<bool> expanded,
                                         bool default_expanded) {
   if (current_row_ != nullptr) throw std::logic_error("Cannot begin a group inside an open row");
+  if (id.reference()) references_.insert(id.reference());
   const bool is_expanded =
       expanded ? *expanded
                : (expansion_ != nullptr ? expansion_->count(id) != 0 : default_expanded);
@@ -143,6 +144,7 @@ GraphBuilder& GraphBuilder::end_row() {
 }
 
 GraphBuilder& GraphBuilder::add_item(ControlId id, NodeVtablePtr vtable) {
+  if (id.reference()) references_.insert(id.reference());
   if (suppressed()) return *this;
   // An actionable node belongs to its Tab stop's landing group unless the screen said otherwise: when it vanishes
   // on the rebuild its action caused (an item moved, sold, used), focus lands on the next row of the same list,
@@ -173,6 +175,7 @@ GraphBuilder& GraphBuilder::add_label(ControlId id, std::function<std::string()>
 // ---- raw mode ----
 
 GraphBuilder& GraphBuilder::add_node(ControlId id, NodeVtablePtr vtable) {
+  if (id.reference()) references_.insert(id.reference());
   if (suppressed()) return *this;
   raw_nodes_.push_back(make_node(std::move(id), std::move(vtable)));
   return *this;
@@ -208,7 +211,13 @@ GraphNode* GraphBuilder::make_node(ControlId id, NodeVtablePtr vtable) {
 
 // ---- build ----
 
+GraphBuilder& GraphBuilder::note_reference(const void* object) {
+  if (object) references_.insert(object);
+  return *this;
+}
+
 void GraphBuilder::discard() {
+  references_.clear();
   owned_.clear();
   owned_rows_.clear();
   rows_.clear();

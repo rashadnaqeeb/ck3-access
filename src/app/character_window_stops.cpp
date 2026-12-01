@@ -110,7 +110,10 @@ void CharacterWindowScreen::character_stop(core::GraphBuilder& b, Widget window,
     for (std::size_t i = 0; i < items.size(); ++i) {
       game::Item& it = items[i];
       it.key = game::path(rows_.surface().widget, it.widget);
-      if (!it.button || it.label.empty()) continue;   // the faith icon repeats the faith's button
+      if (!it.button || it.label.empty()) {   // the faith icon repeats the faith's button
+        if (it.button) b.note_reference(it.widget);
+        continue;
+      }
       rows_.add(b, it, rows_.nodes().label(items, i, frame));
     }
   }
@@ -337,6 +340,13 @@ Widget CharacterWindowScreen::toggle_of(const std::string& key) {
   if (key == "diplomacy") {   // the heading's button, the first in the box (the entries' coats come after)
     const Widget box = part(window, "diplomacy");
     return box ? game::first_where(box, [](Widget w) { return game::is_button(w); }) : nullptr;
+  }
+  if (key == "traits") {   // the button after the trait icons that shows them all (window_character.gui, ToggleExpandedTraits)
+    const Widget box = part(window, "tutorial_highlight_traits");
+    if (const Widget row = box ? game::parent(box) : nullptr)
+      for (Widget k : game::shown_children(row))
+        if (k != box && game::is_button(k)) return k;
+    return nullptr;
   }
   if (key != "titles" && key != "claims") return nullptr;
   const Widget box = part(window, key == "titles" ? "char_view_titles" : "claims");

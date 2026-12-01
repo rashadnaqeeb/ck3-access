@@ -130,6 +130,15 @@ class GraphBuilder {
   /// built nothing).
   bool empty() const { return declared_.empty(); }
 
+  /// CK3 addition: every reference (ControlId::reference) handed to add_item, add_node or begin_group in this build,
+  /// INCLUDING those swallowed by a collapsed group, and every one noted: the game objects the screen has read. A
+  /// screen's base class reads, after the model, whatever the model did not (app/modelled_screen.h, the sweep).
+  const std::unordered_set<const void*>& references() const { return references_; }
+  /// CK3 addition: a game object the screen accounts for without a node referencing it: read into another row (a
+  /// text that is a row's description), left out on purpose (decoration, a debug button), or read from the game's
+  /// data instead (a list the game builds only in part). Null is ignored.
+  GraphBuilder& note_reference(const void* object);
+
   /// Throw away everything declared so far: build() then returns null, as for a screen that declared nothing (C++
   /// addition: a screen's base class drops the half-built reading of a model that turned out not to fit, so the
   /// fallback that takes over is the only one heard). The expansion set is kept.
@@ -198,6 +207,7 @@ class GraphBuilder {
 
   // Shared.
   std::unordered_set<ControlId> ids_;
+  std::unordered_set<const void*> references_;   // references(): kept even for a swallowed declaration
   std::optional<ControlId> start_;
 
   // Stop / region / parent state applied to nodes as they are added.

@@ -137,8 +137,8 @@ class HubScreen : public core::Screen {
       map_.reset();   // a game left: its places are not the next one's
       return false;
     }
-    return game::is_widget(hud_rows::part("hud_layer", "ingame_topbar").widget) &&
-           game::is_widget(hud_rows::part("bottom", "bottom_bar").widget) && !game::hud::date().empty();
+    // Neither waits for a bar a mod renamed (game/hud.h): what the HUD lacks is said by build_checked.
+    return game::hud::shown() && game::hud::ready();
   }
   int layer() const override { return 1; }   // over the fallback's base screen, under every window
   bool wrap() const override { return true; }

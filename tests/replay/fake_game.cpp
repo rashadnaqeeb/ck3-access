@@ -144,6 +144,75 @@ bool load(const std::string& path, std::string& error) {
   return true;
 }
 
+namespace {
+FakeWidget* first_named(FakeWidget* from, const std::string& name) {
+  std::vector<FakeWidget*> look{from};
+  for (std::size_t i = 0; i < look.size(); ++i) {
+    if (i > 0 && look[i]->name == name) return look[i];
+    for (FakeWidget* k : look[i]->children) look.push_back(k);
+  }
+  return nullptr;
+}
+FakeWidget* make(FakeWidget* parent, std::string cls, std::string kinds) {
+  auto w = std::make_unique<FakeWidget>();
+  w->id = static_cast<int>(g_world.widgets.size());
+  w->cls = std::move(cls);
+  w->kinds = std::move(kinds);
+  w->parent = parent;
+  parent->children.push_back(w.get());
+  g_world.all.insert(w.get());
+  g_world.widgets.push_back(std::move(w));
+  return g_world.widgets.back().get();
+}
+// "a/b": every `b` under the first `a` (a window often has hidden copies of a part); "b": every `b`.
+std::vector<FakeWidget*> named_path(const std::string& path) {
+  FakeWidget* from = g_world.widgets.empty() ? nullptr : g_world.widgets[0].get();
+  std::string last = path;
+  if (const std::size_t slash = path.rfind('/'); slash != std::string::npos) {
+    std::stringstream ss(path.substr(0, slash));
+    for (std::string seg; from && std::getline(ss, seg, '/');) from = first_named(from, seg);
+    last = path.substr(slash + 1);
+  }
+  std::vector<FakeWidget*> out, look;
+  if (from) look.push_back(from);
+  for (std::size_t i = 0; i < look.size(); ++i) {
+    if (i > 0 && look[i]->name == last) out.push_back(look[i]);
+    for (FakeWidget* k : look[i]->children) look.push_back(k);
+  }
+  return out;
+}
+
+}  // namespace
+
+bool mutate(const std::string& spec, std::string& error) {
+  std::stringstream steps(spec);
+  std::string step;
+  while (std::getline(steps, step, ',')) {
+    std::vector<std::string> part;
+    std::stringstream fields(step);
+    for (std::string f; std::getline(fields, f, ':');) part.push_back(f);
+    const std::vector<FakeWidget*> found = part.size() >= 2 ? named_path(part[1]) : std::vector<FakeWidget*>{};
+    if (found.empty()) { error = "--mod: no widget for \"" + step + "\""; return false; }
+    for (FakeWidget* w : found) {
+      if (part[0] == "rename" && part.size() == 3) {
+        w->name = part[2];
+      } else if (part[0] == "remove" && part.size() == 2 && w->parent) {
+        auto& kids = w->parent->children;
+        kids.erase(std::find(kids.begin(), kids.end(), w));
+        w->parent = nullptr;   // out of the tree: no search reaches it
+      } else if (part[0] == "add" && part.size() == 3) {
+        FakeWidget* button = make(w, "CPdxGuiPushButton", "b");
+        make(button, "CPdxGuiText", "t")->text = part[2];
+        break;   // the first only
+      } else {
+        error = "--mod: cannot do \"" + step + "\"";
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 }  // namespace ck3::replay
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -166,7 +235,7 @@ bool is_widget(Widget w) { return w && g_world.all.count(fw(w)) != 0; }
 std::string class_name(Widget w) { return w ? fw(w)->cls : std::string(); }
 const void* class_key(Widget w) {
   static std::unordered_set<std::string> classes;   // one pointer per class, as the game's
-  return w ? &*classes.insert(fw(w)->cls).first : nullptr;
+  return is_widget(w) ? &*classes.insert(fw(w)->cls).first : nullptr;   // null for what is no widget, as the game's
 }
 std::string name(Widget w) { return w ? fw(w)->name : std::string(); }
 bool hidden(Widget w) { return w && fw(w)->hidden; }
@@ -265,6 +334,8 @@ std::vector<std::string> text_tags(Widget text) {
 
 // ---- the session's part of the HUD (hud_session.cpp) ----
 namespace hud {
+// A snapshot from before the engine was asked has no answer: in_game() then reads the widgets, as it did then.
+std::optional<bool> session_in_game() { return replay::answer_of<std::optional<bool>>("hud.in_game", "", ""); }
 int speed() { return replay::answer_of<int>("hud.speed", "", ""); }
 std::optional<bool> manually_paused() { return replay::answer_of<std::optional<bool>>("hud.manually_paused", "", ""); }
 std::optional<bool> paused_by_event() { return replay::answer_of<std::optional<bool>>("hud.paused_by_event", "", ""); }

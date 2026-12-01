@@ -49,6 +49,12 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   their own models. One Workshop mod tried on the menus (VIET Events: six more game rules, two more concepts, every
   screen still on its own model). NOT CHECKED: a mod that changes the interface's own files, and anything in-game.
   The rule this follows is in `.claude/rules/screens.md`.
+- **A mod's small change to a window costs a row, not the window** (2026-12-01): a part a modelled screen looks for
+  and does not find loses only its row, unless it is essential (then the window goes to the fallback, as before);
+  every control a model did not read is read in a last stop, "Other" (the sweep). Replayed against the snapshots
+  with a renamed, a removed and an added widget (`mod:` cases in `tools/replay_cases.json`: the character window,
+  the main menu, an event); no real interface mod tried. Whether a game is being played is the engine's answer
+  (Mac; Windows still tests the HUD's widget).
 - **The launcher** (`src/launcher/`; `CK3 Access.app` on the Mac, `CK3Access.exe` on Windows): playsets, DLC and
   mods in native lists, Play writes `dlc_load.json` and the Workshop mods' descriptors and starts the game with the
   loader (Mac: `DYLD_INSERT_LIBRARIES`; Windows: loaded into the suspended game, the game's folder untouched). Its

@@ -5,7 +5,8 @@
     "tab",
     "tab tab down space",
     "e",
-    "fail:main_menu"
+    "fail:main_menu",
+    "mod:add:mainmenu_panel_bottom/left_panel:Modded_Menu_Entry"
   ],
   "settings": [
     "tab",
@@ -90,7 +91,9 @@
     "shift+tab enter",
     "ctrl+down",
     "ctrl+down ctrl+down",
-    "fail:character_window"
+    "fail:character_window",
+    "mod:rename:character_window/button_pin:modded_pin,remove:character_window/house_frame,add:character_window/character_buttons:Open_Family_Tree shift+tab",
+    "mod:rename:character_window/main_characters:modded_main"
   ],
   "game.character_memories": [
     "down",
@@ -103,7 +106,8 @@
     "5",
     "down",
     "tab",
-    "1 enter"
+    "1 enter",
+    "mod:add:character_event/option_grid:Modded_Option"
   ],
   "game.toast": [
     "down",
