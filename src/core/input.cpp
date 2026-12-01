@@ -12,6 +12,7 @@ std::string_view category_name(InputCategory c) {
     case InputCategory::Map: return "map";
     case InputCategory::InGame: return "ingame";
     case InputCategory::Windows: return "windows";
+    case InputCategory::Settings: return "settings";
     default: return "?";
   }
 }

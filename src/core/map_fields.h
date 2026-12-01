@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/json.h"
+#include "core/settings.h"
 
 namespace ck3::core::map_fields {
 
@@ -39,5 +40,21 @@ Json to_json(const Layout& layout);
 
 // Moves the entry at `index` one place earlier (by -1) or later (by +1); false, changing nothing, at an end.
 bool move(Layout& layout, std::size_t index, int by);
+
+// A context's layout as one of the mod's settings (core/settings.h), keyed by the context ("map.army" in the file),
+// saved as to_json's array and loaded through from_json.
+class LayoutSetting : public settings::Setting {
+ public:
+  LayoutSetting(std::string context, std::string label_key);
+  const std::string& context() const { return key(); }
+  const Layout& get() const { return value_; }
+  void set(Layout layout);
+  void reset_to_default() override { set(defaults(context())); }
+  std::optional<Json> value() const override { return to_json(value_); }
+  void load(const Json& saved) override { value_ = from_json(saved, context()); }
+
+ private:
+  Layout value_;
+};
 
 }  // namespace ck3::core::map_fields

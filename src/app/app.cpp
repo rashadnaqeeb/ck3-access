@@ -286,6 +286,8 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
       mod.mod_screens = mod_screens::open_keys();
       mod.language = loc::current().language();
       mod.map_place = map_view::place();
+      mod.settings_screen = mod_settings::state();
+      mod.settings = mod_settings::file_text();
       const std::string folder = std::string(sv->dir) + "/snapshots";
       std::error_code ec;
       std::filesystem::create_directories(folder, ec);

@@ -94,3 +94,6 @@ Changes from Grimdark's files are listed here as they are made.
 - `GraphBuilder::references` and `note_reference` (CK3 addition, 2026-12-01): every reference a build was handed,
   a collapsed group's swallowed rows included, and the game objects a screen accounts for without a node: what a
   modelled screen's sweep (`src/app/modelled_screen.h`) takes as read.
+- `settings.h` (new, 2026-12-01): a port of wotr-access's `src/Settings` (Setting, CategorySetting, BoolSetting,
+  IntSetting, ChoiceSetting, ModSettings' file with its version and kept unknown keys); the file I/O is the host's.
+  Not ported yet: the nullable (inherit) settings, BindingSetting, StringSetting, ActionSetting.

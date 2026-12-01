@@ -189,8 +189,8 @@ std::vector<core::ScreenAction> MapView::actions(core::Key stop) {
           {std::string(kCapital), [this, stop] { if (focus_in(stop)) to_capital(); }},
           // F12 in the map: this map's own layout; elsewhere in the window, the settings list
           {std::string(mod_settings::kOpen), [this, stop] {
-             if (focus_in(stop)) mod_settings::open_map(screen_, context_);
-             else mod_settings::open(screen_);
+             if (focus_in(stop)) mod_settings::open_map(context_);
+             else mod_settings::open();
            }}};
 }
 

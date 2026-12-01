@@ -23,10 +23,11 @@ paths:
   text, group). Use these; do not assemble a `NodeVtable` by hand for a control they cover.
 - `graph_sheet.h`: tables. `overlay_screens.h`: `ChoiceScreen` (a dropdown's list) and `TooltipScreen` (the tooltip
   as a document of rows and followable links, built by the game layer as a `TooltipDoc`).
-- `input.h`: named, rebindable actions in categories (Global, UI, Map, InGame, Windows), chords, typematic repeat.
+- `input.h`: named, rebindable actions in categories (Global, UI, Map, InGame, Windows, Settings), chords, typematic repeat.
 - `typeahead.h`: the tiered type-ahead search and its text folding.
 - `loc.h`, `message_builder.h`: the mod's words (`.claude/rules/locale.md`).
 - `game_text.h`: the game's formatted text made speakable; `TOOLTIP:` tags come out as links.
 - `map_tree.h`: the map as a tree of places (children, neighbours, Page Up and Page Down, zoom per level) over a
   `MapSource` (the game's is `src/game/map.h`). `map_fields.h`: what a place's row says and in what order, one
-  layout per map context, as the mod settings store it.
+  layout per map context, as the mod settings store it (`LayoutSetting`). `settings.h`: the mod's settings as a
+  tree of typed settings with defaults, and their versioned file (after wotr-access's Settings).

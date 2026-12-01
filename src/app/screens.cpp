@@ -1,5 +1,7 @@
 #include "app/screens.h"
 
+#include "app/mod_settings.h"
+
 namespace ck3::app {
 
 void register_screens(core::ScreenManager& screens) {
@@ -31,6 +33,7 @@ void register_screens(core::ScreenManager& screens) {
   register_tutorial(screens);
   register_message_popup(screens);
   register_events(screens);
+  mod_settings::register_screen(screens);
 }
 
 }  // namespace ck3::app

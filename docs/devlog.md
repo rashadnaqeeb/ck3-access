@@ -2028,3 +2028,14 @@ Five things that were rules without a tool behind them.
   notes what it leaves on purpose (the map-mode boxes, the window tabs and the outliner's button its Screens stop
   stands for, the tips the Alerts screen reads); left over in the snapshots: Constructions (the top bar's building
   queue), which no stop read. It is read in "Other" now.
+- The mod settings rebuilt after wotr-access's, as it should have been the first time: `core/settings.h` (a port
+  of its Setting tree and ModSettings: typed settings declared once with their defaults, a flat file named by the
+  settings' paths, `settings_version`, unknown keys kept, batch saves; tested), the map layouts as one setting each
+  (`map_fields::LayoutSetting`; an item saved without "on" now takes the default's), the file in the player's own
+  folder (`platform::user_folder`), a file that cannot be read kept as `settings.bad.json` and one of another
+  version as `settings.old.json`, never written over (the old code wrote the defaults over a broken file at the
+  first change). The screen is registered with a layer over everything and an open flag (it was a child of
+  whatever had focus, and vanished with that window), its tabs stop is "Categories", the resets say what they
+  reset, Shift+Up and Shift+Down live only on it (InputCategory::Settings). Snapshots record the screen's state and
+  the settings, and the replay restores both. Driven live at the main menu (muted): F12, a move, toggles, both
+  tabs, Reset Map, the file after each; a broken file and an unversioned one set aside on reload.

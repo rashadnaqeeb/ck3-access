@@ -24,6 +24,8 @@ struct ModState {
   std::vector<std::string> mod_screens; // the mod's own screens that are open (Ctrl+A ...)
   std::string language;                 // the mod's language
   std::string map_place;                // where the hub's Map stop stands (app/map_view.h)
+  std::string settings_screen;          // the mod settings' screen: "" closed, else its tab (app/mod_settings.h)
+  std::string settings;                 // the mod's settings as their file holds them
 };
 
 void begin();

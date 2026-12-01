@@ -33,6 +33,19 @@ inline bool has_env(const char* name) {
   return v && *v;
 }
 
+// The player's own folder for the mod's settings, outside the install folder (which an update replaces, and which may
+// not be writable): ~/Library/Application Support/CK3Access on the Mac, %APPDATA%\CK3Access on Windows. Empty when
+// the variable it comes from is not set. Not created here.
+inline std::string user_folder() {
+#ifdef _WIN32
+  const char* base = std::getenv("APPDATA");
+  return base && *base ? std::string(base) + "\\CK3Access" : std::string();
+#else
+  const char* home = std::getenv("HOME");
+  return home && *home ? std::string(home) + "/Library/Application Support/CK3Access" : std::string();
+#endif
+}
+
 // A library loaded by path, for the one the mod loads itself (Prism). Null when it cannot be loaded; `error` says why.
 void* open_library(const std::string& path, std::string* error);
 void* library_symbol(void* library, const char* name);

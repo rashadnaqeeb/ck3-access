@@ -87,10 +87,14 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   as the map's click), and "In the list", the window's titles (`game.grant_titles`, `game.revoke_title`). Driven from Luimneach up to Britannia, onto Meath and
   Galway Bay and up its sea regions; `walk.py ingame` reads it (`game.hub`, `game.map_county`, `game.map_world`, `game.map_sea`, `game.army_window`). NOT SEEN: a hegemony, a wasteland stood
   on, a title whose de jure chain was changed in play. A place's row leads with its holder; Enter on the place you
-  stand on opens its title's view; Shift+S goes to the capital (2026-11-22, driven live). The mod settings (F12, `app/mod_settings.h`,
-  `settings.json` in the install folder), in tabs after wotr-access's: Map, each map context's layout of a place's
-  row (ten items, on or off, Shift+Up and Shift+Down to move; F12 in a map opens there), and UI, the role and
-  position announcements (driven live 2026-11-22; the walk's `mod_settings` and `game.map_settings` not yet run).
+  stand on opens its title's view; Shift+S goes to the capital (2026-11-22, driven live).
+- **The mod settings** (F12; `app/mod_settings.h`, rebuilt after wotr-access's 2026-12-01): every setting declared
+  once in a tree (`core/settings.h`, a port of wotr's Settings: Bool, Int, Choice, categories, the map layouts),
+  saved as a flat versioned file in the player's own folder (`platform::user_folder`), a file it cannot read or of
+  another version set aside, never overwritten. The screen is one of its own over everything (open until closed),
+  tabs as "Categories", Map (each map context's layout: ten items, on or off, Shift+Up and Shift+Down to move; F12
+  in a map opens there) and UI (role and position). Driven live at the main menu 2026-12-01: toggling, moving,
+  both tabs, Reset Map, F12 closing, a broken file and an old one set aside. Not built yet: the Input tab.
 - Lists of characters as tables (Mac, 2026-11-20, `app/character_table`): in any window, modelled or not, every
   character of the list from the game's data, sortable from the headings, type-ahead by name, the game's list
   scrolled to follow, the filter window as a dialog. Driven in Arrange Marriage and the character window's Courtiers
@@ -116,7 +120,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 
 ## Not done
 
-- Key rebinding and its labels; the mod's own settings; most of the game's windows (all but the character window
+- Key rebinding and its labels (the settings' Input tab); most of the game's windows (all but the character window
   are read by the fallback).
 - The map, beyond what is built: the other picks (travel, activities, title picks) and the valid-targets section;
   the free cursor.

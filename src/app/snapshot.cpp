@@ -150,6 +150,8 @@ std::string write(const std::string& path, const ModState& mod) {
   mod_json.object.emplace_back("current", Json::make_string(mod.current));
   mod_json.object.emplace_back("focused_row", Json::make_string(mod.focused_row));
   mod_json.object.emplace_back("mod_screens", strings(mod.mod_screens));
+  mod_json.object.emplace_back("settings_screen", Json::make_string(mod.settings_screen));
+  mod_json.object.emplace_back("settings", Json::make_string(mod.settings));
   root.object.emplace_back("mod", std::move(mod_json));
   Json widgets = Json::make_array();
   widgets.array.reserve(tree.widgets.size());

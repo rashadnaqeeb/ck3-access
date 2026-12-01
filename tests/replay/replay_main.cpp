@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "app/mod_settings.h"
 #include "app/app.h"
 #include "app/mod_screen.h"
 #include "app/speech.h"
@@ -141,6 +142,8 @@ int main(int argc, char** argv) {
   if (!fail.empty()) command("fail_screen", fail);   // that screen reports a missing part (`core fail_screen`)
   // The mod's own state when the snapshot was taken.
   app::map_view::restore(game::answers::string_of(mod.get("map_place")));
+  app::mod_settings::restore(game::answers::string_of(mod.get("settings_screen")),
+                             game::answers::string_of(mod.get("settings")));
   settle();
   if (const core::Json* open = mod.get("mod_screens"))
     for (const core::Json& k : open->array) {

@@ -22,6 +22,7 @@ enum class InputCategory {
   Map,          // the world map (the game's main view): cursor, review, selection
   InGame,       // base in-game keys that must work whatever is focused (pause, game speed, the game menu)
   Windows,      // hotkeys that open the game's windows (character, realm, council...)
+  Settings,     // the mod's settings screen's own keys (moving a map item), live only while it has focus
   Count,
 };
 std::string_view category_name(InputCategory c);

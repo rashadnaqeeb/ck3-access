@@ -4,6 +4,11 @@
   window, an event, the menus) is read in a last section, "Other", and a part a mod renames or removes costs only
   its own line instead of the whole window falling back to the plain reading. Whether you are in a game no longer
   depends on the top bar's name.
+- The mod's settings (`F12`) are now kept in your own folder (on the Mac `~/Library/Application Support/CK3Access`,
+  on Windows `%APPDATA%\CK3Access`), so updating the mod keeps them. They open over everything and stay open until
+  you close them, whatever the game opens meanwhile. The tabs are read as "Categories"; a reset says what it reset.
+  `Shift+Up` and `Shift+Down` are taken only on the settings screen.
+  - Settings saved by the earlier test version are not carried over.
 - The character window's Traits group shows every trait: opening it presses the game's own "show all traits".
 
 - `F12` opens the mod's settings, from anywhere, in tabs. Map: which items a place says after its name (holder,

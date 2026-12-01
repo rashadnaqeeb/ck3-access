@@ -90,6 +90,9 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
     what order. `Enter` turns an item on or off; `Shift+Up` and `Shift+Down` move it. A place leaves out an item it
     has not (a kingdom has no garrison).
   - UI: whether every control says its role ("button") and its position ("2 of 6").
+  - They are kept in your own folder, not the mod's, so updating the mod keeps them: on the Mac
+    `~/Library/Application Support/CK3Access/settings.json`, on Windows `%APPDATA%\CK3Access\settings.json`. A
+    file the mod cannot read is kept beside it as `settings.bad.json` and the defaults are used.
 - Letters: jump to the item whose name starts with them, as in any list.
 
 In the Playsets window:

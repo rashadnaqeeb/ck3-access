@@ -60,7 +60,10 @@ Layout from_json(const Json& stored, std::string_view context) {
     const std::optional<Field> f = from_id(item.get_string("id"));
     if (!f || contains(out, *f)) continue;
     const Json* on = item.get("on");
-    out.push_back({*f, on && on->type == Json::Type::Bool ? on->boolean : true});
+    bool fallback = true;   // an item saved without its "on" is as the defaults have it
+    for (const Entry& e : base)
+      if (e.field == *f) fallback = e.on;
+    out.push_back({*f, on && on->type == Json::Type::Bool ? on->boolean : fallback});
   }
   // a field the stored layout never named (one a later version added) goes at the end, as the defaults have it
   for (const Entry& e : base)
@@ -80,6 +83,15 @@ Json to_json(const Layout& layout) {
     out.array.push_back(std::move(item));
   }
   return out;
+}
+
+LayoutSetting::LayoutSetting(std::string context, std::string label_key)
+    : settings::Setting(std::move(context), std::move(label_key)), value_(defaults(key())) {}
+
+void LayoutSetting::set(Layout layout) {
+  if (layout == value_) return;
+  value_ = std::move(layout);
+  changed();
 }
 
 bool move(Layout& layout, std::size_t index, int by) {
