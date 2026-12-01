@@ -172,7 +172,8 @@ std::string Parts::text(game::Widget under, std::string_view name) {
   return w && game::is_text(w) ? game::speakable(game::raw_text(w)) : std::string();
 }
 
-void ModelledScreen::sweep(core::GraphBuilder& b) {
+void sweep(core::GraphBuilder& b, ItemNodes& nodes, const std::vector<game::Surface>& surfaces, std::string_view key,
+           std::string& logged_last) {
   // Every widget the model read, and each widget above one (a control holding a text the model read).
   const std::unordered_set<const void*>& read = b.references();
   std::unordered_set<const void*> holds;
@@ -189,12 +190,10 @@ void ModelledScreen::sweep(core::GraphBuilder& b) {
       if (read.count(p)) return true;   // under what was read
     return false;
   };
+  const std::string k(key);
   std::string logged;
   bool begun = false;
-  for (std::size_t c = 0; c < claims_.size(); ++c) {
-    const game::Surface s = c == 0 ? surface_now() : showing(claims_[c].first, claims_[c].second);
-    const std::string& layer = s.layer;
-    const std::string& name = s.name;
+  for (const game::Surface& s : surfaces) {
     if (!game::is_widget(s.widget) || game::hidden(s.widget)) continue;
     const std::vector<game::Item> items = game::items(s.widget);
     for (std::size_t i = 0; i < items.size(); i++) {
@@ -204,18 +203,18 @@ void ModelledScreen::sweep(core::GraphBuilder& b) {
       if (item.key.find("/header/") != std::string::npos) continue;
       // Nothing to call it by (no text, no caption, no tooltip): the button behind a window that closes it on a
       // click outside, a picture's frame.
-      const std::string label = sweep_nodes_.label(items, i, current_frame());
+      const std::string label = nodes.label(items, i, current_frame());
       if (label.empty()) continue;
-      if (!begun) b.begin_stop(core::Key(key_ + ":unread")).push_context(loc::text("section.more"));
+      if (!begun) b.begin_stop(core::Key(k + ":unread")).push_context(loc::text("section.more"));
       begun = true;
-      b.add_item(ItemNodes::id(item, key_ + ":unread:" + layer + "/" + name), sweep_nodes_.node(s, item, label));
-      logged += (logged.empty() ? "" : ", ") + item.key + (label.empty() ? "" : " (" + label + ")");
+      b.add_item(ItemNodes::id(item, k + ":unread:" + s.layer + "/" + s.name), nodes.node(s, item, label));
+      logged += (logged.empty() ? "" : ", ") + s.layer + "/" + s.name + item.key + " (" + label + ")";
     }
   }
   if (begun) b.pop_context();
-  if (logged != swept_ && !logged.empty())
-    log_line("screen " + key_ + ": NOT READ BY ITS MODEL, read in its last stop: " + logged);
-  swept_ = std::move(logged);
+  if (logged != logged_last && !logged.empty())
+    log_line("screen " + k + ": NOT READ BY ITS MODEL, read in its last stop: " + logged);
+  logged_last = std::move(logged);
 }
 
 void ModelledScreen::build(core::GraphBuilder& b) {
@@ -226,7 +225,11 @@ void ModelledScreen::build(core::GraphBuilder& b) {
   if (!g_fail_key.empty() && g_fail_key == key_) missing("a part, on request");
   const std::string& lost = parts_.missing_list();
   if (lost.empty()) {   // it fits, or is waiting for a part to be shown; a part that is not essential may be lost
-    if (!parts_.is_waiting() && !b.empty() && sweeps()) sweep(b);
+    if (!parts_.is_waiting() && !b.empty() && sweeps()) {
+      std::vector<game::Surface> mine{surface_now()};
+      for (std::size_t c = 1; c < claims_.size(); ++c) mine.push_back(showing(claims_[c].first, claims_[c].second));
+      sweep(b, sweep_nodes_, mine, key_, swept_);
+    }
     if (!parts_.lost_list().empty() && parts_.lost_list() != parts_.reported) {
       parts_.reported = parts_.lost_list();
       g_give_ups.push_back(key_ + ": lost: " + parts_.reported);

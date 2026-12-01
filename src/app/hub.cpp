@@ -159,7 +159,14 @@ class HubScreen : public core::Screen {
   void on_update() override { map_.update(core::Key("map")); }
 
   // What the hub reads of the HUD through build_checked (modelled_screen.h): a part gone is said in a first row.
-  void build(core::GraphBuilder& b) override { build_checked(b, parts_, key(), [this, &b] { model(b); }); }
+  void build(core::GraphBuilder& b) override {
+    build_checked(b, parts_, key(), [this, &b] { model(b); });
+    // The bars the hub reads in part: what it does not (a mod's button on the top bar) is read in "Other". The feed,
+    // the tips and the date's bar are other screens' and keys'.
+    if (!b.empty())
+      sweep(b, sweep_nodes_, {hud_rows::part("bottom", "bottom_bar"), hud_rows::part("hud_layer", "ingame_topbar")},
+            key(), swept_);
+  }
 
  private:
   void model(core::GraphBuilder& b) {
@@ -224,9 +231,19 @@ class HubScreen : public core::Screen {
     b.begin_stop("map").push_context(loc::text("section.map"));
     map_.build(b, "hub/map/", game::is_widget(bar.widget) ? bar.widget : nullptr);
     b.pop_context();
+    // The game's map-mode buttons are not read (above): each box of them, the debug modes among them too, is noted for
+    // the sweep.
+    if (game::is_widget(bar.widget))
+      for (game::Widget w : game::every_where(bar.widget, [](game::Widget x) { return game::name(x).rfind("map_mode_", 0) == 0; }))
+        b.note_reference(game::parent(w));
   }
 
   void screens(core::GraphBuilder& b) {
+    // The top bar's window tabs and the outliner's button are the windows listed here by their keys; its tips are the
+    // Alerts screen's (Ctrl+A). Noted for the sweep.
+    const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar");
+    if (game::is_widget(top.widget))
+      for (const char* n : {"main_tabs", "outliner_button", "alert_items"}) b.note_reference(Parts::optional(top.widget, n));
     b.begin_stop("screens").push_context(loc::text("section.screens"));
     for (const ModEntry& e : kModScreens) {
       const std::string screen = e.screen, name_key = e.name_key;
@@ -273,6 +290,8 @@ class HubScreen : public core::Screen {
   }
 
   ItemNodes nodes_{*this};
+  ItemNodes sweep_nodes_{*this};
+  std::string swept_;
   Parts parts_;
   MapView map_{*this, true, "map"};
 };

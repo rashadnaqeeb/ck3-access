@@ -89,6 +89,11 @@ class Parts {
 // of the screen could not be read (what could be read is still there), said once, and the give-up is logged once and listed in
 // ModelledScreen::give_ups() (`core screens`; the walk fails on one). `key` is the screen's.
 void build_checked(core::GraphBuilder& b, Parts& parts, std::string_view key, const std::function<void()>& model);
+// THE SWEEP (ModelledScreen::sweeps below): after a model, every control of `surfaces` it did not read (no node refers
+// to it, to a widget under it or to one above it, and it was not noted: GraphBuilder::note_reference) is read in a
+// last stop, "Other", as the fallback reads it. `logged_last`: what it last logged, so each change is logged once.
+void sweep(core::GraphBuilder& b, ItemNodes& nodes, const std::vector<game::Surface>& surfaces, std::string_view key,
+           std::string& logged_last);
 // For what reads the game with no screen of its own (the announcer): when `parts` found something missing, logs it
 // once and lists it in ModelledScreen::give_ups(). Whether anything is missing.
 bool report_missing(Parts& parts, std::string_view key);
@@ -151,7 +156,6 @@ class ModelledScreen : public core::Screen {
   std::vector<std::pair<std::string, std::string>> claims_;
   std::vector<std::string> views_;   // known_by
   int fixed_layer_ = 0, order_ = 0;
-  void sweep(core::GraphBuilder& b);
   Parts parts_;                     // what the build in progress found missing
   ItemNodes sweep_nodes_{*this};    // the sweep's rows
   std::string swept_;               // what the sweep last logged

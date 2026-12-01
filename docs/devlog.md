@@ -2024,3 +2024,7 @@ Five things that were rules without a tool behind them.
 - The Traits group: the "Click to expand" state is read from the view (`CCharacterWindow`+0xb28), pressed in when
   the group opens or when the window opens with it open, never twice. LIVE: the button's tooltip turned from "Click
   to expand" to "Click to hide expanded Traits items", and stayed so through closing and opening the group.
+- The sweep as a function (`sweep`, modelled_screen.h), called by the hub over the bottom and top bars too. The hub
+  notes what it leaves on purpose (the map-mode boxes, the window tabs and the outliner's button its Screens stop
+  stands for, the tips the Alerts screen reads); left over in the snapshots: Constructions (the top bar's building
+  queue), which no stop read. It is read in "Other" now.

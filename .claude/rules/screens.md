@@ -54,7 +54,8 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
   (`GraphBuilder::references`). A header's controls (title, Close, Back) and a control with nothing to call it by
   are never swept. In the game as it ships the sweep reads nothing: the replay's log shows "NOT READ BY ITS MODEL"
   for a model that misses a control, and `tools/replay_cases.json` keeps `mod:` cases (`tests/replay/fake_game.h`,
-  `mutate`: a widget renamed, removed, added) that replay a mod's change to a screen.
+  `mutate`: a widget renamed, removed, added) that replay a mod's change to a screen. A screen with no fallback
+  that reads a surface in part (the hub's bars) calls `sweep(...)` itself.
 - **The mod's own screens and the HUD's** (ModScreen: Alerts, Messages, Resources, In progress; the hub, the toast,
   the DLC list) have no fallback to give a window to: they build through `build_checked` (modelled_screen.h), with
   the same `Parts`. A part gone puts a first row saying part of the screen could not be read (said once), and the

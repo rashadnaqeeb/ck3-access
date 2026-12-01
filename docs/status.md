@@ -56,7 +56,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   the main menu, an event); no real interface mod tried. Whether a game is being played is the engine's answer
   (Mac; Windows still tests the HUD's widget). Every modelled window that is one of the game's views (the
   front end's views, the character, army, interaction, title-pick, menu, save, load, exit, tutorial, memories and
-  pop-up windows) is found by that view, not by its name (Mac; walked front end and in game 2026-12-01).
+  pop-up windows) is found by that view, not by its name (Mac; walked front end and in game 2026-12-01). The hub
+  sweeps the bottom and top bars too: in the game as it ships that reads one button the hub had missed,
+  Constructions, in "Other".
 - **The launcher** (`src/launcher/`; `CK3 Access.app` on the Mac, `CK3Access.exe` on Windows): playsets, DLC and
   mods in native lists, Play writes `dlc_load.json` and the Workshop mods' descriptors and starts the game with the
   loader (Mac: `DYLD_INSERT_LIBRARIES`; Windows: loaded into the suspended game, the game's folder untouched). Its
