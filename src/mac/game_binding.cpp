@@ -120,10 +120,41 @@ void layout(Layout& at) {
       {"CGrantTitlesInteractionWindow", 0xf}, {"CRevokeTitleInteractionWindow", 0x10}, {"CPauseMenu", 0x29},
       {"CLoadIngameWindow", 0x2a}, {"CSaveGameWindow", 0x2b}, {"CResignConfirmationWindow", 0x2c},
       {"CTutorialWindow", 0x2f}, {"CKillListWindow", 0x52}, {"CMemoriesWindow", 0x62},
-      {"CMessagePopupWindow", 0x8a}};
+      {"CMessagePopupWindow", 0x8a}, {"CToastMessageHandler", 0x7d}};
   // CCharacterWindow::ToggleExpandedTraits flips the int +0xb28 between 5 and 0 (all); Show sets it to 5 when the
   // window was not shown already (read whole 2026-12-01).
   at.character_traits_limit = 0xb28; // [CCharacterWindow::ToggleExpandedTraits(); CCharacterWindow::Show()]
+  // Windows kept elsewhere (read whole 2026-12-01; each class is the one RTTI names at the end of the path):
+  //   the settings window, made by CFrontEndMainView::Setup and by CPauseMenu::Setup (new, stored at +0x2c0 and
+  //   +0xd8); the interface application keeps the game rules (AccessGameRules returns +0x980), the encyclopedia
+  //   (InitEncyclopedia stores +0x978) and the achievements' UI (InitAchievements stores +0x968), whose constructor
+  //   keeps its window at +8; the multiplayer view constructs its server browser's gui in place at +0xb0; the in-game
+  //   handler constructs its multiplayer handler in place at +0x50, whose constructor keeps the lobby view at +0x10;
+  //   the main view's account status widget at +0x2b8 keeps its login view at +0x20, and the in-game handler's Setup
+  //   keeps another at +0x16a00 (x21 is `this`: add #0x16, lsl #12; add #0x970; then [x28, #0x90]). The in-game
+  //   idler gfx is the idler's +0x10 (GetCurrentIngameInterfaceHandlerIfIngame), whose constructor keeps the
+  //   message pop-up handler at +0x28; SpawnEventWindow appends each CEventWindow to the array at +0x18 and keeps a
+  //   full-screen event's CSplashWindow at +0x10; an array's count is +0xc from it (the same function's array at
+  //   +0x68 has its count read at +0x74). CEventWindow::Clear and CSplashWindow::Clear clear their
+  //   CPdxGuiReloadableWidgetBase at +0x10, whose window is its +0x60: +0x70.
+  at.main_view_settings = 0x2c0;     // [CFrontEndMainView::Setup()]
+  at.pause_menu_settings = 0xd8;     // [CPauseMenu::Setup()]
+  at.interface_game_rules = 0x980;   // [CInterfaceApplication::AccessGameRules()]
+  at.interface_encyclopedia = 0x978; // [CInterfaceApplication::InitEncyclopedia()]
+  at.interface_achievements = 0x968; // [CInterfaceApplication::InitAchievements()]
+  at.achievements_window = 0x8;      // [CJominiAchievementUI::CJominiAchievementUI(GuiContextGUI*)]
+  at.mp_view_server_browser = 0xb0;  // [CJominiFrontEndMultiplayerView::CJominiFrontEndMultiplayerView(CJominiFrontEndInterfaceHandler&, char const*)]
+  at.handler_mp = 0x50;              // [CIngameInterfaceHandler::CIngameInterfaceHandler(CJominiIdler&, CGameGraphics*)]
+  at.mp_lobby = 0x10;                // [CJominiMultiplayerIngameInterfaceHandler::CJominiMultiplayerIngameInterfaceHandler(CJominiIdler&)]
+  at.main_view_account = 0x2b8;      // [CFrontEndMainView::Setup()]
+  at.account_login = 0x20;           // [CAccountStatusWidget::CAccountStatusWidget(CPdxGuiWidget*, CPdxAccount&)]
+  at.handler_login = 0x16a00;        // [-: add #0x16, lsl #12; add #0x970; [x28, #0x90] in CIngameInterfaceHandler::Setup()]
+  at.ingame_idler_gfx = 0x10;        // [GetCurrentIngameInterfaceHandlerIfIngame()]
+  at.ingame_gfx_popups = 0x28;       // [CIngameInterfaceIdlerGfx::CIngameInterfaceIdlerGfx(CJominiIdler*, CInterfaceApplication&)]
+  at.popups_events = 0x18;           // [CMessagePopupHandler::SpawnEventWindow(SPlayerEventData const&)]
+  at.popups_splash = 0x10;           // [CMessagePopupHandler::SpawnEventWindow(SPlayerEventData const&)]
+  at.event_window_widget = 0x70;     // [-: CEventWindow::Clear() clears its base at +0x10; that base's window is its +0x60]
+  at.pdx_array_count = 0xc;          // [-: CMessagePopupHandler::SpawnEventWindow(SPlayerEventData const&) reads the count of its array at +0x68 at +0x74]
   at.window_views = kWindowViews;    // [-: w1 at each StoreManageableView<T> call in CIngameInterfaceHandler::Setup()]
   at.window_view_count = std::size(kWindowViews);
   // The data behind a grid (read whole 2026-11-20, probe `grid`): CPdxGuiGridBox::GetDataModel returns the first member

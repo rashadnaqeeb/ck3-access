@@ -44,7 +44,7 @@ std::string without_colon(std::string s) {
 
 class AchievementsScreen : public ModelledScreen {
  public:
-  AchievementsScreen() : ModelledScreen("achievements", kLayer, kSurface) {}
+  AchievementsScreen() : ModelledScreen("achievements", kLayer, kSurface) { known_by({"achievements"}); }
   core::Key initial_focus_stop() const override { return core::Key("list"); }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {

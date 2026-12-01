@@ -43,7 +43,7 @@ void texts_of(Widget w, Entry& out) {
 
 class EncyclopediaScreen : public ModelledScreen {
  public:
-  EncyclopediaScreen() : ModelledScreen("encyclopedia", kLayer, kSurface) {}
+  EncyclopediaScreen() : ModelledScreen("encyclopedia", kLayer, kSurface) { known_by({"encyclopedia"}); }
   core::Key initial_focus_stop() const override { return core::Key("entries"); }
 
   // A search (the field's Enter, the Search button, Clear Search, the two history arrows) changes the list while

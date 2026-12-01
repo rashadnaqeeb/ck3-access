@@ -33,7 +33,7 @@ bool is_colon(const std::string& s) { return s == ":" || s == "\xEF\xBC\x9A"; }
 
 class AccountScreen : public ModelledScreen {
  public:
-  AccountScreen() : ModelledScreen("account", kLayer, kSurface) {}
+  AccountScreen() : ModelledScreen("account", kLayer, kSurface) { known_by({"account"}); }
   // The window has no name of its own to say: each of its pages announces itself by its title (see below).
   std::string screen_name() const override { return {}; }
   std::vector<core::ScreenAction> actions() override {

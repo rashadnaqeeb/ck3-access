@@ -109,8 +109,23 @@ class EventScreen : public ModelledScreen {
 
 }  // namespace
 
+// Any other event window (a mod's own kind of event, or one of these renamed): known by the game's own list of the
+// event windows open (game/views.h, "events"), whatever its name, and read with the same model.
+class OtherEventScreen : public EventScreen {
+ public:
+  OtherEventScreen() : EventScreen("") { known_by({"events"}); }
+
+ protected:
+  bool accepts(const game::Surface& s) const override {
+    for (const char* w : kEventWindows)
+      if (s.name == w) return false;   // one of the screens above has it
+    return true;
+  }
+};
+
 void register_events(core::ScreenManager& screens) {
   for (const char* w : kEventWindows) screens.register_screen(std::make_unique<EventScreen>(w));
+  screens.register_screen(std::make_unique<OtherEventScreen>());
 }
 
 void register_event_keys(core::InputManager& m) {

@@ -1,5 +1,7 @@
 #include "app/modelled_screen.h"
 
+#include <algorithm>
+#include <functional>
 #include <set>
 #include <unordered_set>
 
@@ -20,7 +22,11 @@ const std::vector<std::string>& ModelledScreen::give_ups() { return g_give_ups; 
 bool ModelledScreen::given_up_now(std::string_view key) { return g_given_up_now.count(key) != 0; }
 
 bool ModelledScreen::window_shown(const std::string& cls, const std::string& layer, const std::string& name) {
-  if (const std::optional<game::Widget> w = view_now(cls)) return *w && game::is_widget(*w) && !game::hidden(*w);
+  if (const auto w = view_now(cls)) {
+    for (const game::Widget x : *w)
+      if (game::is_widget(x) && !game::hidden(x)) return true;
+    return false;
+  }
   const game::Surface s = showing(layer, name);
   return s.widget && game::is_widget(s.widget) && !game::hidden(s.widget);
 }
@@ -46,24 +52,24 @@ void ModelledScreen::also_known_by(std::string view_class, std::string layer, st
   claim_views_.back() = std::move(view_class);
 }
 
+// The topmost surface showing that is one of `windows` (and that `accept` takes, when given).
+static game::Surface topmost_of(const std::vector<game::Widget>& windows, const std::function<bool(const game::Surface&)>& accept) {
+  const std::vector<game::Surface>& all = surfaces_now();
+  for (auto it = all.rbegin(); it != all.rend(); ++it)
+    if (std::find(windows.begin(), windows.end(), it->widget) != windows.end() && (!accept || accept(*it))) return *it;
+  return {};
+}
+
 game::Surface ModelledScreen::surface_of(const std::string& cls, const std::string& layer, const std::string& name) {
-  if (const std::optional<game::Widget> w = view_now(cls)) {
-    if (*w)
-      for (const game::Surface& s : surfaces_now())
-        if (s.widget == *w) return s;
-    return {};
-  }
+  if (const auto w = view_now(cls)) return topmost_of(*w, {});
   return showing(layer, name);
 }
 
 game::Surface ModelledScreen::surface_now() const {
   for (const std::string& cls : views_) {
-    const std::optional<game::Widget> w = view_now(cls);
+    const auto w = view_now(cls);
     if (!w) continue;   // the game cannot say for this one
-    if (!*w) return {};   // the view has no window now
-    for (const game::Surface& s : surfaces_now())
-      if (s.widget == *w) return s;
-    return {};   // not showing
+    return topmost_of(*w, [this](const game::Surface& s) { return accepts(s); });   // none: not showing
   }
   return showing(layer_name_, surface_name_);
 }

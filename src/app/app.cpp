@@ -404,18 +404,20 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
         "CFrontEndMpGameSetupView", "CJominiFrontEndCreditsView", "CFrontendIronmanSaveGameWindow", "CArmyWindow",
         "CCharacterWindow", "CCharacterInteractionMenuWindow", "CGrantTitlesInteractionWindow",
         "CRevokeTitleInteractionWindow", "CPauseMenu", "CLoadIngameWindow", "CSaveGameWindow",
-        "CResignConfirmationWindow", "CTutorialWindow", "CKillListWindow", "CMemoriesWindow", "CMessagePopupWindow"};
+        "CResignConfirmationWindow", "CTutorialWindow", "CKillListWindow", "CMemoriesWindow", "CMessagePopupWindow",
+        "CToastMessageHandler", "settings", "game_rules", "encyclopedia", "achievements", "join_game", "lobby", "account",
+        "events"};
     for (const char* cls : kClasses) {
-      const std::optional<game::Widget> w = game::views::window(cls);
-      std::string where = !w ? "cannot be known" : !*w ? "no window" : "";
-      if (w && *w) {
-        const game::Widget up = game::parent(*w);
-        where = game::name(*w) + " (" + game::class_name(*w) + ") in " + (up ? game::name(up) : std::string("?")) +
-                (game::hidden(*w) ? ", hidden" : "");
+      const std::optional<std::vector<game::Widget>> ws = game::views::windows(cls);
+      std::string where = !ws ? "cannot be known" : ws->empty() ? "no window" : "";
+      for (const game::Widget w : ws ? *ws : std::vector<game::Widget>{}) {
+        const game::Widget up = game::parent(w);
+        where += (where.empty() ? "" : " | ") + game::name(w) + " (" + game::class_name(w) + ") in " +
+                 (up ? game::name(up) : std::string("?")) + (game::hidden(w) ? ", hidden" : "");
         for (const game::Surface& sf : surfaces_now()) {
-          if (sf.widget == *w) where += "; IS the surface " + sf.layer + "/" + sf.name;
-          else if (game::is_under(*w, sf.widget)) where += "; under the surface " + sf.layer + "/" + sf.name;
-          else if (game::is_under(sf.widget, *w)) where += "; over the surface " + sf.layer + "/" + sf.name;
+          if (sf.widget == w) where += "; IS the surface " + sf.layer + "/" + sf.name;
+          else if (game::is_under(w, sf.widget)) where += "; under the surface " + sf.layer + "/" + sf.name;
+          else if (game::is_under(sf.widget, w)) where += "; over the surface " + sf.layer + "/" + sf.name;
         }
       }
       sv->out(sink, "%s: %s\n", cls, where.c_str());

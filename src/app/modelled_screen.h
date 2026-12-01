@@ -123,12 +123,20 @@ class ModelledScreen : public core::Screen {
   static const std::vector<std::string>& give_ups();
   // Whether the screen with this key has given its surface to the fallback now (until the surface closes).
   static bool given_up_now(std::string_view key);
+  // The surface of view `cls` showing now (by the view where the game can say, else by `layer`/`name`); its widget
+  // is null when it is not showing.
+  static game::Surface surface_of(const std::string& cls, const std::string& layer, const std::string& name);
+  // Whether the window of view `cls` shows now (by the view where the game can say, else by `layer`/`name`).
+  static bool window_shown(const std::string& cls, const std::string& layer, const std::string& name);
 
  protected:
   // The screen's content, read from `surface` (checked: its widget is on screen).
   virtual void model(core::GraphBuilder& b, const game::Surface& surface) = 0;
   // More than the surface being up (a screen made of two surfaces).
   virtual bool ready(const game::Surface&) { return true; }
+  // Of the windows of its views (known_by), which this screen reads: every one, unless it says otherwise (the event
+  // screen for the windows no other event screen takes). The topmost it accepts is its surface.
+  virtual bool accepts(const game::Surface&) const { return true; }
   // THE SWEEP: after the model, every control of the screen's surfaces that the model did not read (no node refers
   // to it, to a widget under it or to one above it, and the model did not note it: GraphBuilder::note_reference) is
   // read in a last stop, as the fallback reads it. In the game as it ships there is none (the walk and the replay
@@ -144,9 +152,7 @@ class ModelledScreen : public core::Screen {
   void known_by(std::vector<std::string> view_classes);
   // A second surface this screen reads (also_claim), known by its view too.
   void also_known_by(std::string view_class, std::string layer, std::string surface);
-  // The surface of view `cls` showing now (by the view where the game can say, else by `layer`/`name`); its widget
-  // is null when it is not showing.
-  static game::Surface surface_of(const std::string& cls, const std::string& layer, const std::string& name);
+
   // The model's part finder (Parts above), and its calls by their old names.
   Parts& parts() { return parts_; }
   void missing(std::string_view what) { parts_.missing(what); }
@@ -159,8 +165,7 @@ class ModelledScreen : public core::Screen {
   static game::Widget optional_part(game::Widget under, std::string_view name) { return Parts::optional(under, name); }
   // The screen's surface as last read; its widget is null when it is not showing.
   game::Surface surface_now() const;
-  // Whether the window of view `cls` shows now (by the view where the game can say, else by `layer`/`name`).
-  static bool window_shown(const std::string& cls, const std::string& layer, const std::string& name);
+
 
  private:
   std::string key_, layer_name_, surface_name_;

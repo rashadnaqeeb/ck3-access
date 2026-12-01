@@ -64,6 +64,10 @@ def resolve(needle, arch):
         if narrowed:
             hits = narrowed
             break
+    # a constructor or destructor has two bodies of one name (the complete one a 4-byte jump to the base one): the
+    # body with the code is meant
+    if len({a for a, _, _ in hits}) > 1 and len({n for _, _, n in hits}) == 1:
+        hits = [max(hits, key=lambda h: h[1])]
     if len({a for a, _, _ in hits}) != 1:
         print(f"{len(hits)} functions match {needle!r}; give more of the name (parameters disambiguate) or an address:")
         for a, s, n in hits[:30]:

@@ -72,7 +72,7 @@ rules::Rule rule_now(const std::string& key) {
 
 class GameRulesScreen : public ModelledScreen {
  public:
-  GameRulesScreen() : ModelledScreen("game_rules", kLayer, kSurface) {}
+  GameRulesScreen() : ModelledScreen("game_rules", kLayer, kSurface) { known_by({"game_rules"}); }
   core::Key initial_focus_stop() const override { return core::Key("rules"); }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {

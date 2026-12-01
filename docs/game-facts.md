@@ -757,6 +757,19 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   (character_window in middle; mainmenu_panel_bottom in _layer_; ...), hidden while the window is closed. Two
   views make windows of one name: `save_game_window` is CSaveGameWindow's in a game and
   CFrontendIronmanSaveGameWindow's in the front end.
+- **Windows kept elsewhere** (read whole 2026-12-01; LIVE the same day, `core views`, front end and in game):
+  each is a `CPdxGuiReloadableWidgetBase` too (its window at +0x60). The settings window: `CFrontEndMainView`+0x2c0
+  in the front end, `CPauseMenu`+0xd8 in a game (two objects). The interface application (`AccessInterfaceInstancePtr`)
+  keeps the game rules (+0x980), the encyclopedia (+0x978) and the achievements' UI (+0x968; its window at +8).
+  Join Game is the multiplayer view's server browser gui, an object inside it at +0xb0. The in-game lobby: the
+  in-game handler's multiplayer handler (inside it, +0x50) keeps it at +0x10. The account window is a `CLoginView`:
+  the main view's account status widget (+0x2b8) keeps one at +0x20, the in-game handler another at +0x16a00.
+  Events: the in-game idler's gfx (+0x10) keeps the `CMessagePopupHandler` at +0x28, which keeps every open
+  `CEventWindow` in an array at +0x18 (count +0x24) and a full-screen event's `CSplashWindow` at +0x10; their window
+  is at +0x70 (the base inside them at +0x10). LIVE: a character event and a letter open at once, both listed.
+  The toasts' `CToastMessageHandler` (in-game view 0x7d) has `toast_container_widget` as its window. The game's small
+  dialogs (`CBasicConfirmationPopup` and its kind) are made in some seventy places and kept, reference-counted, by
+  whatever opened them: no list of them to read.
 - **The character window's traits** (read whole 2026-12-01; LIVE): `CCharacterWindow`+0xb28 is how many trait icons
   it shows, 5, or 0 for all; `ToggleExpandedTraits` (the "Click to expand" button after the icons) flips it, and
   `Show` sets 5 when the window was not already shown.

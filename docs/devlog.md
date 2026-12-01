@@ -2072,3 +2072,12 @@ Five things that were rules without a tool behind them.
 - The sweep's cost (`core sweep off|on`, LIVE, three pairs each): the hub 0.25 ms against 0.27; the character window
   within the noise; its Courtiers list (273 rows) 0.56 ms against 0.62, worst 2.7 against 3.2.
 - Both walks retaken and recorded: every screen passes, every snapshot replays as the game read it.
+- The ten screens left on names, found by the objects the game keeps them in (read whole, then LIVE with `core
+  views` in the front end and the walk save): Settings, Game Rules, the Encyclopedia, Achievements, Join Game, the
+  lobby, the account window and the toast through their owners (game-facts, "Windows kept elsewhere"), and the
+  events through the message pop-up handler's array of open event windows. `game::views::windows` answers a list
+  (events), the screens take the topmost they accept (`ModelledScreen::accepts`), and a new event screen reads any
+  event window none of the eleven named ones takes (a mod's own kind of event). Replayed with each of these windows
+  renamed: every one keeps its own model (`mod:rename` cases). The small dialogs stay on names: the game makes them
+  in some seventy places and keeps no list. `tools/disasm.py` (and so `layout_check.py`) now takes the body with
+  the code when a constructor's two bodies share its name.

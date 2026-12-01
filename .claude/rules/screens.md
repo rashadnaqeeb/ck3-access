@@ -35,7 +35,10 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
   `model(builder, surface)`. **A screen whose window is one of the game's views says so in its constructor,
   `known_by({"CCharacterWindow"})` (`game/views.h`; the class and its EIngameView in the binding): it then finds its
   surface by the game's own object, whatever a mod names the window, and the fallback leaves that window alone.
-  A second window it reads: `also_known_by`; whether another view's window shows: `window_shown`, `surface_of`.**
+  A second window it reads: `also_known_by`; whether another view's window shows: `window_shown`, `surface_of`.
+  A window the game keeps outside its handlers' lists is known by an id with its path in `game/views.cpp`
+  ("settings", "events"...): a new modelled window finds its owner first (`binary-research`), and only one the game
+  keeps no hold of (the small dialogs) goes by name.**
   **A model finds every part by name through `Parts` (`part`, `part_text`, `need`,
   `essential`; `parts()` for a helper that builds a piece of the window). What a part NOT IN THE WINDOW AT ALL
   (hidden or shown) costs depends on the part (the user, 2026-12-01: a minor change by a mod costs a row, not the

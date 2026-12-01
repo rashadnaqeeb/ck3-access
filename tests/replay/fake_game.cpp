@@ -337,21 +337,32 @@ std::vector<std::string> text_tags(Widget text) {
 // ---- the session's part of the HUD (hud_session.cpp) ----
 namespace views {
 // A snapshot from before the views were asked has no answer: the screens find their windows by name, as they did.
-std::optional<Widget> window(std::string_view cls) {
-  // recorded about the window itself (true), or about nothing (false: no window; null: the game could not say)
-  const std::string tail = "|" + std::string(cls);
+std::optional<std::vector<Widget>> windows(std::string_view id) {
+  // recorded about each window itself (true), or about nothing (false: none; null: the game could not say)
+  const std::string tail = "|" + std::string(id);
+  bool asked_at_all = false;
+  std::optional<std::vector<Widget>> out;
   for (const auto& [key, value] : g_world.answers) {
     if (key.rfind("views.window|", 0) != 0 || key.size() < tail.size() || key.compare(key.size() - tail.size(), tail.size(), tail) != 0)
       continue;
+    asked_at_all = true;
     const std::string about = key.substr(13, key.size() - 13 - tail.size());
-    if (value.type != core::Json::Type::Bool) return std::nullopt;
-    if (!value.boolean || about.size() < 2 || about[0] != 'w') return nullptr;
-    const std::size_t id = std::stoul(about.substr(1));
-    return id < g_world.widgets.size() ? g_world.widgets[id].get() : nullptr;
+    if (value.type != core::Json::Type::Bool) continue;
+    if (!out) out.emplace();
+    if (!value.boolean || about.size() < 2 || about[0] != 'w') continue;
+    const std::size_t n = std::stoul(about.substr(1));
+    if (n < g_world.widgets.size()) out->push_back(g_world.widgets[n].get());
   }
-  replay::answer_of<bool>("views.window", "", std::string(cls));   // written down as not recorded
-  return std::nullopt;
+  if (!asked_at_all) replay::answer_of<bool>("views.window", "", std::string(id));   // written down as not recorded
+  return out;
 }
+
+std::optional<Widget> window(std::string_view id) {
+  const std::optional<std::vector<Widget>> w = windows(id);
+  if (!w) return std::nullopt;
+  return w->empty() ? nullptr : w->front();
+}
+
 std::optional<bool> character_traits_expanded() {
   return replay::answer_of<std::optional<bool>>("views.traits_expanded", "", "");
 }

@@ -74,7 +74,8 @@ worked through only when the user calls for Windows to be brought level.
 - **The mod's settings file (2026-12-01)**: `platform::user_folder()` is `%APPDATA%\CK3Access` on Windows; never
   run there (the folder is created at the first change).
 - **The views behind the windows (2026-12-01)**: `at.view_widget`, `frontend_views`, `frontend_view_count`,
-  `window_views` (EIngameView per class) and `character_traits_limit` have no Windows rows: the screens there find
+  `window_views` (EIngameView per class), `character_traits_limit`, the paths to the windows kept elsewhere
+  (`main_view_settings` to `pdx_array_count`) and `Toasts::application` have no Windows rows: the screens there find
   their windows by name, as before, and the character window's Traits group reads only the traits shown.
 - **The loader's fault report (2026-11-20)**: the Mac's names the faulting pc and return address; the Windows guard
   does not yet (`src/win/loader.cpp`). `Services::guarded` (abi 5) is shared and builds there, not tried in the VM.

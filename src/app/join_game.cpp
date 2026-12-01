@@ -87,7 +87,10 @@ Row read_row(Widget button) {
 
 class JoinGameScreen : public ModelledScreen {
  public:
-  JoinGameScreen() : ModelledScreen("join_game", kLayer, kSurface) { also_claim(kViewLayer, kView); }
+  JoinGameScreen() : ModelledScreen("join_game", kLayer, kSurface) {
+    known_by({"join_game"});
+    also_known_by("CJominiFrontEndMultiplayerView", kViewLayer, kView);
+  }
   core::Key initial_focus_stop() const override { return core::Key("games"); }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {

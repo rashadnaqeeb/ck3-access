@@ -91,7 +91,7 @@ std::vector<Segment> segments(Widget grid) {
 
 class SettingsScreen : public ModelledScreen {
  public:
-  SettingsScreen() : ModelledScreen("settings", kLayer, kSurface) {}
+  SettingsScreen() : ModelledScreen("settings", kLayer, kSurface) { known_by({"settings"}); }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     surface_ = surface;

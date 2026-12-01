@@ -6,6 +6,7 @@
 // possible"). Read through the game binding (game/binding.h); nothing is called. Game thread only.
 #include <optional>
 #include <string_view>
+#include <vector>
 
 #include "game/gui.h"
 
@@ -14,10 +15,16 @@ struct Services;
 namespace ck3::game::views {
 
 bool init(const Services* sv);
-// The window of the view of class `cls` ("CCharacterWindow", "CFrontEndMainView"), in the interface that is up (a
-// game's or the front end's). Null when the view has no window now (not built yet). nullopt when it cannot be known:
-// this build's binding does not know the view, the object there is not of that class, or that interface is not up.
-std::optional<Widget> window(std::string_view cls);
+// The windows of a view, in the interface that is up (a game's or the front end's): `id` is a view's class
+// ("CCharacterWindow", "CFrontEndMainView": one of the handlers' own lists), or a window the game keeps elsewhere,
+// found through the objects that hold it, each checked by its class where it has one: "settings" (the main view's
+// or the in-game menu's), "game_rules", "encyclopedia", "achievements" (the interface application's), "join_game"
+// (the multiplayer view's server browser), "lobby", "account" (the login view), "events" (every event window
+// open: the message pop-up handler's). Empty when it has none now; nullopt when it cannot be known: this build's
+// binding does not know the way, an object on it is not of its class, or that interface is not up.
+std::optional<std::vector<Widget>> windows(std::string_view id);
+// The first of them, or null for none.
+std::optional<Widget> window(std::string_view id);
 // Whether the character window shows all of a character's traits (its "Click to expand"), not the first five; nullopt
 // when it cannot be known.
 std::optional<bool> character_traits_expanded();

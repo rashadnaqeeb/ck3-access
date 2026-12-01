@@ -27,7 +27,7 @@ using game::Widget;
 
 class LobbyScreen : public ModelledScreen {
  public:
-  LobbyScreen() : ModelledScreen("lobby", "_layer_", "lobbyview", 1) {}
+  LobbyScreen() : ModelledScreen("lobby", "_layer_", "lobbyview", 1) { known_by({"lobby"}); }
   std::string screen_name() const override { return loc::text("screen.lobby"); }
   core::Key initial_focus_stop() const override { return core::Key("character"); }
 

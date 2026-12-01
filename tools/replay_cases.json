@@ -13,7 +13,8 @@
     "tab",
     "tab down down",
     "tab down down right",
-    "tab down down enter"
+    "tab down down enter",
+    "mod:rename:jomini_settings_window:modded"
   ],
   "settings.game": [
     "tab down",
@@ -23,7 +24,8 @@
     "end",
     "home",
     "home enter",
-    "tab"
+    "tab",
+    "mod:rename:game_rules:modded"
   ],
   "load_game": [
     "down",
@@ -37,14 +39,17 @@
   "encyclopedia": [
     "tab",
     "tab down down",
-    "tab down space"
+    "tab down space",
+    "mod:rename:jomini_encyclopedia:modded"
   ],
   "achievements": [
     "down down right",
-    "tab"
+    "tab",
+    "mod:rename:achievements_window:modded"
   ],
   "join_game": [
-    "tab"
+    "tab",
+    "mod:rename:JominiServerBrowser:modded"
   ],
   "host_game": [
     "tab",
@@ -110,13 +115,15 @@
     "down",
     "tab",
     "1 enter",
-    "mod:add:character_event/option_grid:Modded_Option"
+    "mod:add:character_event/option_grid:Modded_Option",
+    "mod:rename:character_event:modded_event"
   ],
   "game.toast": [
     "down",
     "down enter",
     "space",
-    "fail:mod.toast"
+    "fail:mod.toast",
+    "mod:rename:toast_container_widget:modded"
   ],
   "game.message_popup": [
     "down",
@@ -161,7 +168,8 @@
   ],
   "game.lobby": [
     "tab",
-    "down"
+    "down",
+    "mod:rename:lobbyview:modded"
   ],
   "game.tutorial": [
     "down",
@@ -201,7 +209,8 @@
   ],
   "account": [
     "down",
-    "tab"
+    "tab",
+    "mod:rename:login_window:modded"
   ],
   "game.map_county": [
     "down",

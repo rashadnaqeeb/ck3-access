@@ -64,9 +64,9 @@ bool surfaces_stale();
 // claims when it gives up.
 void claim_view(const std::string& cls);
 void release_view(const std::string& cls);
-// The window of a claimed view as read this tick: null when the view has none now, nullopt when the game cannot say
-// (this platform's binding, an older snapshot): then the screen goes by its surface's name.
-std::optional<game::Widget> view_now(const std::string& cls);
+// The windows of a claimed view (game/views.h, windows) as read this tick: empty when it has none now, nullopt when
+// the game cannot say (this platform's binding, an older snapshot): then the screen goes by its surface's name.
+std::optional<std::vector<game::Widget>> view_now(const std::string& cls);
 // The surface with this layer and name as last read; its widget is null when it is not showing.
 game::Surface showing(const std::string& layer, const std::string& name);
 int current_frame();

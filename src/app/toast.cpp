@@ -6,6 +6,7 @@
 #include "app/app.h"
 #include "app/hud_rows.h"
 #include "app/mod_screen.h"
+#include "app/modelled_screen.h"
 #include "app/screens.h"
 #include "app/surface_screen.h"
 #include "core/controls.h"
@@ -20,7 +21,8 @@ namespace {
 using game::Widget;
 namespace controls = core::controls;
 
-game::Surface toast_surface() { return hud_rows::part("toasts", "toast_container_widget"); }
+// By the toasts' own view (game/views.h) where the game can say, else by its name.
+game::Surface toast_surface() { return ModelledScreen::surface_of("CToastMessageHandler", "toasts", "toast_container_widget"); }
 
 
 class ToastScreen : public core::Screen {
@@ -49,7 +51,8 @@ class ToastScreen : public core::Screen {
 
  private:
   void model(core::GraphBuilder& b) {
-    const game::Surface s = hud_rows::part("toasts", "toast_container_widget", parts_);
+    game::Surface s = toast_surface();
+    if (!game::is_widget(s.widget)) s = hud_rows::part("toasts", "toast_container_widget", parts_);   // says what is gone
     if (!game::is_widget(s.widget)) return;
     const Widget content = parts_.find(s.widget, "toast_content");
     if (!content) return;
@@ -132,6 +135,9 @@ class ToastScreen : public core::Screen {
 
 }  // namespace
 
-void register_toast(core::ScreenManager& screens) { screens.register_screen(std::make_unique<ToastScreen>()); }
+void register_toast(core::ScreenManager& screens) {
+  claim_view("CToastMessageHandler");   // the pop-up reads it; the fallback leaves it, whatever its name
+  screens.register_screen(std::make_unique<ToastScreen>());
+}
 
 }  // namespace ck3::app

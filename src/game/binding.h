@@ -312,6 +312,25 @@ struct Layout {
   size_t frontend_views = kUnknown;        // the first of the front end's views, CFrontEndInterfaceHandler (pointers)
   int frontend_view_count = 0;             // how many follow it
   size_t character_traits_limit = kUnknown;   // int, CCharacterWindow: how many traits it shows, 0 for all
+  // Windows the game keeps elsewhere than in its handlers' lists (game/views.h)
+  size_t main_view_settings = kUnknown;      // CJominiSettingsWindow*, CFrontEndMainView
+  size_t pause_menu_settings = kUnknown;     // CJominiSettingsWindow*, CPauseMenu
+  size_t interface_game_rules = kUnknown;    // CJominiGameRulesGui*, CInterfaceApplication
+  size_t interface_encyclopedia = kUnknown;  // CJominiEncyclopedia*, CInterfaceApplication
+  size_t interface_achievements = kUnknown;  // CJominiAchievementUI*, CInterfaceApplication
+  size_t achievements_window = kUnknown;     // CJominiAchievementWindow*, CJominiAchievementUI
+  size_t mp_view_server_browser = kUnknown;  // a CJominiServerBrowserGui inside CJominiFrontEndMultiplayerView
+  size_t handler_mp = kUnknown;              // a CJominiMultiplayerIngameInterfaceHandler inside CIngameInterfaceHandler
+  size_t mp_lobby = kUnknown;                // CJominiMultiplayerLobbyView*, CJominiMultiplayerIngameInterfaceHandler
+  size_t main_view_account = kUnknown;       // CAccountStatusWidget*, CFrontEndMainView
+  size_t account_login = kUnknown;           // CLoginView*, CAccountStatusWidget
+  size_t handler_login = kUnknown;           // CLoginView*, CIngameInterfaceHandler
+  size_t ingame_idler_gfx = kUnknown;        // CIngameInterfaceIdlerGfx*, the in-game idler (the application's idler)
+  size_t ingame_gfx_popups = kUnknown;       // CMessagePopupHandler*, CIngameInterfaceIdlerGfx
+  size_t popups_events = kUnknown;           // CPdxArray<CEventWindow*>, CMessagePopupHandler (inside it)
+  size_t popups_splash = kUnknown;           // CSplashWindow*, CMessagePopupHandler: a full-screen event
+  size_t event_window_widget = kUnknown;     // CPdxGuiWidget*, CEventWindow and CSplashWindow (their base's view_widget)
+  size_t pdx_array_count = kUnknown;         // int, a CPdxArray: its count, after the data pointer and the capacity
   const IngameView* window_views = nullptr;   // the in-game views of the modelled windows
   size_t window_view_count = 0;
   size_t memories_descending = kUnknown;   // bool, CMemoriesWindow: the list is in descending order (newest first)

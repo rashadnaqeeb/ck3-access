@@ -1,5 +1,6 @@
 #include "app/surface_screen.h"
 
+#include <algorithm>
 #include <chrono>
 #include <map>
 #include <set>
@@ -16,7 +17,7 @@ std::vector<game::Surface> g_surfaces;
 std::set<std::string> g_known, g_claimed;
 // The views the modelled screens know their windows by: each class, whether its claim stands (not given up), and its
 // window as read this tick.
-struct ViewClaim { bool claimed = true; std::optional<game::Widget> window; };
+struct ViewClaim { bool claimed = true; std::optional<std::vector<game::Widget>> windows; };
 std::map<std::string, ViewClaim> g_views;
 bool g_base_registered = false;
 int g_frame = 0;
@@ -82,7 +83,7 @@ const PanelWindow* panel_window(const std::string& layer, const std::string& nam
 bool claimed(const game::Surface& s) {
   if (g_claimed.count(surface_key(s.layer, s.name))) return true;
   for (const auto& [cls, v] : g_views)
-    if (v.claimed && v.window && *v.window == s.widget) return true;
+    if (v.claimed && v.windows && std::find(v.windows->begin(), v.windows->end(), s.widget) != v.windows->end()) return true;
   return false;
 }
 
@@ -206,7 +207,7 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
   }
   for (game::Surface& s : now)
     if (panel_window(s.layer, s.name)) s.window = true;
-  for (auto& [cls, v] : g_views) v.window = game::views::window(cls);
+  for (auto& [cls, v] : g_views) v.windows = game::views::windows(cls);
   g_surfaces = std::move(now);
   for (const game::Surface& s : g_surfaces) {
     if (!s.window || claimed(s) || !g_known.insert(surface_key(s.layer, s.name)).second) continue;
@@ -220,9 +221,9 @@ void release_view(const std::string& cls) {
   g_views[cls].claimed = false;
   g_stale = true;
 }
-std::optional<game::Widget> view_now(const std::string& cls) {
+std::optional<std::vector<game::Widget>> view_now(const std::string& cls) {
   const auto it = g_views.find(cls);
-  return it == g_views.end() ? std::nullopt : it->second.window;
+  return it == g_views.end() ? std::nullopt : it->second.windows;
 }
 void release(const std::string& layer, const std::string& name) {
   g_claimed.erase(surface_key(layer, name));
