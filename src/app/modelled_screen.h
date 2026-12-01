@@ -94,6 +94,8 @@ void build_checked(core::GraphBuilder& b, Parts& parts, std::string_view key, co
 // last stop, "Other", as the fallback reads it. `logged_last`: what it last logged, so each change is logged once.
 void sweep(core::GraphBuilder& b, ItemNodes& nodes, const std::vector<game::Surface>& surfaces, std::string_view key,
            std::string& logged_last);
+// Dev (`core sweep off|on`): the sweep left out, to measure what it costs a frame.
+void set_sweeping(bool on);
 // For what reads the game with no screen of its own (the announcer): when `parts` found something missing, logs it
 // once and lists it in ModelledScreen::give_ups(). Whether anything is missing.
 bool report_missing(Parts& parts, std::string_view key);
@@ -119,6 +121,8 @@ class ModelledScreen : public core::Screen {
   // Every time a model gave its surface back since the core started: "settings: not found: tabs" (`core screens`
   // lists them; the walk fails on one).
   static const std::vector<std::string>& give_ups();
+  // Whether the screen with this key has given its surface to the fallback now (until the surface closes).
+  static bool given_up_now(std::string_view key);
 
  protected:
   // The screen's content, read from `surface` (checked: its widget is on screen).
@@ -138,6 +142,11 @@ class ModelledScreen : public core::Screen {
   // view, the screen finds its surface by the game's own object, whatever a mod names the window or another window it
   // gives that name; where the game cannot say (the binding, an older snapshot), by the surface's name.
   void known_by(std::vector<std::string> view_classes);
+  // A second surface this screen reads (also_claim), known by its view too.
+  void also_known_by(std::string view_class, std::string layer, std::string surface);
+  // The surface of view `cls` showing now (by the view where the game can say, else by `layer`/`name`); its widget
+  // is null when it is not showing.
+  static game::Surface surface_of(const std::string& cls, const std::string& layer, const std::string& name);
   // The model's part finder (Parts above), and its calls by their old names.
   Parts& parts() { return parts_; }
   void missing(std::string_view what) { parts_.missing(what); }
@@ -150,11 +159,15 @@ class ModelledScreen : public core::Screen {
   static game::Widget optional_part(game::Widget under, std::string_view name) { return Parts::optional(under, name); }
   // The screen's surface as last read; its widget is null when it is not showing.
   game::Surface surface_now() const;
+  // Whether the window of view `cls` shows now (by the view where the game can say, else by `layer`/`name`).
+  static bool window_shown(const std::string& cls, const std::string& layer, const std::string& name);
 
  private:
   std::string key_, layer_name_, surface_name_;
   std::vector<std::pair<std::string, std::string>> claims_;
   std::vector<std::string> views_;   // known_by
+  std::vector<std::string> also_views_;   // also_known_by
+  std::vector<std::string> claim_views_;  // the view of each of claims_ known by one (also_known_by), else empty
   int fixed_layer_ = 0, order_ = 0;
   Parts parts_;                     // what the build in progress found missing
   ItemNodes sweep_nodes_{*this};    // the sweep's rows

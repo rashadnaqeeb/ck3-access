@@ -31,12 +31,25 @@ std::chrono::steady_clock::time_point g_build_first;   // the first read of this
 int g_build_changes = 0;
 // The front end's views: children of the base layer. The game shows one at a time, two while one fades into the
 // other, and all of them at once only while it builds the front end, at start-up and on leaving a game (LIVE
-// 2026-11-19). A view a mod renames is not counted: at worst the building is read.
+// 2026-11-19). Counted by the game's own view objects (game/views.h), whatever a mod names their windows; where the
+// game cannot say (this platform's binding), by the windows' names, and a view a mod renamed is then not counted: at
+// worst the building is read.
+constexpr const char* kFrontEndViewClasses[] = {"CFrontEndMainView", "CJominiFrontEndMultiplayerView", "CFrontEndLoadView",
+                                                "CFrontEndGameSetupView", "CJominiFrontEndCreditsView"};
 constexpr const char* kFrontEndViews[] = {"mainmenu_panel_bottom", "JominiMultiplayerView", "mainmenu_load",
                                           "frontend_bookmarks", "JominiFrontEndCreditsView"};
 constexpr int kBuildingViews = 3;
 int front_end_views(const std::vector<game::Surface>& surfaces) {
   int n = 0;
+  bool known = false;
+  for (const char* cls : kFrontEndViewClasses) {
+    const std::optional<game::Widget> w = game::views::window(cls);
+    if (!w) continue;
+    known = true;
+    for (const game::Surface& s : surfaces)
+      if (*w && s.widget == *w) n++;
+  }
+  if (known) return n;
   for (const game::Surface& s : surfaces)
     if (s.layer == "_layer_")
       for (const char* view : kFrontEndViews)

@@ -240,7 +240,7 @@ bool orders_bound() {
 // The in-game handler while the plain map has it (no pick running); null otherwise.
 void* plain_map_handler() {
   const binding::Table& t = binding::table();
-  void* h = t.toasts.ingame_handler();
+  void* h = binding::ingame_handler();
   return h && at<int>(h, t.at.handler_gui_mode) == t.at.plain_map_mode ? h : nullptr;
 }
 
@@ -382,7 +382,7 @@ void show(const Place& p, Source& source) {
   if (!bound()) return;
   const binding::Table& t = binding::table();
   if (!t.toasts.ingame_handler || !binding::known(t.at.handler_camera) || !binding::known(t.at.camera_step)) return;
-  void* handler = t.toasts.ingame_handler();
+  void* handler = binding::ingame_handler();
   if (!handler) return;
   void* camera = at<void*>(handler, t.at.handler_camera);
   if (!camera) return;
@@ -474,7 +474,7 @@ void* pick_window(TitlePick* which) {
       !binding::known(a.ingame_views) || !binding::known(a.pick_confirmation) || a.grant_titles_view < 0 ||
       a.revoke_title_view < 0)
     return nullptr;
-  void* h = t.toasts.ingame_handler();
+  void* h = binding::ingame_handler();
   if (!h) return nullptr;
   const int mode = at<int>(h, a.handler_gui_mode);
   int view = -1;

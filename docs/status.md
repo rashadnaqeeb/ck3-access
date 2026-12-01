@@ -59,7 +59,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   pop-up windows) is found by that view, not by its name (Mac; walked front end and in game 2026-12-01; replayed
   with the character window and the main menu renamed: each still read by its own model). The hub
   sweeps the bottom and top bars too: in the game as it ships that reads one button the hub had missed,
-  Constructions, in "Other".
+  Constructions, in "Other". The sweep costs about 0.05 ms a frame on average in the character window's Courtiers
+  (273 rows: 0.56 ms without it, 0.61 with; `core sweep off|on`), less elsewhere. The front end's "being built"
+  is told by its views too.
 - **The launcher** (`src/launcher/`; `CK3 Access.app` on the Mac, `CK3Access.exe` on Windows): playsets, DLC and
   mods in native lists, Play writes `dlc_load.json` and the Workshop mods' descriptors and starts the game with the
   loader (Mac: `DYLD_INSERT_LIBRARIES`; Windows: loaded into the suspended game, the game's folder untouched). Its

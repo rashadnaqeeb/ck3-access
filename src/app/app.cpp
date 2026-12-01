@@ -393,6 +393,11 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
     }
     return true;
   }
+  if (name == "sweep") {   // dev: `sweep off` leaves the sweep out (to measure its cost), `sweep on` puts it back
+    set_sweeping(arg != "off");
+    sv->out(sink, "the sweep is %s\n", arg == "off" ? "off" : "on");
+    return true;
+  }
   if (name == "views") {   // each view the screens may know their windows by, and the surface its window is
     static const char* const kClasses[] = {
         "CFrontEndMainView", "CJominiFrontEndMultiplayerView", "CFrontEndLoadView", "CFrontEndGameSetupView",

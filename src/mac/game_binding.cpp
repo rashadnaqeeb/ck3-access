@@ -413,6 +413,11 @@ void bind(const Services* sv) {
   Toasts& toasts = g_table.toasts;
   const Lookup toast{sv, &g_table.toasts_missing};
   toast(toasts.ingame_handler, "__Z40GetCurrentIngameInterfaceHandlerIfIngamev");
+  // CApplication::AccessInstancePtr (read whole 2026-12-01): static, returns the global pApplicationInstance, writes
+  //   nothing. GetCurrentIngameInterfaceHandlerIfIngame reads that instance's +0x190 without checking it (through
+  //   CJominiApplication::GetJominiInstancePtr, a tail call to it): null at start-up, it faulted the first tick
+  //   (2026-12-01). Asked first: binding::ingame_handler().
+  toast(toasts.application, "__ZN12CApplication17AccessInstancePtrEv");
   toast(toasts.start_delaying, "__ZN20CToastMessageHandler20StartDelayingMessageEv");
   toast(toasts.stop_delaying, "__ZN20CToastMessageHandler19StopDelayingMessageEv");
   toast(toasts.dismiss, "__ZN20CToastMessageHandler14DismissMessageEv");

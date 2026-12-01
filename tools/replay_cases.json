@@ -101,7 +101,8 @@
     "down",
     "down down",
     "end",
-    "space"
+    "space",
+    "mod:rename:memories_window/paper_contract:modded_paper"
   ],
   "game.event": [
     "2",

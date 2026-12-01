@@ -760,6 +760,9 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - **The character window's traits** (read whole 2026-12-01; LIVE): `CCharacterWindow`+0xb28 is how many trait icons
   it shows, 5, or 0 for all; `ToggleExpandedTraits` (the "Click to expand" button after the icons) flips it, and
   `Show` sets 5 when the window was not already shown.
+- **`GetCurrentIngameInterfaceHandlerIfIngame()` faults before the application exists** (2026-12-01, LIVE: signal 11
+  at 0x190 on the core's first tick at start-up): it reads `CApplication::AccessInstancePtr()`+0x190 unchecked. The
+  mod asks `AccessInstancePtr` first (`binding::ingame_handler()`).
 - **A game is being played** when `GetCurrentIngameInterfaceHandlerIfIngame()` is not null (read whole
   2026-11-20 for the toasts: null outside a game, the application's state not 4 or the idler's gfx not a
   `CIngameInterfaceIdlerGfx`): the mod's test, `game::hud::in_game` (2026-12-01; an interface mod cannot change

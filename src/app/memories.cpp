@@ -60,7 +60,9 @@ bool MemoriesPart::build(core::GraphBuilder& b, const game::Surface& s, const st
   frame_ = current_frame();
   close_row_.reset();
   const Widget window = s.widget;
-  const Widget paper = parts.find(window, "paper_contract");
+  // essential: without it the memories cannot be told from the rest of the window, and a window that gives up is read
+  // whole by the fallback (the memories window is not one of those the character window's sweep reads)
+  const Widget paper = parts.essential(window, "paper_contract");
   if (!paper) return false;
   const std::string name = title(s);
 
@@ -200,12 +202,12 @@ class MemoriesScreen : public ModelledScreen {
   }
 
  protected:
-  // While the character window is open, the memories are its stop, not a screen.
-  // (Read live, as the character window's own screen does: it goes the moment the window is hidden, and so the
-  // memories are taken up then, not after the window beneath has been heard.)
+  // While the character window is open, and read by its own model, the memories are its stop, not a screen. (Read
+  // live, as the character window's own screen does: it goes the moment the window is hidden, and so the memories are
+  // taken up then, not after the window beneath has been heard.) A character window that gave up leaves them here,
+  // to this model or, failing it, the fallback.
   bool ready(const game::Surface&) override {
-    const game::Surface cw = showing("middle", "character_window");
-    return !(cw.widget && game::is_widget(cw.widget) && !game::hidden(cw.widget));
+    return !window_shown("CCharacterWindow", "middle", "character_window") || given_up_now("character_window");
   }
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     if (!need(surface.widget, "paper_contract")) return;

@@ -7,7 +7,7 @@ namespace ck3::game::hud {
 
 std::optional<bool> session_in_game() {
   const auto f = binding::table().toasts.ingame_handler;
-  return record::kept("hud.in_game", nullptr, "", f ? std::optional<bool>(f() != nullptr) : std::nullopt);
+  return record::kept("hud.in_game", nullptr, "", f ? std::optional<bool>(binding::ingame_handler() != nullptr) : std::nullopt);
 }
 
 int speed() {

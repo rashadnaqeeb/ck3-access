@@ -2052,3 +2052,23 @@ Five things that were rules without a tool behind them.
   path, so the replay's `mod:rename:character_window:...` keeps the model as the game would; both walks retaken and
   recorded (49 screens pass, every snapshot replays as the game read it). The hub also notes the top bar's
   Constructions button (its Screens stop lists that window); the "Other: Constructions" of the commit before is gone.
+
+## 2026-12-01 (later): the review's loose ends
+
+- A FAULT the engine-based in-game test brought: `GetCurrentIngameInterfaceHandlerIfIngame()` reads the
+  application instance unchecked, and the core asked it on its first tick at start-up, before there was one
+  (signal 11 at 0x190; the fault guard restarted the core, which said "ran into a problem and restarted" at every
+  launch). Every call now goes through `binding::ingame_handler()`, which asks `CApplication::AccessInstancePtr()`
+  first. LIVE: a launch with no fault.
+- The lost parts, screen by screen (every `part`, `part_text`, `expect` of the modelled screens): almost all only
+  leave out their own row, or put rows in a neighbouring stop (the pause menu's small buttons, Load's cloud box, the
+  lobby's heading), which the player still hears. One was the memories' `paper_contract`: without it the memories
+  window, which the character window's sweep does not read, was silent. It is essential now, and the memories
+  screen takes the window when the character window has given up (`given_up_now`), else the fallback does; it
+  finds the character window by its view (`window_shown`). The kill list is known by its view too
+  (`also_known_by`). Replay case: `mod:rename:memories_window/paper_contract`.
+- The front end being built is told by its views (`front_end_views`), the names only where the game cannot say.
+  LIVE: built and told apart at start-up ("through 2 different sets of surfaces").
+- The sweep's cost (`core sweep off|on`, LIVE, three pairs each): the hub 0.25 ms against 0.27; the character window
+  within the noise; its Courtiers list (273 rows) 0.56 ms against 0.62, worst 2.7 against 3.2.
+- Both walks retaken and recorded: every screen passes, every snapshot replays as the game read it.

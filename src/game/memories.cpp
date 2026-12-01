@@ -12,7 +12,7 @@ static std::optional<bool> newest_first_read() {
   if (!t.toasts.ingame_handler || !binding::known(t.at.ingame_views) || t.at.memories_view < 0 ||
       !binding::known(t.at.memories_descending))
     return std::nullopt;
-  const unsigned char* ingame = static_cast<const unsigned char*>(t.toasts.ingame_handler());
+  const unsigned char* ingame = static_cast<const unsigned char*>(binding::ingame_handler());
   if (!ingame) return std::nullopt;
   void* view = nullptr;
   std::memcpy(&view, ingame + t.at.ingame_views + static_cast<size_t>(t.at.memories_view) * sizeof(void*), sizeof view);

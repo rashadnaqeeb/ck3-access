@@ -24,7 +24,7 @@ CharacterWindowScreen::CharacterWindowScreen()
              [this](const std::string& key) { return view_of(key); },
              {"traits", "titles", "claims", "diplomacy", "modifiers"}) {
   known_by({"CCharacterWindow"});
-  also_claim(kLayer, "kill_list");
+  also_known_by("CKillListWindow", kLayer, "kill_list");
 }
 
 std::string CharacterWindowScreen::screen_name() const {
@@ -115,7 +115,7 @@ void CharacterWindowScreen::memories_stop(core::GraphBuilder& b) {
 // (character_table.h: how each died in place of age, relation, opinion). Opened by View Kills, focus goes to its
 // first character; closed while focus was in it, back to the button.
 game::Surface CharacterWindowScreen::kills_surface() {
-  game::Surface s = showing(kLayer, "kill_list");
+  game::Surface s = surface_of("CKillListWindow", kLayer, "kill_list");
   if (s.widget && (!game::is_widget(s.widget) || game::hidden(s.widget))) s.widget = nullptr;
   return s;
 }

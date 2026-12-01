@@ -47,7 +47,7 @@ std::optional<Widget> frontend(std::string_view cls) {
 const void* ingame_view(std::string_view cls) {
   const binding::Table& t = binding::table();
   if (!t.toasts.ingame_handler || !binding::known(t.at.ingame_views)) return nullptr;
-  const void* handler = t.toasts.ingame_handler();
+  const void* handler = binding::ingame_handler();
   for (size_t i = 0; handler && i < t.at.window_view_count; ++i) {
     if (cls != t.at.window_views[i].cls) continue;
     void* view = nullptr;
@@ -68,7 +68,7 @@ std::optional<Widget> window_read(std::string_view cls) {
   const binding::Table& t = binding::table();
   if (!binding::known(t.at.view_widget)) return std::nullopt;
   if (t.toasts.ingame_handler && binding::known(t.at.ingame_views))
-    if (t.toasts.ingame_handler()) {
+    if (binding::ingame_handler()) {
       const void* view = ingame_view(cls);
       return view ? widget_of(view) : std::nullopt;
     }

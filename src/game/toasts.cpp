@@ -13,7 +13,7 @@ void* handler() {
   const binding::Table& t = binding::table();
   if (!t.toasts_missing.empty() || !t.toasts.ingame_handler || !binding::known(t.at.ingame_views) || t.at.toast_view < 0)
     return nullptr;
-  const unsigned char* ingame = static_cast<const unsigned char*>(t.toasts.ingame_handler());
+  const unsigned char* ingame = static_cast<const unsigned char*>(binding::ingame_handler());
   if (!ingame) return nullptr;
   void* toasts = nullptr;
   std::memcpy(&toasts, ingame + t.at.ingame_views + static_cast<size_t>(t.at.toast_view) * sizeof(void*), sizeof toasts);
@@ -26,7 +26,7 @@ void* handler() {
 static int count_read() {
   const binding::Table& t = binding::table();
   if (!t.toasts_missing.empty() || !binding::known(t.at.toast_count)) return -1;
-  if (!t.toasts.ingame_handler || !t.toasts.ingame_handler()) return 0;
+  if (!t.toasts.ingame_handler || !binding::ingame_handler()) return 0;
   void* h = handler();
   if (!h) return -1;
   int n = 0;

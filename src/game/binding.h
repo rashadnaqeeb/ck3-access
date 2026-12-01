@@ -120,7 +120,8 @@ struct Session {
 // The toasts: the in-game interface's toast handler, held and dismissed the way its own toast does. All of these or
 // game/toasts.h is off (the toast then hides itself after the game's 11 seconds).
 struct Toasts {
-  void* (*ingame_handler)() = nullptr;          // GetCurrentIngameInterfaceHandlerIfIngame()
+  void* (*ingame_handler)() = nullptr;          // GetCurrentIngameInterfaceHandlerIfIngame(): call through ingame_handler()
+  void* (*application)() = nullptr;             // CApplication::AccessInstancePtr()
   void (*start_delaying)(void* toasts) = nullptr;   // CToastMessageHandler::StartDelayingMessage()
   void (*stop_delaying)(void* toasts) = nullptr;    // CToastMessageHandler::StopDelayingMessage()
   void (*dismiss)(void* toasts) = nullptr;          // CToastMessageHandler::DismissMessage()
@@ -415,6 +416,13 @@ struct Table {
 // layer that needs it stays off.
 void bind(const Services* sv);
 const Table& table();
+// The in-game interface's handler (GetCurrentIngameInterfaceHandlerIfIngame), asked only once the application
+// exists: the game's function reads it unchecked and faults before. Null outside a game, or where not bound.
+inline void* ingame_handler() {
+  const Toasts& t = table().toasts;
+  if (!t.ingame_handler || !t.application || !t.application()) return nullptr;
+  return t.ingame_handler();
+}
 
 // ---- 3: the platform's conventions --------------------------------------------------------------------------------
 // The classes the mod tells apart.
