@@ -75,8 +75,11 @@ worked through only when the user calls for Windows to be brought level.
   run there (the folder is created at the first change).
 - **The views behind the windows (2026-12-01)**: `at.view_widget`, `frontend_views`, `frontend_view_count`,
   `window_views` (EIngameView per class), `character_traits_limit`, the paths to the windows kept elsewhere
-  (`main_view_settings` to `pdx_array_count`) and `Toasts::application` have no Windows rows: the screens there find
-  their windows by name, as before, and the character window's Traits group reads only the traits shown.
+  (`main_view_settings` to `pdx_array_count`), the dialogs' (`frontend_gfx_popups`, `dialog_widget`, and
+  `binding::is_dialog`, a dynamic cast from CUpdateable to CGameDialog, which returns false there) and
+  `Toasts::application` have no Windows rows: the screens there find their windows by name, as before (a dialog of
+  another name than dialogs.gui's four goes to the fallback), and the character window's Traits group reads only the
+  traits shown.
 - **The loader's fault report (2026-11-20)**: the Mac's names the faulting pc and return address; the Windows guard
   does not yet (`src/win/loader.cpp`). `Services::guarded` (abi 5) is shared and builds there, not tried in the VM.
 - **Format links (2026-11-20)**: `Gui::text_tag_at`, `local_to_screen`, `tooltip_tag_kind`, `text_layout`, `is_text_gfx`,

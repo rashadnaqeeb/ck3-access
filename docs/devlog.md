@@ -2081,3 +2081,24 @@ Five things that were rules without a tool behind them.
   renamed: every one keeps its own model (`mod:rename` cases). The small dialogs stay on names: the game makes them
   in some seventy places and keeps no list. `tools/disasm.py` (and so `layout_check.py`) now takes the body with
   the code when a constructor's two bodies share its name.
+
+## 2026-12-02: the small dialogs found by the game's own list
+
+- I had said the game keeps no list of its small dialogs. It does: every function that makes one hands it to
+  `NPopups::AddToCurrentHandler`, which appends it to the current idler gfx's message pop-up handler, the same array
+  the event windows are in (game-facts, "Windows kept elsewhere"). `game::views::windows("dialogs")` reads it in a
+  game and in the front end and keeps what the compiler's dynamic cast says is a `CGameDialog`. LIVE: the front end's
+  list read (empty), and in the walk save Disband Army's confirmation listed and read by the dialog model.
+- Each dialogs.gui window keeps its own screen, now by the list and its name whatever the layer; a last dialog
+  screen reads any other (`dynasty_perk_confirmation_popup`, which went to the fallback; a later patch's new kind).
+  The named event screens are found by their list the same way. With several screens on one list, a screen that
+  gives up now gives back only its own window (`give_back`), not the whole list.
+- A walk scenario for a dialog at last (`game.dialog`: Disband Army on the army just raised; the walk leaves without
+  saving) with its replay cases, a renamed window among them (read by the last dialog screen).
+- Found on the way: a second in-game walk in the same game process failed at its first map scenario. The hub kept
+  where focus was from one game to the next, and the first scenario's keys assume the Character stop. The hub now
+  starts each game afresh on the Character stop (`initial_focus_stop`), which also lands there when the Character
+  panel fills in after the map's. LIVE: two in-game walks back to back, both pass; both walks recorded.
+- Also noted while reading: the windows the game's code makes by name cannot be renamed by a mod without the game
+  failing to make them, so the views' worth is against moved and same-named windows, and for kinds the mod does not
+  name, more than against renames.

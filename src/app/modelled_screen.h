@@ -178,6 +178,7 @@ class ModelledScreen : public core::Screen {
   ItemNodes sweep_nodes_{*this};    // the sweep's rows
   std::string swept_;               // what the sweep last logged
   bool given_up_ = false;           // until the surface closes
+  std::vector<std::pair<std::string, game::Widget>> given_back_;   // its windows of views given to the fallback
 };
 
 }  // namespace ck3::app

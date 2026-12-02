@@ -2,6 +2,10 @@
 // a title, a message, sometimes something to fill in, and one or two buttons. "Are you sure you want to delete the
 // preset?", "The game needs a restart", "Rename".
 //
+// Found by the game's own list of them (game/views.h, "dialogs": the pop-up handler keeps every CGameDialog the game
+// makes), whatever their layer: each window of dialogs.gui by its own screen, and any other dialog (the dynasty
+// perk's confirmation, a later patch's new kind, one a mod renamed) by the last, read the same way.
+//
 // After wotr-access's MessageModalScreen: the title is the screen's name, focus lands on the message so it is read
 // at once and can be read again (and its linked words followed), and each control after it is a stop of its own,
 // in the game's order. Escape is the game's own shortcut for the dialog's Cancel.
@@ -21,7 +25,9 @@ constexpr const char* kDialogs[] = {"basic_info_popup", "basic_confirmation_popu
 
 class DialogScreen : public ModelledScreen {
  public:
-  explicit DialogScreen(const std::string& surface) : ModelledScreen("dialog:" + surface, kLayer, surface) {}
+  explicit DialogScreen(const std::string& surface) : ModelledScreen("dialog:" + surface, kLayer, surface), name_(surface) {
+    known_by({"dialogs"});
+  }
 
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     surface_ = surface;
@@ -47,7 +53,16 @@ class DialogScreen : public ModelledScreen {
     }
   }
 
+ protected:
+  bool accepts(const game::Surface& s) const override {
+    if (!name_.empty()) return s.name == name_;
+    for (const char* d : kDialogs)
+      if (s.name == d) return false;   // one of the screens above has it
+    return true;
+  }
+
  private:
+  std::string name_;   // empty: every dialog the others do not take
   ItemNodes nodes_{*this};
   game::Surface surface_;
 };
@@ -87,6 +102,7 @@ class MenuDialogScreen : public ModelledScreen {
 void register_dialogs(core::ScreenManager& screens) {
   for (const char* name : kDialogs)
     screens.register_screen(std::make_unique<DialogScreen>(name));
+  screens.register_screen(std::make_unique<DialogScreen>(""));   // any other dialog
   screens.register_screen(std::make_unique<MenuDialogScreen>("exit_game", "ingame_resign_confirmation", "CResignConfirmationWindow"));
 }
 

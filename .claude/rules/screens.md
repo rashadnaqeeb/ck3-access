@@ -37,8 +37,9 @@ interface itself is `docs/game-facts.md` (read it before modelling a screen).
   surface by the game's own object, whatever a mod names the window, and the fallback leaves that window alone.
   A second window it reads: `also_known_by`; whether another view's window shows: `window_shown`, `surface_of`.
   A window the game keeps outside its handlers' lists is known by an id with its path in `game/views.cpp`
-  ("settings", "events"...): a new modelled window finds its owner first (`binary-research`), and only one the game
-  keeps no hold of (the small dialogs) goes by name.**
+  ("settings", "events", "dialogs"...): a new modelled window finds its owner first (`binary-research`). Several
+  screens may share one list (the events, the dialogs): each takes the windows it `accepts`, the last takes the rest,
+  and a screen that gives up gives back only its own window (`give_back`).**
   **A model finds every part by name through `Parts` (`part`, `part_text`, `need`,
   `essential`; `parts()` for a helper that builds a piece of the window). What a part NOT IN THE WINDOW AT ALL
   (hidden or shown) costs depends on the part (the user, 2026-12-01: a minor change by a mod costs a row, not the

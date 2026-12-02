@@ -114,6 +114,10 @@ INGAME = [
     # Military window (last: the raised army stays until the walk leaves without saving)
     ("game.army_window", ["key f3", "wait surface:windows_layer/military_view", "enter Raise All Armies@rows"],
      "army_window", []),
+    # a small dialog (CGameDialog, found by the game's own list of them): Disband Army on the army just raised (the walk
+    # leaves without saving; Escape is the dialog's Cancel)
+    ("game.dialog", ["key f3", "wait surface:windows_layer/military_view", "enter Raise All Armies@rows",
+                     "wait army_window", "enter Disband Army@rows"], "dialog:basic_confirmation_popup", []),
     # Grant Titles for a courtier (Toirdelbach, the third of the Courtiers table), its map open on the capital barony
     ("game.grant_titles", ["key f1", "wait character_window", "row Courtiers@tabs"] + ["key down"] * 7 +
      ["key backspace", "wait interaction_menu", "enter Grant Titles@interactions"], "grant_titles", []),

@@ -29,7 +29,11 @@ std::string option_action(int n) { return "event.option_" + std::to_string(n); }
 
 class EventScreen : public ModelledScreen {
  public:
-  explicit EventScreen(const char* window) : ModelledScreen(std::string("event:") + window, "events", window) {}
+  // Known by the game's own list of the event windows open, whatever their layer: this window by its name.
+  explicit EventScreen(const char* window)
+      : ModelledScreen(std::string("event:") + window, "events", window), window_(window) {
+    known_by({"events"});
+  }
   // The event's title when it has one (a letter has none: its first line says who it is to).
   std::string screen_name() const override {
     const game::Surface s = surface_now();
@@ -53,6 +57,7 @@ class EventScreen : public ModelledScreen {
   }
 
  protected:
+  bool accepts(const game::Surface& s) const override { return s.name == window_; }
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     const Widget grid = need(surface.widget, "option_grid");
     if (!grid) return;
@@ -103,6 +108,7 @@ class EventScreen : public ModelledScreen {
 
  private:
   std::string key_prefix() const { return std::string(key()) + "/"; }
+  std::string window_;
   ItemNodes nodes_{*this};
   std::vector<core::ControlId> options_;
 };
@@ -113,7 +119,7 @@ class EventScreen : public ModelledScreen {
 // event windows open (game/views.h, "events"), whatever its name, and read with the same model.
 class OtherEventScreen : public EventScreen {
  public:
-  OtherEventScreen() : EventScreen("") { known_by({"events"}); }
+  OtherEventScreen() : EventScreen("") {}
 
  protected:
   bool accepts(const game::Surface& s) const override {

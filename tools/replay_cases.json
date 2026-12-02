@@ -263,5 +263,11 @@
     "enter",
     "ctrl+down",
     "shift+tab"
+  ],
+  "game.dialog": [
+    "tab",
+    "shift+tab",
+    "mod:rename:basic_confirmation_popup:modded_dialog",
+    "mod:rename:basic_confirmation_popup/accept_button:modded_accept"
   ]
 }

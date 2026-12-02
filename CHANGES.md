@@ -12,6 +12,9 @@
 - The settings have an Input tab: every key of the mod can be changed there (`Enter` on a command, then the new
   key), added to or cleared (`Backspace`). The main game screen's list of screens says the keys you chose.
 - The character window's Traits group shows every trait: opening it presses the game's own "show all traits".
+- Every small confirmation the game shows is read as a dialog (title, message, then its buttons), including the ones
+  the mod did not know by name, such as confirming a dynasty legacy perk.
+- Loading a game starts on the main game screen's Character section, not where the previous game was left.
 
 - `F12` opens the mod's settings, from anywhere, in tabs. Map: which items a place says after its name (holder,
   direction, days, crossing, culture, faith, garrison, terrain, prosperity, winter severity) and in what order,

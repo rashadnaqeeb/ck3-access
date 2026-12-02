@@ -60,10 +60,12 @@ void release(const std::string& layer, const std::string& name);
 // screen beneath would have the keyboard for a tick or two and announce itself.
 bool surfaces_stale();
 // A surface a modelled screen knows by its VIEW (game/views.h: the game's own object behind the window, which no mod
-// can rename): the fallback stays away from that view's window whatever its name. Released with the screen's other
-// claims when it gives up.
+// can rename): the fallback stays away from that view's windows whatever their name. A screen that gives up gives
+// back its own window of the view (others share it: one dialog's model failing leaves the other dialogs' alone), and
+// takes it back when it closes.
 void claim_view(const std::string& cls);
-void release_view(const std::string& cls);
+void give_back(const std::string& cls, game::Widget window);
+void take_back(const std::string& cls, game::Widget window);
 // The windows of a claimed view (game/views.h, windows) as read this tick: empty when it has none now, nullopt when
 // the game cannot say (this platform's binding, an older snapshot): then the screen goes by its surface's name.
 std::optional<std::vector<game::Widget>> view_now(const std::string& cls);

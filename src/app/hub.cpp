@@ -145,14 +145,24 @@ class HubScreen : public core::Screen {
   bool is_active() override {
     if (!game::hud::in_game()) {
       map_.reset();   // a game left: its places are not the next one's
+      left_game_ = true;
       return false;
     }
     // Neither waits for a bar a mod renamed (game/hud.h): what the HUD lacks is said by build_checked.
-    return game::hud::shown() && game::hud::ready();
+    const bool up = game::hud::shown() && game::hud::ready();
+    if (up && left_game_) {   // a new game (the hub was off the stack since the last): it starts afresh
+      left_game_ = false;
+      if (screen_closed_) screen_closed_(this);
+    }
+    return up;
   }
   int layer() const override { return 1; }   // over the fallback's base screen, under every window
   bool wrap() const override { return true; }
+  // Where focus was is kept while a window covers the hub, not from one game to the next (is_active): a game starts
+  // on the Character stop, which lands there even when its panel fills in a frame after the map's (the walk found
+  // focus where the last game left it, 2026-12-02).
   bool keep_state_on_pop() const override { return true; }
+  core::Key initial_focus_stop() const override { return core::Key("character"); }
   // No name: arriving, and coming back from a window, says the row focus lands on (the user, 2026-11-20: not the
   // date and the pause, which Shift+T says).
   // Escape is the game's: the in-game menu.
@@ -179,6 +189,7 @@ class HubScreen : public core::Screen {
   }
 
  private:
+  bool left_game_ = true;   // no game since the hub was last up: the next one starts afresh
   void model(core::GraphBuilder& b) {
     character(b);
     map(b);

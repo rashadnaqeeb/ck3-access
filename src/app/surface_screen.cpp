@@ -17,7 +17,9 @@ std::vector<game::Surface> g_surfaces;
 std::set<std::string> g_known, g_claimed;
 // The views the modelled screens know their windows by: each class, whether its claim stands (not given up), and its
 // window as read this tick.
-struct ViewClaim { bool claimed = true; std::optional<std::vector<game::Widget>> windows; };
+// A view's windows as read this tick, and those of them given back to the fallback by a screen that gave up (compared,
+// never read: a screen takes its own back when its window closes).
+struct ViewClaim { std::set<game::Widget> given_back; std::optional<std::vector<game::Widget>> windows; };
 std::map<std::string, ViewClaim> g_views;
 bool g_base_registered = false;
 int g_frame = 0;
@@ -83,7 +85,9 @@ const PanelWindow* panel_window(const std::string& layer, const std::string& nam
 bool claimed(const game::Surface& s) {
   if (g_claimed.count(surface_key(s.layer, s.name))) return true;
   for (const auto& [cls, v] : g_views)
-    if (v.claimed && v.windows && std::find(v.windows->begin(), v.windows->end(), s.widget) != v.windows->end()) return true;
+    if (v.windows && std::find(v.windows->begin(), v.windows->end(), s.widget) != v.windows->end() &&
+        !v.given_back.count(s.widget))
+      return true;
   return false;
 }
 
@@ -216,11 +220,13 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
 }
 
 void claim(const std::string& layer, const std::string& name) { g_claimed.insert(surface_key(layer, name)); }
-void claim_view(const std::string& cls) { g_views[cls].claimed = true; }
-void release_view(const std::string& cls) {
-  g_views[cls].claimed = false;
+void claim_view(const std::string& cls) { g_views[cls]; }
+void give_back(const std::string& cls, game::Widget window) {
+  if (!window) return;
+  g_views[cls].given_back.insert(window);
   g_stale = true;
 }
+void take_back(const std::string& cls, game::Widget window) { g_views[cls].given_back.erase(window); }
 std::optional<std::vector<game::Widget>> view_now(const std::string& cls) {
   const auto it = g_views.find(cls);
   return it == g_views.end() ? std::nullopt : it->second.windows;

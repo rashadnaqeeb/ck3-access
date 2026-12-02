@@ -90,8 +90,8 @@ bool ModelledScreen::is_active() {
     if (given_up_) {
       g_given_up_now.erase(key_);
       for (const auto& [layer, surface] : claims_) claim(layer, surface);
-      for (const std::string& cls : views_) claim_view(cls);
-      for (const std::string& cls : also_views_) claim_view(cls);
+      for (const auto& [cls, w] : given_back_) take_back(cls, w);
+      given_back_.clear();
     }
     given_up_ = false;
     return false;
@@ -289,8 +289,12 @@ void ModelledScreen::build(core::GraphBuilder& b) {
   g_given_up_now.insert(key_);
   g_give_ups.push_back(key_ + ": not found: " + lost);
   for (const auto& [layer, surface] : claims_) release(layer, surface);
-  for (const std::string& cls : views_) release_view(cls);
-  for (const std::string& cls : also_views_) release_view(cls);
+  given_back_.clear();
+  for (const std::string& cls : views_) given_back_.emplace_back(cls, s.widget);
+  for (std::size_t c = 1; c < claims_.size(); ++c)
+    if (!claim_views_[c].empty())
+      given_back_.emplace_back(claim_views_[c], surface_of(claim_views_[c], claims_[c].first, claims_[c].second).widget);
+  for (const auto& [cls, w] : given_back_) give_back(cls, w);
   log_line("screen " + key_ + ": THE MODEL DOES NOT FIT what the game shows in " + layer_name_ + "/" + surface_name_ + ": " +
            "not found: " + lost +
            ". The fallback reads the surface until it closes. (A game patch, or a mod of the game's interface?)");

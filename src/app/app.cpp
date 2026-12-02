@@ -406,7 +406,7 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
         "CRevokeTitleInteractionWindow", "CPauseMenu", "CLoadIngameWindow", "CSaveGameWindow",
         "CResignConfirmationWindow", "CTutorialWindow", "CKillListWindow", "CMemoriesWindow", "CMessagePopupWindow",
         "CToastMessageHandler", "settings", "game_rules", "encyclopedia", "achievements", "join_game", "lobby", "account",
-        "events"};
+        "events", "dialogs"};
     for (const char* cls : kClasses) {
       const std::optional<std::vector<game::Widget>> ws = game::views::windows(cls);
       std::string where = !ws ? "cannot be known" : ws->empty() ? "no window" : "";

@@ -768,8 +768,19 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   `CEventWindow` in an array at +0x18 (count +0x24) and a full-screen event's `CSplashWindow` at +0x10; their window
   is at +0x70 (the base inside them at +0x10). LIVE: a character event and a letter open at once, both listed.
   The toasts' `CToastMessageHandler` (in-game view 0x7d) has `toast_container_widget` as its window. The game's small
-  dialogs (`CBasicConfirmationPopup` and its kind) are made in some seventy places and kept, reference-counted, by
-  whatever opened them: no list of them to read.
+  dialogs (`CGameDialog`: `CBasicConfirmationPopup`, `CBasicInfoPopup`, `CImageInfoPopup`, `CRenamePopup`,
+  `CDynastyPerkConfirmationWindow`, and the classes below them) are made in some seventy places, and every one that
+  makes one hands it to `NPopups::AddToCurrentHandler` (read whole 2026-12-02; 86 callers): it appends a
+  `CPdxScopedPtr<CUpdateable>` to the CURRENT idler gfx's `CMessagePopupHandler` array at +0x18, the event windows'
+  array (in a game the `CIngameInterfaceIdlerGfx`'s +0x28, in the front end the `CFrontendInterfaceIdlerGfx`'s +0x10,
+  made in its constructor). A `CGameDialog` is a `CUpdateable` at 0 with its `CPdxGuiReloadableWidgetBase` at +0x10,
+  so its window is at +0x70 (`IsShown`); the mod tells it from an event window with the compiler's dynamic cast.
+  `CGameDialog::Setup` also makes the dialog the window's data context (`SetDataContexts(null, this,
+  SPdxDataType<CGameDialog>)`: widget +0xe0 the data properties, their contexts an array at +0xa8 of 0x30 each, the
+  type index at +0x28), a second way to know one, not used. The window is made by name from the .gui file
+  (`PdxGuiCreateWidget(context, file, name)`), so a mod cannot rename a C++-made window without the game failing to
+  make it: what a mod CAN do is move it (another layer), or name another window the same. LIVE 2026-12-02: Disband
+  Army's confirmation listed by `core views` in a game ("dialogs"); the front end's list read, empty.
 - **The character window's traits** (read whole 2026-12-01; LIVE): `CCharacterWindow`+0xb28 is how many trait icons
   it shows, 5, or 0 for all; `ToggleExpandedTraits` (the "Click to expand" button after the icons) flips it, and
   `Show` sets 5 when the window was not already shown.

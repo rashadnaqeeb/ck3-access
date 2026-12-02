@@ -49,8 +49,6 @@ UNWALKED = {
     "mod_settings.capture": "taking a new key for an action: it waits for the next real key and would rebind one; "
                             "driven by hand (devlog 2026-12-01)",
     "building": "the front end being built: over before the walk can reach anything",
-    "dialog:": "the game's small confirmations (delete a save, overwrite one, rename): every way the walk knows to open "
-               "one is a step from changing a save; the exit dialog, a dialog of its own, is walked",
 }
 KEY = re.compile(r'(?:ModelledScreen|ModScreen|RowsScreen>)\("([a-z_.:]+)"|key\(\) const override \{ return "([a-z_.:]+)"')
 

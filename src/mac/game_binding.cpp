@@ -29,6 +29,8 @@ Table g_table;
 const void* g_typeinfo[10] = {};   // by Class
 const void* g_gfx_typeinfo = nullptr;        // CPdxGuiGfxType
 const void* g_text_gfx_typeinfo = nullptr;   // CPdxGuiGfxTypeTextWidget
+const void* g_updateable_typeinfo = nullptr;  // CUpdateable: what the pop-up handler keeps
+const void* g_dialog_typeinfo = nullptr;      // CGameDialog: the small dialogs' base
 const char* g_toggle_gfx = nullptr;   // the class keys of the two drawing classes with a "pressed in" flag,
 const char* g_updown_gfx = nullptr;   //   learned the first time one is met
 std::unordered_map<uintptr_t, const char*> g_known_vptrs;    // vtable pointer -> the loader's name pointer for it
@@ -151,9 +153,11 @@ void layout(Layout& at) {
   at.handler_login = 0x16a00;        // [-: add #0x16, lsl #12; add #0x970; [x28, #0x90] in CIngameInterfaceHandler::Setup()]
   at.ingame_idler_gfx = 0x10;        // [GetCurrentIngameInterfaceHandlerIfIngame()]
   at.ingame_gfx_popups = 0x28;       // [CIngameInterfaceIdlerGfx::CIngameInterfaceIdlerGfx(CJominiIdler*, CInterfaceApplication&)]
-  at.popups_events = 0x18;           // [CMessagePopupHandler::SpawnEventWindow(SPlayerEventData const&)]
+  at.popups_events = 0x18;           // [CMessagePopupHandler::SpawnEventWindow(SPlayerEventData const&); NPopups::AddToCurrentHandler(CPdxScopedPtrImpl<CUpdateable, false>)]
   at.popups_splash = 0x10;           // [CMessagePopupHandler::SpawnEventWindow(SPlayerEventData const&)]
   at.event_window_widget = 0x70;     // [-: CEventWindow::Clear() clears its base at +0x10; that base's window is its +0x60]
+  at.frontend_gfx_popups = 0x10;     // [CFrontendInterfaceIdlerGfx::CFrontendInterfaceIdlerGfx(CJominiIdler&, CInterfaceApplication&)]
+  at.dialog_widget = 0x70;           // [CGameDialog::IsShown() const]
   at.pdx_array_count = 0xc;          // [-: CMessagePopupHandler::SpawnEventWindow(SPlayerEventData const&) reads the count of its array at +0x68 at +0x74]
   at.window_views = kWindowViews;    // [-: w1 at each StoreManageableView<T> call in CIngameInterfaceHandler::Setup()]
   at.window_view_count = std::size(kWindowViews);
@@ -387,6 +391,14 @@ void bind(const Services* sv) {
   maybe(g_gfx_typeinfo, "__ZTI14CPdxGuiGfxType");
   maybe(g_text_gfx_typeinfo, "__ZTI24CPdxGuiGfxTypeTextWidget");
   if (!g_gfx_typeinfo || !g_text_gfx_typeinfo) gui.text_tag_at = nullptr;
+  // The small dialogs among the pop-ups (read whole 2026-12-02): NPopups::AddToCurrentHandler appends a
+  // CPdxScopedPtr<CUpdateable> to the current idler gfx's CMessagePopupHandler's array (+0x18: in a game the
+  // CIngameInterfaceIdlerGfx's +0x28, in the front end the CFrontendInterfaceIdlerGfx's +0x10), where the event windows
+  // are too; 86 functions call it, every one that makes a dialog. A CGameDialog has its CUpdateable at offset 0 and its
+  // CPdxGuiReloadableWidgetBase at +0x10 (CGameDialog::CGameDialog), so its window is at +0x70 (CGameDialog::IsShown).
+  maybe(g_updateable_typeinfo, "__ZTI11CUpdateable");
+  maybe(g_dialog_typeinfo, "__ZTI11CGameDialog");
+  if (!g_updateable_typeinfo || !g_dialog_typeinfo) g_table.at.dialog_widget = kUnknown;
   // The game's own keyboard shortcuts, as a key event would run them (game::run_shortcut; read whole 2026-11-20,
   // docs/game-facts.md, "Keyboard shortcuts from a key event").
   // PdxGuiAccessShortcutManager: static, x0 the GUI context (the same pointer as PdxTools::GetGuiContext's), returns
@@ -602,6 +614,11 @@ void bind(const Services* sv) {
 bool is_text_gfx(const void* gfx) {
   return gfx && g_gfx_typeinfo && g_text_gfx_typeinfo &&
          __dynamic_cast(gfx, g_gfx_typeinfo, g_text_gfx_typeinfo, 0) != nullptr;
+}
+
+bool is_dialog(const void* updateable) {
+  return updateable && g_updateable_typeinfo && g_dialog_typeinfo &&
+         __dynamic_cast(updateable, g_updateable_typeinfo, g_dialog_typeinfo, -1) != nullptr;
 }
 
 bool is_a(const void* widget, Class c) {

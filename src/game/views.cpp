@@ -84,36 +84,75 @@ std::optional<bool> traits_read() {
   return limit == 0;
 }
 
-// The event windows: the message pop-up handler's, in the in-game idler's gfx (CMessagePopupHandler::SpawnEventWindow
-// keeps each CEventWindow in an array, and a full-screen event's CSplashWindow apart).
-std::optional<std::vector<Widget>> event_windows() {
+// The pop-up handler of the interface that is up (CMessagePopupHandler, in the idler's gfx: the in-game one's, or the
+// front end's), or null when it cannot be found; `has` false when no interface that keeps one is up.
+const void* popup_handler(bool& has) {
   const binding::Table& t = binding::table();
   const binding::Layout& at = t.at;
-  if (!t.rules.interface || !binding::known(at.event_window_widget) || !binding::known(at.popups_events) ||
-      !binding::known(at.pdx_array_count))
-    return std::nullopt;
-  if (!binding::ingame_handler()) return std::vector<Widget>{};   // no game: no event
+  has = true;
   void* idler = nullptr;
-  if (!read(t.rules.interface(), at.app_idler, &idler) || !idler) return std::nullopt;
-  const void* gfx = pointee(idler, at.ingame_idler_gfx, "CIngameInterfaceIdlerGfx");
-  const void* popups = pointee(gfx, at.ingame_gfx_popups, "");   // CMessagePopupHandler has no virtual table to check
-  if (!popups) return std::nullopt;
-  std::vector<Widget> out;
-  auto add = [&](const void* window) {
-    void* w = nullptr;
-    if (window && read(window, at.event_window_widget, &w) && w) out.push_back(w);
-  };
+  if (!t.rules.interface || !read(t.rules.interface(), at.app_idler, &idler) || !idler) return nullptr;
+  if (binding::ingame_handler())   // CMessagePopupHandler has no virtual table to check
+    return pointee(pointee(idler, at.ingame_idler_gfx, "CIngameInterfaceIdlerGfx"), at.ingame_gfx_popups, "");
+  if (binding::class_name(idler) == "CFrontendInterfaceIdler")
+    return pointee(pointee(idler, at.frontend_idler_gfx, "CFrontendInterfaceIdlerGfx"), at.frontend_gfx_popups, "");
+  has = false;   // loading, or no interface yet
+  return nullptr;
+}
+
+// Every pop-up the handler keeps (its array of CUpdateable*: NPopups::AddToCurrentHandler,
+// CMessagePopupHandler::SpawnEventWindow), or nullopt when it cannot be read.
+std::optional<std::vector<const void*>> popups(const void* handler) {
+  const binding::Layout& at = binding::table().at;
   void** data = nullptr;
   int count = 0;
-  if (!read(popups, at.popups_events, &data) || !read(popups, at.popups_events + at.pdx_array_count, &count) || count < 0 ||
-      count > 64)
+  if (!binding::known(at.popups_events) || !binding::known(at.pdx_array_count) || !read(handler, at.popups_events, &data) ||
+      !read(handler, at.popups_events + at.pdx_array_count, &count) || count < 0 || count > 64)
     return std::nullopt;
+  std::vector<const void*> out;
   for (int i = 0; i < count; ++i) {
-    void* window = nullptr;
-    if (read(data, static_cast<size_t>(i) * sizeof(void*), &window) && window && binding::class_name(window) == "CEventWindow")
-      add(window);
+    void* p = nullptr;
+    if (read(data, static_cast<size_t>(i) * sizeof(void*), &p) && p) out.push_back(p);
   }
-  add(pointee(popups, at.popups_splash, "CSplashWindow"));
+  return out;
+}
+
+// A pop-up's window (its base's view widget, at `offset`), added to `out` when it has one.
+void add_window(const void* popup, size_t offset, std::vector<Widget>& out) {
+  void* w = nullptr;
+  if (popup && read(popup, offset, &w) && w) out.push_back(w);
+}
+
+// The event windows: the in-game pop-up handler's CEventWindows (CMessagePopupHandler::SpawnEventWindow), and a
+// full-screen event's CSplashWindow, kept apart.
+std::optional<std::vector<Widget>> event_windows() {
+  const binding::Layout& at = binding::table().at;
+  if (!binding::known(at.event_window_widget) || !binding::known(at.popups_splash)) return std::nullopt;
+  if (!binding::ingame_handler()) return std::vector<Widget>{};   // no game: no event
+  bool has = false;
+  const void* handler = popup_handler(has);
+  const auto all = handler ? popups(handler) : std::nullopt;
+  if (!all) return std::nullopt;
+  std::vector<Widget> out;
+  for (const void* p : *all)
+    if (binding::class_name(p) == "CEventWindow") add_window(p, at.event_window_widget, out);
+  add_window(pointee(handler, at.popups_splash, "CSplashWindow"), at.event_window_widget, out);
+  return out;
+}
+
+// The small dialogs (CGameDialog and the classes below it: a confirmation, an information, Rename), in the game and in
+// the front end: the pop-up handler keeps every one the game makes (NPopups::AddToCurrentHandler).
+std::optional<std::vector<Widget>> dialog_windows() {
+  const binding::Layout& at = binding::table().at;
+  if (!binding::known(at.dialog_widget)) return std::nullopt;
+  bool has = false;
+  const void* handler = popup_handler(has);
+  if (!handler) return has ? std::nullopt : std::optional<std::vector<Widget>>(std::vector<Widget>{});
+  const auto all = popups(handler);
+  if (!all) return std::nullopt;
+  std::vector<Widget> out;
+  for (const void* p : *all)
+    if (binding::is_dialog(p)) add_window(p, at.dialog_widget, out);
   return out;
 }
 
@@ -132,6 +171,7 @@ std::optional<std::vector<Widget>> windows_read(std::string_view id) {
   const void* app = t.rules.interface ? t.rules.interface() : nullptr;
   const bool in_game = binding::ingame_handler() != nullptr;
   if (id == "events") return event_windows();
+  if (id == "dialogs") return dialog_windows();
   if (id == "settings")
     return one(in_game ? pointee(ingame_view("CPauseMenu"), at.pause_menu_settings, "CJominiSettingsWindow")
                        : pointee(frontend_view("CFrontEndMainView"), at.main_view_settings, "CJominiSettingsWindow"));

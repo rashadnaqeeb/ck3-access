@@ -321,7 +321,8 @@ void bind(const Services* sv) {
   if (!unnamed.empty()) g_table.gui_missing += (g_table.gui_missing.empty() ? "" : "; ") + ("classes not found by name: " + unnamed);
 }
 
-bool is_text_gfx(const void*) { return false; }   // not found yet on Windows: format links are not followed
+bool is_text_gfx(const void*) { return false; }
+bool is_dialog(const void*) { return false; }   // not found yet on Windows (Layout::dialog_widget is unknown there)   // not found yet on Windows: format links are not followed
 
 bool is_a(const void* widget, Class c) {
   if (!widget) return false;

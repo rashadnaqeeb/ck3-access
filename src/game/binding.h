@@ -327,9 +327,13 @@ struct Layout {
   size_t handler_login = kUnknown;           // CLoginView*, CIngameInterfaceHandler
   size_t ingame_idler_gfx = kUnknown;        // CIngameInterfaceIdlerGfx*, the in-game idler (the application's idler)
   size_t ingame_gfx_popups = kUnknown;       // CMessagePopupHandler*, CIngameInterfaceIdlerGfx
-  size_t popups_events = kUnknown;           // CPdxArray<CEventWindow*>, CMessagePopupHandler (inside it)
+  size_t popups_events = kUnknown;           // CPdxArray<CUpdateable*>, CMessagePopupHandler (inside it): every pop-up
+                                             // open, the event windows and the small dialogs (NPopups::AddToCurrentHandler)
   size_t popups_splash = kUnknown;           // CSplashWindow*, CMessagePopupHandler: a full-screen event
   size_t event_window_widget = kUnknown;     // CPdxGuiWidget*, CEventWindow and CSplashWindow (their base's view_widget)
+  size_t frontend_gfx_popups = kUnknown;     // CMessagePopupHandler*, CFrontendInterfaceIdlerGfx: the front end's pop-ups
+  size_t dialog_widget = kUnknown;           // CPdxGuiWidget*, CGameDialog (its base's view_widget); unknown when the
+                                             // dialogs cannot be told from the other pop-ups (is_dialog)
   size_t pdx_array_count = kUnknown;         // int, a CPdxArray: its count, after the data pointer and the capacity
   const IngameView* window_views = nullptr;   // the in-game views of the modelled windows
   size_t window_view_count = 0;
@@ -448,6 +452,9 @@ inline void* ingame_handler() {
 enum class Class { Widget, Text, Button, Window, CheckButton, ScrollBar, ScrollArea, Dropdown, Editbox, GridBox };
 // Whether `widget` (a live CPdxGuiWidget) is of that class or one below it: the platform's own dynamic cast.
 bool is_a(const void* widget, Class c);
+// Whether one of the pop-up handler's objects (a live CUpdateable) is one of the game's small dialogs (CGameDialog or
+// a class below it): the platform's own dynamic cast. Asked only where Layout::dialog_widget is known.
+bool is_dialog(const void* updateable);
 // What kind of object this is, for an object whose memory is the game's own and live: a key that is the same
 // pointer for every object of one class (compare keys, not texts), or null for memory that is no object the game
 // knows. `class_name` is its readable name ("CPdxGuiTextbox").
