@@ -2131,3 +2131,11 @@ Five things that were rules without a tool behind them.
   first answer for `ItemNodes::tip_lines`' two seconds. In all 9 loads whose speech was read something stray was said
   too: "unlabelled, edit, blank" (seen with `ai_war_coordinator_watch_window` as the current screen) or "Paused, 1 of
   7" before the ruler's row, and once focus started in the Map stop. Not fixed yet.
+- FIXED the same day. A trace of each tick: the game puts its interface up over four frames (`hud_settled`,
+  `surface_screen.h`, has them), so nothing but the loading screen is read until a whole frame of the game's has run
+  since the HUD's date came. `hud::date` also takes the multiplayer date text (`date_text_mp`): without it the hub never
+  came up with several players, and now nothing would have been read (read in hud.gui, not driven). LIVE: six loads, two
+  of them from inside a game, each saying only "Loading", the tip and "Character, Petty King Murchad..., 1 of 16"; a new
+  game through the lobby.
+- Seen with the old code too, left as it is: a new game's loading screen can go for a moment and come back, and
+  "Loading" and the tip are then said twice.

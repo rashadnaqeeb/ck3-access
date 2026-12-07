@@ -7,6 +7,7 @@
 
 #include "app/app.h"
 #include "core/graph_builder.h"
+#include "game/hud.h"
 #include "game/keys.h"
 #include "game/views.h"
 
@@ -58,6 +59,34 @@ int front_end_views(const std::vector<game::Surface>& surfaces) {
       for (const char* view : kFrontEndViews)
         if (s.name == view) n++;
   return n;
+}
+
+// A game starting (see hud_settled in the header).
+struct GameStart {
+  bool begun = false;    // a game is there
+  bool filled = false;   // its HUD shows its date
+  bool done = false;     // and has run a frame since
+  int since = 0;         // the game's frame it came in, then the one the date was first seen in
+};
+GameStart g_game;
+
+// The game's loading screen (loading.cpp): a new game's interface is put up behind it.
+bool is_load_screen(const game::Surface& s) { return s.layer == "_layer_" && s.name == "load_screen"; }
+
+bool game_is_starting(const std::vector<game::Surface>& now, bool first_update) {
+  if (!game::hud::in_game()) { g_game = {}; return false; }
+  if (first_update) g_game.done = true;   // a core loaded into a running game reads at once
+  if (g_game.done) return false;
+  if (!g_game.begun) { g_game.begun = true; g_game.since = game::frame_counter(); }
+  if (!g_game.filled) {
+    if (!game::frame_passed_since(g_game.since)) return true;   // windows no frame has hidden yet
+    if (now.empty() || std::any_of(now.begin(), now.end(), is_load_screen)) return true;
+    if (!game::hud::shown()) return false;   // a new game's lobby, a full-screen view: read; the HUD is still to come
+    if (game::hud::ready()) { g_game.filled = true; g_game.since = game::frame_counter(); }
+    return true;
+  }
+  g_game.done = game::frame_passed_since(g_game.since);   // the date is there a frame before the rest
+  return !g_game.done;
 }
 
 std::string surface_key(const std::string& layer, const std::string& name) { return "surface:" + layer + "/" + name; }
@@ -181,6 +210,7 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
   // nothing is read while three or more views show: the thing itself, however long the game takes. A core that
   // starts before the game has any interface (the game being launched) counts that time as building too; a core
   // loaded into a running game reads at once.
+  const bool first_update = !g_started;
   if (!g_started) { g_started = true; g_awaiting_gui = !game::root(); }
   std::vector<game::Surface> now = game::surfaces();
   if (g_awaiting_gui && !now.empty()) g_awaiting_gui = false;
@@ -208,6 +238,11 @@ void update_surfaces(core::ScreenManager& screens, int frame) {
     g_building = false;
     g_build_seen.clear();
     g_build_changes = 0;
+  }
+  if (game_is_starting(now, first_update)) {
+    std::erase_if(now, [](const game::Surface& s) { return !is_load_screen(s); });
+    g_surfaces = std::move(now);
+    return;
   }
   for (game::Surface& s : now)
     if (panel_window(s.layer, s.name)) s.window = true;
@@ -248,6 +283,7 @@ int current_frame() { return g_frame; }
 const std::vector<game::Surface>& surfaces_now() { return g_surfaces; }
 
 bool front_end_building() { return g_building; }
+bool hud_settled() { return g_game.done; }
 
 void reset_surfaces() {
   g_surfaces.clear();
@@ -257,6 +293,7 @@ void reset_surfaces() {
   g_base_registered = false;
   g_stale = false;
   g_started = g_awaiting_gui = g_building = false;
+  g_game = {};
   g_build_seen.clear();
   g_build_changes = 0;
 }

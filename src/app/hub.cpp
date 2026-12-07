@@ -149,7 +149,7 @@ class HubScreen : public core::Screen {
       return false;
     }
     // Neither waits for a bar a mod renamed (game/hud.h): what the HUD lacks is said by build_checked.
-    const bool up = game::hud::shown() && game::hud::ready();
+    const bool up = hud_settled() && game::hud::shown() && game::hud::ready();
     if (up && left_game_) {   // a new game (the hub was off the stack since the last): it starts afresh
       left_game_ = false;
       if (screen_closed_) screen_closed_(this);

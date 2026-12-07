@@ -3,6 +3,8 @@
 - Works with the game's 1.21.1.1 patch (on the Mac).
 - Fix: Spiritual Fulfillment stays on the main game screen, after your rite. It went away a few seconds after a game
   loaded, because the game shows it only while the mouse is over the rite's button.
+- Fix: when a game loads or starts, the mod waits for the game to fill in its screen. It could say "Paused" or a blank
+  edit box first, start on the map, or say "Rite" for your rite's name.
 - Fix: the Offers in Alerts (`Ctrl+A`) no longer have Dismiss all, which rejected every one of them. The alerts and
   the tips still do.
 - Playing with mods that change the game's windows: a button a mod adds to a window the mod reads (the character

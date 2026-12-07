@@ -157,7 +157,7 @@ void tick() {
   const bool typing = keys_spent || (current && current->captures_raw_input());
   const bool in_game = game::hud::in_game();
   ingame::update_keys(g->input, in_game, typing);
-  announcer::tick(in_game && game::hud::shown() && game::hud::ready());
+  announcer::tick(in_game && hud_settled() && game::hud::shown() && game::hud::ready());
   phase(3);
   if (capturing || (current && current->captures_all_keys())) {   // a new key being taken: no key does anything else
     g->input.set_live_categories({});

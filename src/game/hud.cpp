@@ -46,7 +46,9 @@ bool ready() {
 
 std::string date() {
   const Widget timeline = layer_child("top", "timeline_widget");
-  const Widget text = timeline ? find(timeline, "date_text_sp") : nullptr;
+  // hud.gui has two date texts and shows one: the second in a game with several players.
+  Widget text = timeline ? find(timeline, "date_text_sp") : nullptr;
+  if (timeline && !text) text = find(timeline, "date_text_mp");
   return text ? core::plain_game_text(raw_text(text)) : std::string();
 }
 

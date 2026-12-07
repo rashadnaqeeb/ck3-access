@@ -77,6 +77,12 @@ const std::vector<game::Surface>& surfaces_now();
 // The game is building its front end (at start-up, from before it has an interface; on leaving a game): no surface
 // is read meanwhile (update_surfaces), and the loading screen of loading.cpp says so.
 bool front_end_building();
+// The HUD of the game being played is all there. A loaded game puts its interface up over four frames (LIVE
+// 2026-12-07): first windows that no frame has hidden yet (Save Game, the login, an AI debugging one), then nothing,
+// then the HUD without its texts, then the date but not all the rest (tooltips without their titles, buttons about to
+// hide). A new game shows its lobby first, which is read, and its HUD after it. Meanwhile no surface but the loading
+// screen is read, and the hub and the announcer wait, until a whole frame of the game's has run since the date came.
+bool hud_settled();
 // Forget everything (the core is stopping).
 void reset_surfaces();
 
