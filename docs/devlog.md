@@ -2102,3 +2102,25 @@ Five things that were rules without a tool behind them.
 - Also noted while reading: the windows the game's code makes by name cannot be renamed by a mod without the game
   failing to make them, so the views' worth is against moved and same-named windows, and for kinds the mod does not
   name, more than against renames.
+
+## 2026-12-07: the game's 1.21.1.1, and Dismiss all without the offers
+
+- Steam build 27144411 (program id 2C8E253D). Every name and offset found. `layout_check.py` called 35 functions
+  changed, 33 of them only because data had moved: its comparison now leaves out the rest of an address an `adrp`
+  begins (`without_pages`), and `-v` prints each difference whole. The other two: `CIngameInterfaceHandler::Setup()`
+  makes a larger `CMapIconLayer` (nothing of it is read), and `CGeographicalRegion::PostSetup` was rewritten around
+  the same province array (+0xd8, +0xe4; read whole).
+- Both walks: the patch's words, a new setting (Show Construction Recommendations), and older saves, "Different
+  version", hidden in Save Game and Host Game (the walk save was saved again on this build). The hub
+  lacked Spiritual Fulfillment, which the game shows only under the mouse and for some seconds after a load. Not the
+  patch's doing: the old readings had it just after the load and not later. The hub reads its hidden button (`add_fulfillment`). LIVE: the row,
+  and Enter opening the personal beliefs window.
+- The Offers had a Dismiss all, which right-clicked each and so rejected it (`CInteractionReplyItem::OnRightClick`;
+  the tooltip says "Right-click to reject"). Removed. The first offer seen LIVE (a marriage request, the test game
+  run at speed 5 until it came): it opened by itself in `character_interaction_notification_window`, which the
+  fallback reads; Escape left it waiting and "Offer: Make a Request" was said; Ctrl+A read it with no Dismiss all. A
+  replay of that screen pressing the alerts' Dismiss all right-clicked the alerts only.
+- Seen once, not looked into: in the first second or two after a load, the rite, culture and house rows were named by
+  the kind ("Rite", "Culture", "House") instead of the name; right when read again.
+- `run_interaction` from the `console` probe faults (the game's global random function); `ai.try_send_interaction TYPE
+  ID` works, but the AI picks the recipient.

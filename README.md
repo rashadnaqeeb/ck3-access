@@ -194,8 +194,8 @@ These work anywhere in a game, over any window.
 
 - `Ctrl+A`: Alerts. Offers first (proposals and replies, with the days left before they expire), then the alerts
   (an heir unmarried, advice), then the tips; `Ctrl+Up` and `Ctrl+Down` jump between the three. A tip that stands
-  for several opens with `Right`. `Enter` does what clicking it does; `Delete` dismisses it; each group ends with
-  Dismiss all.
+  for several opens with `Right`. `Enter` does what clicking it does; `Delete` dismisses it, which rejects
+  an offer. The alerts and the tips each end with Dismiss all; the offers do not.
 - `Ctrl+M`: Messages, newest first: title, description and date. `Enter` opens the character or title the message
   is about, or a list of them when there are several; `Space` opens its tooltip and the linked words in it (a
   message that stands for several says "and 2 others": that link lists them); `Delete` dismisses it; the list ends

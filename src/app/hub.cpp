@@ -209,6 +209,27 @@ class HubScreen : public core::Screen {
       game::Item item = items[i];
       item.key = game::path(s.widget, item.widget);
       b.add_item(ItemNodes::id(item, prefix), nodes_.node(s, item, label));
+      if (game::name(item.widget) == "faith_button") add_fulfillment(b, s, prefix);
+    }
+  }
+
+  // Spiritual Fulfillment, after the rite: the game shows its button only while the mouse is over the rite's (hud.gui,
+  // faith_button_container), or for a few seconds after a change or a load. While it is shown, add_items
+  // reads it; hidden, it is read here, under the same identity. Its tooltip and its click need no mouse.
+  void add_fulfillment(core::GraphBuilder& b, const game::Surface& s, const std::string& prefix) {
+    const game::Widget box = parts_.find(s.widget, "faith_button_container");
+    if (!box) return;
+    parts_.expect(box, "progress_frame");
+    for (game::Widget w : game::children(box)) {
+      if (!game::hidden(w) || !game::is_button(w) || !game::find_any(w, "progress_frame")) continue;   // lint: any (expected above)
+      game::Item item;
+      item.widget = w;
+      item.button = true;
+      item.kind = game::Kind::Button;
+      item.disabled = game::disabled(w);
+      item.key = game::path(s.widget, w);
+      const std::string label = nodes_.label(item, current_frame());
+      if (!label.empty()) b.add_item(ItemNodes::id(item, prefix), nodes_.node(s, item, label));
     }
   }
 

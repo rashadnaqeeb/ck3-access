@@ -1,5 +1,10 @@
 # Unreleased
 
+- Works with the game's 1.21.1.1 patch (on the Mac).
+- Fix: Spiritual Fulfillment stays on the main game screen, after your rite. It went away a few seconds after a game
+  loaded, because the game shows it only while the mouse is over the rite's button.
+- Fix: the Offers in Alerts (`Ctrl+A`) no longer have Dismiss all, which rejected every one of them. The alerts and
+  the tips still do.
 - Playing with mods that change the game's windows: a button a mod adds to a window the mod reads (the character
   window, an event, the menus) is read in a last section, "Other", and a part a mod renames or removes costs only
   its own line instead of the whole window falling back to the plain reading. Whether you are in a game no longer

@@ -704,10 +704,15 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   wars, raids on and by the player, wars (`InGameBottomBar.GetWarItems`, `GetWarScoreFraction`, click opens the war),
   voting session, schemes, activity or travel, inspirations, task contracts, diarchy, situations, struggles,
   epidemics. Several identify themselves only through a tooltipwidget.
+- **Spiritual Fulfillment** (bottom bar, `faith_button_container`): its button shows only while the mouse is over the
+  rite's, while the personal beliefs window is open, or for 5 s after a change (a load can count as one). LIVE: its tooltip and
+  click answer while it is hidden, and the hub reads it so.
 - **Alerts and diplomatic items** (top bar, dynamicgridboxes, built whole): `InGameTopbar.GetAlertItems`
   (`CGuiImportantActionItem`: tooltip, click runs the action, right-click dismisses) and `GetDiplomaticItems`
   (`CDiplomaticItem` and its reply / end-of-war / end-of-combat subclasses: tooltip with the time-out, days left
-  shown under 30, click opens). **Tips** (`action_items`, Tab = `action_list`): `ActionItemHandler.GetGuiActionItems`,
+  shown under 30, click opens; right-click on a `CInteractionReplyItem` ANSWERS it, posting a
+  `CReplyCharacterInteractionCommand` (answer 1, or 4 when the pending interaction's +0x55e is set; read whole
+  2026-12-07), while end-of-combat removes its result and end-of-war is dismissed). **Tips** (`action_items`, Tab = `action_list`): `ActionItemHandler.GetGuiActionItems`,
   groups of `ImportantActionItem` (label, tooltip, click, right-click Dismiss, hover MarkAsRead).
 - **Where a message goes**: its type (common/messages) names a filter (common/message_filter_types) whose `display`
   is feed, toast, popup or hidden, overridden by the player in Message Settings (`CMessageSettings::AccessSetting`,

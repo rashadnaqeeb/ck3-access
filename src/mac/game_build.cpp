@@ -21,6 +21,7 @@ constexpr Known kVerified[] = {
     {"AAE77BB2-99BF-3496-B8B9-F3FE260CC8C0", "1.21.0 (Florin), Steam build 26622941, Mac arm64"},
     {"31E32348-C919-3128-9105-433D1676F52F", "1.21.0 (Florin), Steam build 26757580, Mac arm64"},
     {"2D8B91EA-401A-3059-9AC2-FBC00A1D4F6E", "1.21.0.3 (Florin), Steam build 26785313, Mac arm64"},
+    {"2C8E253D-E5B9-3CBA-B500-DBAEEE9A1201", "1.21.1.1 (Florin), Steam build 27144411, Mac arm64"},
 };
 
 std::string file_text(const std::string& path) {

@@ -1,8 +1,9 @@
 // Ctrl+A, Alerts: the game's three kinds of thing waiting for the player, from anywhere in a game. Offers first (the
 // diplomatic items: proposals and replies, which time out: the days left are read), then the alerts (the top bar's
 // icons: an heir unmarried, advice), then the tips (the Tips panel's list, its groups as tree items). Each is a
-// region (Ctrl+Up, Ctrl+Down) ending in Dismiss all. Enter does the game's click, Delete or Backspace its
-// right-click, which dismisses. docs/design-notes.md, "The in-game hub"; docs/game-facts.md, "Alerts and
+// region (Ctrl+Up, Ctrl+Down); the alerts and the tips end in Dismiss all, the offers do not: an offer's right-click
+// answers it (CInteractionReplyItem::OnRightClick), so dismissing them all turned them all down (the user,
+// 2026-12-07). Enter does the game's click, Delete or Backspace its right-click, which dismisses. docs/design-notes.md, "The in-game hub"; docs/game-facts.md, "Alerts and
 // diplomatic items". The Tips panel builds its list only while it is open: the screen opens it, and closes it again
 // when it goes if it was closed before.
 #include <set>
@@ -122,15 +123,14 @@ class AlertsScreen : public ModScreen {
               const std::vector<Widget>& buttons, bool days) {
     b.set_region(core::Key("alerts/" + key));
     b.push_context(title);
-    {
-      for (Widget w : buttons) add_button_row(b, top, w, days);
+    for (Widget w : buttons) add_button_row(b, top, w, days);
+    // Never for the offers: it would answer every one of them.
+    if (key == "alerts")
       // Found again when pressed: the buttons of this render may be gone by then.
-      const std::string grid = key == "offers" ? "diplomatic_items" : "alert_items";
-      dismiss_all_row(b, key, [grid] {
+      dismiss_all_row(b, key, [] {
         const game::Surface t = hud_rows::part("hud_layer", "ingame_topbar");
-        if (game::is_widget(t.widget)) right_click_all(grid_buttons(t.widget, grid));
+        if (game::is_widget(t.widget)) right_click_all(grid_buttons(t.widget, "alert_items"));
       });
-    }
     b.pop_context();
   }
 

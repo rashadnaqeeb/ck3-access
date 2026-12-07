@@ -189,8 +189,9 @@ The hub (the main game screen, replacing the fallback there), four Tab-stops in 
 The mod's own screens, opened from anywhere (over any window and over events), closing back to where the player was:
 
 - **Ctrl+A, Alerts**: three groups, Offers (they expire; days left), Alerts, Tips (the game's own sub-groups as
-  tree nodes), regions for Ctrl+Up / Ctrl+Down, each with Dismiss All. Enter does the game's click; Delete
-  dismisses (the game's right-click).
+  tree nodes), regions for Ctrl+Up / Ctrl+Down, Alerts and Tips with Dismiss All (not Offers: it
+  would turn them all down; the user, 2026-12-07). Enter does the game's click; Delete dismisses (the game's
+  right-click).
 - **Ctrl+M, Messages** (the feed): newest first; a row says title, description, date; Delete dismisses; Dismiss All.
 - **Ctrl+R, Resources**: the same resource rows as the Character stop.
 - **Ctrl+W, In progress**: the same rows as the In progress stop.

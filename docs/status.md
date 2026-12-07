@@ -5,10 +5,11 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 
 ## The game build
 
+- **The Mac verifies 1.21.1.1** (Steam build 27144411), carried over on 2026-12-07: the static checks, then both walks.
 - **The game was patched twice on 2026-11-19** (Steam build 26622941 to 26757580, both "1.21.0", then to 26785313,
-  "1.21.0.3"). The Mac verifies all three builds; 1.21.0.3 was carried over on 2026-11-20 (the static checks, then
+  "1.21.0.3"). The Mac verifies all three of those builds too; 1.21.0.3 was carried over on 2026-11-20 (the static checks, then
   the walk: only the game's own changes, its version string and older saves marked "Different version"). The
-  Windows rows are 26757580's; Windows has not been carried to 1.21.0.3 (`docs/windows-todo.md`).
+  Windows rows are 26757580's; Windows has not been carried to 1.21.0.3 or 1.21.1.1 (`docs/windows-todo.md`).
 
 ## What works
 

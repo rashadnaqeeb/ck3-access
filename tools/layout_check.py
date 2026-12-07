@@ -5,7 +5,8 @@ to a player.
 
   uv run tools/layout_check.py          check; exit status 1 when an offset is gone from its function, or a
                                         function is gone or no longer one function
-  uv run tools/layout_check.py -v       also print the instruction each offset was found in
+  uv run tools/layout_check.py -v       also print the instruction each offset was found in, and each changed
+                                        function's difference whole
 
 Each line of the table reads   at.<member> = <value>;   // [Function; Function]   with the functions named as
 tools/disasm.py takes them, or   // [-: why]   for a number that is not an offset in a function's code (a flag
@@ -42,12 +43,43 @@ def shape_text(lines):
     return "\n".join(ADDRESS.sub("ADDR", " ".join(l.split()[1:]).split(";")[0]) for l in lines)
 
 
+PAGE = re.compile(r"^adrp (x\d+), ")
+OFFSET_OF_PAGE = re.compile(r"^(?:add x\d+, (x\d+), |(?:ldr|str|ldp|stp|ldrb|strb|ldrh|strh|ldrsw|ldrsb|ldrsh|ldur|stur)\b.*\[(x\d+), )#(0x[0-9a-f]+|\d+)")
+WRITES = re.compile(r"^(?!st|cmp|cmn|tst|b\b|b\.|cb|tb|ret)\w+ [xw](\d+)\b(?:, [xw](\d+)\b, \[)?")
+
+
+def without_pages(text):
+    """The shape without the rest of each address an adrp begins (the add, load or store that completes it): data
+    moved to another place in the file is not a change to the function. Straight-line code only: a page register is
+    forgotten when written again, at a call (x0 to x18) and after a jump."""
+    pages, out = set(), []
+    for line in text.split("\n"):
+        m = OFFSET_OF_PAGE.match(line)
+        kept = line
+        if m and (m.group(1) or m.group(2)) in pages:
+            kept = line[:m.start(3)] + "PAGEOFF" + line[m.end(3):]
+        out.append(kept.rstrip())
+        page = PAGE.match(line)
+        if page:
+            pages.add(page.group(1))
+            continue
+        if re.match(r"^(bl|blr|blraa)\b", line):
+            pages = {r for r in pages if int(r[1:]) > 18}
+        elif re.match(r"^(b|br|ret)\b(?!\.)", line):
+            pages = set()
+        w = WRITES.match(line)
+        if w:
+            pages -= {"x" + r for r in w.groups() if r}
+    return "\n".join(out)
+
+
 def shape(lines):
     return hashlib.sha1(shape_text(lines).encode()).hexdigest()
 
 
 def main():
     verbose = "-v" in sys.argv[1:]
+    limit = 100000 if verbose else 30      # lines of a changed function's difference
     sym.need("arm64")
     dis = disasm.Disassembler("arm64")
     rows = []
@@ -91,22 +123,25 @@ def main():
     others = [os.path.join(folder, n) for n in os.listdir(folder) if n.endswith(".json") and os.path.join(folder, n) != mine]
     if others:
         before = json.load(open(max(others, key=os.path.getmtime)))
-        changed = [n for n, h in shapes.items() if before["shapes"].get(n) not in (None, h)]
+        old_texts = {n: without_pages(t) for n, t in before.get("texts", {}).items()}
+        new_texts = {n: without_pages(t) for n, t in texts.items()}
+        changed = [n for n, h in shapes.items() if before["shapes"].get(n) not in (None, h)
+                   and old_texts.get(n) != new_texts[n]]
         gone = [n for n in before["shapes"] if n not in shapes]
         print(f"compared with the record of another build ({before['stamp']}): {len(changed)} function(s) changed shape")
         for n in changed:
             print(f"CHANGED      {n}: read it again (tools/disasm.py), its offsets may mean something else now")
             # what changed, when the earlier build's record kept the instructions (records made before 2026-11-19
             # kept only a hash, and the game's old program file is gone once Steam has patched it)
-            old_text = before.get("texts", {}).get(n)
+            old_text = old_texts.get(n)
             if old_text is None:
                 print("               (the earlier record has no listing to compare with)")
                 continue
-            diff = [l for l in difflib.unified_diff(old_text.split("\n"), texts[n].split("\n"), "before", "now", lineterm="", n=1)][2:]
-            for l in diff[:30]:
+            diff = [l for l in difflib.unified_diff(old_text.split("\n"), new_texts[n].split("\n"), "before", "now", lineterm="", n=1)][2:]
+            for l in diff[:limit]:
                 print("               " + l)
-            if len(diff) > 30:
-                print(f"               ... {len(diff) - 30} more lines")
+            if len(diff) > limit:
+                print(f"               ... {len(diff) - limit} more lines")
         for n in gone:
             print(f"GONE         {n}: was read for the earlier build, is not among this build's sources")
         bad += len(changed)
