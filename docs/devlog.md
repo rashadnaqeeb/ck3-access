@@ -2124,3 +2124,10 @@ Five things that were rules without a tool behind them.
   the kind ("Rite", "Culture", "House") instead of the name; right when read again.
 - `run_interaction` from the `console` probe faults (the game's global random function); `ai.try_send_interaction TYPE
   ID` works, but the AI picks the recipient.
+- The names wrong after a load, looked into (11 muted loads of the walk save): NOT the game's normal delay. 8 of the 11
+  had it. The hub comes up as soon as there is a date (`hud::ready`), while the game is still filling in the rest of
+  the HUD: the first tooltips lack their titles, and "Click to view" and "Click to select" are rows for a moment ("1
+  of 18", then 16). Asked again within half a second (a snapshot asks afresh) the game answers right; the mod keeps its
+  first answer for `ItemNodes::tip_lines`' two seconds. In all 9 loads whose speech was read something stray was said
+  too: "unlabelled, edit, blank" (seen with `ai_war_coordinator_watch_window` as the current screen) or "Paused, 1 of
+  7" before the ruler's row, and once focus started in the Map stop. Not fixed yet.
