@@ -2137,5 +2137,7 @@ Five things that were rules without a tool behind them.
   came up with several players, and now nothing would have been read (read in hud.gui, not driven). LIVE: six loads, two
   of them from inside a game, each saying only "Loading", the tip and "Character, Petty King Murchad..., 1 of 16"; a new
   game through the lobby.
-- Seen with the old code too, left as it is: a new game's loading screen can go for a moment and come back, and
-  "Loading" and the tip are then said twice.
+- The double "Loading" FIXED: the game never hides the loading screen; some ten seconds in it replaces it with another
+  widget showing the same tip. The surfaces are read every third tick, so on two ticks of three the mod held the
+  destroyed one and took the screen for closed and open again. `surfaces_stale` now also answers for a destroyed
+  surface, and they are read again at once. LIVE: seven new games, "Loading" and the tip once each.

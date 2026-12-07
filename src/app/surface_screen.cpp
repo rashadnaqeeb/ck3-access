@@ -270,7 +270,10 @@ void release(const std::string& layer, const std::string& name) {
   g_claimed.erase(surface_key(layer, name));
   g_stale = true;
 }
-bool surfaces_stale() { return g_stale; }
+bool surfaces_stale() {
+  return g_stale || std::any_of(g_surfaces.begin(), g_surfaces.end(),
+                                [](const game::Surface& s) { return !game::is_widget(s.widget); });
+}
 
 game::Surface showing(const std::string& layer, const std::string& name) {
   for (const game::Surface& s : g_surfaces)

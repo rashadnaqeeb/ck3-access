@@ -57,7 +57,9 @@ void claim(const std::string& layer, const std::string& name);
 // The modelled screen gives the surface up (app/modelled_screen.h): the fallback reads it from the next tick.
 void release(const std::string& layer, const std::string& name);
 // A surface was released since the last update_surfaces: run it again before the screens are resolved, or the
-// screen beneath would have the keyboard for a tick or two and announce itself.
+// screen beneath would have the keyboard for a tick or two and announce itself. So too when a surface last read has
+// been destroyed: the game may have put another in its place (a new game's loading screen, replaced half way by a
+// second one with the same tip: taken for closed and open again, it was read twice; LIVE 2026-12-07).
 bool surfaces_stale();
 // A surface a modelled screen knows by its VIEW (game/views.h: the game's own object behind the window, which no mod
 // can rename): the fallback stays away from that view's windows whatever their name. A screen that gives up gives
