@@ -93,7 +93,8 @@ class ItemNodes {
   static std::string tooltip_summary(game::Widget tip_from, const std::string& label, const std::string& also = {});
 
  private:
-  struct TipLabel { std::vector<std::string> lines; std::vector<core::TextLine> full; int frame; int generation; };
+  // `frame`: when it was asked; `used`: when it was last read; `widget`: whose answer it is (compared, never read through)
+  struct TipLabel { std::vector<std::string> lines; std::vector<core::TextLine> full; int frame; int generation; int used; const void* widget; };
   core::Screen& screen_;
   std::unordered_map<std::string, TipLabel> tip_labels_;
   std::unordered_map<std::string, int> refresh_after_;   // a pressed button's tooltip, asked again after this frame

@@ -49,6 +49,7 @@ void CharacterWindowScreen::on_update() {
   // Another character in the same window (a courtier opened, a parent's portrait clicked): focus goes to their name,
   // as if the window had just opened.
   if (!shown_.empty() && shown_ != said_) {
+    rows_.nodes().forget_tips();   // the same rows, other people
     if (!said_.empty() && main_id_) focus_row(*main_id_);
     said_ = shown_;
   }

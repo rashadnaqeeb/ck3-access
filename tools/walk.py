@@ -170,7 +170,7 @@ def press(key):
 
 
 def wait(what, test, seconds=8):
-    deadline = time.time() + seconds
+    deadline = time.time() + seconds * (5 if ck3.WIN else 1)   # the VM reads the saves over a shared folder
     while time.time() < deadline:
         if test():
             return
