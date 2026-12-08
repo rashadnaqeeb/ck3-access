@@ -169,14 +169,15 @@ Only when the user has asked for the VM in this conversation, through the `paral
 - Before the first launch: `vmps tools/win/volume.ps1 mute` (the VM's sound comes out of the Mac, and a screen
   reader runs in it); unmute when done, it was unmuted.
 - `uv run tools/ck3.py --win <command>` is the same client (`launch`, `status`, `reload`, `core`, `spoken`, `nav`,
-  `key`, `type`, `kill`, `log`, `health`, `quit`), and `uv run tools/walk.py --win` the walk. `quit` there also
+  `key`, `type`, `kill`, `log`, `health`, `quit`, `shot`, `snapshot`, `probe console`), and `uv run tools/walk.py --win [ingame]` the walk (in a game ten
+  minutes; a screen with no Windows reading recorded is compared with the Mac's). `quit` there also
   reports the exit code and what the event log says: anything but "exit code 0" is a bug to look at.
 - `vmps tools/win/build.ps1` builds (in the VM, on its own disk). **After a build that FAILED nothing may be
   launched**: read the build's last line first. `vmps tools/win/run.ps1` starts the game through
   `ck3access_launch.exe` with `-dx11` (`-Voice`: the mod speaking to the reader there, the game silent; `-Direct`:
   no launcher, for the stand-in; `-UnknownBuild`; `-Play`).
-- The Windows game takes three to five minutes to reach its menu in the VM and draws about 10 frames a second there
-  (the mod is called once a frame), so everything is slower. `prlctl` loses an answer now and then and the client
+- The Windows game takes one to five minutes to reach its menu in the VM, and lists the saves slowly (a shared
+  folder), so everything is slower. `prlctl` loses an answer now and then and the client
   asks again (requests carry an id; the server never runs one twice).
 - Other VM scripts: `copy_exe.ps1` (the installed exe and its build's identity, out to `build/windows-new/`),
   `ended.ps1` (holds the running game and says how it ended: exit code, crash reporter, event log), `loads.ps1`

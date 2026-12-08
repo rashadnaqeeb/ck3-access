@@ -39,9 +39,10 @@ Windows rows stay on their build and this section waits.
    that refers to them, rewrites `src/win/game_binding.cpp`, and files the folders itself (the old build's moves to
    `build/windows-<its Steam build>/`, never deleted).
 3. A function whose code changed is not matched: find it again by hand, with the Mac as the guide
-   (`binary-research` skill, "Windows").
+   (`uv run tools/win_match.py build` first; `binary-research` skill, "Windows"). `probes/win/console.cpp` holds
+   addresses of its own.
 4. `uv run tools/win_rows.py` (the row check), `vmps tools/win/build.ps1`, then the walk in the VM
-   (`walk.py --win`; the VM only when the user has asked for it).
+   (`walk.py --win`, `walk.py --win ingame`: with nothing recorded they compare with the Mac's; the VM only when the user has asked for it).
 
 ## After
 

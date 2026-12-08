@@ -2141,3 +2141,37 @@ Five things that were rules without a tool behind them.
   widget showing the same tip. The surfaces are read every third tick, so on two ticks of three the mod held the
   destroyed one and took the screen for closed and open again. `surfaces_stale` now also answers for a destroyed
   surface, and they are read again at once. LIVE: seven new games, "Loading" and the tip once each.
+
+## 2026-12-08: Windows level with the Mac
+
+- The user asked for full parity. The Windows game (already patched by Steam to 27144411) was carried over:
+  `win_rows.py port` found every old row by itself. Then every row only the Mac had.
+- `tools/win_match.py`, new: the Mac's names carried to the Windows exe in bulk (strings one function alone mentions,
+  virtual tables, then the calls of what is matched): 24,000 functions in 20 seconds. Its `data` command, which ranks
+  data addresses by which matched functions use them, put `g_CurrentGameState` first at once. Matches "by calls" with
+  a low score are often wrong (it took the lock's inner half for `CScopedGameStateLock`'s constructor, which called
+  alone would have left the game locked): each row was read whole. Six agents, one brief (`build/windows/BRIEF.md`),
+  six to eight minutes: every item found (`found_A.md` to `found_F.md` there).
+- Inlined on Windows, so done in the binding from the same members: OnRightClick, TriggerAnimation, GetTagForPosition,
+  IsManuallyPaused, GetCurrentGameSpeed, IsBuildingList, GetCapitalLocationId, the order's sound and the title picks'
+  two functions. `CMoveUnitCommand`'s constructor is inlined too: the mod takes a command from the game's own factory
+  and gives it back through its deleting destructor. A member's CFixedPoint and CVector<float, 2> come back through a
+  pointer in rdx, 8 bytes or not. Every string the game returns is copied and given back to its own destructor.
+- LIVE in the VM (muted): both walks, compared with the MAC's recorded readings: 19 of 19 front-end screens and 31 of 31
+  in a game pass; the words differ in the graphics hardware, Alt for Option, the order of two modifiers in a trait,
+  the loading tip. Also driven: a march ordered and its forecast, a title picked on the map, Enter on a place (its
+  title's window), pause and speed and Shift+T, a message dismissed, a merged message's "2 others" followed, the
+  settings file written, a snapshot replayed on the Mac as the game read it, the screenshot. The stand-in winmm.dll with
+  no launcher; NVDA. 120 interface frames a second drawn now (6 to 13 in November), the mod called 37 times a second.
+- A BUG ON BOTH PLATFORMS, found because the Windows reading differed: in the character window the player's brother
+  was "Petty King Murchad, This is you". Names read from tooltips are kept by the row's place in the window. They were
+  kept past the window's closing (a relative's window, whose third sibling is the player), and of those due again
+  only the first in the window's order was asked each time it was built (every sixth frame): its last rows never had a
+  turn. Now a line not read for half a second, or whose widget is another, is asked afresh, the character window
+  forgets them when its character changes, and the two that waited longest are asked first. The 229 replays are the same.
+  The MAC's own recorded `game.relative_window` has the bug in it (Lorcán's son Conchobar read as "Brian mac Murchad,
+  Your Player Heir and Son", and "Inventory" on a button whose own tooltip there only says why it is disabled): the
+  next Mac walk will report those two lines as changed words, rightly. Not run on the Mac since the fix.
+- Also for Windows: the fault report names the pc and the caller (`ck3+0x...`, as `win_find.py` takes it), a dev run is
+  in debug mode, the `console` probe, an unknown build's line in the language of the game's settings file.
+- A failed build was followed by a launch again (two commands chained); the old core ran, muted, and was closed.

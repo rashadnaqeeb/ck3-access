@@ -38,8 +38,8 @@ Driving the Windows game is the `dev-loop` skill's "The game in the VM"; a game 
 ## What runs
 
 - The loader (`src/win/loader.cpp`), the core and the whole binding (`src/win/game_binding.cpp`, the rows of ONE
-  build, the current one) build with clang-cl in the VM and run in the game there: the mod reads and operates the
-  main menu and hands its lines to NVDA.
+  build, the current one) build with clang-cl in the VM and run in the game there, level with the Mac since
+  2026-12-08, and hand their lines to NVDA.
 - **Getting in: the loader beside `ck3.exe` as a stand-in `winmm.dll`** (`tools/win/build.ps1 -Proxy`;
   `src/win/proxy_exports.h`), LIVE 2026-11-19. Not `version.dll`: Windows' own compatibility database names
   `ck3.exe`, and the layer it applies (AcGenral.dll) loads System32's version.dll before the game's imports are
@@ -72,6 +72,10 @@ Driving the Windows game is the `dev-loop` skill's "The game in the VM"; a game 
   `LocalizeGetCurrentLanguage`, `CallTagTooltipCallbacks`, the application and game-rules getters). The Windows
   binding then does what their callers do, from the same members, in a function of its own. Expect this for any
   small function.
+- `tools/win_match.py` is where a search for a new row starts: the Mac's names carried over in bulk (evidence, not
+  proof: read the function). A class of 8 bytes (CFixedPoint, CVector<float, 2>, CPixel) comes back from a member
+  through a pointer in rdx, never in rax. A string the game returns is never a `std::string` of the mod's: take it in
+  raw room, copy it, give it to the game's destructor (`rows::free_string`, `rows::returned_string`).
 - Two more differences that are code and not numbers: an event class can be laid out differently
   (`binding::make_tooltip_event`), and a MEMBER function returning a class takes `this` in rcx and the result's
   room in rdx, the reverse of what a pointer to a free function would pass: call it through a wrapper, and give a

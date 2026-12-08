@@ -1,6 +1,13 @@
 # Unreleased
 
-- Works with the game's 1.21.1.1 patch (on the Mac).
+- Works with the game's 1.21.1.1 patch, on the Mac and on Windows.
+- Windows now has everything the Mac has: the whole main game screen with your ruler, the map and marching armies,
+  toasts, alerts and messages that can be dismissed, lists of characters as tables, the character window's hidden
+  buttons, picking titles on the map for Grant Titles and Revoke Title, the date, speed and pause keys speaking, and
+  links inside texts and tooltips.
+- Windows: if the mod does not know your version of the game, it says so in the game's language.
+- Fix: in the character window a relative could be named as somebody else (your brother read as you) after you had
+  looked at another character, and the last lines of a long window could stay out of date.
 - Fix: Spiritual Fulfillment stays on the main game screen, after your rite. It went away a few seconds after a game
   loaded, because the game shows it only while the mouse is over the rite's button.
 - Fix: when a game loads or starts, the mod waits for the game to fill in its screen. It could say "Paused" or a blank

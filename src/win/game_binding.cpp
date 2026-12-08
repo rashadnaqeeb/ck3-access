@@ -18,13 +18,21 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <shlobj.h>
+#undef interface   // combaseapi.h makes it a macro; Rules has a member of that name
 
 #include <cstring>
+#include <fstream>
 #include <functional>
 #include <iterator>
+#include <sstream>
 #include <unordered_map>
 
 #include "host.h"
+#include "platform.h"
+
+#pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "ole32.lib")
 
 namespace ck3::game::binding {
 namespace {
@@ -806,6 +814,30 @@ std::string parse_string(const unsigned char* b, Read read_heap) {
   return data ? read_heap(data, static_cast<size_t>(size)) : std::string();
 }
 
+// The language on a build with no rows, for the one line the mod then says: the game's own settings file in the player's
+// documents, `"language"={ version=0 value="l_english" }`. Read once; nothing of the running game is touched. Null when
+// it cannot be read (the line is then in English).
+const char* settings_language() {
+  static const std::string language = [] {
+    wchar_t* documents = nullptr;
+    std::string text;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &documents))) {
+      std::ifstream f(std::wstring(documents) + L"\\Paradox Interactive\\Crusader Kings III\\pdx_settings.txt");
+      std::stringstream all;
+      all << f.rdbuf();
+      text = all.str();
+    }
+    CoTaskMemFree(documents);
+    const size_t at = text.find("\"language\"");
+    const size_t end = at == std::string::npos ? at : text.find('}', at);
+    const size_t from = at == std::string::npos ? at : text.find("value=\"", at);
+    if (from == std::string::npos || from > end) return std::string();
+    const size_t open = from + 7, close = text.find('"', open);
+    return close == std::string::npos ? std::string() : text.substr(open, close - open);
+  }();
+  return language.empty() ? nullptr : language.c_str();
+}
+
 }  // namespace
 
 TaskPtr::~TaskPtr() {
@@ -830,7 +862,9 @@ void bind(const Services* sv) {
     if (!g_descriptor[c]) unnamed += std::string(unnamed.empty() ? "" : ", ") + kClassNames[c];
   g_table.gui_missing = g_table.rules_missing = g_table.sdl_missing = g_table.text_missing = g_table.toasts_missing =
       g_table.lists_missing = g_table.audio_missing = g_table.map_missing = g_table.orders_missing = g_table.picks_missing = "no row set for this build of the game";
-  if (nt->FileHeader.TimeDateStamp == 0x6B12B683 && nt->OptionalHeader.SizeOfImage == 0x07057000) fill_rows(g_table);
+  g_table.current_language = settings_language;
+  // (CK3ACCESS_TEST_UNKNOWN_BUILD, dev: what a build with no rows does)
+  if (!platform::has_env("CK3ACCESS_TEST_UNKNOWN_BUILD") && nt->FileHeader.TimeDateStamp == 0x6B12B683 && nt->OptionalHeader.SizeOfImage == 0x07057000) fill_rows(g_table);
   if (!unnamed.empty()) g_table.gui_missing += (g_table.gui_missing.empty() ? "" : "; ") + ("classes not found by name: " + unnamed);
 }
 

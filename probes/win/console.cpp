@@ -6,7 +6,6 @@
 //   CConsoleCmdManager::AccessInstance @0x4576b70: no argument, returns the manager.
 //   CConsoleCmdManager::Execute @0x4576d20: member, rcx the manager, rdx the result's room { bool; string at +8 }, r8 the
 //     words, a CPdxArray<CString> it only reads: so the array here is the mod's own, of strings laid out alike.
-//   The manager's bytes +0xf0 (not debug mode) and +0xf1 (ironman or multiplayer).
 //   CScopedGameStateLock: src/win/game_binding.cpp.
 #include <windows.h>
 
@@ -50,8 +49,6 @@ extern "C" __declspec(dllexport) void probe_run(const Services* sv, void* sink) 
     if (parts.empty()) return sv->out(sink, "usage: probe console '<command>', e.g. 'help'\n");
     const Words words{parts.data(), static_cast<int>(parts.size()), static_cast<int>(parts.size()), nullptr};
     Run run{reinterpret_cast<void* (*)(void*, Answer*, const Words*)>(base + 0x4576d20), access(), &words, {}};
-    const auto* m = static_cast<const unsigned char*>(run.manager);
-    sv->out(sink, "console: %s%s\n", m[0xf0] ? "not debug mode" : "debug mode", m[0xf1] ? ", ironman or multiplayer" : "");
     alignas(16) unsigned char held[0x48] = {};
     lock(held, 2, "ck3access console probe");
     char why[256] = {};

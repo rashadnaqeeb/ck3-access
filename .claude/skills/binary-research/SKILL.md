@@ -54,6 +54,10 @@ the evidence in `docs/re_mac_binary.md`. Nothing these tools print about Paradox
 - Each function or member is found with the Mac as the guide, and its row says how: the strings a function
   mentions, vtable walks side by side, calls from an already matched function, offsets read from a matched
   function's code. Every row records `@0xADDRESS` of the function its number was read from.
+- `uv run tools/win_match.py build` (20 s; once per build, after the Mac's two dumps, on the same build) matches some
+  24,000 functions by itself; `find REGEX` looks one up, `who NAME` and `data NAME` rank candidates for a function or
+  a global that did not match, `side NAME` lists both bodies. `win_find.py fn` shows its names as `~name`. "strings"
+  and "vtable" matches are mostly right, "calls" ones with a low score often not.
 - `uv run tools/win_find.py` does the Windows side (`str`, `ref`, `fn`, `bytes`, `vt`, `name`).
 - `uv run tools/win_vtable.py CLASS [filter]` walks a class's Windows vtable beside the Mac one (slot, size, trivial
   shape, Mac name) and flags disagreements. First results, read from the exe: past the destructor a Windows slot i
@@ -65,4 +69,5 @@ the evidence in `docs/re_mac_binary.md`. Nothing these tools print about Paradox
   build's), `tools/win/build-proxy.sh` and `deploy-proxy.sh` (Git Bash on Windows).
 - **A batch works in parallel**: finding forty things in the Windows exe took four sub-agents twelve minutes from one
   written brief (static analysis only; the brief is the method in `docs/platforms.md` plus what was already known).
-  Check every result live: a wrong address is called inside the game.
+  On 2026-12-08 some 150 took six agents eight minutes, with `win_match.py` first (the brief is
+  `build/windows/BRIEF.md`). Check every result live: a wrong address is called inside the game.

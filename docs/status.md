@@ -1,15 +1,13 @@
-# Where things stand (2026-11-21)
+# Where things stand (2026-12-08)
 
 What works, what is modelled and what has not been driven yet. Keep this current: a change that makes a line here
 false updates it in the same commit. Dated history is in `docs/devlog.md`; this file is only the present.
 
 ## The game build
 
-- **The Mac verifies 1.21.1.1** (Steam build 27144411), carried over on 2026-12-07: the static checks, then both walks.
-- **The game was patched twice on 2026-11-19** (Steam build 26622941 to 26757580, both "1.21.0", then to 26785313,
-  "1.21.0.3"). The Mac verifies all three of those builds too; 1.21.0.3 was carried over on 2026-11-20 (the static checks, then
-  the walk: only the game's own changes, its version string and older saves marked "Different version"). The
-  Windows rows are 26757580's; Windows has not been carried to 1.21.0.3 or 1.21.1.1 (`docs/windows-todo.md`).
+- **Both platforms verify 1.21.1.1** (Steam build 27144411): the Mac since 2026-12-07, Windows since 2026-12-08, each
+  by the static checks and then both walks. The Mac also verifies the three builds before it (26622941, 26757580,
+  26785313); the Windows rows are the current build's only.
 
 ## What works
 
@@ -38,7 +36,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - Check boxes, sliders and dropdowns work in every screen, the fallback included; the game's lists are scrolled to
   follow focus.
 - The mod waits for things in the game, never for a time (CLAUDE.md): a screen's part shown, the front end's list
-  of saves read (Mac only: `game/frontend.h`), a frame of the game's run.
+  of saves read (`game/frontend.h`), a frame of the game's run.
 - Known rough edges of the fallback: a control whose label is a separate text is "unlabelled", a window with no
   title text has no name, and a long list shows only the rows the game has built (`docs/game-facts.md`, "A grid
   builds widgets only for what is in view").
@@ -54,8 +52,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   and does not find loses only its row, unless it is essential (then the window goes to the fallback, as before);
   every control a model did not read is read in a last stop, "Other" (the sweep). Replayed against the snapshots
   with a renamed, a removed and an added widget (`mod:` cases in `tools/replay_cases.json`: the character window,
-  the main menu, an event); no real interface mod tried. Whether a game is being played is the engine's answer
-  (Mac; Windows still tests the HUD's widget). Every modelled window that is one of the game's views (the
+  the main menu, an event); no real interface mod tried. Whether a game is being played is the engine's answer. Every modelled window that is one of the game's views (the
   front end's views, the character, army, interaction, title-pick, menu, save, load, exit, tutorial, memories and
   pop-up windows; and since 2026-12-01 Settings, Game Rules, the Encyclopedia, Achievements, Join Game, the lobby,
   the account window, the toast and every event window, the game's own lists of open events included, so an event
@@ -122,8 +119,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - The character interaction menu (Mac, 2026-11-20, `app/interaction_menu.cpp`): driven for the player, the heir, a
   vassal (from the Subjects table) and a foreign child (from Arrange Marriage); "N more..." and "More..." open the
   rest under them.
-- Windows: runs in the VM, main menu read and operated, gets in as a stand-in winmm.dll, no installer yet
-  (`docs/windows-todo.md`).
+- **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
+  was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
+  the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).
 
 - **The replay** (2026-11-21, `tools/replay.py`, `tests/replay`): every screen the walks read is snapshotted and
   replayed with no game, as taken and with key sequences; it runs in `tools/check.sh`. Every snapshot replays to
