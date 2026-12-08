@@ -1,3 +1,5 @@
+#include <ostream>   // MSVC: doctest prints a string_view through it
+
 #include <doctest/doctest.h>
 #include "core/game_text.h"
 
