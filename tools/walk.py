@@ -189,7 +189,9 @@ def focus(label, stop=None):
         if want is None:
             # a screen that has just come up may not have all its rows yet (the main menu fades in, and lists its
             # saves again each time): give it a few seconds before calling the row missing
-            missing += 1
+            # (and the main menu has no rows while the game reads its saves, which takes the VM half a minute or more)
+            if "not read yet" not in ck3.core("frontend"):
+                missing += 1
             if missing > 20:
                 raise Stop(f"no row {label!r} on {current()!r}")
             time.sleep(0.5)
@@ -477,7 +479,9 @@ def promote(names):
 def main():
     global FOLDER, PAUSE
     args = sys.argv[1:]
-    if args[:1] == ["--win"]:       # the game in the Windows VM: its own recorded readings, and a slower hand
+    MAC_FOLDER = FOLDER
+    if args[:1] == ["--win"]:       # the game in the Windows VM: its own recorded readings (the Mac's where it has
+                                    # none: the VM shares the Mac's saves and settings), and a slower hand
         ck3.WIN = True
         FOLDER = os.path.join(ck3.DEST, "walk-windows")
         PAUSE = 0.6
@@ -511,6 +515,8 @@ def main():
     failed = changed = 0
     for name, text in found.items():
         path = os.path.join(base, name + ".txt")
+        if ck3.WIN and not os.path.isfile(path):   # nothing of its own: the Mac's reading, which it must match
+            path = os.path.join(MAC_FOLDER, "recorded", name + ".txt")
         old = open(path).read() if os.path.isfile(path) else None
         wrong = problems(name, text, old, gave_up)
         if wrong:

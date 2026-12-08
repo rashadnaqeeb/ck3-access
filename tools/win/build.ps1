@@ -44,13 +44,14 @@ if (-not (Test-Path (Join-Path $build "build.ninja"))) {
 # CMake writes notes to stderr (a new source file gives "-- GLOB mismatch!" as it configures again); under "Stop"
 # PowerShell takes the first such line for an error and ends the script, mid-build. The exit code decides.
 $ErrorActionPreference = "Continue"
-$out = cmake --build $build --target ck3access_core ck3access_loader ck3access_launch ck3access_launcher 2>&1
+$out = cmake --build $build --target ck3access_core ck3access_loader ck3access_launch ck3access_launcher ck3probe_console 2>&1
 $ErrorActionPreference = "Stop"
 if ($LASTEXITCODE -ne 0) { $out | Select-String -Pattern "error|warning" -Context 0,4 | Select-Object -First 40; throw "BUILD FAILED" }
 $out | Select-String -Pattern "warning" -Context 0,3 | Select-Object -First 20
 # Copied to a temporary name and renamed, so the game never sees half a file.
 Copy-Item -Force (Join-Path $build "ck3access_core.dll") (Join-Path $dest "ck3access_core.dll.new")
 Move-Item -Force (Join-Path $dest "ck3access_core.dll.new") (Join-Path $dest "ck3access_core.dll")
+Copy-Item -Force (Join-Path $build "ck3probe_console.dll") (Join-Path $dest "probes\console.dll")
 if (Test-Path (Join-Path $dest "locale")) { Remove-Item -Recurse -Force (Join-Path $dest "locale") }
 Copy-Item -Recurse (Join-Path $root "locale") (Join-Path $dest "locale")
 "built $dest\ck3access_core.dll and locale\" + $(if (Test-Path (Join-Path $dest "prism.dll")) { "; prism.dll is there" } else { "; NO prism.dll: the mod cannot speak" })

@@ -171,12 +171,27 @@ void loader::zero_at_exit(void* addr, size_t n, void* game_atexit) {
 // way; what leaks is the faulting call's own, once.)
 static thread_local void* t_fault_addr;
 static thread_local DWORD t_fault_code;
+static thread_local uintptr_t t_fault_pc, t_fault_return;   // where it faulted, and its caller's return address
 
 static int fault_filter(EXCEPTION_POINTERS* ep) {
     const DWORD code = ep->ExceptionRecord->ExceptionCode;
     if (code == 0xE06D7363) return EXCEPTION_CONTINUE_SEARCH;      // a C++ exception: not a fault
     if (code == EXCEPTION_BREAKPOINT || code == EXCEPTION_SINGLE_STEP) return EXCEPTION_CONTINUE_SEARCH;
     t_fault_code = code;
+    t_fault_pc = t_fault_return = 0;
+    if (ep->ContextRecord) {        // one step up the stack, by the unwind information of the faulting function
+        CONTEXT up = *ep->ContextRecord;
+        t_fault_pc = up.Rip;
+        DWORD64 image = 0;
+        if (PRUNTIME_FUNCTION entry = RtlLookupFunctionEntry(up.Rip, &image, nullptr)) {
+            void* handler_data = nullptr;
+            DWORD64 frame = 0;
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, image, up.Rip, entry, &up, &handler_data, &frame, nullptr);
+            t_fault_return = up.Rip;
+        } else {                    // a leaf: the return address is on top of the stack
+            loader::read((const void*)up.Rsp, &t_fault_return, sizeof t_fault_return);
+        }
+    }
     t_fault_addr = code == EXCEPTION_ACCESS_VIOLATION && ep->ExceptionRecord->NumberParameters >= 2
                        ? (void*)ep->ExceptionRecord->ExceptionInformation[1] : ep->ExceptionRecord->ExceptionAddress;
     return EXCEPTION_EXECUTE_HANDLER;
@@ -206,8 +221,15 @@ bool loader::run_guarded(const std::function<void()>& work, std::string* why) {
         }
     }, &call);
     if (!ran) {
-        char b[128];
-        snprintf(b, sizeof b, "FAULTED: exception %#lx at address %p", (unsigned long)t_fault_code, t_fault_addr);
+        // in the game's image: an address as tools/win_find.py takes it; anywhere else (the core, a system library): live
+        char b[256], pc[32], from[32];
+        const auto place = [](char (&out)[32], uintptr_t a) {
+            if (in_image(a)) snprintf(out, sizeof out, "ck3+%#llx", (unsigned long long)(a - g_base));
+            else snprintf(out, sizeof out, "%#llx", (unsigned long long)a);
+        };
+        place(pc, t_fault_pc);
+        place(from, t_fault_return);
+        snprintf(b, sizeof b, "FAULTED: exception %#lx at address %p (pc %s, return address %s)", (unsigned long)t_fault_code, t_fault_addr, pc, from);
         if (why) *why = b;
     }
     return ran && !call.threw;

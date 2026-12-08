@@ -53,7 +53,7 @@ def read_rows():
             build = (int(m.group(1), 16), int(m.group(2), 16))
         m = re.search(r"at_rva\(([\w:.]+),\s*(0x[0-9a-f]+)\)", code)
         if m:
-            cls = re.search(r"the vtable of (\w+)", comment)
+            cls = re.search(r"the vtable of (\S+)", comment)
             (vtables if cls else functions).append({"line": number, "name": m.group(1), "rva": int(m.group(2), 16),
                                                      "what": cls.group(1) if cls else comment.strip().split("   ")[0]})
             continue

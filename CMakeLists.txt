@@ -80,6 +80,9 @@ if(WIN32)
   add_library(ck3access_loader SHARED src/win/loader.cpp src/loader/shared.cpp)
   target_include_directories(ck3access_loader PRIVATE src)
   add_executable(ck3access_launch src/win/launch.cpp)
+  # The console probe (dev runs only; tools/win/build.ps1 puts it in the install folder's probes\).
+  add_library(ck3probe_console SHARED probes/win/console.cpp)
+  target_include_directories(ck3probe_console PRIVATE src)
   # The launcher app (src/launcher/win): CK3Access.exe. tools/win/build.ps1 puts locale\ beside it.
   add_executable(ck3access_launcher WIN32 src/launcher/win/main.cpp)
   target_link_libraries(ck3access_launcher PRIVATE ck3launcher_model)

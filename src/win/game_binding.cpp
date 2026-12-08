@@ -20,6 +20,8 @@
 #include <windows.h>
 
 #include <cstring>
+#include <functional>
+#include <iterator>
 #include <unordered_map>
 
 #include "host.h"
@@ -31,11 +33,14 @@ const Services* g_sv = nullptr;
 Table g_table;
 uintptr_t g_base = 0, g_size = 0;
 // MSVC's type descriptor of each class the mod tells apart, by Class; found by name in the game's image at bind.
-const char* const kClassNames[10] = {
+constexpr int kClassCount = 12;   // the ten of binding::Class, in its order, then two the mod asks about by themselves
+constexpr int kTextGfx = 10, kGameDialog = 11;
+const char* const kClassNames[kClassCount] = {
     ".?AVCPdxGuiWidget@@",     ".?AVCPdxGuiTextWidget@@", ".?AVCPdxGuiButtonBase@@", ".?AVCPdxGuiWindow@@",
     ".?AVCPdxGuiCheckButton@@", ".?AVCPdxGuiScrollBar@@",  ".?AVCPdxGuiScrollArea@@", ".?AVCPdxGuiDropdown@@",
-    ".?AVCPdxGuiEditbox@@",    ".?AVCPdxGuiGridBox@@"};
-uintptr_t g_descriptor[10] = {};
+    ".?AVCPdxGuiEditbox@@",    ".?AVCPdxGuiGridBox@@",
+    ".?AVCPdxGuiGfxTypeTextWidget@@", ".?AVCGameDialog@@"};
+uintptr_t g_descriptor[kClassCount] = {};
 std::unordered_map<uintptr_t, const char*> g_known_vptrs;     // vtable pointer -> the type's name in the image
 std::unordered_map<uintptr_t, uint32_t> g_bases;              // vtable pointer -> which of the classes above it is
 std::unordered_map<const char*, std::string> g_class_names;   // that name -> "CPdxGuiTextbox"
@@ -56,7 +61,7 @@ void find_descriptors() {
     if (std::memcmp(section->Name, ".data", 6) != 0) continue;
     const char* begin = reinterpret_cast<const char*>(g_base + section->VirtualAddress);
     const size_t size = section->Misc.VirtualSize;
-    for (int c = 0; c < 10; c++) {
+    for (int c = 0; c < kClassCount; c++) {
       const size_t n = std::strlen(kClassNames[c]) + 1;   // with the terminator: "CPdxGuiWindow" is not "CPdxGuiWindowX"
       for (size_t i = 16; i + n <= size; i++) {
         if (begin[i] != '.' || std::memcmp(begin + i, kClassNames[c], n) != 0) continue;
@@ -67,7 +72,7 @@ void find_descriptors() {
   }
 }
 
-// Which of the ten classes the class with this vtable is or derives from, as bits: read once per vtable from its
+// Which of those classes the class with this vtable is or derives from, as bits: read once per vtable from its
 // class hierarchy (MSVC lists every base of a class, at any depth, in one array).
 uint32_t bases_of(uintptr_t vptr) {
   const auto it = g_bases.find(vptr);
@@ -80,28 +85,59 @@ uint32_t bases_of(uintptr_t vptr) {
   const auto* bases = reinterpret_cast<const int32_t*>(g_base + static_cast<uint32_t>(hierarchy->bases));
   for (uint32_t i = 0; i < hierarchy->count && i < 64; i++) {
     const uintptr_t descriptor = g_base + static_cast<uint32_t>(*reinterpret_cast<const int32_t*>(g_base + static_cast<uint32_t>(bases[i])));
-    for (int c = 0; c < 10; c++)
+    for (int c = 0; c < kClassCount; c++)
       if (descriptor == g_descriptor[c]) bits |= 1u << c;
   }
   g_bases.emplace(vptr, bits);
   return bits;
 }
 
-// ---- the row set of 1.21.0 (Florin), Steam build 26622941: PE time stamp 6AF5E8D0, image size 06FE5000 ------------
-// Found 2026-11-18, each by the method its line gives; the fuller evidence (the anchors, what in the Windows body
-// matched the Mac's) was written to build/windows/found_A.md .. found_D.md at the time, which are not in the repo
-// (they quote the game's code): the lines here are what a rerun on the next build starts from.
+// ---- the row set of 1.21.1.1 (Florin), Steam build 27144411: PE time stamp 6B12B683, image size 07057000 ----------
+// Each row was found by the method its line gives: the first ones on 2026-11-18 in 1.21.0 (carried over twice by
+// tools/win_rows.py), the rest on 2026-12-08 in this build, with tools/win_match.py's names as the start. The fuller
+// evidence is in build/windows/found_A.md .. found_F.md and build/windows-26622941/, which are not in the repo (they
+// quote the game's code): the lines here are what a rerun on the next build starts from.
 //
 // SEVERAL OF THE MAC'S FUNCTIONS DO NOT EXIST ON WINDOWS: the compiler put them inside their callers. For those the
 // functions below do what the callers do, from the same members, and are bound in their place.
-namespace b1210 {
-constexpr uintptr_t kGuiContext = 0x6a65328;          // data: CPdxGuiContext*   [loaded by (anonymous namespace)::CreatePropertyList @0x40b84d0, the function with "%s_categories"]
-constexpr uintptr_t kLocalization = 0x6ac2cf0;        // data: CLocalizationManager::_pInstance   [CGraphicsSettings::UpdateGuiScalingDesc @0x3f9d1f0, with "RECOMMENDED_GUI_SCALE"]
-constexpr uintptr_t kApplication = 0x6a652f8;         // data: the CInterfaceApplication instance   [CApplication::AccessInstancePtr @0x3ea1f00, a getter of one instruction; the only store is in CApplication's constructor]
-constexpr uintptr_t kTooltipHelper = 0x5d2b4e0;       // data: (anonymous namespace)::TooltipHelper, its array pointer first, the count at +0xc   [STooltipHelper::GetTooltipWidget @0xd479e0, the function with "gui/shared/cooltip.gui"; its destructor @0x491bb60 returns at once when the pointer is null]
-constexpr size_t kWidgetContext = 0xd8;               // CPdxGuiWidget: its context   [CPdxGuiWidget::AdvanceFocus @0x40428d0, vtable slot 4]
-constexpr size_t kAppGameRules = 0xa40;               // CInterfaceApplication: CJominiGameRulesGui*   [where the code that calls its constructor stores it: CInterfaceApplication::InitGameRules @0x8d23e0]
-constexpr size_t kRulesVisible = 0xd0;                // CJominiGameRulesGui: the visible settings array   [the getter @0xcf31f0 that the delegate registered as "GetVisibleSettings" calls]
+namespace rows {
+constexpr uintptr_t kGuiContext = 0x6ad0b48;          // data: CPdxGuiContext*   [loaded by (anonymous namespace)::CreatePropertyList @0x4104210, the function with "%s_categories"]
+constexpr uintptr_t kLocalization = 0x6b2e4e8;        // data: CLocalizationManager::_pInstance   [CGraphicsSettings::UpdateGuiScalingDesc @0x3fe91b0, with "RECOMMENDED_GUI_SCALE"]
+constexpr uintptr_t kApplication = 0x6ad0b18;         // data: the CInterfaceApplication instance   [CScopedGameStateLock::~CScopedGameStateLock @0x3eb2230; its getter, CApplication::AccessInstancePtr, is one instruction, too small to find by its bytes]
+constexpr uintptr_t kTooltipHelper = 0x5d8b520;       // data: (anonymous namespace)::TooltipHelper, its array pointer first, the count at +0xc   [STooltipHelper::GetTooltipWidget @0xd527e0, the function with "gui/shared/cooltip.gui"; its destructor @0x4969220 returns at once when the pointer is null]
+constexpr uintptr_t kIdler = 0x6920188;               // data: g_CurrentJominiIdler (CJominiIdler*)   [IsManuallyPaused's delegate @0xbebd20, registered as "IsManuallyPaused"]
+constexpr uintptr_t kAudio = 0x6ad0bc0;               // data: (anonymous namespace)::pAudioContext   [PlaySfxEvent @0xbe2ed0, registered under that name]
+constexpr uintptr_t kTooltipTag = 0x5da53c8;          // data: (anonymous namespace)::TooltipTag, a string of the game's holding "tooltip"   [its initializer @0x8284e0; CPdxGuiTextWidget::TooltipEvent]
+constexpr uintptr_t kGfxMaster = 0x6920628;           // data: CGfxMasterContext::_pInstance   [NScreenshotHelper::AddScreenshotTask @0xc8eae0]
+constexpr uintptr_t kCharacters = 0x6914f48;          // data: TPdxRef<CCharacter>::_pDatabase   [the lookup @0x91ac40]
+constexpr uintptr_t kNullCharacter = 0x6914f50;       // data: TPdxNullObject<CCharacter>::_pInstance, a pointer to it   [the lookup @0x91ac40]
+constexpr uintptr_t kGameState = 0x691e6d0;           // data: g_CurrentGameState (CGameState*)   [CProvinceGeographicalRegionTrigger::EvaluateDerived @0x30a3e80, vtable slot 25]
+constexpr uintptr_t kTitles = 0x6ad2da0;              // data: TPdxRef<CLandedTitle>::_pDatabase, laid out as the characters'   [CLandedTitle::GetDejureCenter @0x27307e0]
+constexpr uintptr_t kArmySpeed = 0x691f960;           // data: NDefines::NArmy::MOVEMENT_SPEED   [its registry helper's AddTweakable @0x27be690, with the define's name]
+constexpr uintptr_t kFleetSpeed = 0x691f7e8;          // data: NDefines::NFleet::FLEET_SPEED   [its AddTweakable @0x27c8210]
+constexpr uintptr_t kEmbarkCost = 0x691f2b0;          // data: NDefines::NPathFinding::EMBARK_COST   [its AddTweakable @0x2803bc0]
+constexpr uintptr_t kDisembarkCost = 0x691f2a0;       // data: NDefines::NPathFinding::DISEMBARK_COST   [its AddTweakable @0x2803f60]
+constexpr uintptr_t kRegions = 0x6ad31d0;             // data: CAbstractGameDatabase<CGeographicalRegionDatabase>::_pInstance   [its getter @0xa84ed0, with "Instance has not been created!"]
+constexpr uintptr_t kZoomExtents = 0x5d8a8b8;         // data: NGraphics::NCamera::TITLE_ZOOM_LEVEL_EXTENTS, a CPdxArray<int>   [its registry helper's GetValueAsAny @0xb470b0; PanCameraToTitle]
+constexpr uintptr_t kZoomByExtent = 0x5d8a8e8;        // data: NGraphics::NCamera::TITLE_ZOOM_LEVEL_BY_EXTENT, a CPdxArray<int>   [its registry helper's GetValueAsAny @0xb46fc0; PanCameraToTitle]
+constexpr uintptr_t kNullUnit = 0x6ad3200;            // data: TPdxNullObject<CUnit>::_pInstance, a pointer to it   [TPdxRef<CUnit>::Lookup @0xaf1120]
+constexpr size_t kIdlerPaused = 0x20;                 // CJominiIdler: the player paused   [IsManuallyPaused's delegate @0xbebd20]
+constexpr size_t kStateSpeed = 0x70;                  // CGameState: the speed, from 0   [GetCurrentGameSpeed's delegate @0xbebc40]
+constexpr size_t kShortcutManager = 0x3e8;            // CPdxGuiContext: CPdxGuiShortcutManager*   [CPdxGuiContext::HandleKeyEvent @0x40c1140]
+constexpr size_t kRightClickModifiers = 0x6b8, kRightClickCallbacks = 0x478, kRightClickSound = 0x8c8;
+                                                      // CPdxGuiButtonBase: what its OnRightClick runs   [CPdxGuiButtonBase::MouseButtonReleaseEvent @0x40ba720]
+constexpr size_t kRenderThread = 0x10;                // CGfxMasterContext: its CGfxRenderThread, inside it   [NScreenshotHelper::AddScreenshotTask @0xc8eae0]
+constexpr size_t kListTask = 0x8, kTaskState = 0x18, kStateDone = 0x60;
+                                                      // CCharacterSelectionList: its building task; the task's state; how far it is   [the matchmaker's IsBuildingList @0x1501ca0]
+constexpr size_t kPickRecipients = 0xd0;              // the title pick windows: the list BuildProvinceTooltip takes, inside them   [CGrantTitlesInteractionWindow's province tooltip, inlined in TooltipCallback @0xafcf70]
+constexpr size_t kAppAudio = 0x968;                   // CInterfaceApplication: CGameAudio*   [CIngameInterfaceHandler::OnRightMouseUp @0xb062c0]
+constexpr size_t kAudioEvents = 0x28;                 // CGameAudio: its event descriptions, by EGameAudioEvent   [the same function @0xb062c0]
+constexpr size_t kUnitArmy = 0x178, kUnitKind = 0x18; // CUnit: its army's ref; 0 for an army   [CIngameInterfaceHandler::OnRightMouseUp @0xb062c0]
+constexpr size_t kCommandValidFor = 0x20, kCommandUnit = 0x24, kCommandProvince = 0x28, kCommandType = 0x2c, kCommandPathfind = 0x30, kCommandGathering = 0x34;
+                                                      // CMoveUnitCommand   [its factory @0x2ea6200 and CIngameInterfaceHandler::OnRightMouseUp]
+constexpr size_t kWidgetContext = 0xd8;               // CPdxGuiWidget: its context   [CPdxGuiWidget::AdvanceFocus @0x408e620, vtable slot 4]
+constexpr size_t kAppGameRules = 0xa40;               // CInterfaceApplication: CJominiGameRulesGui*   [where the code that calls its constructor stores it: CInterfaceApplication::InitGameRules @0x8db550]
+constexpr size_t kRulesVisible = 0xd0;                // CJominiGameRulesGui: the visible settings array   [the getter @0xcfdef0 that the delegate registered as "GetVisibleSettings" calls]
 constexpr size_t kTagCallbacks = 0x238, kTagCallbackCount = 0x244, kTagCallbackSize = 0x50, kTagCallable = 0x40;
                                                       // CPdxGuiContext: the tag tooltip callbacks   [the loop inside CPdxGuiTextWidget::TooltipEvent]
 
@@ -171,112 +207,588 @@ GameString returned_string(void* (*fn)(const void*, void*), const void* self) {
 GameString get_rule_name(const void* rule) { return returned_string(rule_name, rule); }
 GameString get_setting_name(const void* setting) { return returned_string(setting_name, setting); }
 GameString get_setting_description(const void* setting) { return returned_string(setting_description, setting); }
+
+// ---- what the Mac has as functions and MSVC put inside their callers, or calls with its own register order ----
+template <class T>
+T member(const void* object, size_t offset) {
+  T v{};
+  std::memcpy(&v, static_cast<const char*>(object) + offset, sizeof v);
+  return v;
+}
+void* global(uintptr_t rva) { return *reinterpret_cast<void**>(g_base + rva); }
+
+// A free function's string (the room for it comes first).
+template <class... P, class... A>
+GameString free_string(void* (*fn)(void*, P...), A... args) {
+  alignas(8) unsigned char room[32] = {};
+  fn(room, args...);
+  GameString out = live_string_of(room);
+  string_destroy(room);
+  return out;
+}
+TwoStrings two_strings(unsigned char (&room)[64]) {
+  TwoStrings out{live_string_of(room), live_string_of(room + 32)};
+  string_destroy(room);
+  string_destroy(room + 32);
+  return out;
+}
+
+// The session. The game reads both globals unchecked: it asks only in a game.
+bool manually_paused() {
+  const void* idler = global(kIdler);
+  return idler && member<uint8_t>(idler, kIdlerPaused) != 0;
+}
+bool (*event_paused)();   // IsPausedByEvent: reads the game state and the application unchecked
+bool paused_by_event() { return global(kGameState) && global(kApplication) && event_paused(); }
+int game_speed() {
+  const void *idler = global(kIdler), *state = global(kGameState);
+  return idler && state && member<void*>(idler, 8) ? member<int>(state, kStateSpeed) + 1 : 0;
+}
+
+// The widgets' animations, by kind and by name; -1 for none, which the trigger answers with false.
+int (*find_animation)(const void* widget, int type);                    // PdxGuiFindAnimation(CPdxGuiWidget const*, EPdxGuiAnimationType)
+int (*find_animation_named)(const void* widget, const StringView* name);   // PdxGuiFindAnimation(CPdxGuiWidget const*, CPdxStringView const&)
+bool (*trigger_animation)(int id, float speed);                         // PdxGuiTriggerAnimationImpl
+bool trigger_state(void* widget, const StringView* name) { return trigger_animation(find_animation_named(widget, name), 1.0f); }
+
+// CPdxGuiButtonBase::OnRightClick, as MouseButtonReleaseEvent has it: the right-click animation, the callbacks, the sound.
+void (*mouse_action)(void* button, void* modifier_callbacks, void* callbacks, const uint32_t* modifiers);   // (anonymous namespace)::OnMouseAction
+Vec2* (*normalized_position)(Vec2* out, const void* widget);
+void (*sound_parameter)(void* sound, const char* name, float value);
+void on_right_click(void* button, const uint32_t* modifiers) {
+  char* b = static_cast<char*>(button);
+  trigger_animation(find_animation(button, 8), 1.0f);
+  mouse_action(button, b + kRightClickModifiers, b + kRightClickCallbacks, modifiers);
+  void* description = member<void*>(button, kRightClickSound);
+  if (!description) return;
+  void* sound = (*reinterpret_cast<void* (***)(void*)>(description))[0](description);
+  if (!sound) return;
+  Vec2 at{};
+  normalized_position(&at, button);
+  sound_parameter(sound, "Position2D", at.x);
+  sound_parameter(sound, "Position2DX", at.x);
+  sound_parameter(sound, "Position2DY", at.y);
+  (*reinterpret_cast<void (***)(void*)>(sound))[0](sound);   // start
+  (*reinterpret_cast<void (***)(void*)>(sound))[2](sound);   // release
+}
+
+void* shortcut_manager(void* context) { return member<void*>(context, kShortcutManager); }
+struct KeyPress { int key; unsigned modifiers; };
+bool (*shortcuts_of)(void* manager, const void* focus, const KeyPress* key);   // what CheckKeyboardShortcuts calls
+bool check_shortcuts(void* manager, const void* focus, int key, unsigned modifiers) {
+  const KeyPress press{key, modifiers};
+  return shortcuts_of(manager, focus, &press);
+}
+
+// GetTagForPosition, as CPdxGuiTextWidget::TooltipEvent has it: the tags at the position, the last first; "kind,rest".
+Vec2* (*text_position)(const void* text_gfx, Vec2* out, const void* text_data, const Vec2* local);
+const void* (*tags_at)(const void* text_data, const Vec2* at);   // a CPdxArray of the game's strings, never null
+bool text_tag_at(const void* gfx, const Vec2* local, const GameString* kind, GameString* tag) {
+  const char* data = static_cast<const char*>(gfx) + g_table.at.text_gfx_data;
+  Vec2 at{};
+  text_position(gfx, &at, data, local);
+  const void* tags = tags_at(data, &at);
+  const auto* strings = member<const unsigned char*>(tags, 0);
+  const std::string want = live_string_of(reinterpret_cast<const unsigned char*>(kind));   // a string of the game's
+  for (int i = member<int>(tags, 12) - 1; strings && i >= 0; i--) {
+    const std::string one = live_string_of(strings + static_cast<size_t>(i) * 32);
+    if (one.size() <= want.size() || one[want.size()] != ',' || _strnicmp(one.c_str(), want.c_str(), want.size()) != 0) continue;
+    *tag = one.substr(want.size() + 1);
+    return true;
+  }
+  return false;
+}
+Vec2* (*local_to_screen_raw)(const void* widget, Vec2* out, const Vec2* local);
+Vec2 local_to_screen(const void* widget, const Vec2* local) {
+  Vec2 out{};
+  local_to_screen_raw(widget, &out, local);
+  return out;
+}
+
+// CGfxMasterContext::QueueRenderTask: its callers hand the task to the render thread inside the context.
+void* (*add_task)(void* thread, void* out, const std::function<void()>* task);   // CGfxRenderThread::AddTask
+TaskPtr queue_render_task(const std::function<void()>* task) {
+  TaskPtr out;
+  if (void* master = global(kGfxMaster)) add_task(static_cast<char*>(master) + kRenderThread, &out, task);
+  return out;
+}
+
+void* audio_instance() { return global(kAudio); }
+
+// The text engine's and the lists' strings.
+using LocalizeFn = void* (*)(void* out, const StringView* text, void* callback, const char* scope, const void* const* object);
+LocalizeFn localize_character_raw, localize_title_raw, localize_province_raw;
+GameString localize_character(const StringView* text, void*, const char* scope, const void* const* object) {
+  return free_string(localize_character_raw, text, nullptr, scope, object);
+}
+GameString localize_title(const StringView* text, void*, const char* scope, const void* const* object) {
+  return free_string(localize_title_raw, text, nullptr, scope, object);
+}
+GameString localize_province(const StringView* text, void*, const char* scope, const void* const* object) {
+  return free_string(localize_province_raw, text, nullptr, scope, object);
+}
+// CCharacterSelectionList::IsBuildingList: there is a task, and it is neither done nor cancelled.
+bool is_building(const void* list) {
+  const void* task = member<const void*>(list, kListTask);
+  if (!task) return false;
+  const void* state = member<const void*>(task, kTaskState);
+  if (!state) return true;
+  const uint32_t done = member<uint32_t>(state, kStateDone);
+  return done != 2 && done != 3;
+}
+void* (*trait_name_raw)(const void* trait, void* out, const void* character);
+GameString trait_name(const void* trait, const void* character) {
+  alignas(8) unsigned char room[32] = {};
+  trait_name_raw(trait, room, character);
+  GameString out = live_string_of(room);
+  string_destroy(room);
+  return out;
+}
+
+// The map.
+void* (*title_tooltip_raw)(void* out, const void* title);
+GameString title_tooltip(const void* title) { return free_string(title_tooltip_raw, title); }
+void* (*province_tooltip_raw)(void* out, const void* province, bool, bool, bool);
+TwoStrings province_tooltip(const void* province, bool a, bool b, bool c) {
+  alignas(8) unsigned char room[64] = {};
+  province_tooltip_raw(room, province, a, b, c);
+  return two_strings(room);
+}
+void* (*dejure_center_raw)(const void* title, void* out);
+Pixel dejure_center(const void* title) {
+  Pixel out;
+  dejure_center_raw(title, &out);
+  return out;
+}
+// CCharacter::GetCapitalLocationId: GetCapitalLocation's province (the null one for none), its id when it is real.
+const void* (*capital_province)(const void* character);
+int capital_location(const void* character) {
+  const void* p = capital_province(character);
+  return p && member<uint32_t>(p, g_table.at.province_tag) == g_table.at.province_tag_value ? member<int>(p, g_table.at.province_id) : 0;
+}
+void* (*region_name_raw)(const void* region, void* out);
+GameString region_name(const void* region) { return returned_string(region_name_raw, region); }
+
+// The orders. The command's constructor is inlined everywhere; the game's factory makes a whole one on the game's heap,
+// so the mod's room holds only the pointer to it: `command` makes it and fills it in, `destroy` gives it back through
+// its own deleting destructor.
+void* (*new_move_command)();
+void (*post_command)(const void* command, uint32_t flags, const char* label);   // NSession::PostCommand, one body for all
+void make_command(void* self, int valid_for, uint32_t unit, int province, int type, int pathfind, int gathering) {
+  char* c = static_cast<char*>(new_move_command());
+  const auto set = [c](size_t offset, auto v) { std::memcpy(c + offset, &v, sizeof v); };
+  set(kCommandValidFor, valid_for);
+  set(kCommandUnit, unit);
+  set(kCommandProvince, province);
+  set(kCommandType, type);
+  set(kCommandPathfind, pathfind);
+  set(kCommandGathering, gathering);
+  std::memcpy(self, &c, sizeof c);
+}
+void post(const void* self, uint32_t flags, const char* label) { post_command(member<const void*>(self, 0), flags, label); }
+void destroy_command(void* self) {
+  void* c = member<void*>(self, 0);
+  (*reinterpret_cast<void* (***)(void*, unsigned)>(c))[0](c, 1);
+}
+// The order's sound: 4 for an embarked army, 3 for an army, 5 for none.
+void* (*army_lookup)(const void* ref);       // TPdxRef<CArmy>::Lookup, never null
+bool (*army_embarked)(const void* army);     // CArmy::IsEmbarked
+int sound_of(const void* const* const* captures) {
+  const void* unit = **captures;
+  if (army_embarked(army_lookup(static_cast<const char*>(unit) + kUnitArmy))) return 4;
+  return member<int>(unit, kUnitKind) == 0 ? 3 : 5;
+}
+void* game_audio(void* app) { return member<void*>(app, kAppAudio); }
+void (*play_and_release)(void* description);   // NPdxAudio2::CEventDescription::PlayAndRelease
+void play(void* audio, int event) {
+  if (event == 5) return;
+  void* const* descriptions = member<void* const*>(audio, kAudioEvents);
+  if (descriptions && descriptions[event]) play_and_release(descriptions[event]);
+}
+void* (*movement_tooltip_raw)(const void* info, void* out);
+TwoStrings movement_tooltip(const void* info) {
+  alignas(8) unsigned char room[64] = {};
+  movement_tooltip_raw(info, room);
+  return two_strings(room);
+}
+// A CFixedPoint comes back through a pointer here, though it is 8 bytes.
+int64_t* (*land_speed_raw)(const void* unit, int64_t* out);
+int64_t* (*water_speed_raw)(const void* unit, int64_t* out);
+int64_t land_speed(const void* unit) { int64_t v = 0; land_speed_raw(unit, &v); return v; }
+int64_t water_speed(const void* unit) { int64_t v = 0; water_speed_raw(unit, &v); return v; }
+
+// The title picks, as the map's hover and click do them: both windows through the same two functions.
+const void* (*pick_recipient)(const void* confirmation);
+void* (*pick_tooltip)(void* out, const void* province, const void* confirmation, const void* recipients, const void* recipient, bool grant);
+                                             // CGrantTitlesInteractionWindow::BuildProvinceTooltip
+void (*pick_select)(const void* title, void* confirmation);   // SelectTitleForConfirmationWindow
+GameString title_pick(const void* window, const void* province, bool grant) {
+  const void* confirmation = member<const void*>(window, g_table.at.pick_confirmation);
+  if (!confirmation) return {};
+  return free_string(pick_tooltip, province, confirmation, static_cast<const char*>(window) + kPickRecipients, pick_recipient(confirmation), grant);
+}
+GameString grant_tooltip(const void* window, const void* province) { return title_pick(window, province, true); }
+GameString revoke_tooltip(const void* window, const void* province) { return title_pick(window, province, false); }
+void select_title(void* window, const void* title) {
+  if (void* confirmation = member<void*>(window, g_table.at.pick_confirmation)) pick_select(title, confirmation);
+}
+
 void* application() { return *reinterpret_cast<void**>(g_base + kApplication); }
 void* rules_gui(void* app) { return *reinterpret_cast<void**>(static_cast<char*>(app) + kAppGameRules); }
 void* rules_visible(void* gui) { return static_cast<char*>(gui) + kRulesVisible; }
-}  // namespace b1210
+}  // namespace rows
 
-void rows_1_21_0(Table& t) {
+void fill_rows(Table& t) {
   Layout& at = t.at;
   Gui& gui = t.gui;
-  gui.get_context = b1210::context;
+  gui.get_context = rows::context;
   // CPdxGuiContext
-  at.context_root = 0xd0;          // [CPdxGuiContext::FindLayerByName @0x4078b80, which CPdxGuiFactory::CreateWidget @0x4064530 calls before its
+  at.context_root = 0xd0;          // [CPdxGuiContext::FindLayerByName @0x40c48c0, which CPdxGuiFactory::CreateWidget @0x40b0280 calls before its
                                    //  "%s layer has not been defined.": it walks the children of what is here. NOT 0xc8, the
                                    //  member before it: that is the default layer, whose children also name it as parent]
-  at.context_focus = 0x100;        // [CPdxGuiContext::SetFocusWidget @0x4074490]
-  at.context_data_manager = 0x3d0; // [CPdxGuiContext::UpdateDataProperties @0x4080140 and UpdateActiveTooltip]
+  at.context_focus = 0x100;        // [CPdxGuiContext::SetFocusWidget @0x40c01d0]
+  at.context_data_manager = 0x3d0; // [CPdxGuiContext::UpdateDataProperties @0x40cbe80 and UpdateActiveTooltip]
   at.context_data_tick = 0x464;    // [the same]
   // CPdxGuiWidget
-  at.widget_gfx = 0xc8;            // [CPdxGuiWidget::AccessGfxType @0x8cfb20, vtable slot 19: a one-line getter]
-  at.widget_flags = 0xd0;          // [CPdxGuiWidget::GetWidgetInfo @0x404a2e0, slot 20: "Enabled: %s" tests bit 2 here]
-  at.widget_parent = 0xe8;         // [CPdxGuiWidget::SetParent @0x4049bc0; and gui.cpp checks it live at start]
-  at.widget_children = 0xf0;       // [CPdxGuiWidget::ParentMoveEvent @0x4044a90, slot 30: the loop over the children]
+  at.widget_gfx = 0xc8;            // [CPdxGuiWidget::AccessGfxType @0x8d8c90, vtable slot 19: a one-line getter]
+  at.widget_flags = 0xd0;          // [CPdxGuiWidget::GetWidgetInfo @0x4096030, slot 20: "Enabled: %s" tests bit 2 here]
+  at.widget_parent = 0xe8;         // [CPdxGuiWidget::SetParent @0x4095910; and gui.cpp checks it live at start]
+  at.widget_children = 0xf0;       // [CPdxGuiWidget::ParentMoveEvent @0x40907e0, slot 30: the loop over the children]
   at.widget_child_count = 0xfc;    // [the same]
-  at.widget_name = 0x1b8;          // [CPdxGuiWidget::GetWidgetInfo @0x404a2e0, slot 20: "Name: %s"]
+  at.widget_name = 0x1b8;          // [CPdxGuiWidget::GetWidgetInfo @0x4096030, slot 20: "Name: %s"]
   at.flag_destroyed = 0x1;         // [ParentMoveEvent, slot 30: a child with this bit is skipped (the inlined SendEvent)]
   at.flag_disabled = 0x2;          // [GetWidgetInfo: "Enabled: %s"]
   at.flag_hidden = 0x8;            // [ParentMoveEvent and AdvanceFocus (slot 4): the hidden test]
-  at.flag_mouse_through = 0x20;    // [CPdxGuiWidget::SetAlwaysTransparent @0x40425e0]
+  at.flag_mouse_through = 0x20;    // [CPdxGuiWidget::SetAlwaysTransparent @0x408e330]
   at.slot_get_text = 74;           // [the vtable of CPdxGuiTextWidget beside the Mac's: tools/win_vtable.py]
   // The two drawing classes with a "pressed in" state
-  at.toggle_gfx_down = 0x27c;      // [CPdxGuiGfxTypeTogglePushButton::SetProperty @0x8b5ba0, and its Render]
-  at.updown_gfx_down = 0x270;      // [CPdxGuiGfxTypeUpDownFramedPushButton::SetProperty @0x8b59e0, and its Render]
+  at.toggle_gfx_down = 0x27c;      // [CPdxGuiGfxTypeTogglePushButton::SetProperty @0x8becd0, and its Render]
+  at.updown_gfx_down = 0x270;      // [CPdxGuiGfxTypeUpDownFramedPushButton::SetProperty @0x8beb10, and its Render]
   // The controls
-  at.check_checked = 0x918;        // [CPdxGuiCheckButton::SetChecked @0x40a8f80]
-  at.scroll_value = 0x418;         // [CPdxGuiScrollBar::SetValue @0x4122bd0]
-  at.scroll_min = 0x41c;           // [CPdxGuiScrollBar::SetMinValue @0x4122cb0]
-  at.scroll_max = 0x420;           // [CPdxGuiScrollBar::SetMaxValue @0x4122cf0]
-  at.scroll_step = 0x424;          // [CPdxGuiScrollBar::SetStepSize @0x4122d30]
-  at.dropdown_expanded = 0x410;    // [CPdxGuiDropdown::ToggleExpand @0x4125da0]
-  at.dropdown_selected = 0x42c;    // [CPdxGuiDropdown::SelectionChangedCallback @0x4125990, slot 71: the second int of the cell at +0x428]
-  at.edit_caret = 0x440;           // [CPdxGuiEditbox::SetCursorIndex @0x41207a0, slot 75]
-  at.grid_columns = 0x424;         // [CPdxGuiGridBox::SetMaxHorizontalSlots @0x4115150]
+  at.check_checked = 0x918;        // [CPdxGuiCheckButton::SetChecked @0x40f4cc0]
+  at.scroll_value = 0x418;         // [CPdxGuiScrollBar::SetValue @0x416e910]
+  at.scroll_min = 0x41c;           // [CPdxGuiScrollBar::SetMinValue @0x416e9f0]
+  at.scroll_max = 0x420;           // [CPdxGuiScrollBar::SetMaxValue @0x416ea30]
+  at.scroll_step = 0x424;          // [CPdxGuiScrollBar::SetStepSize @0x416ea70]
+  at.dropdown_expanded = 0x410;    // [CPdxGuiDropdown::ToggleExpand @0x4171ae0]
+  at.dropdown_selected = 0x42c;    // [CPdxGuiDropdown::SelectionChangedCallback @0x41716d0, slot 71: the second int of the cell at +0x428]
+  at.edit_caret = 0x440;           // [CPdxGuiEditbox::SetCursorIndex @0x416c4e0, slot 75]
+  at.grid_columns = 0x424;         // [CPdxGuiGridBox::SetMaxHorizontalSlots @0x4160e90]
   // CPdxGuiTooltip (0x58 bytes), as a widget answering a tooltip event fills it in
-  at.tooltip_size = 0x58;          // [CPdxGuiTooltipHandler::GetNextToolTip @0x41e4c10]
+  at.tooltip_size = 0x58;          // [CPdxGuiTooltipHandler::GetNextToolTip @0x4230850]
   at.tooltip_text = 0x0;           // [the same]
   at.tooltip_text_strings[0] = 0x10;   // [CPdxGuiTooltipText's destructor: three strings of the game's, 32 bytes each]
   at.tooltip_text_strings[1] = 0x30;
   at.tooltip_text_strings[2] = 0x50;
-  at.tooltip_widget = 0x18;        // [CPdxGuiTooltipHandler::GetNextToolTip @0x41e4c10]
+  at.tooltip_widget = 0x18;        // [CPdxGuiTooltipHandler::GetNextToolTip @0x4230850]
   at.tooltip_event_type = 30;      // [CPdxGuiWidget::Event: its jump table sends type 30 to slot 48, TooltipEvent]
   at.focus_reason = 6;             // [what the game's own inlined SetFocus sites pass]
   // The game rules
   at.array_count = 12;             // [CPdxArray<T, int>: seen in every array read here]
-  at.pair_rule = 0;                // [CJominiGameRulesGui::CGuiGameRule::Next @0x25a8cc0, and the "GetRule" delegate]
+  at.pair_rule = 0;                // [CJominiGameRulesGui::CGuiGameRule::Next @0x25dace0, and the "GetRule" delegate]
   at.pair_setting = 8;             // [the same, "GetSetting"]
-  at.rule_key = 0x18;              // [CGameRule::GetName @0x3c74b90]
-  at.rule_settings = 0x40;         // [CJominiGameRulesGui::CGuiGameRule::Next @0x25a8cc0]
-  at.setting_flags = 0x60;         // [CJominiGameRulesGui::HasRuleWithFlag @0x25a8c10, and HasSettingFlag]
+  at.rule_key = 0x18;              // [CGameRule::GetName @0x3cc0860]
+  at.rule_settings = 0x40;         // [CJominiGameRulesGui::CGuiGameRule::Next @0x25dace0]
+  at.setting_flags = 0x60;         // [CJominiGameRulesGui::HasRuleWithFlag @0x25dac30, and HasSettingFlag]
   at.unknown_token = 12;           // [CStaticLexer::FindTok: what it loads for an unknown word]
 
   // The interface's functions. `this` in rcx, then rdx, r8, r9; a float after `this` in xmm1.
-  at_rva(b1210::set_focus_widget, 0x4074490);   // CPdxGuiContext::SetFocusWidget   [the call at the end of CPdxGuiWidget::AdvanceFocus, slot 4]
-  at_rva(gui.set_focus_widget, 0x4074490);
-  gui.set_focus = b1210::set_focus;             // inlined on Windows: see above
-  at_rva(gui.on_click, 0x406ee30);              // CPdxGuiButtonBase::OnClick   [called by CPdxGuiButtonBase::Event, slot 13, for event type 0x1d]
-  at_rva(gui.scroll_change_start, 0x41247e0);   // CPdxGuiScrollBar::TriggerValueChangeStart   [first of the three calls in its MouseWheelEvent]
-  at_rva(gui.scroll_set_value, 0x4122b90);      // CPdxGuiScrollBar::SetValueInteract   [the second; it jumps to SetValue]
-  at_rva(gui.scroll_change_finish, 0x4124880);  // CPdxGuiScrollBar::TriggerValueChangeFinish   [the third]
-  at_rva(gui.dropdown_toggle, 0x4125da0);       // CPdxGuiDropdown::ToggleExpand   [three callers, as on the Mac]
-  at_rva(gui.dropdown_item_selected, 0x41261c0);   // CPdxGuiDropdown::ItemSelected   [its address is taken in SetDataModel, as on the Mac]
-  at_rva(gui.scroll_to_widget, 0x4118630);      // CPdxGuiScrollArea::ScrollToWidget   [ends in ScrollToRect; two callers, as on the Mac]
-  at_rva(gui.event_helper, 0x4074560);          // CPdxGuiContext::EventHelper   [called by CPdxGuiTooltipHandler::GetNextToolTip with the event it builds]
-  at_rva(gui.tooltip_destroy, 0x41e3360);       // CPdxGuiTooltip::~CPdxGuiTooltip   [every caller of GetNextToolTip calls it on the tooltip]
-  at_rva(gui.set_visible, 0x40421f0);           // CPdxGuiWidget::SetVisible   [CPdxGuiWidget::TooltipEvent after SetParent; UpdateActiveTooltip]
-  at_rva(gui.update_data, 0x4090bb0);           // CPdxGuiDataManager::UpdateDataProperties   [CPdxGuiContext::UpdateDataProperties, UpdateActiveTooltip]
-  at_rva(gui.tooltip_event_vptr, 0x50e2ee0);    // the vtable of CPdxGuiTooltipEvent (RTTI): what GetNextToolTip stores in its event
-  gui.tag_tooltip = b1210::tag_tooltip;         // inlined on Windows: see above
-  gui.tooltip_helper = reinterpret_cast<void*>(g_base + b1210::kTooltipHelper);
-  at_rva(gui.game_atexit, 0x4811058);           // atexit of the C library inside ck3.exe   [what every initializer of a global with a destructor jumps to, the tooltip helper's among them (the two-instruction stub that passes it the destructor @0x491bb60); it calls _onexit and answers 0 or -1]
-  at_rva(b1210::localize_in, 0x43d6aa0);        // SLanguageData::LocalizeStringView   [inside PdxLocalizeAndReplace and CDynastyTemplate::InitPostRead, the Mac's two callers]
-  gui.localize = b1210::localize;
-  t.current_language = b1210::current_language;
+  at_rva(rows::set_focus_widget, 0x40c01d0);   // CPdxGuiContext::SetFocusWidget   [the call at the end of CPdxGuiWidget::AdvanceFocus, slot 4]
+  at_rva(gui.set_focus_widget, 0x40c01d0);
+  gui.set_focus = rows::set_focus;             // inlined on Windows: see above
+  at_rva(gui.on_click, 0x40bab70);              // CPdxGuiButtonBase::OnClick   [called by CPdxGuiButtonBase::Event, slot 13, for event type 0x1d]
+  at_rva(gui.scroll_change_start, 0x4170520);   // CPdxGuiScrollBar::TriggerValueChangeStart   [first of the three calls in its MouseWheelEvent]
+  at_rva(gui.scroll_set_value, 0x416e8d0);      // CPdxGuiScrollBar::SetValueInteract   [the second; it jumps to SetValue]
+  at_rva(gui.scroll_change_finish, 0x41705c0);  // CPdxGuiScrollBar::TriggerValueChangeFinish   [the third]
+  at_rva(gui.dropdown_toggle, 0x4171ae0);       // CPdxGuiDropdown::ToggleExpand   [three callers, as on the Mac]
+  at_rva(gui.dropdown_item_selected, 0x4171f00);   // CPdxGuiDropdown::ItemSelected   [its address is taken in SetDataModel, as on the Mac]
+  at_rva(gui.scroll_to_widget, 0x4164370);      // CPdxGuiScrollArea::ScrollToWidget   [ends in ScrollToRect; two callers, as on the Mac]
+  at_rva(gui.event_helper, 0x40c02a0);          // CPdxGuiContext::EventHelper   [called by CPdxGuiTooltipHandler::GetNextToolTip with the event it builds]
+  at_rva(gui.tooltip_destroy, 0x422efa0);       // CPdxGuiTooltip::~CPdxGuiTooltip   [every caller of GetNextToolTip calls it on the tooltip]
+  at_rva(gui.set_visible, 0x408df40);           // CPdxGuiWidget::SetVisible   [CPdxGuiWidget::TooltipEvent after SetParent; UpdateActiveTooltip]
+  at_rva(gui.update_data, 0x40dc8f0);           // CPdxGuiDataManager::UpdateDataProperties   [CPdxGuiContext::UpdateDataProperties, UpdateActiveTooltip]
+  at_rva(gui.tooltip_event_vptr, 0x5137d80);    // the vtable of CPdxGuiTooltipEvent (RTTI): what GetNextToolTip stores in its event
+  gui.tag_tooltip = rows::tag_tooltip;         // inlined on Windows: see above
+  gui.tooltip_helper = reinterpret_cast<void*>(g_base + rows::kTooltipHelper);
+  at_rva(gui.game_atexit, 0x485dd58);           // atexit of the C library inside ck3.exe   [what every initializer of a global with a destructor jumps to, the tooltip helper's among them (the two-instruction stub that passes it the destructor @0x4969220); it calls _onexit and answers 0 or -1]
+  at_rva(rows::localize_in, 0x44230a0);        // SLanguageData::LocalizeStringView   [inside PdxLocalizeAndReplace and CDynastyTemplate::InitPostRead, the Mac's two callers]
+  gui.localize = rows::localize;
+  t.current_language = rows::current_language;
   t.gui_missing.clear();
-  t.gui_unavailable = "the game's own screenshot (dev only)";
+  gui.on_right_click = rows::on_right_click;
+  at_rva(rows::find_animation, 0x40dfb70);      // PdxGuiFindAnimation(CPdxGuiWidget const*, EPdxGuiAnimationType)   [CPdxGuiButtonBase::OnClick's first call]
+  at_rva(rows::find_animation_named, 0x40dfab0);   // PdxGuiFindAnimation(CPdxGuiWidget const*, CPdxStringView const&)   [CPdxGuiDockableContainer::MouseButtonReleaseEvent, with "_mouse_leave"]
+  at_rva(rows::trigger_animation, 0x40df300);   // PdxGuiTriggerAnimationImpl   [CPdxGuiButtonBase::OnClick's second call]
+  at_rva(rows::mouse_action, 0x40b8e60);        // (anonymous namespace)::OnMouseAction   [CPdxGuiButtonBase::OnClick's third call]
+  at_rva(rows::normalized_position, 0x422ee00);   // where a widget is on the screen, for its sound   [CPdxGuiButtonBase::MouseButtonReleaseEvent, before "Position2D"]
+  at_rva(rows::sound_parameter, 0x422ed60);     // sets a sound's parameter by name   [the same, "Position2D"]
+  gui.trigger_state = rows::trigger_state;
+  at_rva(gui.click_tag, 0xd907a0);              // NClickableTag::ClickableTagCallback   [bound by address in CIngameInterfaceHandler::Setup; the view by value goes by pointer, as the compiler does it]
+  gui.shortcut_manager = rows::shortcut_manager;
+  at_rva(rows::shortcuts_of, 0x40d67a0);        // CPdxGuiShortcutManager::CheckShortcuts   [CPdxGuiContext::HandleKeyEvent @0x40c1140]
+  gui.check_shortcuts = rows::check_shortcuts;
+  at_rva(rows::text_position, 0x40f7630);       // a text widget's local position as its text's   [CPdxGuiTextWidget::TooltipEvent @0x415f4a0]
+  at_rva(rows::tags_at, 0x4218550);             // CPdxGuiTextData::GetTagsAtPosition   [the call after it]
+  gui.text_tag_at = rows::text_tag_at;
+  at_rva(rows::local_to_screen_raw, 0x408d780);   // CPdxGuiWidget::MapLocalPositionToScreenPosition   [member; the result's room in rdx]
+  gui.local_to_screen = rows::local_to_screen;
+  gui.tooltip_tag_kind = reinterpret_cast<const GameString*>(g_base + rows::kTooltipTag);
+  at_rva(gui.text_layout, 0x40f6b20);           // CPdxGuiGfxTypeTextWidget::UpdateTextRenderDataIfNeeded   [CPdxGuiGfxTypeTextWidget::Render @0x40f6890]
+  // The screenshot (dev only)
+  at_rva(rows::add_task, 0x444fa20);            // CGfxRenderThread::AddTask   [NScreenshotHelper::AddScreenshotTask @0xc8eae0]
+  gui.queue_render_task = rows::queue_render_task;
+  at_rva(gui.take_screenshot, 0xc8ea50);        // NScreenshotHelper::TakeScreenshotTask   ["Saved screenshot {}: "]
+  at_rva(gui.task_ptr_destroy, 0x950210);       // CPdxPtr<CGfxTask>::~CPdxPtr   [called on AddTask's result @0x8dbe30]
 
   Rules& rules = t.rules;
-  at_rva(b1210::rule_name, 0x3c74b90);          // CGameRule::GetName   [the only user of "rule_%s"]
-  at_rva(b1210::setting_name, 0x3c74360);       // CGameRuleSetting::GetName   [the only user of "setting_%s"]
-  at_rva(b1210::setting_description, 0x3c74450);   // CGameRuleSetting::GetDescription   [the only user of "setting_%s_desc"]
-  at_rva(b1210::string_destroy, 0x897460);      // the game's string destructor   [what the callers of the three above call on the result]
-  rules.interface = b1210::application;
-  rules.rules_gui = b1210::rules_gui;
-  rules.visible = b1210::rules_visible;
-  rules.rule_name = b1210::get_rule_name;
-  rules.setting_name = b1210::get_setting_name;
-  rules.setting_description = b1210::get_setting_description;
-  at_rva(rules.next, 0x25a8cc0);                // CJominiGameRulesGui::CGuiGameRule::Next   [registered under "Next"]
-  at_rva(rules.find_token, 0x44d7670);          // CStaticLexer::FindTok   [the first call of CJominiGameRulesGui::HasRuleWithFlag]
+  at_rva(rows::rule_name, 0x3cc0860);          // CGameRule::GetName   [the only user of "rule_%s"]
+  at_rva(rows::setting_name, 0x3cc0030);       // CGameRuleSetting::GetName   [the only user of "setting_%s"]
+  at_rva(rows::setting_description, 0x3cc0120);   // CGameRuleSetting::GetDescription   [the only user of "setting_%s_desc"]
+  at_rva(rows::string_destroy, 0x8a05a0);      // the game's string destructor   [what the callers of the three above call on the result]
+  rules.interface = rows::application;
+  rules.rules_gui = rows::rules_gui;
+  rules.visible = rows::rules_visible;
+  rules.rule_name = rows::get_rule_name;
+  rules.setting_name = rows::get_setting_name;
+  rules.setting_description = rows::get_setting_description;
+  at_rva(rules.next, 0x25dace0);                // CJominiGameRulesGui::CGuiGameRule::Next   [registered under "Next"]
+  at_rva(rules.find_token, 0x4523fc0);          // CStaticLexer::FindTok   [the first call of CJominiGameRulesGui::HasRuleWithFlag]
   t.rules_missing.clear();
+
+  // The front end and the views (src/mac/game_binding.cpp says what each is and what was read for it)
+  at.app_idler = 0x28;             // [CApplication::UpdateOneFrame @0x3fa6de0]
+  at.frontend_idler_gfx = 0x10;    // [CFrontendInterfaceIdler::HandleMessage @0xc8f370]
+  at.idler_gfx_handler = 0x8;      // [CFrontendInterfaceIdler::HandleMessage @0xc8f370]
+  at.handler_load_view = 0x28;     // [CFrontEndMainView's Continue @0x1be1d30]
+  at.load_view_listed = 0xb8;      // [CFrontEndLoadView::CanDoContinue @0x1beb800]
+  at.view_widget = 0x60;           // [@0x1113df0; CPdxGuiReloadableWidgetBase is at 0 in every view, by RTTI]
+  at.frontend_views = 0x10;        // [CFrontEndInterfaceHandler's constructor @0xf798e0: HideAll's loop, inlined]
+  at.frontend_view_count = 9;      // [CFrontEndInterfaceHandler's constructor @0xf798e0]
+  at.main_view_settings = 0x2f8;   // [CFrontEndMainView::Setup @0x1be1410]
+  at.main_view_account = 0x2f0;    // [CFrontEndMainView::Setup @0x1be1410]
+  at.account_login = 0x20;         // [CAccountStatusWidget's constructor @0x3d0dea0]
+  at.pause_menu_settings = 0xe0;   // [CPauseMenu::Setup @0xe43270]
+  at.interface_game_rules = 0xa40;     // [CInterfaceApplication::InitGameRules @0x8db550]
+  at.interface_encyclopedia = 0xa38;   // [CInterfaceApplication::InitEncyclopedia @0x8deda0]
+  at.interface_achievements = 0xa28;   // [InitAchievements, inlined @0x8db550]
+  at.achievements_window = 0x8;    // [CJominiAchievementUI's constructor @0x256ee60]
+  at.mp_view_server_browser = 0xc0;    // [CJominiFrontEndMultiplayerView's constructor, inlined @0xf798e0]
+  at.handler_mp = 0x58;            // [CIngameInterfaceHandler's constructor @0xaf2580: a base of the handler here]
+  at.mp_lobby = 0x10;              // [CJominiMultiplayerIngameInterfaceHandler's constructor @0x25490c0]
+  at.handler_login = 0x16c10;      // [CIngameInterfaceHandler::Setup @0xaf3ea0]
+  at.ingame_idler_gfx = 0x10;      // [GetCurrentIngameInterfaceHandlerIfIngame @0xb35c00]
+  at.ingame_gfx_popups = 0x28;     // [CIngameInterfaceIdlerGfx's constructor @0xb2c4b0]
+  at.frontend_gfx_popups = 0x10;   // [CFrontendInterfaceIdlerGfx's pop-ups @0xcfd960]
+  at.popups_events = 0x18;         // [CMessagePopupHandler::SpawnEventWindow @0xcfd6a0; NPopups::AddToCurrentHandler @0xcfd9e0]
+  at.popups_splash = 0x10;         // [CMessagePopupHandler::SpawnEventWindow @0xcfd6a0]
+  at.event_window_widget = 0x70;   // [CEventWindow @0x1b834c0; CSplashWindow the same, @0xcfd6a0]
+  at.dialog_widget = 0x70;         // [CGameDialog::Setup @0xcfe000; CUpdateable is at 0 in every dialog, by RTTI]
+  at.pdx_array_count = 0xc;        // [the pop-up handler's array @0xcfdae0]
+  // The in-game interface: each view's number read at its store in CIngameInterfaceHandler::Setup @0xaf3ea0 (all 185,
+  // in order: the Mac's numbers)
+  at.ingame_views = 0x98;          // (a base the code never spells out: the stores are at it plus the number times 8)
+  static constexpr IngameView kWindowViews[] = {
+      {"CArmyWindow", 6}, {"CCharacterWindow", 8}, {"CCharacterInteractionMenuWindow", 0xa},
+      {"CGrantTitlesInteractionWindow", 0xf}, {"CRevokeTitleInteractionWindow", 0x10}, {"CPauseMenu", 0x29},
+      {"CLoadIngameWindow", 0x2a}, {"CSaveGameWindow", 0x2b}, {"CResignConfirmationWindow", 0x2c},
+      {"CTutorialWindow", 0x2f}, {"CKillListWindow", 0x52}, {"CMemoriesWindow", 0x62},
+      {"CMessagePopupWindow", 0x8a}, {"CToastMessageHandler", 0x7d}};
+  at.window_views = kWindowViews;
+  at.window_view_count = std::size(kWindowViews);
+  at.toast_view = 0x7d;
+  at.memories_view = 0x62;
+  at.toast_count = 0xd4;           // [CToastMessageHandler::DismissMessage @0xde75f0]
+  at.memories_descending = 0x11d;  // [CMemoriesWindow's IsListOrderDescending @0x187c7a0]
+  at.character_traits_limit = 0xb68;   // [CCharacterWindow::ToggleExpandedTraits @0x1153bb0]
+  // Texts and grids
+  at.widget_size = 0x128;          // [CPdxGuiGfxTypeTextWidget::Render @0x40f6890]
+  at.text_gfx_data = 0x278;        // [CPdxGuiGfxTypeTextWidget::Render @0x40f6890]
+  at.grid_items = 0x3f8;           // [CPdxGuiGridBox::AccessItem @0x41620b0]
+  at.grid_item_count = 0x404;      // [CPdxGuiGridBox::AccessItem @0x41620b0]
+  at.grid_flip = 0x419;            // [CPdxGuiGridBox::AccessItem @0x41620b0]
+  at.grid_model = 0x438;           // [CPdxGuiGridBox::GetDataModel @0x4161d40]
+  // The lists of characters
+  at.collection_array = 0xd8;      // [the collection's constructor @0x1231bb0]
+  at.list_item_list = 0x0;         // [SCharacterListItem::HasOpinionCharacter, the first member]
+  at.list_item_character = 0x8;    // [SCharacterListItem::GetOpinionOfOtherCharacter @0x1a8c160]
+  at.list_item_traits = 0x78;      // [SCharacterListItem::GetTraits' user @0x1a9d0e0]
+  at.list_sorted_items = 0x48;     // [@0x1a9a800]
+  at.list_sort_options = 0x98;     // [CCharacterSelectionList::AddSortOption @0x1a8de60]
+  at.sort_option_size = 0x28;      // [CCharacterSelectionList::AddSortOption @0x1a8de60]
+  at.database_entries = 0x20;      // [TPdxRef<CCharacter>::Lookup @0x91ac40]
+  at.database_count = 0x2c;        // [TPdxRef<CCharacter>::Lookup @0x91ac40]
+  at.database_entry_size = 16;     // (the index scaled, in the same function)
+  at.database_entry_object = 0x8;  // [TPdxRef<CCharacter>::Lookup @0x91ac40]
+  at.character_id = 0x18;          // [TPdxRef<CCharacter>::Lookup @0x91ac40]
+  // The map
+  at.state_provinces = 0xa0;         // [CProvinceGeographicalRegionTrigger::EvaluateDerived @0x30a3e80]
+  at.provinces_holder_offset = 0x4118;   // [RunHistorySetup @0x26ab270: what it adds before it calls VerifyThatProvincesHaveBaronies]
+  at.provinces_array = 0x28;         // [CProvinceManager::VerifyThatProvincesHaveBaronies @0x2efbeb0]
+  at.provinces_count = 0x34;         // [the same]
+  at.province_tag = 0xb24;           // [CLandedTitle::GetDejureCenter @0x27307e0]
+  at.province_tag_value = 0x50726f76;   // [CLandedTitle::GetDejureCenter @0x27307e0]
+  at.province_template = 0x8;        // [CLandedTitle::GetDejureCenter @0x27307e0]
+  at.province_barony = 0x9c0;        // [CLandedTitle::SetProvince @0x272faf0: the inlined SetTitleOneWay]
+  at.province_id = 0x10;             // [CProvinceGeographicalRegionTrigger::EvaluateDerived @0x30a3e80]
+  at.template_centre = 0x10;         // [CLandedTitle::GetDejureCenter @0x27307e0]
+  at.template_lake = 0x19;           // [NProvince::GetSpecialProvinceTypeTooltip @0x31ab3b0: "LAKE_PROVINCE_TOOLTIP"]
+  at.template_impassable = 0x1c;     // [NProvince::GetSpecialProvinceTypeTooltip @0x31ab3b0]
+  at.template_sea = 0x1d;            // [NProvince::GetSpecialProvinceTypeTooltip @0x31ab3b0; GetProvinceTooltip's "SEA_PROVINCE_TOOLTIP"]
+  at.template_river = 0x1e;          // [NProvince::GetSpecialProvinceTypeTooltip @0x31ab3b0: "RIVER_PROVINCE_TOOLTIP"]
+  at.template_adjacencies = 0x50;    // [CMap::InitAdjacencies @0x26e3d80]
+  at.template_adjacency_count = 0x5c;   // [CMap::InitAdjacencies @0x26e3d80]
+  at.adjacency_size = 0x30;          // [CMap::InitAdjacencies @0x26e3d80]
+  at.adjacency_type = 0x0;           // [-: the first member, written by CMap::InitAdjacencies: 1 for "sea", 3 for "river_large"]
+  at.adjacency_province = 0x4;       // [CMap::InitAdjacencies @0x26e3d80]
+  at.adjacency_cost = 0x10;          // [CProvinceTemplate::ProcessProvinceNeighbour @0x290ad80]
+  at.fixed_one = 100000;             // [CProvinceTemplate::ProcessProvinceNeighbour @0x290ad80]
+  at.title_id = 0x10;                // [CLandedTitle::GetDejureCenter @0x27307e0]
+  at.title_tag = 0x14;               // [CLandedTitle::GetDejureCenter @0x27307e0]
+  at.title_tag_value = 0x4c616e64;   // [CLandedTitle::GetDejureCenter @0x27307e0]
+  at.title_type = 0x50;              // [CLandedTitle::GetProvince @0x272f2b0]
+  at.title_tier = 0x6c;              // [CLandedTitle::GetProvince @0x272f2b0]
+  at.title_liege = 0x148;            // [NLandedTitle::GetTitleDejureTooltipWithClickInfo @0x3154890: the title it names as "COA_DE_JURE_TOOLTIP_DE_JURE_TITLE"]
+  at.title_vassals = 0x150;          // [CLandedTitle::GetProvince @0x272f2b0]
+  at.title_vassal_count = 0x15c;     // [CLandedTitle::GetProvince @0x272f2b0]
+  at.title_capital = 0x124;          // [CLandedTitle::GetDejureCenter @0x27307e0]
+  at.title_province = 0x398;         // [CLandedTitle::GetProvince @0x272f2b0]
+  at.handler_camera = 0x6d0;         // [CIngameInterfaceHandler::PanCameraTo @0xafac90]
+  at.camera_step = 0x744;            // [CJominiCamera::ZoomToStep @0x3eb7b80]
+  at.regions_array = 0x50;           // [CGeographicalRegionsWindow::UpdateAllRegions @0x1a021a0]
+  at.regions_count = 0x5c;           // [CGeographicalRegionsWindow::UpdateAllRegions @0x1a021a0]
+  at.region_key = 0x18;              // [CGeographicalRegionsWindow::UpdateAllRegions @0x1a021a0; GetNameNoTooltip @0x1101fc0]
+  at.region_tag = 0x38;              // [the region a trigger names, looked up @0x2075340]
+  at.region_tag_value = 0x4744624f;  // [the region a trigger names, looked up @0x2075340]
+  at.region_provinces = 0xe8;        // [CGeographicalRegion::PostSetup @0x373a540: the ids it hands to AddGeographicalRegion]
+  at.region_province_count = 0xf4;   // [CGeographicalRegion::PostSetup @0x373a540]
+  // The selection, the orders and the title picks
+  at.handler_gui_mode = 0x60;      // [CIngameInterfaceHandler::OnRightMouseUp @0xb062c0]
+  at.plain_map_mode = 3;           // [CGrantTitlesInteractionWindow::Hide @0x1239c90]
+  at.handler_selection = 0x740;    // [CIngameInterfaceHandler::OnRightMouseUp @0xb062c0]
+  at.selection_items = 0x58;       // [CIngameInterfaceHandler::OnRightMouseUp @0xb062c0]
+  at.selection_item_size = 12;     // [CIngameInterfaceHandler::OnRightMouseUp @0xb062c0]
+  at.selection_item_unit = 0x4;    // [CIngameInterfaceHandler::OnRightMouseUp @0xb062c0]
+  at.unit_location = 0x20;         // [CMoveUnitCommand::CalculateUnitOrderType @0x2e93990]
+  at.handler_movement = 0x16c78;   // [CIngameInterfaceHandler::Update @0xaf6950]
+  at.handler_hovered = 0x70c;      // [CIngameInterfaceHandler::Update @0xaf6950]
+  at.grant_titles_view = 0xf;
+  at.revoke_title_view = 0x10;
+  at.grant_titles_mode = 6;        // [CGrantTitlesInteractionWindow::Show @0x1239af0]
+  at.revoke_title_mode = 7;        // [CRevokeTitleInteractionWindow::Show @0x1241f50]
+  at.pick_confirmation = 0xc8;     // [CGrantTitlesInteractionWindow::Show @0x1239af0; CRevokeTitleInteractionWindow::Show @0x1241f50]
+  at.pick_items = 0x1018;          // [SelectTitleForConfirmationWindow @0x12374b0]
+  at.pick_item_count = 0x1024;     // [SelectTitleForConfirmationWindow @0x12374b0]
+  at.pick_item_size = 0x40;        // [SelectTitleForConfirmationWindow @0x12374b0]
+  at.pick_item_title = 0x24;       // [SelectTitleForConfirmationWindow @0x12374b0]
+
+  Session& session = t.session;
+  session.manually_paused = rows::manually_paused;
+  at_rva(rows::event_paused, 0xbcf2a0);         // IsPausedByEvent   [registered under that name]
+  session.paused_by_event = rows::paused_by_event;
+  session.game_speed = rows::game_speed;
+
+  Toasts& toasts = t.toasts;
+  at_rva(toasts.ingame_handler, 0xb35c00);      // GetCurrentIngameInterfaceHandlerIfIngame   [tests the application's state for 4; 0xb35bb0 is the one that does not]
+  toasts.application = rows::application;
+  at_rva(toasts.start_delaying, 0xde7590);      // CToastMessageHandler::StartDelayingMessage   [registered under that name]
+  at_rva(toasts.stop_delaying, 0xde75a0);       // CToastMessageHandler::StopDelayingMessage   [registered under that name]
+  at_rva(toasts.dismiss, 0xde75f0);             // CToastMessageHandler::DismissMessage   [registered under that name]
+
+  TextEngine& text = t.text;
+  at_rva(text.lock, 0x3eb2100);                 // CScopedGameStateLock::CScopedGameStateLock(EGameStateAccess, char const*)   [0x42 bytes written; NOT 0x3eb1f20, the locking alone]
+  at_rva(text.unlock, 0x3eb2230);               // CScopedGameStateLock::~CScopedGameStateLock
+  at_rva(rows::localize_character_raw, 0xb1b930);   // PdxDataLocalizeEx<char const(&)[10], CCharacter const*&>   [the one whose scope name is an argument]
+  at_rva(rows::localize_title_raw, 0xc11280);   // PdxDataLocalizeEx<char const(&)[6], CLandedTitle const*&>   [the same]
+  at_rva(rows::localize_province_raw, 0x8cf990);   // PdxDataLocalizeEx<char const(&)[9], CProvince const*&>   [the same]
+  text.localize_character = rows::localize_character;
+
+  CharacterLists& lists = t.lists;
+  at_rva(lists.collection_vtable, 0x4c00278);   // the vtable of ?$CPdxGuiDataModelCollection@AEAV?$CPdxArray@PEAUSCharacterListItem@@H@@PEAUSCharacterListItem@@ (RTTI: the one over CPdxArray<SCharacterListItem*, int>&)
+  at_rva(lists.database, rows::kCharacters);
+  lists.null_character = reinterpret_cast<const void*>(g_base + rows::kNullCharacter);
+  lists.is_building = rows::is_building;
+  at_rva(lists.opinion, 0x1a8c160);             // SCharacterListItem::GetOpinionOfOtherCharacter
+  at_rva(lists.has_opinion, 0x1a8c2a0);         // SCharacterListItem::HasOpinionCharacter
+  at_rva(rows::trait_name_raw, 0x36e5ea0);      // CTrait::GetNameNoTooltip   [member; the result's room in rdx]
+  lists.trait_name = rows::trait_name;
+
+  t.audio.instance = rows::audio_instance;
+  at_rva(t.audio.play_event, 0xbe2ed0);         // PlaySfxEvent   [registered under that name]
+
+  Map& map = t.map;
+  at_rva(map.game_state, rows::kGameState);
+  at_rva(map.title_database, rows::kTitles);
+  at_rva(map.army_speed, rows::kArmySpeed);
+  at_rva(map.fleet_speed, rows::kFleetSpeed);
+  at_rva(map.embark_cost, rows::kEmbarkCost);
+  at_rva(map.disembark_cost, rows::kDisembarkCost);
+  map.localize_title = rows::localize_title;
+  map.localize_province = rows::localize_province;
+  at_rva(rows::title_tooltip_raw, 0x3154840);   // NLandedTitle::GetTitleDejureTooltip   [calls the one with "COA_DE_JURE_TOOLTIP_TITLE"]
+  map.title_tooltip = rows::title_tooltip;
+  at_rva(rows::province_tooltip_raw, 0xdecde0);   // NProvinceInterface::GetProvinceTooltip   [TooltipCallback @0xafcf70 and BuildMovementTooltip; NOT 0xdebe60, its land half]
+  map.province_tooltip = rows::province_tooltip;
+  at_rva(rows::dejure_center_raw, 0x27307e0);   // CLandedTitle::GetDejureCenter   [member; the result's room in rdx]
+  map.dejure_center = rows::dejure_center;
+  at_rva(map.local_player, 0x13009a0);          // (anonymous namespace)::GetLocalPlayer   [registered as "GetPlayer"]
+  at_rva(rows::capital_province, 0x2dd67a0);    // CCharacter::GetCapitalLocation   [CCourtSceneManager::CalcDefaultSettings @0xc62e00]
+  map.capital_location = rows::capital_location;
+  at_rva(map.pan_to, 0xafac90);                 // CIngameInterfaceHandler::PanCameraTo   [PanCameraToTitle ends in it]
+  at_rva(map.pan_to_title, 0xafadf0);           // CIngameInterfaceHandler::PanCameraToTitle   [CPanCameraToTitleEffect::ExecuteDerived @0xa72a30]
+  at_rva(map.zoom_to_step, 0x3eb7b80);          // CJominiCamera::ZoomToStep   [CIngameInterfaceHandler::Setup calls it]
+  at_rva(map.region_database, rows::kRegions);
+  at_rva(rows::region_name_raw, 0x1101fc0);     // CGeographicalRegion::GetNameNoTooltip   [CGeographicalRegion::GetName @0x3739d90; one body for every class with its key at the same place]
+  map.region_name = rows::region_name;
+  map.zoom_extents = reinterpret_cast<const void*>(g_base + rows::kZoomExtents);
+  map.zoom_by_extent = reinterpret_cast<const void*>(g_base + rows::kZoomByExtent);
+
+  Orders& orders = t.orders;                    // all from CIngameInterfaceHandler::OnRightMouseUp @0xb062c0, read whole
+  at_rva(orders.unit_lookup, 0xaf1120);         // TPdxRef<CUnit>::Lookup
+  at_rva(orders.null_unit, rows::kNullUnit);
+  at_rva(orders.companion_ai, 0x28c1600);       // CUnit::IsControlledByCompanionAI
+  at_rva(orders.order_type, 0x2e93990);         // CMoveUnitCommand::CalculateUnitOrderType
+  at_rva(orders.can_move, 0x28bf910);           // CUnit::CanGetMoveOrder
+  at_rva(rows::new_move_command, 0x2ea6200);    // the factory of CMoveUnitCommand: new, with its defaults
+  orders.command = rows::make_command;
+  at_rva(rows::post_command, 0xa4f630);         // NSession::PostCommand, one body for every command (it clones the command through its vtable)
+  orders.post = rows::post;
+  orders.destroy = rows::destroy_command;
+  at_rva(rows::army_lookup, 0xadffd0);          // TPdxRef<CArmy>::Lookup
+  at_rva(rows::army_embarked, 0x2935290);       // CArmy::IsEmbarked
+  orders.sound_of = rows::sound_of;
+  orders.game_audio = rows::game_audio;
+  at_rva(rows::play_and_release, 0x4396e90);    // NPdxAudio2::CEventDescription::PlayAndRelease
+  orders.play = rows::play;
+  at_rva(orders.calc_movement, 0xd38a80);       // SSelectedMovementInfo::CalcForProvince   [CIngameInterfaceHandler::Update @0xaf6950]
+  at_rva(rows::movement_tooltip_raw, 0xd39190);   // SSelectedMovementInfo::BuildMovementTooltip   [its strings; member, the result's room in rdx]
+  orders.movement_tooltip = rows::movement_tooltip;
+  at_rva(rows::land_speed_raw, 0x28bdf50);      // CUnit::GetLandSpeed   [CPathfinder's constructor @0x2aa2320; the result's room in rdx]
+  orders.land_speed = rows::land_speed;
+  at_rva(rows::water_speed_raw, 0x28be2a0);     // CUnit::GetWaterSpeed   [the same]
+  orders.water_speed = rows::water_speed;
+
+  TitlePicks& picks = t.picks;
+  at_rva(rows::pick_recipient, 0x11d19f0);      // the confirmation window's recipient   [TooltipCallback @0xafcf70]
+  at_rva(rows::pick_tooltip, 0x1238720);        // CGrantTitlesInteractionWindow::BuildProvinceTooltip   [its strings; static, the result's room in rcx]
+  at_rva(rows::pick_select, 0x12374b0);         // SelectTitleForConfirmationWindow   [static: the title, the confirmation window]
+  picks.grant_tooltip = rows::grant_tooltip;
+  picks.revoke_tooltip = rows::revoke_tooltip;
+  picks.grant_select = picks.revoke_select = rows::select_title;
+  t.text_missing.clear();
+  t.toasts_missing.clear();
+  t.lists_missing.clear();
+  t.audio_missing.clear();
+  t.map_missing.clear();
+  t.orders_missing.clear();
+  t.picks_missing.clear();
 
   // SDL 2.26.5, linked into the game: the functions' own bodies (SDL's dynamic-API layer is compiled in, and only
   // SDL_PushEvent kept its public stub).
   Sdl& sdl = t.sdl;
-  at_rva(sdl.get_event_filter, 0x4718bf0);      // SDL_GetEventFilter   [copies SDL_EventOK under the watchers lock]
-  at_rva(sdl.set_event_filter, 0x471a690);      // SDL_SetEventFilter   [writes SDL_EventOK, then SDL_FlushEvents]
-  at_rva(sdl.push_event, 0x471a350);            // SDL_PushEvent   [a caller of SDL_PeepEventsInternal, found by "Couldn't lock event queue"]
-  at_rva(sdl.ticks, 0x474a9b0);                 // SDL_GetTicks   [the first call in SDL_PushEvent]
+  at_rva(sdl.get_event_filter, 0x47658f0);      // SDL_GetEventFilter   [copies SDL_EventOK under the watchers lock]
+  at_rva(sdl.set_event_filter, 0x4767390);      // SDL_SetEventFilter   [writes SDL_EventOK, then SDL_FlushEvents]
+  at_rva(sdl.push_event, 0x4767050);            // SDL_PushEvent   [a caller of SDL_PeepEventsInternal, found by "Couldn't lock event queue"]
+  at_rva(sdl.ticks, 0x47976b0);                 // SDL_GetTicks   [the first call in SDL_PushEvent]
   t.sdl_missing.clear();
 }
 
@@ -314,23 +826,27 @@ void bind(const Services* sv) {
   g_size = nt->OptionalHeader.SizeOfImage;
   find_descriptors();
   std::string unnamed;
-  for (int c = 0; c < 10; c++)
+  for (int c = 0; c < kClassCount; c++)
     if (!g_descriptor[c]) unnamed += std::string(unnamed.empty() ? "" : ", ") + kClassNames[c];
-  g_table.gui_missing = g_table.rules_missing = g_table.sdl_missing = "no row set for this build of the game";
-  if (nt->FileHeader.TimeDateStamp == 0x6AFD91F8 && nt->OptionalHeader.SizeOfImage == 0x06FE6000) rows_1_21_0(g_table);
+  g_table.gui_missing = g_table.rules_missing = g_table.sdl_missing = g_table.text_missing = g_table.toasts_missing =
+      g_table.lists_missing = g_table.audio_missing = g_table.map_missing = g_table.orders_missing = g_table.picks_missing = "no row set for this build of the game";
+  if (nt->FileHeader.TimeDateStamp == 0x6B12B683 && nt->OptionalHeader.SizeOfImage == 0x07057000) fill_rows(g_table);
   if (!unnamed.empty()) g_table.gui_missing += (g_table.gui_missing.empty() ? "" : "; ") + ("classes not found by name: " + unnamed);
 }
 
-bool is_text_gfx(const void*) { return false; }
-bool is_dialog(const void*) { return false; }   // not found yet on Windows (Layout::dialog_widget is unknown there)   // not found yet on Windows: format links are not followed
-
-bool is_a(const void* widget, Class c) {
-  if (!widget) return false;
+namespace {
+bool has_base(const void* object, int c) {
+  if (!object) return false;
   uintptr_t vptr;
-  std::memcpy(&vptr, widget, sizeof vptr);
+  std::memcpy(&vptr, object, sizeof vptr);
   if (vptr < g_base || vptr >= g_base + g_size) return false;
-  return (bases_of(vptr) >> static_cast<int>(c)) & 1u;
+  return (bases_of(vptr) >> c) & 1u;
 }
+}  // namespace
+
+bool is_text_gfx(const void* gfx) { return has_base(gfx, kTextGfx); }
+bool is_dialog(const void* updateable) { return has_base(updateable, kGameDialog); }
+bool is_a(const void* widget, Class c) { return has_base(widget, static_cast<int>(c)); }
 
 // The loader names an object by its vtable's type information, reading through the kernel; the answer is kept per
 // vtable pointer, so a walk over thousands of live widgets asks once per class.
@@ -378,8 +894,8 @@ std::optional<size_t> down_flag(const void* gfx) {
 // CPdxGuiTooltipEvent on Windows (0x28 bytes): the type, the flag and the position each sit 4 bytes later than on the
 // Mac   [CPdxGuiTooltipHandler::GetNextToolTip]. An empty CPdxGuiTooltip is zeroes but for the capacity of the
 // string at +0x30, which an empty string of MSVC's has as 15.
-// The position is left out: where the Windows event keeps it is not known yet (docs/windows-todo.md).
-void make_tooltip_event(unsigned char* event, unsigned char* tooltip, float, float) {
+// The position (two floats at +0x18) is what CPdxGuiTextWidget::TooltipEvent @0x415f4a0 looks for a link at.
+void make_tooltip_event(unsigned char* event, unsigned char* tooltip, float x, float y) {
   struct TooltipEvent {
     void* vptr;
     uint32_t zero, pad;
@@ -389,7 +905,7 @@ void make_tooltip_event(unsigned char* event, unsigned char* tooltip, float, flo
     void* tooltip;
   };
   static_assert(sizeof(TooltipEvent) == 0x28 && sizeof(TooltipEvent) <= kTooltipEventRoom);
-  const TooltipEvent e{g_table.gui.tooltip_event_vptr, 0, 0, static_cast<uint32_t>(g_table.at.tooltip_event_type), 1, {}, 0, 0, tooltip};
+  const TooltipEvent e{g_table.gui.tooltip_event_vptr, 0, 0, static_cast<uint32_t>(g_table.at.tooltip_event_type), 1, {}, x, y, tooltip};
   std::memcpy(event, &e, sizeof e);
   const uint64_t empty_capacity = 15;
   std::memcpy(tooltip + 0x48, &empty_capacity, sizeof empty_capacity);

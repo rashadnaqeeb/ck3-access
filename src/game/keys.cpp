@@ -38,7 +38,7 @@ constexpr uint16_t kModShift = 0x0003, kModCtrl = 0x00C0, kModAlt = 0x0300, kMod
 struct Mods {
   bool ctrl = false, shift = false, alt = false, other = false;
 };
-bool is_arrow(int scancode) { return scancode >= Right && scancode <= Up; }
+[[maybe_unused]] bool is_arrow(int scancode) { return scancode >= Right && scancode <= Up; }
 bool is_function_key(int scancode) { return scancode >= F1 && scancode <= F1 + 11; }
 Mods mods_of(int scancode, uint16_t mod) {
   Mods m;

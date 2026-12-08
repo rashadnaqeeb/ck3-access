@@ -39,6 +39,7 @@ struct TaskPtr {
   void* task = nullptr;
   TaskPtr() = default;
   TaskPtr(const TaskPtr&) = delete;
+  TaskPtr(TaskPtr&& from) noexcept : task(from.task) { from.task = nullptr; }
   ~TaskPtr();
 };
 

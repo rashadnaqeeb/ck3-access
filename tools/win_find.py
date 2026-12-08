@@ -23,12 +23,18 @@ import numpy as np
 from win_vtable import WinExe, EXE
 
 NAMES = os.path.join(os.path.dirname(EXE), "names.tsv")
+AUTO = os.path.join(os.path.dirname(EXE), "auto-names.tsv")     # tools/win_match.py's, shown as "~name (evidence)"
 
 
 class Finder(WinExe):
     def __init__(self):
         super().__init__()
         self.names = {}
+        if os.path.isfile(AUTO):
+            for line in open(AUTO):
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) == 3:
+                    self.names[int(parts[0], 16)] = f"~{parts[1][:110]} ({parts[2]})"
         if os.path.isfile(NAMES):
             for line in open(NAMES):
                 parts = line.rstrip("\n").split("\t")
