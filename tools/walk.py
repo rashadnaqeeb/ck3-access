@@ -146,6 +146,16 @@ INGAME = [
     ("game.faith", ["key alt+r", "wait faith", "enter Beliefs@tabs"], "faith", []),
     ("game.faith_orders", ["key alt+r", "wait faith", "enter Holy Orders@tabs"], "faith", []),
     ("game.faith_sites", ["key alt+r", "wait faith", "enter Holy Sites@tabs"], "faith", []),
+    # Arrange Marriage (Find Spouse in the player's character window): the candidates; one picked (the offer, not sent)
+    ("game.marriage", ["key f1", "wait character_window", "enter Find Spouse", "wait marriage"], "marriage", []),
+    ("game.marriage_offer", ["key f1", "wait character_window", "enter Find Spouse", "wait marriage",
+                             "enter Eadhild Onlafsdohtor of Worcester@list", "focus Send Proposal@offer"], "marriage",
+     ["enter Clear Character@people"]),
+    # a holy site's window (View Holy Site on the first, Rome), and its inventory of artifacts to enshrine
+    ("game.holy_site", ["key alt+r", "wait faith", "enter Holy Sites@tabs", "enter View Holy Site@tab",
+                        "wait holy_site"], "holy_site", []),
+    ("game.holy_site_inventory", ["key alt+r", "wait faith", "enter Holy Sites@tabs", "enter View Holy Site@tab",
+                                  "wait holy_site", "enter Enshrinable Artifacts, 0@site"], "holy_site", []),
     # the Culture window (Alt+T), each tab (the window keeps its tab)
     ("game.culture", ["key alt+t", "wait culture", "enter Traditions and Pillars@tabs"], "culture", []),
     ("game.culture_innovations", ["key alt+t", "wait culture", "enter Innovations (Early Medieval)@tabs"], "culture", []),

@@ -711,5 +711,35 @@
     "tab down down down down down down",
     "tab ctrl+down ctrl+down",
     "tab down down down down down down space"
+  ],
+  "game.holy_site": [
+    "down down",
+    "down down space",
+    "down down enter",
+    "down down down down down down down down",
+    "ctrl+down",
+    "ctrl+down ctrl+down ctrl+down down",
+    "fail:holy_site"
+  ],
+  "game.holy_site_inventory": [
+    "down",
+    "escape",
+    "end enter"
+  ],
+  "game.marriage": [
+    "down down down",
+    "down down down space",
+    "tab",
+    "tab down down down down down down down",
+    "tab down down down down down down down right right",
+    "tab down down down down down down down enter",
+    "fail:marriage"
+  ],
+  "game.marriage_offer": [
+    "up",
+    "shift+tab",
+    "shift+tab end",
+    "shift+tab end enter",
+    "home"
   ]
 }

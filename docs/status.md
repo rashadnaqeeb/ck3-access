@@ -193,6 +193,16 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   a context and region). Picking (Swap, Add) moves focus to the list's heading and back to the row it left. Driven:
   Swap started, a tenet's tooltip, Cancel and Escape, the Doctrines tab; in the in-game walk. NOT SEEN: a tenet
   picked (it changes the save), an empty slot's Add, more than one slot.
+- A holy site's window (Mac, 2026-12-20, `app/holy_site.cpp`; CHolySiteWindow): a stop for the window (the faith's
+  icon named by the holder box's tooltip, the name and type one row, the count button named by its tooltip, short
+  boxes of words one row, enshrined artifacts by their tooltips, headings as contexts and regions) and the inventory
+  with focus while it shows. Driven: Rome in the walk save, the inventory opened and closed; in the in-game walk. NOT
+  SEEN: an artifact to enshrine (the save has none), Remove and Enshrine pressed, a site not held by the faith.
+- Arrange Marriage (Mac, 2026-12-20, `app/marriage.cpp`; CMarriageInteractionWindow): stops for the people (each
+  side a person card, WindowRows::add_card, with its caption "Spouse" or "Recipient"; Clear Character; the prestige
+  each gains), the list (check boxes, prompt, the character table) and, once someone is picked, the offer with focus.
+  Driven: Find Spouse for the player, a candidate picked and cleared; in the in-game walk. NOT SEEN: a proposal sent,
+  marrying off a child or courtier (the change buttons), a matrilineal or hooked offer.
 - A market's button anywhere (add_part): the pictures after words ending in a colon are named by their tooltips
   ("The Munsterian Market, Unmet Needs: Your Holdings needing Cheese, ...").
 - A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a

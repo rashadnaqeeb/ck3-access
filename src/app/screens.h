@@ -46,6 +46,8 @@ void register_trade_market(core::ScreenManager& screens);          // trade_mark
 void register_title_history(core::ScreenManager& screens);         // title_history.cpp
 void register_trade_window(core::ScreenManager& screens);          // trade_window.cpp
 void register_personal_beliefs(core::ScreenManager& screens);      // personal_beliefs.cpp
+void register_holy_site(core::ScreenManager& screens);             // holy_site.cpp
+void register_marriage(core::ScreenManager& screens);              // marriage.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp

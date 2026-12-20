@@ -1,5 +1,16 @@
 # Unreleased
 
+- Arrange Marriage (Find Spouse, or the interaction) is read: the two to be married, each with "Spouse" after how
+  they relate to you, and whoever decides for the other ("Earl Wulfstan, ..., Recipient") with their realms; then
+  Matrilineal, Grand Wedding, the prompt and the candidates as a table. `Enter` on a candidate picks them and moves
+  focus to the offer (what the marriage means, the alliances, the options, whether they will accept and why, Send
+  Proposal); the prestige each side gains is read with the people. Clear Character returns focus to the candidates.
+- A holy site's window (View Holy Site on the faith window's Holy Sites tab) is read: the holder's faith ("Faith:
+  Catholicism") and realm, the site's name and type ("Rome, Eminent Holy Site for Catholicism"), the artifacts that
+  could be enshrined ("Enshrinable Artifacts, 0"), the special building in one line, then under their headings
+  (`Ctrl+Up` and `Ctrl+Down`) the enshrined artifacts by name ("Bones of Saint Peter, Illustrious Pedestal Item,
+  IV") and the empty slots, the total rarity, the effects, and the faiths it is holy to ("Orthodoxy, Christian
+  Faith"). The inventory opens with focus in it and returns focus to its button when it closes.
 - Personal Beliefs (`Ctrl+Alt+R`, or the fulfillment button) is read. The left side: the faith followed, "Your
   Personal Tenets (1/1)", each tenet held (name, popularity, what it does) with Reject and Swap, then your Spiritual
   Fulfillment and its level. The right side: each tenet in its group as one line, "Adaptability, Spiritual

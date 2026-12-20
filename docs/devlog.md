@@ -2607,3 +2607,19 @@ Five things that were rules without a tool behind them.
   kinds. First readings: a slot's Reject and Swap were swept (the slot's hbox was taken for a list entry, then the
   row's tooltip box counted as read); the Doctrines tab's foldout was taken for a tenet (its button holds a wordless
   button beside a text); both fixed in how a tenet is recognised and read.
+
+## 2026-12-20: a holy site's window
+
+- Modelled (`app/holy_site.cpp`). LIVE: Rome from the faith window. The fallback read two unlabelled buttons, the
+  artifacts as "IV", the count as "0" and each faith as two rows. First readings of the model: the faith's icon said
+  "The Papacy" like the coat of arms beside it (the holder box's tooltip's first line; now its faith line); the first
+  effect was taken for a heading over the second (headings are now short, and not sentences); the inventory was
+  looked for among the window's children, but it is beside the site's box in the same frame.
+
+## 2026-12-20: Arrange Marriage
+
+- Modelled (`app/marriage.cpp`). LIVE: Find Spouse for Murchad; Eadhild of Worcester picked (her grandfather Earl
+  Wulfstan the recipient, "He will accept!, +28"), the offer read with focus, Clear Character back to the first
+  candidate. The fallback had read the empty spouse as "No Character" and an unlabelled glow button, and "Spouse" and
+  "Recipient" as rows of their own; the recipient's realm was not read at all.
+- Surveyed and left to the fallback: the house members' window (already a character table).

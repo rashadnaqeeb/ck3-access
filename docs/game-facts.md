@@ -1107,3 +1107,34 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - The Doctrines tab: foldouts ("Main Doctrines", "Special Doctrines"), each kind a box of its name over a box of its
   doctrines, each an hbox of the name and a box with its state ("Main Doctrine", "Rite Doctrine", "Known",
   "Not known"); the doctrine's tooltip is on the name text.
+
+## A holy site's window (LIVE 2026-12-20, Mac, the walk save; game/gui/window_holy_site.gui)
+
+- `holy_site_window` (CHolySiteWindow, `middle`, over the faith window; Escape returns to it). The window's frame
+  holds two boxes: the site's (`header`, the holder, the name, the building, `holy_site_slots`, a scroll area of the
+  effects and the faiths, the decisions) and the inventory (its own `header` "Inventory", shown while the variable
+  `holy_site_inventory` is set by the round button whose text is the count of enshrinable artifacts;
+  `equippable_artifacts_list`, a fixedgridbox, or "You have no artifacts that can be enshrined here."; "Action
+  effects"; Remove Relic and Enshrine Relic).
+- The holder: an hbox with tooltip `FAITH_HOLY_SITE_HOLDER_TOOLTIP` (the realm, "Ruler: ...", "Faith: ...", then
+  whether it benefits the faith) around `faith_button` (no tooltip of its own; opens the holder's faith) and the
+  realm's coat of arms. The name (`name_held` or `name_notheld`) and "Eminent Holy Site for Catholicism" sit in a vbox
+  with tooltip `HOLY_SITE_TYPE_TOOLTIP`.
+- An enshrined artifact (`enshrined_artifact_button`, a `button_artifact`): its label is the rarity's levels ("IV");
+  its tooltip's lines are "IV", "-", the kind ("Illustrious Pedestal Item"), the name, then the effects. An empty
+  slot is `empty_slot_button` ("Holy Relic Slot").
+- Each faith is a `show_faith_info` with `faith_name` (a link) and `religion_faith_name`, under "Holy Site for Faiths
+  (4)" and "Holy Site for inactive Faiths (14)".
+
+## Arrange Marriage (LIVE 2026-12-20, Mac, the walk save; game/gui/interaction_marriage.gui)
+
+- `marriage_interaction_window` (CMarriageInteractionWindow, `middle`; its data is the interaction confirmation's,
+  `MatchmakerInteractionWindow`). Under the header a box of the sides: each a box of the portrait's box
+  (`left_main_portrait`, `right_main_portrait`, `right_background_portrait` for the recipient deciding for the
+  spouse) and a caption text ("Spouse", "Recipient"); then `clear_marry_off_character`; once both are picked the two
+  prestige texts (`MARRIAGE_PRESTIGE_TOOLTIP_OUR`, `_THEIR`). An empty side's portrait says "No Character".
+- `character_list` (shown until someone is picked): the Matrilineal and Grand Wedding check boxes (Grand Wedding only
+  with two DLC), the prompt, `marriage_window_character_list` (lists.gui's header, `characters_grid`).
+  `marriage_info_and_send_offer` (shown once picked): `info_about_marriage` (`marriage_info`, `children_info`,
+  `alliances_label` and `alliance_grid`), the options, the answer and Send Proposal. Enter on a candidate picks them
+  (no proposal is sent).
