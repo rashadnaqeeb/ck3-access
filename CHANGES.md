@@ -55,6 +55,8 @@
 - Find Title (`Ctrl+V`): the search field first, then the matching titles as their own stop (`Tab` from the field).
 - A law's window is read: the laws under their groups' headings (`Ctrl+Up` and `Ctrl+Down` between groups), then
   the chosen law's effects, cost, Cancel and Change law, then the powerful vassals who approve or oppose.
+- Appointing a court position: focus starts on the candidates, each one row with their age, relation,
+  personality, aptitude, skills by name and opinion of you; `Enter` picks, then Appoint is in the next stop.
 - Fix: an icon's name is no longer said twice when the game writes the same word just before the icon ("in exchange
   for Gold", not "Gold Gold").
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.

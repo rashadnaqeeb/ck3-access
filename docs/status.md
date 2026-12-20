@@ -216,6 +216,11 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - Arrange Marriage (CMarriageInteractionWindow) is read by the fallback: in the walk save its list of candidates
   was empty ("0 of 1 Characters") for both the Earl of Desmond and the player's heir, so there was nothing to model
   the picking and the marriage's details from.
+- The court position appoint window (Mac, 2026-12-20, `app/court_appoint.cpp`; CCourtPositionAppointView): stops
+  for the position (name, salary, description), the candidates (where focus starts: the list's controls, then one
+  row a candidate with name, age, relation, personality, aptitude, skills by name and opinion, pressed in when
+  picked) and the appointing (what the picked one would do, Appoint, Toggle Automation). Driven: a candidate picked
+  and appointed; in the in-game walk. NOT SEEN: a long list (the grid is built whole here), filters used.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

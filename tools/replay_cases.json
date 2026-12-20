@@ -473,5 +473,17 @@
   "game.law_change_pick": [
     "tab",
     "tab end"
+  ],
+  "game.court_appoint": [
+    "down",
+    "down down down enter",
+    "tab",
+    "shift+tab",
+    "space",
+    "fail:court_appoint"
+  ],
+  "game.court_appoint_picked": [
+    "tab",
+    "tab end"
   ]
 }

@@ -2373,3 +2373,10 @@ Five things that were rules without a tool behind them.
   is read by itself. LIVE: Primogeniture picked (Change law then says why it cannot pass).
 - Arrange Marriage: no candidates in the walk save, unpaused or not, for the Earl of Desmond or the heir ("0 of 1
   Characters" under default filters). Left to the fallback until a save has candidates.
+
+## 2026-12-20: the court position appoint window
+
+- Modelled (`app/court_appoint.cpp`). Its list is not one of the game's character lists (no CharacterSelectionList),
+  so the fallback read each candidate as three rows (portrait, opinion, entry): now one row on the entry's button,
+  its words, the skills named, the opinion; the portrait's tooltip on Space. Focus starts on the candidates. LIVE:
+  Lorcán ua Ceannéidigh picked (pressed in) and appointed; the walk's appointing scenario goes through the model.
