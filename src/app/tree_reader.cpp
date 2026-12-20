@@ -20,6 +20,7 @@ static std::string said(Widget t) { return game::speakable(game::raw_text(t)); }
 // under its name; a box of words is read as the window's rows read it ("Divergence: 37%").
 void TreeReader::read(core::GraphBuilder& b, Widget box) {
   if (game::is_portrait(box) || b.references().count(box)) return;   // a box read already (a window's header)
+  if (read_own && read_own(b, box)) return;
   const std::vector<Widget> portraits = game::portraits_under(box);
   if (portraits.size() == 1 && holds_caption(box, portraits.front())) { person(b, box, portraits.front()); return; }
   if (portraits.size() == 1 && game::parent(portraits.front()) == box) {
@@ -117,16 +118,25 @@ void TreeReader::icons(core::GraphBuilder& b, Widget box) {
 // (words of their own: not in their portrait's box, not a number, not on a button: a holy order's name is on the
 // order's button beside its leader)
 void TreeReader::number(core::GraphBuilder& b, Widget box) {
-  // the box's own tooltip names it ("Damage: 10"), else a box around it does (WindowRows)
+  // the box's own tooltip names it ("Damage: 10"), else one on a box inside it around the number (a fort's level: the
+  // tooltip on the hbox of its icon and "2", inside a box that places it), else the box is read as the window's rows
+  // read it. Never its parent: the parent's other children are read after it, and would be read twice (the siege
+  // window's loot beside its fort level).
   const Widget text = game::texts_under(box).front();
   const std::string n = said(text);
-  const std::string line = rows_.nodes().tip_line(game::path(rows_.surface().widget, box), box, rows_.frame());
-  if (line.empty()) { rows_.add_part(b, game::parent(box)); return; }
+  Widget holder = box;
+  std::string line = rows_.nodes().tip_line(game::path(rows_.surface().widget, box), box, rows_.frame());
+  if (line.empty())
+    for (Widget p = game::parent(text); p && p != box && line.empty(); p = game::parent(p)) {
+      line = rows_.nodes().tip_line(game::path(rows_.surface().widget, p), p, rows_.frame());
+      holder = p;
+    }
+  if (line.empty()) { rows_.add_part(b, box); return; }
   core::MessageBuilder m;
   if (line.find(n) != std::string::npos) m.list_item().fragment(line);
   else m.list_item().fragment(line).list_item().fragment(n);
   RowExtras extras;
-  extras.tooltip_from = box;
+  extras.tooltip_from = holder;
   extras.named_from = line;
   rows_.add(b, rows_.item_of(text), m.build(), extras);
   b.note_reference(box);
@@ -255,7 +265,21 @@ void TreeReader::entry(core::GraphBuilder& b, Widget k) {
   const Widget button = game::first_where(k, [](Widget w) { return game::is_button(w); });
   RowExtras extras;
   extras.tooltip_from = rows_.tooltip_holder(k, 40);
-  rows_.add(b, rows_.item_of(button ? button : first), m.build(), extras);
+  std::string label = m.build();
+  // an entry whose words are one number: named by its tooltip's one line with that number in it ("Your Routed
+  // Casualties: 0", "Total Soldiers: 683/683": a side of a battle)
+  if (const std::string n = said(first); extras.tooltip_from && label == n && core::is_number(n)) {
+    std::string found;
+    int lines = 0;
+    for (const std::string& line : rows_.nodes().tip_lines(game::path(rows_.surface().widget, extras.tooltip_from),
+                                                          extras.tooltip_from, rows_.frame()))
+      if (core::has_number(line, n)) { found = line; ++lines; }
+    if (lines == 1) {
+      label = found;
+      extras.named_from = found;
+    }
+  }
+  rows_.add(b, rows_.item_of(button ? button : first), label, extras);
   b.note_reference(k);
 }
 

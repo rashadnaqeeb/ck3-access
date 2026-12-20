@@ -55,7 +55,9 @@ SCREENS = [
 
 
 # The in-game walk: the fixed save it loads, and its scenarios. Each is (name, steps, the screen they must bring up,
-# steps that close it again); after them, Escape is pressed until the hub is back. A step is one of:
+# steps that close it again); after them, Escape is pressed until the hub is back, unless the closing steps are
+# ["stay"] (the next scenario goes on from this one's window: the siege after the battle, whose window shows only
+# while the army stays selected). A step is one of:
 #   "key K"             a key pressed in the game, as `ck3.py key` does ("f1", "ctrl+a", "1")
 #   "console C"         a console command (the `console` probe; dev runs are in debug mode): what makes a state
 #                       the save does not have (an event fired, a toast sent). Undone by leaving without saving.
@@ -67,6 +69,9 @@ SCREENS = [
 #   "focus LABEL@STOP"  focus on the row of that label, for a key after it (backspace: a person's interactions)
 #   "type TEXT"         the text typed into the field being edited
 #   "wait SCREEN"       until the mod's current screen is that one
+#   "until SCREEN"      the game running (unpaused by the steps before): until the mod's current screen is that one,
+#                       then paused at once; an event on the way is answered with its first option and a toast
+#                       dismissed (game time passes: the events differ with what the scenarios before did)
 #   "menu"              Escape until the in-game menu shows (again when the game took a press to finish closing the
 #                       last scenario's window)
 WALK_SAVE = "ck3access_walk"
@@ -339,6 +344,18 @@ INGAME = [
     ("game.revoke_title", ["console effect add_realm_law_skip_effects = crown_authority_1", "key f1",
                            "wait character_window", "row Subjects@tabs"] + ["key down"] * 6 +
      ["key backspace", "wait interaction_menu", "enter Revoke Title@interactions"], "revoke_title", []),
+    # a battle, then a siege (last: game time passes). The armies raised above disbanded (raised again, an army still
+    # raised leaves the window on a new empty one, which ends when it has gathered), the war declared above and the
+    # army raised afresh, it marches on
+    # Tralee, Desmond's capital, the game unpaused at its fastest: Desmond's army meets it there (the game opens the
+    # battle's window, about a second in), then the army besieges the fort (the siege's window, about two seconds
+    # later). Each is paused as soon as it shows ("until"); the numbers differ from walk to walk.
+    ("game.combat", ["key f3", "wait military", "enter Your Armies@tabs", "enter Disband All@military",
+                     "wait dialog:basic_confirmation_popup", "enter Disband All", "wait military",
+                     "enter Raise All Armies@military",
+                     "wait army_window", "enter Barony of Tralee@map", "enter March here@map", "key shift+5",
+                     "key shift+space", "until combat"], "combat", ["stay"]),
+    ("game.siege", ["key shift+space", "until siege"], "siege", []),
 ]
 # The front end's screens reached by more than a row of the main menu: (name, steps, screen), read after SCREENS.
 FRONT = [
@@ -585,10 +602,54 @@ def step(s):
         ck3.core("type", arg)
     elif kind == "wait":
         wait(f"the screen {arg}", lambda: current() == arg)
+    elif kind == "until":
+        until(arg)
     elif kind == "menu":
         open_menu()
     else:
         raise Stop(f"unknown step {s!r}")
+
+
+def until(screen, seconds=30):
+    # the game running: answer what stops it on the way, pause when the screen comes
+    deadline = time.time() + seconds
+    seen = []   # the screens on the way, for the message if it never comes
+    while time.time() < deadline:
+        now = current()
+        if not seen or seen[-1] != now:
+            seen.append(now)
+        if now == screen:
+            press("shift+space")
+            return
+        if now.startswith("event:"):
+            # the first option that can be taken (an event's option may be disabled), focused by its number key and
+            # read back before Enter (again if the key came before the event's options were built)
+            def options():
+                return [(f, t) for st, f, t in rows() if st == "options"]
+            for _ in range(5):
+                listed = options()
+                pick = next((i for i, (f, t) in enumerate(listed) if ", disabled" not in t), None)
+                if pick is None or pick > 8:
+                    time.sleep(0.5)
+                    continue
+                press(str(pick + 1))
+                try:
+                    wait("the event's option focused", lambda: (o := options()) and len(o) > pick and o[pick][0],
+                         seconds=2)
+                    press("enter")
+                    break
+                except Stop:
+                    pass
+                if not current().startswith("event:"):
+                    break
+            else:
+                raise Stop(f"no option of the event could be taken; the mod's current screen is {current()!r}")
+            time.sleep(PAUSE)
+        elif now == "mod.toast":
+            press("escape")
+            time.sleep(PAUSE)
+        time.sleep(0.1)
+    raise Stop(f"gave up waiting for the screen {screen} with the game running; the screens on the way: {', '.join(seen)}")
 
 
 def open_menu():
@@ -636,6 +697,8 @@ def walk_ingame(names):
         wait(f"the screen {screen}", lambda: current() == screen)
         time.sleep(0.5)
         found[name] = take(name)
+        if close == ["stay"]:
+            continue
         for s in close:
             step(s)
         # Escape until the hub, each press waited out before the next, so none goes on to open the in-game menu.

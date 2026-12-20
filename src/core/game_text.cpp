@@ -298,6 +298,17 @@ bool is_fraction(std::string_view s) {
   return is_number(trim(s.substr(0, slash))) && is_number(trim(s.substr(slash + 1)));
 }
 
+bool has_number(std::string_view line, std::string_view number) {
+  if (number.empty()) return false;
+  auto digit = [](char c) { return (c >= '0' && c <= '9') || c == '.' || c == ','; };
+  for (std::size_t at = line.find(number); at != std::string_view::npos; at = line.find(number, at + 1)) {
+    const bool before = at > 0 && digit(line[at - 1]);
+    const bool after = at + number.size() < line.size() && digit(line[at + number.size()]);
+    if (!before && !after) return true;
+  }
+  return false;
+}
+
 bool is_opinion(std::string_view s) {
   if (s == "0") return true;
   const std::size_t sign = sign_size(s);

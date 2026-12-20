@@ -1,5 +1,12 @@
 # Unreleased
 
+- A siege's window is read: the siege's name first ("Siege of Tralee"), the fort's state, the besieger and the
+  defender, the time left, the fort's level, the loot, the soldiers on each side ("Besieging Army: 627", "Garrison:
+  184"), the daily progress, the siege weapons, the next siege event and the last one, and Assault Fort.
+- A battle's window is read: the battle's name first ("Battle of Desmond"), each commander with their realm, their
+  advantage and whether they attack or defend, each side's soldiers and routed soldiers ("Your Routed Casualties: 0"),
+  the daily rolls, the advantage ("-3"; `Space` why) and each side's knights.
+- Fix: two equal values in a row are both read (the enemy's "3 Knights" after yours was dropped as a repeat).
 - Grant Titles and Revoke Title read the new domain size on one line ("New Domain Size: 3/5") and name the chance
   of acceptance ("Acceptance Chance: -73%, 0%"; `Space` the reasons).
 - The army window names its numbers: "Monthly Attrition: 0%", "Supplies: 180/180", "Commander Advantage: 19", the

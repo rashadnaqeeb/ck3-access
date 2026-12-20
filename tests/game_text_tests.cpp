@@ -263,4 +263,11 @@ TEST_CASE("numbers and opinions as the game prints them") {
   CHECK_FALSE(is_opinion("+1.5"));
   CHECK_FALSE(is_opinion("+"));
   CHECK_FALSE(is_opinion("Friend"));
+  CHECK(has_number("Besieging Army: 627", "627"));
+  CHECK(has_number("Total Soldiers: 683/683", "683"));
+  CHECK(has_number("Garrison: 184", "184"));
+  CHECK_FALSE(has_number("Besieging Army: 627", "62"));
+  CHECK_FALSE(has_number("Monthly: 1.27", "27"));
+  CHECK_FALSE(has_number("1,627 soldiers", "627"));
+  CHECK_FALSE(has_number("anything", ""));
 }

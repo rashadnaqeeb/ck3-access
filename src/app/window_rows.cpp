@@ -289,6 +289,7 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
   std::vector<Widget> people;
   captions_said_.clear();
   std::string said_last;   // the last row's words
+  bool last_was_button = false;   // and whether that row was a button's (a coat of arms) or a text's
   for (std::size_t i = 0; i < items.size(); ++i) {
     const game::Item& it = items[i];
     if (read_already(b, it.widget, part) || captions::is_caption(items, i)) continue;
@@ -298,13 +299,14 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
     if (game::is_portrait(it.widget) || game::is_coat_of_arms(it.widget)) {
       if (people_last) { people.push_back(it.widget); continue; }
       if (game::is_portrait(it.widget)) add_portrait(b, it.widget, part);
-      else said_last = add_tip(b, it.widget);
+      else said_last = add_tip(b, it.widget), last_was_button = true;
       continue;
     }
     std::string label = nodes_.label(items, i, frame_);
     // a text that says what the row before it said (a title's name printed beside its coat of arms, "Earldom of
     // Thomond"): that row said it
-    if (!it.button && !said_last.empty() && label == said_last) {
+    // (after a button's row only: the same words after a text's are another thing, each side's "3 Knights")
+    if (!it.button && !said_last.empty() && label == said_last && last_was_button) {
       b.note_reference(it.widget);
       said_last.clear();
       continue;
@@ -319,6 +321,7 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
       b.note_reference(items[i + 1].widget);
       add(b, it, label, extras);
       said_last = label;
+      last_was_button = false;
       ++i;
       continue;
     }
@@ -332,6 +335,7 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
         extras.named_from = nodes_.tip_line(game::path(surface_.widget, from), from, frame_);
         add(b, it, named, extras);
         said_last = named;
+        last_was_button = false;
         continue;
       }
     }
@@ -397,6 +401,7 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
     }
     add(b, it, label, extras);
     said_last = label;
+    last_was_button = it.button;
   }
   for (Widget w : people) {
     if (read_already(b, w, part)) continue;

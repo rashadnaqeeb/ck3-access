@@ -783,5 +783,19 @@
     "end enter",
     "shift+tab",
     "shift+tab down down down enter"
+  ],
+  "game.combat": [
+    "down",
+    "down down down",
+    "down down down space",
+    "end",
+    "fail:combat"
+  ],
+  "game.siege": [
+    "down",
+    "down down down down down down down down down down down",
+    "end",
+    "end enter",
+    "fail:siege"
   ]
 }

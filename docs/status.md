@@ -223,6 +223,12 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   picked, a stop for it with focus (TreeReader, as the regiment window). Driven: Pikemen picked; in the in-game walk.
   NOT SEEN: a regiment created (the walk keeps its gold), a kind that cannot be afforded, the title troops' form of
   the window (a title's coat of arms above the list).
+- A siege's window (Mac, 2026-12-21, `app/siege.cpp`; CSiegeWindow): the title first, then TreeReader with two
+  readings of its own (the soldiers named by their box's tooltip lines; a box of a few words with its own tooltip one
+  row). A battle's window (Mac, 2026-12-21, `app/combat.cpp`; CCombatWindow, `top`): the battle's name, then
+  TreeReader. Driven: the war on Desmond declared, the army marched on Tralee at the fastest speed, the battle and
+  then the siege each paused as it opened; both in the in-game walk (last, as game time passes). NOT SEEN: a battle's
+  later phases and its result (the battle summary window), siege weapons, an assault, a raid.
 - A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a
   region (add_card: the person with how and when the title came to them, the realm's coat of arms, the house), a
   holder-less entry its fate and date. Driven for the Petty Kingdom of Munster (4 entries); in the in-game walk.

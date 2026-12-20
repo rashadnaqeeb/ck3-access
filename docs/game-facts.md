@@ -1166,6 +1166,26 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   type, counters, `terrain_grid`: `terrain_label` "Terrain Effects:" beside a fixedgridbox of icons, each with a
   tooltip "In Hills" then its effects), the starting size and the confirm (its words the cost).
 
+## Battles and sieges (LIVE 2026-12-21, Mac, the walk save at war with Desmond)
+
+- The game opens the battle's and the siege's windows itself when a battle or siege of the player's starts. From the
+  walk save, the war declared and the raised army marched on Tralee at the fastest speed, the battle's window opened
+  0.8 s after unpausing and the siege's 2.4 s (both runs), before any event.
+- `combat_window` (CCombatWindow, layer `top`, game/gui/window_combat.gui): `commander_info` with `left_commander`
+  and `right_commander` (portrait with tooltip "Your Commander: ...", the realm's flag, `martial_value` with
+  tooltip GetCommanderAdvantageDesc, "Attacker"/"Defender"); `troop_counters`: `left_soldiers` and `right_soldiers`
+  (flow containers: the soldiers with the composition tooltip, then the routed soldiers with tooltip
+  COW_TT_SOFT_CASUALTIES_LEFT/RIGHT, "Your Routed Casualties: 0") either side of the battle's name; `center_box`:
+  `combat_phases` (tooltip the phase), `main_info` (the rolls with COW_TT_CURRENT_ROLL_LEFT/RIGHT, `advantage` with
+  its description), `MAA`, `knights` (`left_knights`, `right_knights`, each a text with its own tooltip).
+- `siege_window` (CSiegeWindow, `middle`, game/gui/window_siege.gui): no `header`; the top hbox is the fort's state
+  icon (`blocked_icon`, tooltip the siege's description), `title` ("Siege of Tralee"), the winter, select-armies and
+  select-holding button groups, Go to and Close. `progressbar_area` (the besieger `occupant_realm`, the bar, `time_left`,
+  `defending_realm`), the fort level (tooltip on an inner hbox), the loot box, the soldiers' box (tooltip
+  SW_TT_MEN_BALANCE_BASIC_INFO: "Number of Soldiers", "Besieging Army: N", "Garrison: N"; an army button per
+  besieging army in `allied_unit_icon_item`, the garrison `defender_side`), `holding_info` (daily progress with
+  GetDailyProgressTooltip, siege weapons, the siege event box with GetSiegePhaseTooltip, Assault Fort).
+
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 
 - `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in

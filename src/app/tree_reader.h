@@ -38,6 +38,8 @@ class TreeReader {
   std::function<std::string(game::Widget)> icon_row_caption;
   // A box whose words are said elsewhere (the words over those icon rows): its texts are noted, not read.
   std::function<bool(game::Widget)> said_elsewhere;
+  // The model's own reading of a box, asked first of every box (true: it read it).
+  std::function<bool(core::GraphBuilder&, game::Widget)> read_own;
 
   void begin() { heading_ = false; }
   void read(core::GraphBuilder& b, game::Widget box);

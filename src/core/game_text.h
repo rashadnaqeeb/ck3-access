@@ -78,5 +78,8 @@ bool is_fraction(std::string_view s);
 // An opinion as the game prints it beside a portrait or as a tooltip's first line: a signed whole number, or "0"
 // (an opinion of nothing has no sign). "+100", "-8", "\u22128", "0"; not "12" or "+1.5".
 bool is_opinion(std::string_view s);
+// Whether `number` stands in `line` as a number of its own, not as part of a longer one: "627" in "Besieging Army:
+// 627" and "683" in "Total Soldiers: 683/683", not "62" in "627" nor "27" in "1.27".
+bool has_number(std::string_view line, std::string_view number);
 
 }  // namespace ck3::core

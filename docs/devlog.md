@@ -2676,3 +2676,33 @@ Five things that were rules without a tool behind them.
   "New Domain Size: 3/5" one row (two before), the acceptance chance named by its box ("Acceptance Chance: -73%,
   0%"; it was "0%").
 
+## 2026-12-21: battles and sieges
+
+- Reached from the walk save: the war on Desmond declared, the armies raised, March here on Tralee, the game
+  unpaused at the fastest speed. The battle's window opened at 0.8 s, the siege's at 2.4 s, the same in two runs; an
+  event (mercenaries settling in Ormond) came months later.
+- The siege window, first tried as a simple window (TreeReader), failed to build: "Duplicate control id" on its loot.
+  TreeReader named a number by reading its box's PARENT when the box had no tooltip, and the parent's other children
+  (the loot) were read again after it. It now looks for a tooltip inside the box (the fort level's is on an inner
+  hbox), else reads the box alone.
+- Modelled the siege (`app/siege.cpp`) and the battle (`app/combat.cpp`); TreeReader gained `read_own` (a model's own
+  reading of a box, asked first), and names an entry whose words are one number by its tooltip's line with that
+  number ("Your Routed Casualties: 0"; core::has_number, tested).
+- Fix (WindowRows): a text equal to the row before it was dropped as a repeat; meant for a title's name beside its
+  coat of arms, it dropped the enemy's "3 Knights" after the player's. Now only after a button's row.
+- Tried and dropped: naming numbers from multi-line tooltips in WindowRows::named_number for every window (it asked
+  new tooltips in the war overview and intrigue, and never reached the siege's soldiers, too deep in their box).
+
+- The repeat fix kept two more true values: the war overview's "War Score from Held Objectives: 0.0%" (dropped
+  before, its 0.0% equal to the score's) and a second "3" among Intrigue's puppet counts (those counts are still
+  unnamed numbers).
+- The walk (`tools/walk.py`): the battle's window in the full walk never came at first, for three reasons, each
+  found by a failed retake. The scenarios before it leave an army raised, and Raise All Armies again left the army
+  window on a new empty army that ended once gathered: the battle now disbands all armies first. The walk's Escape to
+  the hub after the battle deselected the army, and the siege's window shows only for the selected army: a scenario
+  whose closing steps are ["stay"] leaves its window for the next. Events on the way: a new step, "until SCREEN",
+  runs the game, answers each event with its first option that is not disabled (by its number key, read back before
+  Enter, the key pressed again if it came before the options were built; a lone option has no "1 of 1"), dismisses
+  toasts and pauses when the screen shows. Retake: 110 of 110 in game, 19 of 19 front end.
+- The siege's army button once counted more than its tooltip's line (870 against "Besieging Army: 655"): it is then
+  named by that line's words with its own number. Seen once; the retake after it matched (638 and 638).
