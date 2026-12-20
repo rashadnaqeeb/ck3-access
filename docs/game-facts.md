@@ -932,3 +932,24 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   with the state's name runs it as the mouse would (PdxGuiFindAnimation, then PdxGuiTriggerAnimationImpl queues it;
   its on_finish runs a frame or so later): LIVE 2026-11-20, the four buttons showed and Inventory opened. Look for
   `_mouse_hierarchy_enter` and `onmouseenter` elsewhere when a part seems missing.
+
+## The Realm window (LIVE 2026-12-20, Mac, the walk save's petty king; the .gui in build/research/realm_council_court.md)
+
+- `my_realm_window` (window_my_realm.gui), CMyRealmWindow. The column holds the header, the realm's part, the tab
+  buttons (four unnamed `button_tab`; a merchant's are others), the tab's own top part, then the scrolling body
+  `my_realm_body_tutorial_uses_this`, then the income footer. Every tab's body is in the one scroll area, shown by
+  the variable `bookmark`; the window keeps its tab when reopened.
+- The income footer is a table whose rows are named only by an icon (`CPdxGuiIcon` first in each row's box); its
+  rows' names are the icons' tooltip keys in the .gui: MY_REALM_WINDOW_TAXES, LEVIES, HERD, BARTER_GOODS (the last
+  two hidden for a feudal ruler), each "@icon! [concept|E]".
+- Subjects: each vassal or tributary is a card in a grid (`tutorial_highlight_vassal`, `tutorial_highlight_tributary`
+  entries), which `lists::is_character_grid` accepts. A card: the name text, `skills_grid` (five `value` texts in
+  the order diplomacy, martial, stewardship, intrigue, learning), the title's coat of arms, the portrait, the
+  opinion in `tutorial_highlight_character_view_opinion_heir`, `character_relation`, realm size, the directive
+  button, `subjects_contract_button`, and the obligation levels: "@gold_icon! [OBLIGATION_LEVEL link] Normal" then
+  the amount.
+- Laws: a law that can be changed is a card (`widget_my_realm_law_item`): "<group>:" and the law's name (a
+  `TOOLTIP:LAW,<key>` link), a whole-card button and a change button (both `OpenGameViewData('law_change', ...)`),
+  and a number (`GetNumberOfAvailableLaws`). The crown authority laws are icon buttons with the law in the tooltip.
+- A link's key often localizes as it is: `TOOLTIP:VASSAL_STANCE,courtly` ("Courtly"). An obligation's key
+  (`feudal_government_taxes`) localizes to "[GetGovernment(...)...] [taxes|U]", unevaluated.

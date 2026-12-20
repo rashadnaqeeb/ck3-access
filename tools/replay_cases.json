@@ -323,5 +323,29 @@
     "shift+tab",
     "mod:rename:basic_confirmation_popup:modded_dialog",
     "mod:rename:basic_confirmation_popup/accept_button:modded_accept"
+  ],
+  "game.realm": [
+    "down",
+    "tab",
+    "tab tab",
+    "tab tab tab",
+    "tab tab tab space",
+    "tab enter",
+    "fail:realm"
+  ],
+  "game.realm_subjects": [
+    "tab tab",
+    "tab tab down",
+    "tab tab end",
+    "tab tab end space"
+  ],
+  "game.realm_laws": [
+    "tab tab",
+    "tab tab end",
+    "tab tab end enter"
+  ],
+  "game.realm_succession": [
+    "tab tab",
+    "tab tab down down down down"
   ]
 }

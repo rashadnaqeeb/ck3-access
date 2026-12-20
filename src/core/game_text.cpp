@@ -55,6 +55,10 @@ std::function<std::string(std::string_view)>& concept_name() {
   static std::function<std::string(std::string_view)> name_of;
   return name_of;
 }
+std::function<std::string(std::string_view, std::string_view)>& link_name() {
+  static std::function<std::string(std::string_view, std::string_view)> name_of;
+  return name_of;
+}
 std::function<std::string(std::string_view)>& icon_name() {
   static std::function<std::string(std::string_view)> name_of;
   return name_of;
@@ -64,6 +68,9 @@ std::function<std::string(std::string_view)>& icon_name() {
 
 void set_concept_name(std::function<std::string(std::string_view)> name_of) { concept_name() = std::move(name_of); }
 void set_icon_name(std::function<std::string(std::string_view)> name_of) { icon_name() = std::move(name_of); }
+void set_link_name(std::function<std::string(std::string_view, std::string_view)> name_of) {
+  link_name() = std::move(name_of);
+}
 
 GameText clean_game_text(std::string_view raw, const std::function<std::string(std::string_view)>& icon_word) {
   GameText result;
@@ -166,9 +173,27 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
         }
         if (!word.empty()) lines.back().icon_names.emplace_back(lines.back().text.size(), word);
       }
+      // an icon that is all of a link of another kind (`TOOLTIP:VASSAL_STANCE,courtly` around `courtly_icon`): what
+      // the link is of
+      if (word.empty() && link_name()) {
+        std::size_t after = end + 1;
+        while (after < raw.size() && raw[after] == ' ') after++;
+        const bool alone = raw.substr(after, 2) == std::string_view("\x15!", 2);
+        for (auto t = open.rbegin(); alone && t != open.rend(); ++t) {
+          if (!t->link) continue;
+          const TextLink& link = lines[t->line].links[t->link_index];
+          if (link.kind != "GAME_CONCEPT" && !link.key.empty()) word = link_name()(link.kind, link.key);
+          break;
+        }
+        if (!word.empty()) lines.back().icon_names.emplace_back(lines.back().text.size(), word);
+      }
       if (word.empty() && icon_name()) word = icon_name()(name);
       for (char w : word) put(w);
-      if (!word.empty()) put(' ');
+      // a space after the word, unless what follows it (past the tags it closes) is a comma or a full stop
+      std::size_t next = end + 1;
+      while (raw.substr(next, 2) == std::string_view("\x15!", 2)) next += 2;
+      const bool stop = next < raw.size() && (raw[next] == ',' || raw[next] == '.');
+      if (!word.empty() && !stop) put(' ');
       i = end + 1;
       continue;
     }

@@ -2232,3 +2232,23 @@ Five things that were rules without a tool behind them.
   game's own concept words in the .gui's order. The perks to spend is a bare number: named by its box's tooltip
   ("Diplomacy Perks Available: 0").
 - In the in-game walk (39 of 39, recorded).
+
+## 2026-12-20: the Realm window
+
+- Modelled from the walk save's petty king (`app/realm.cpp`, known by CMyRealmWindow; the .gui read whole in
+  build/research/realm_council_court.md). Its income table names its rows only by pictures: they are named by the
+  .gui's tooltip keys (MY_REALM_WINDOW_TAXES and LEVIES; HERD and BARTER_GOODS for the hidden rows a nomad or a
+  merchant has), whose concepts are localized. LIVE: "Taxes, Vassals, 0.7" ... "Levies, Domain, 414".
+- The Subjects tab's vassals are cards in a list the CharacterTable takes for a list of characters; as a table it
+  lost each card's directive, contract and obligations, and read them after the table. Each card is now read whole
+  in place. An obligation's level ("Normal") is named by its link (`TOOLTIP:OBLIGATION_LEVEL,feudal_government_taxes`,
+  whose key localizes to "[...] [taxes|U]"): "Taxes, Normal, +0.1". LIVE.
+- The Laws tab: each law card's text is a `TOOLTIP:LAW` link under its group's "...:"; Enter on the row clicks the
+  card's button and the game's law change window (CLawChangeWindow) opened, read by the fallback. LIVE.
+- An icon that is the whole of a link of another kind than a concept (`TOOLTIP:VASSAL_STANCE,courtly` around
+  `courtly_icon`) is said by the localization of the link's key ("courtly": "Courtly"), unless the result needs
+  evaluating. LIVE on the Succession tab. The laws' tooltips now say "Courtly Vassal Opinion" (the word after the icon
+  was the name: said once).
+- In the in-game walk (43 of 43, recorded); the replay recorded after the diff was read (the realm's view asked of
+  every screen, the stances' localizations, a space before a full stop gone).
+

@@ -60,6 +60,9 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
 void set_concept_name(std::function<std::string(std::string_view concept_key)> name_of);
 // Set once at start: the word for an icon that is in no concept (`trigger_pass`, a requirement met), or empty.
 void set_icon_name(std::function<std::string(std::string_view icon)> name_of);
+// Set once at start: the name of what a link of this kind and key is of (`VASSAL_STANCE`, `courtly`: "Courtly"), or
+// empty; said for an icon that is the whole of such a link (no words of its own in it).
+void set_link_name(std::function<std::string(std::string_view kind, std::string_view key)> name_of);
 // The text alone.
 std::string plain_game_text(std::string_view raw);
 

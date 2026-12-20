@@ -42,7 +42,8 @@ class WindowRows {
   game::Widget tooltip_holder(game::Widget w, std::size_t limit);
   // A widget whose words are its tooltip's first line (an icon, a coat of arms): the widget itself, or the first
   // widget inside it that has a tooltip (a modifier's tooltip is on its icon, inside the grid's entry).
-  void add_tip(core::GraphBuilder& b, game::Widget w);
+  // What it said.
+  std::string add_tip(core::GraphBuilder& b, game::Widget w);
   // A person: "name, age", how they relate to you, `caption` ("Liege") when the relation does not say it, their
   // opinion (printed in the largest box around the portrait, inside `around`, that holds no other portrait; or in
   // `opinion_elsewhere`), their own opinion of a liege or host, and how they died. Enter opens their character,

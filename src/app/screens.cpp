@@ -20,6 +20,7 @@ void register_screens(core::ScreenManager& screens) {
   register_interaction_window(screens);
   register_decisions(screens);
   register_lifestyle(screens);
+  register_realm(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

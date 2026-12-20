@@ -63,6 +63,20 @@ TEST_CASE("an icon-only concept's icon is said as the concept's name") {
   const GameText m = clean_game_text("\x16trigger_pass! You are an adult \x16unknown! here");
   set_icon_name({});
   CHECK(m.text == "Met: You are an adult here");
+  // An icon that is the whole of a link of another kind: what the link is of; one with words beside it in the link
+  // says nothing more (the words name it).
+  set_link_name([](std::string_view kind, std::string_view key) {
+    return kind == "VASSAL_STANCE" && key == "courtly" ? std::string("Courtly")
+           : kind == "GOVERNMENT_TYPE"                 ? std::string("Feudal Government")
+                                                       : std::string();
+  });
+  const GameText s = clean_game_text("\x15TOOLTIP:VASSAL_STANCE,courtly \x15L; \x16" "courtly_icon!\x15!\x15!, and more");
+  const GameText twice = clean_game_text("\x15TOOLTIP:VASSAL_STANCE,courtly \x15L; \x16" "courtly_icon!\x15!\x15! Courtly Vassal Opinion");
+  const GameText g = clean_game_text("\x15TOOLTIP:GOVERNMENT_TYPE,feudal_government \x15L; \x16government_type_feudal! Feudal\x15!\x15!");
+  set_link_name({});
+  CHECK(s.text == "Courtly, and more");
+  CHECK(twice.text == "Courtly Vassal Opinion");
+  CHECK(g.text == "Feudal");
 }
 
 // Every string below was read from the running game on 2026-11-18 (main menu, 1.21.0), byte for byte.

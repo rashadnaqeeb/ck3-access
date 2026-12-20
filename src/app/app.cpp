@@ -101,6 +101,13 @@ void start(const Services* sv) {
     key.remove_suffix(key.ends_with("_i") ? 2 : 0);
     return game::localize("game_concept_" + std::string(key));
   });
+  // An icon that is the whole of a link (`TOOLTIP:VASSAL_STANCE,courtly` around `courtly_icon`): the game's name
+  // for the key, when the key is a localization of its own ("courtly": "Courtly"; read live 2026-12-20) that needs
+  // no evaluating (a "[...]" or "$...$" in it would be said as written).
+  core::set_link_name([](std::string_view, std::string_view key) {
+    const std::string name = game::localize(std::string(key));
+    return name.find_first_of("[$") == std::string::npos ? name : std::string();
+  });
   // A requirement's mark, the only sign whether it is met (gui/shared/texticons_trigger.gui; "_inactive" is the
   // same mark greyed).
   core::set_icon_name([](std::string_view icon) {

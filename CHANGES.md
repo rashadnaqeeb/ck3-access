@@ -10,6 +10,14 @@
 - The lifestyle window is read: on Choose Lifestyle, each lifestyle by name; on a lifestyle's page, its tabs, the
   description, the experience, the focuses, then each perk tree with its perks row by row as drawn ("unlocked" for
   the ones you have), and your skills by name.
+- The Realm window (`F2`) is read: your realm, its tabs, then the open tab, then your income ("Taxes, Vassals, 0.7").
+  On Subjects each vassal or tributary is read as a card: the person, their title, their skills in one row, their
+  directive and contract, and what they owe ("Taxes, Normal, +0.1"). On Laws each law reads with its group
+  ("Succession Law: Confederate Partition"); `Enter` opens the game's window for changing it.
+- Icons that stand for a vassal stance or a similar thing are now said by name: "Preferred by these Vassal
+  Stances: Courtly, Glory Hound, and Minor Landholder", where before the mod said ", , and".
+- A label and its number are read as one row ("Vassal Limit: 1/20"), and a title's name printed beside its coat of
+  arms is no longer read twice.
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.
 - Icons in the game's texts are now said as words: "Gains Dread 10", "Taxes: Gold +1.7/month", where before the mod
   said "Gains 10".

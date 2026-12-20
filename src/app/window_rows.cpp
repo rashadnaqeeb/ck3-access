@@ -24,13 +24,14 @@ Widget WindowRows::tooltip_holder(Widget w, std::size_t limit) {
   return nullptr;
 }
 
-void WindowRows::add_tip(core::GraphBuilder& b, Widget w) {
+std::string WindowRows::add_tip(core::GraphBuilder& b, Widget w) {
   if (const Widget holder = tooltip_holder(w, 16)) w = holder;
   game::Item item = item_of(w);
   const std::string first = nodes_.tip_line(item.key, w, frame_);
   RowExtras extras;
   extras.named_from = first;
   add(b, item, first, extras);
+  return first;
 }
 
 bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget around, const std::string& caption,
@@ -171,12 +172,22 @@ void WindowRows::add_headed_part(core::GraphBuilder& b, Widget part) {
   add_part(b, part);   // anything outside the headings' box
 }
 
+namespace {
+bool ends_in_colon(const std::string& s) {
+  return s.ends_with(":") || s.ends_with("\xEF\xBC\x9A");   // the full-width colon too
+}
+bool has_digit(const std::string& s) {
+  return std::any_of(s.begin(), s.end(), [](char c) { return c >= '0' && c <= '9'; });
+}
+}  // namespace
+
 void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) {
   if (!part) return;
   std::vector<game::Item> items = game::items(part);
   for (game::Item& it : items) it.key = game::path(surface_.widget, it.widget);
   std::vector<Widget> people;
   captions_said_.clear();
+  std::string said_last;   // the last row's words
   for (std::size_t i = 0; i < items.size(); ++i) {
     const game::Item& it = items[i];
     if (read_already(b, it.widget, part) || captions::is_caption(items, i)) continue;
@@ -186,11 +197,30 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
     if (game::is_portrait(it.widget) || game::is_coat_of_arms(it.widget)) {
       if (people_last) { people.push_back(it.widget); continue; }
       if (game::is_portrait(it.widget)) add_portrait(b, it.widget, part);
-      else add_tip(b, it.widget);
+      else said_last = add_tip(b, it.widget);
       continue;
     }
     std::string label = nodes_.label(items, i, frame_);
+    // a text that says what the row before it said (a title's name printed beside its coat of arms, "Earldom of
+    // Thomond"): that row said it
+    if (!it.button && !said_last.empty() && label == said_last) {
+      b.note_reference(it.widget);
+      said_last.clear();
+      continue;
+    }
     RowExtras extras;
+    // a text that ends in a colon, and a number after it ("Vassal Limit:" and "1/20"): one row, the number's
+    // tooltip on it
+    if (!it.button && i + 1 < items.size() && !items[i + 1].button && ends_in_colon(label) &&
+        has_digit(items[i + 1].label) && !read_already(b, items[i + 1].widget, part)) {
+      label += " " + items[i + 1].label;
+      extras.tooltip_from = items[i + 1].widget;
+      b.note_reference(items[i + 1].widget);
+      add(b, it, label, extras);
+      said_last = label;
+      ++i;
+      continue;
+    }
     // a button with nothing to say of its own may have its tooltip on a button inside it (a portrait's Change)
     if (label.empty() && it.button)
       if (const Widget holder = tooltip_holder(it.widget, 8); holder && holder != it.widget) {
@@ -199,6 +229,7 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
         extras.named_from = label;
       }
     add(b, it, label, extras);
+    said_last = label;
   }
   for (Widget w : people) {
     if (read_already(b, w, part)) continue;

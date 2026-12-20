@@ -26,6 +26,14 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
    cross). Shorter words, or a sound instead, are possible.
 7. **Inline icons are said as their concept's name** ("Gains Dread 10", "Pays Gold 108"), from the game's own words;
    an icon the game gives no concept to (a warning sign) still says nothing.
+8. **A vassal on the Realm window's Subjects tab is a card, not a table row**: the person, their title, their
+   skills in one row ("Diplomacy 10, Martial 19..."), realm size, directive, contract, obligations, in that order.
+   The game's own list shows the cards; the courtiers' lists are tables (sortable columns) because they have no
+   buttons of their own. A table for vassals too, with the card's buttons lost or moved?
+9. **The number beside each law on the Laws tab is left out** (how many laws it could change to: the game prints
+   "0" with no words). Say it ("2 available")? That needs words of the mod's.
+10. **An icon standing for a vassal stance, a law or similar is said by the game's name for it** ("Courtly"), as
+    the concepts' icons are (7).
 
 ## Open questions
 
