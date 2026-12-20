@@ -249,6 +249,12 @@ TEST_CASE("numbers and opinions as the game prints them") {
   CHECK_FALSE(is_number("%"));
   CHECK_FALSE(is_number("K"));
   CHECK_FALSE(is_number("12k"));
+  CHECK(is_fraction("20/38.8"));
+  CHECK(is_fraction("0 / 4"));
+  CHECK(is_fraction("1/20"));
+  CHECK_FALSE(is_fraction("20"));
+  CHECK_FALSE(is_fraction("/4"));
+  CHECK_FALSE(is_fraction("0/4 Trade Posts"));
   CHECK(is_opinion("+100"));
   CHECK(is_opinion("-8"));
   CHECK(is_opinion("\xE2\x88\x92" "8"));

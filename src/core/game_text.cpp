@@ -287,6 +287,17 @@ bool is_number(std::string_view s) {
   return all_digits(s, true);
 }
 
+bool is_fraction(std::string_view s) {
+  const std::size_t slash = s.find('/');
+  if (slash == std::string_view::npos) return false;
+  auto trim = [](std::string_view v) {
+    while (!v.empty() && v.front() == ' ') v.remove_prefix(1);
+    while (!v.empty() && v.back() == ' ') v.remove_suffix(1);
+    return v;
+  };
+  return is_number(trim(s.substr(0, slash))) && is_number(trim(s.substr(slash + 1)));
+}
+
 bool is_opinion(std::string_view s) {
   if (s == "0") return true;
   const std::size_t sign = sign_size(s);

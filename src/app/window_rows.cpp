@@ -273,8 +273,9 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
       ++i;
       continue;
     }
-    // a bare number with no tooltip of its own ("0" beside a hook's picture): named by a box around it
-    if (!it.button && core::is_number(label) &&
+    // a bare number with no tooltip of its own ("0" beside a hook's picture, a route's capacity "20/38.8"): named by
+    // a box around it
+    if (!it.button && (core::is_number(label) || core::is_fraction(label)) &&
         nodes_.tip_line(game::path(surface_.widget, it.widget), it.widget, frame_).empty()) {
       Widget from = nullptr;
       if (std::string named = named_number(it.widget, label, part, &from); !named.empty()) {

@@ -2560,3 +2560,17 @@ Five things that were rules without a tool behind them.
   failed pressed in (125 of 4401). The frame range alone and "pressed in" counted were blind before.
 - `walk.py [--win] load`: into the walk save and stop at the hub (the same steps the in-game walk starts with; not
   driven on its own yet). Windows 1.21.2 added to `kVerified`, 1.21.1.1 taken out (its rows are gone).
+
+## 2026-12-20: a market's window
+
+- Researched by an agent from the .gui files (build/research/trade_market.md), then modelled (`app/trade_market.cpp`).
+  The fallback read the goods as bare numbers ("+188, button") or names without balances, the categories as bare
+  needs ("-5"), and the panels' entries as their owners alone. LIVE in the walk save (The Munsterian Market):
+  every good named by its tooltip's first line ("Grain Surplus: 0", "Hemp Need: 5", "Beer"), each category by its
+  tooltip ("Alcohol, -5"; Space: "Goods Category. Building Needs. -5"), the good picked as "Cattle", "Surplus, +51",
+  "Buy Price, 0.032", the needs as a table (7 holdings and the folded line), Fish's buyer (Buying 37 Barrels of Fish,
+  Competitiveness 29, routes 1), the traders, Profit Routes (5 routes with markets, capacity, profit, owner) and Trade
+  Posts panels opened with focus and closed back to their buttons. The first panel reading lost each route's words:
+  add_part read each entry as its owner (the person's own box is the entry); entries are now read whole, the person
+  last. A bare fraction ("20/38.8") is now named by its box's tooltip like a bare number (`core::is_fraction`).
+

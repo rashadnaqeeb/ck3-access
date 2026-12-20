@@ -1,5 +1,14 @@
 # Unreleased
 
+- A market's window (a market's button in the Realm window's Domain tab, a county's view or the map) is read. The
+  goods come in their categories (`Ctrl+Up` and `Ctrl+Down` move between them), each category first with its unmet
+  need ("Cereals, -21"; `Space` lists its needs and the goods that supply them), then each good by name with its
+  balance ("Cattle Surplus: 51.5", "Iron Need: 11"); `Enter` picks one. The good picked is read above them (its
+  surplus or deficit, its price, the Needs, Buying and Selling tabs), and on Needs the holdings that need it are a
+  table: each holding with its priority, then whether each need is met ("Fully met") or what is still needed. The
+  owner, Trade Posts, Profit Routes, Distribution Routes, prosperity and toll come last. The panels those buttons
+  open (and the traders of a good) are read with focus in them, each route with its markets, capacity, profit and
+  owner, and focus returns to the button when they close.
 - Windows: the mod runs on game version 1.21.2 (it was off there since the patch).
 - The Ledger (`Shift+F1`) is read: its tabs, then each tab's own controls (Toggle Filters, the tabs within it, its
   check boxes, "Sort by" and the order), then the list as a table. Each entry's row says what it is ("Invasion,

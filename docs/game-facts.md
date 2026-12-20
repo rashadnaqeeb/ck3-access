@@ -1049,3 +1049,23 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   the bottom: `scroll_grid_centre` puts an entry in the middle of the rows built (LIVE: Down through 17 of 42,303
   characters and back).
 
+## A market's window (LIVE 2026-12-20, Mac, the walk save; the .gui in build/research/trade_market.md)
+
+- `trade_market_window` (CTradeMarketWindow, `middle`): only `main_content`, `market_header`,
+  `market_balances_tutorial_uses_this` (the goods), `merchants_sorting`, `sort_order`, `sort_trade_market_merchants`
+  and `tolls_subwindow` have names. `main_content`'s box holds, in order: the header, the good picked, the goods, the
+  owner's strip, the prosperity and toll. The panels (Trade Posts, Profit Routes, Distribution Routes, Tolls, the
+  traders) are the window's other children, one shown at a time.
+- A good is a button in a flow container of buttons (its category's goods). Its name is in no text: the button's own
+  tooltip (shown when the market has no balance for it) starts with the name; else the tooltip of the box inside it
+  that holds its icon and number starts "Cattle Surplus: 51.5" / "Iron Need: 11". The category is the flow's sibling
+  cell: its tooltip widget starts with the category's name, its number text the need; "Misc." is a text there.
+- The needs list's cells are texts: "check_icon!" when met (said as nothing), a number still needed, "0" for no need,
+  "-" on the line folding holdings with no need. The column headings are icons with tooltips ("Total need for
+  Cattle", "Total need for the Beasts of Burden category").
+- A route's capacity "20/38.8" is a bare text whose box has the tooltip "Capacity: ..."; the toll's level ("Medium",
+  "Exempt") is a text beside an icon with no tooltip.
+- A list entry with one portrait in it: WindowRows::add_portrait takes the largest box around the portrait holding no
+  other portrait as the person's own, and the person's row refers to it, so add_part on a part holding such entries
+  reads each entry as its person alone. Read each entry with add_part(entry, people_last) first.
+

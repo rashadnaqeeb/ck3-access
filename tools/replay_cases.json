@@ -648,5 +648,26 @@
   "game.dynasty_house_relations": [
     "tab",
     "shift+tab"
+  ],
+  "game.trade_market": [
+    "tab",
+    "tab tab",
+    "tab tab tab",
+    "tab tab tab down space",
+    "tab tab tab tab down down",
+    "tab tab tab tab down down space",
+    "tab tab tab tab ctrl+down ctrl+down",
+    "tab tab tab tab down down down enter",
+    "fail:trade_market"
+  ],
+  "game.trade_market_traders": [
+    "down",
+    "down down down down down down space",
+    "down down down down enter"
+  ],
+  "game.trade_market_routes": [
+    "down down down",
+    "end",
+    "enter"
   ]
 }

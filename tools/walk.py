@@ -216,6 +216,19 @@ INGAME = [
     ("game.ledger_artifacts", ["key shift+f1", "wait ledger", "enter Artifacts@tabs"], "ledger", []),
     ("game.ledger_filters", ["key shift+f1", "wait ledger", "enter Ongoing Wars@tabs", "enter Toggle Filters@tools",
                              "focus Close@filters"], "ledger", ["enter Close@filters"]),
+    # a market (from the Realm window's Domain): a good picked and its holdings' needs; a good's buyers and the panel
+    # of its traders; the panel of the market's profit routes (the window keeps the good picked and its tab)
+    ("game.trade_market", ["key f2", "wait realm", "enter Domain@tabs", "enter The Munsterian Market@body",
+                           "wait trade_market", "enter Cattle Surplus: 51.5@goods", "enter Needs@good"],
+     "trade_market", []),
+    ("game.trade_market_traders", ["key f2", "wait realm", "enter Domain@tabs", "enter The Munsterian Market@body",
+                                   "wait trade_market", "enter Fish Surplus: 188.9@goods", "enter Buying@good",
+                                   "enter 1 Profit Route Owner buying Fish@good", "focus Close@panel"],
+     "trade_market", ["enter Close@panel"]),
+    ("game.trade_market_routes", ["key f2", "wait realm", "enter Domain@tabs", "enter The Munsterian Market@body",
+                                  "wait trade_market", "enter Cattle Surplus: 51.5@goods", "enter Needs@good",
+                                  "enter 5 Profit Routes@market", "focus Close@panel"],
+     "trade_market", ["enter Close@panel"]),
     # the message settings (Ctrl+Shift+M), each tab (the window keeps its tab); the log with the messages of the
     # message sent about the player (the walk save's log is empty; the message comes as a toast first)
     ("game.message_settings", ["key ctrl+shift+m", "wait message_settings", "enter Settings@window"],

@@ -55,6 +55,13 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
     one layer's windows, the last opened has focus.
 18. **An artifact reads its name first, then its kind and rarity** ("Fine Sword, Weapon, 60 years, Equipped"); the
     window prints the kind above the name. A slot reads its name, then the artifact in it ("Weapon, Fine Sword").
+19. **A market's goods category is a row, the first of its region** ("Cereals, -21", then its goods), not a name
+    read on crossing into the group: the category has a tooltip (its needs and the goods that supply them) that a
+    context could not open. A good is named by the game's own tooltip line ("Cattle Surplus: 51.5"), as the game
+    shows no name.
+20. **In a market's panels, an entry with a person in it reads its own words first and the person last** (a route's
+    name, markets, capacity and profit, then "Owner" and the owner; a trader's numbers, then the trader). The game
+    lays the trader's portrait first; reading the person first everywhere would put a route's owner before its name.
 
 ## Open questions
 

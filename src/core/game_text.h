@@ -73,6 +73,8 @@ std::string plain_game_text(std::string_view raw);
 // U+2212, the minus sign the game writes), and a K or M after it for thousands or millions, or a per cent sign.
 // "12", "-3.5", "\u221212", "3.91K", "0%".
 bool is_number(std::string_view s);
+// Two numbers the game prints as a share of a whole: "20/38.8", "0 / 4", "1/20" (spaces around the slash allowed).
+bool is_fraction(std::string_view s);
 // An opinion as the game prints it beside a portrait or as a tooltip's first line: a signed whole number, or "0"
 // (an opinion of nothing has no sign). "+100", "-8", "\u22128", "0"; not "12" or "+1.5".
 bool is_opinion(std::string_view s);

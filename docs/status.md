@@ -180,6 +180,18 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   the tooltip box that replaces the button and said "unlocked", then the rest as the window's rows). Driven: renown
   added by the console, Private Devotions unlocked through the game's confirmation; in the in-game walk. NOT SEEN: a
   legacy that asks for a trait (the confirmation's trait grid).
+- A market's window (Mac, 2026-12-20, `app/trade_market.cpp`; CTradeMarketWindow, opened from a market's button):
+  stops for the header; the good picked (its name, "Surplus, +51", its price named by its tooltip "Buy Price", the
+  tabs, Your Holdings, and on Buying/Selling the share and the traders); the holdings' needs as a table (headings
+  "Holding" and the column icons' tooltips "Total need for Cattle"; each holding "Vedrafjord, 1st", its cells "Fully
+  met" for the check or the number); the goods (each section's heading a context, the two balance buttons, each
+  category a region whose first row is its cell named by its tooltip and its need, each good named by its tooltip's
+  first line: "Beer", or "Cattle Surplus: 51.5" when the market has a balance for it); the owner and the market; a
+  panel open (Trade Posts, Profit Routes, Distribution Routes, Profit Route Owners, Tolls), a stop with focus while it
+  shows, each entry with a person in it read whole with the person last. Driven: Cattle and Fish picked, Buying,
+  the traders, Profit Routes and Trade Posts opened and closed (focus back on their button); in the in-game walk
+  (three scenarios). NOT SEEN: the Tolls panel (the market's owner only), Distribution Routes with routes, Selling,
+  a monopoly, tradable amounts. A trader's name is read twice (their row and the text beside it).
 - The Ledger (Mac, 2026-12-20, `app/ledger.cpp`; CLedgerWindow, Shift+F1): stops for the header and the ten
   bookmarks (named by their tooltips), the tab's controls (the window's rows; the sort dropdown "Sort by" in the
   game's word and its order button), the filters (a panel with focus while it shows), and the list as a table: the
