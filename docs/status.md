@@ -208,6 +208,14 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   no one told apart (the game greys its name).
 - The Character Finder (C with Ctrl) is read by the fallback, whose list is the shared character table; its search
   is in its Filters window (modelled as character_filters).
+- A law's window (Mac, 2026-12-20, `app/law_change.cpp`; CLawChangeWindow): stops for the laws (each group under
+  its heading, a context and a region; the chosen one pressed in), the change (the chosen law's effects, the cost,
+  Cancel, Change law) and the vassals (who approves, who opposes, each a person with "Approves" or "Opposes"
+  after). Driven on the succession law, another picked; in the in-game walk. NOT SEEN: a law with tabs, a law
+  passed, approving vassals.
+- Arrange Marriage (CMarriageInteractionWindow) is read by the fallback: in the walk save its list of candidates
+  was empty ("0 of 1 Characters") for both the Earl of Desmond and the player's heir, so there was nothing to model
+  the picking and the marriage's details from.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

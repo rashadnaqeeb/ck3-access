@@ -130,6 +130,12 @@ INGAME = [
     ("game.realm", ["key f2", "wait realm", "enter Domain@tabs"], "realm", []),
     ("game.realm_subjects", ["key f2", "wait realm", "enter Subjects@tabs"], "realm", []),
     ("game.realm_laws", ["key f2", "wait realm", "enter Laws@tabs"], "realm", []),
+    # the succession law's window, and another law picked in it (not passed: Change law is not pressed)
+    ("game.law_change", ["key f2", "wait realm", "enter Laws@tabs", "enter Succession Law: Confederate Partition@body",
+                         "wait law_change"], "law_change", []),
+    ("game.law_change_pick", ["key f2", "wait realm", "enter Laws@tabs",
+                              "enter Succession Law: Confederate Partition@body", "wait law_change",
+                              "enter Primogeniture@laws"], "law_change", []),
     ("game.realm_succession", ["key f2", "wait realm", "enter Succession@tabs"], "realm", []),
     # the council (F4): six seats, their tasks
     ("game.council", ["key f4"], "council", []),

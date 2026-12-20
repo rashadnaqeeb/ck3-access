@@ -30,6 +30,7 @@ void register_holding_view(core::ScreenManager& screens);          // holding_vi
 void register_declare_war(core::ScreenManager& screens);           // declare_war.cpp
 void register_war_overview(core::ScreenManager& screens);          // war_overview.cpp
 void register_find_title(core::ScreenManager& screens);            // find_title.cpp
+void register_law_change(core::ScreenManager& screens);            // law_change.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp

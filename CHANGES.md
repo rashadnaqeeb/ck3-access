@@ -53,6 +53,8 @@
 - A resource's icon before an amount is said ("Cost: Prestige 100", "Tax: Gold 1.7").
 - A person whose opinion of you is only in their tooltip now has it read with them.
 - Find Title (`Ctrl+V`): the search field first, then the matching titles as their own stop (`Tab` from the field).
+- A law's window is read: the laws under their groups' headings (`Ctrl+Up` and `Ctrl+Down` between groups), then
+  the chosen law's effects, cost, Cancel and Change law, then the powerful vassals who approve or oppose.
 - Fix: an icon's name is no longer said twice when the game writes the same word just before the icon ("in exchange
   for Gold", not "Gold Gold").
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.

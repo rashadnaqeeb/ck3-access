@@ -2364,3 +2364,12 @@ Five things that were rules without a tool behind them.
   follow until the field was edited again.
 - The Character Finder is left to the fallback: it already reads its list as the shared character table, and its
   search field is in the Filters window, which is modelled.
+
+## 2026-12-20: a law's window; Arrange Marriage set aside
+
+- The law window modelled (`app/law_change.cpp`), with almost no names in its .gui: found from `law_change_tabs`
+  (shown or not), whose box is the middle of three columns; a group of laws is a text followed by a fixed grid of
+  buttons. A vassal read in the whole column took the column as their box (it holds one portrait): each grid entry
+  is read by itself. LIVE: Primogeniture picked (Change law then says why it cannot pass).
+- Arrange Marriage: no candidates in the walk save, unpaused or not, for the Earl of Desmond or the heir ("0 of 1
+  Characters" under default filters). Left to the fallback until a save has candidates.

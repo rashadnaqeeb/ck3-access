@@ -461,5 +461,17 @@
     "tab down",
     "tab down enter",
     "fail:find_title"
+  ],
+  "game.law_change": [
+    "down",
+    "ctrl+down",
+    "tab",
+    "tab tab",
+    "down enter",
+    "fail:law_change"
+  ],
+  "game.law_change_pick": [
+    "tab",
+    "tab end"
   ]
 }
