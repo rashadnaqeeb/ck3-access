@@ -16,6 +16,7 @@
 //  - a box a row already refers to (a header read first) is left alone;
 //  - a heading's text with a text inside it ("Traditions" with "5/6"): that text is the region's first row;
 //  - a row of wordless icons is read icon by icon by tooltip, under `icon_row_caption`'s words when it gives some;
+//    beside a box's one text ending in a colon, under that text ("Terrain Effects:" over an icon per terrain);
 //  - a portrait with one text beside it that is not on a button is a person under that text ("Head of Faith"); a
 //    portrait's own box is a person;
 //  - any other box of several texts is read as the window's rows read it (WindowRows::add_part).
@@ -52,6 +53,8 @@ class TreeReader {
   void number(core::GraphBuilder& b, Widget box);
   void person(core::GraphBuilder& b, Widget box, Widget portrait);
   static bool is_icon_row(Widget box);
+  // The box of icons beside the one text under `box` when that text ends in a colon; else null.
+  static Widget captioned_icons(Widget box);
   static bool is_entry_list(Widget box);
   bool is_label_pair(Widget box);
   void entry(core::GraphBuilder& b, Widget k);

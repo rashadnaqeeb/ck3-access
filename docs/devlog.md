@@ -2650,3 +2650,13 @@ Five things that were rules without a tool behind them.
   rest), and a "name: value" line is never a heading ("Earl Rögnvaldr II's Opinion: 0"). Tried and dropped: "Effects:"
   as a heading put the levels after it under it too; a text ending in a colon names only the next thing.
 
+## 2026-12-20: Create Men-at-Arms Regiment; every terrain of a regiment
+
+- Modelled (`app/men_at_arms.cpp`). LIVE: from the military window, Pikemen picked with Enter (the fallback's Enter
+  did nothing: it clicked the entry, which has no onclick; the click is on a button covering it), focus on what they
+  are, Escape back to the military window.
+- TreeReader read "Terrain Effects:" and its icons as one row with the first icon's tooltip: Light Footmen's regiment
+  window said Forest and not Taiga or Jungle. Words ending in a colon beside a box of icons are now a context over
+  one row per icon. Tried first and dropped: the same in WindowRows::add_part (the pictures' tooltips after the
+  colon in one row), before finding the regiment window already read by TreeReader.
+

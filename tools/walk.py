@@ -210,6 +210,13 @@ INGAME = [
     ("game.intrigue_puppets", ["key f7", "wait intrigue", "enter Puppets@tabs"], "intrigue", []),
     # the military window (F3): Your Armies, then Mercenaries (the window keeps its tab)
     ("game.military", ["key f3", "wait military", "enter Your Armies@tabs"], "military", []),
+    # Create Men-at-Arms Regiment (from Your Armies), and Pikemen picked (what they are, the confirm)
+    ("game.men_at_arms_types", ["key f3", "wait military", "enter Your Armies@tabs",
+                                "enter Create Men-at-Arms Regiment@armies", "wait men_at_arms_types"],
+     "men_at_arms_types", []),
+    ("game.men_at_arms_picked", ["key f3", "wait military", "enter Your Armies@tabs",
+                                 "enter Create Men-at-Arms Regiment@armies", "wait men_at_arms_types",
+                                 "enter Pikemen, Gold 25@types"], "men_at_arms_types", []),
     ("game.military_mercenaries", ["key f3", "wait military", "enter Mercenaries@tabs"], "military", []),
     # the levies and a regiment of men-at-arms (Enter on their rows in Your Armies)
     ("game.levy", ["key f3", "wait military", "enter Your Armies@tabs", "enter Levies@armies", "wait levy"],

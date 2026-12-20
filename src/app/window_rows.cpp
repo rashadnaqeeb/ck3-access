@@ -507,4 +507,19 @@ void WindowRows::add_choice(core::GraphBuilder& b, Widget button, Widget ring, W
   b.add_item(core::ControlId::referenced(button, core::Key(prefix_ + key)), vt);
 }
 
+void WindowRows::add_pick(core::GraphBuilder& b, Widget entry, std::function<Widget()> clicked,
+                          std::function<Widget()> tip_from, const std::string& label, const std::string& key) {
+  namespace controls = core::controls;
+  core::Screen& screen = nodes_.screen();
+  auto chosen = [entry] { return game::is_widget(entry) && game::pressed_in(entry).value_or(false); };
+  auto vt = controls::choice_option([label] { return label; }, chosen, [clicked] {
+    const Widget w = clicked();
+    if (w && game::is_widget(w) && !game::disabled(w)) game::click(w);
+  });
+  vt->on_tooltip = [&screen, tip_from] { ItemNodes::open_tooltip(screen, tip_from()); };
+  vt->announcements.push_back(
+      controls::tooltip_part([tip_from, label] { return ItemNodes::tooltip_summary(tip_from(), label); }));
+  b.add_item(core::ControlId::referenced(entry, core::Key(prefix_ + key)), vt);
+}
+
 }  // namespace ck3::app

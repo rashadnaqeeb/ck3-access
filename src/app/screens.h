@@ -50,6 +50,7 @@ void register_holy_site(core::ScreenManager& screens);             // holy_site.
 void register_marriage(core::ScreenManager& screens);              // marriage.cpp
 void register_culture_reform(core::ScreenManager& screens);        // culture_reform.cpp
 void register_subject_contract(core::ScreenManager& screens);      // subject_contract.cpp
+void register_men_at_arms_types(core::ScreenManager& screens);     // men_at_arms.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp

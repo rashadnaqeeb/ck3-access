@@ -103,6 +103,11 @@ class WindowRows {
   // among the screen's rows.
   void add_choice(core::GraphBuilder& b, game::Widget button, game::Widget ring, game::Widget tip_from,
                   const std::string& label, const std::string& key);
+  // A pick of a list whose entry shows itself pressed in while picked but takes no click of its own: the click is
+  // `clicked()`'s button, asked when pressed (an entry's covering button, which the game swaps once one is picked).
+  // "selected" while the entry is pressed in; Space the tooltip of `tip_from()`.
+  void add_pick(core::GraphBuilder& b, game::Widget entry, std::function<game::Widget()> clicked,
+                std::function<game::Widget()> tip_from, const std::string& label, const std::string& key);
 
  private:
   // A bare number (`text` shows `number`) as the tooltip of a small box around it below `stop` names it; empty when

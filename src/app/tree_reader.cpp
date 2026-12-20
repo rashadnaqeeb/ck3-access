@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "app/item_nodes.h"
 #include "core/game_text.h"
 #include "core/message_builder.h"
 
@@ -35,6 +36,17 @@ void TreeReader::read(core::GraphBuilder& b, Widget box) {
     return;
   }
   if (is_label_pair(box)) { entry(b, box); return; }
+  if (const Widget icons_box = captioned_icons(box)) {
+    // words ending in a colon over pictures ("Terrain Effects:" and an icon per terrain): each picture a row by its
+    // tooltip ("In Hills. Toughness: +8") under the words
+    const Widget text = game::texts_under(box).front();
+    b.note_reference(text);
+    b.push_context(captions::without_colon(said(text)));
+    for (Widget k : game::shown_children(icons_box)) rows_.add_tip(b, k);
+    b.pop_context();
+    b.note_reference(icons_box);
+    return;
+  }
   if (!game::is_text(box) && game::texts_under(box).size() == 1 && icon_then_words(box)) {
     // a bare number is named as the window's rows name one (by the tooltip of a small box around it: "Damage: 10")
     if (core::is_number(said(game::texts_under(box).front()))) number(b, box);
@@ -165,6 +177,24 @@ void TreeReader::person(core::GraphBuilder& b, Widget box, Widget portrait) {
 }
 
 // Trait icons in a row with no words (the sins, the virtues).
+Widget TreeReader::captioned_icons(Widget box) {
+  // the box's one text, at any depth, then beside it a box of nothing but icons
+  if (game::is_text(box) || game::texts_under(box).size() != 1) return nullptr;
+  const Widget text = game::texts_under(box).front();
+  const std::string s = said(text);
+  if (s.empty() || captions::without_colon(s) == s) return nullptr;
+  const std::vector<Widget> kids = game::shown_children(game::parent(text));
+  for (std::size_t i = 0; i + 1 < kids.size(); ++i) {
+    if (kids[i] != text) continue;
+    const std::vector<Widget> icons = game::shown_children(kids[i + 1]);
+    if (icons.empty()) return nullptr;
+    for (Widget k : icons)
+      if (game::class_name(k) != "CPdxGuiIcon") return nullptr;
+    return kids[i + 1];
+  }
+  return nullptr;
+}
+
 bool TreeReader::is_icon_row(Widget box) {
   const std::vector<Widget> kids = game::shown_children(box);
   if (kids.size() < 2 || !game::texts_under(box).empty()) return false;

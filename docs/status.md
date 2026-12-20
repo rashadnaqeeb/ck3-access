@@ -218,6 +218,11 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   first) and one for the result (the vassal a person card, a level and its bar one row, the effects once a change is
   proposed). Driven: Earl Rögnvaldr of Ormond, High taxes proposed; in the in-game walk. NOT SEEN: a change sent,
   a hook used, a vassal of another government (other obligations), the window opened by the vassal.
+- Create Men-at-Arms Regiment (Mac, 2026-12-20, `app/men_at_arms.cpp`; CMenAtArmsTypeView): a stop for the kinds
+  (WindowRows::add_pick: the entry pressed in while picked, the click on the button covering it) and, once one is
+  picked, a stop for it with focus (TreeReader, as the regiment window). Driven: Pikemen picked; in the in-game walk.
+  NOT SEEN: a regiment created (the walk keeps its gold), a kind that cannot be afforded, the title troops' form of
+  the window (a title's coat of arms above the list).
 - A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a
   region (add_card: the person with how and when the title came to them, the realm's coat of arms, the house), a
   holder-less entry its fate and date. Driven for the Petty Kingdom of Munster (4 entries); in the in-game walk.
@@ -365,7 +370,6 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   the free cursor.
 - Open research: the engine's own controller navigation.
 - Open from the character-window work (2026-11-21):
-  - The war overview (Enter on a war in Diplomacy) is read by the fallback.
   - Idea: the mod could turn the game's edge scrolling off for every player (devlog, 2026-11-21).
 - `docs/design-notes.md` holds the remaining design ideas; the old planning documents and roadmap were retired.
 

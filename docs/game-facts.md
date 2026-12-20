@@ -1155,6 +1155,17 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   level (its name, then a bar's box whose tooltip is the breakdown, the number, and a wordless button), the
   opinion line, Use a Hook, a note and the confirm (disabled with its reason).
 
+## Create Men-at-Arms Regiment (LIVE 2026-12-20, Mac, the walk save; game/gui/window_menatarms_type_view.gui)
+
+- `menatarmstype_view` (CMenAtArmsTypeView, `middle`, beside the military window). `types_grid` (a vbox, built
+  whole) holds one `select` per kind: a `button_standard` that is pressed in (`down`) while its kind is picked but has
+  NO onclick. The click is on one of two full-size `button_normal`s after the words: the first (shown until a kind is
+  picked) calls `MenAtArmsTypeViewTypeItem.OnClick`; the second (shown after) triggers an animation and picks in its
+  `_mouse_click` state's `on_finish` (game::click on it picked too, LIVE). Both carry the cost tooltip.
+- `selected_maa` (shown once a kind is picked): `maa_regiment_info`, the same block as the regiment window's (stats,
+  type, counters, `terrain_grid`: `terrain_label` "Terrain Effects:" beside a fixedgridbox of icons, each with a
+  tooltip "In Hills" then its effects), the starting size and the confirm (its words the cost).
+
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 
 - `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in

@@ -50,6 +50,7 @@ void register_screens(core::ScreenManager& screens) {
   register_marriage(screens);
   register_culture_reform(screens);
   register_subject_contract(screens);
+  register_men_at_arms_types(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

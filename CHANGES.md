@@ -1,5 +1,11 @@
 # Unreleased
 
+- Create Men-at-Arms Regiment (from the military window) is read: each kind of regiment one choice with its cost
+  ("Pikemen, Gold 25"; `Space` the cost's breakdown). `Enter` picks one and moves focus to what it is: its soldiers,
+  damage, toughness and the rest, what it counters, each terrain it fights well in, maintenance, its starting size and
+  the Create button. Picking another kind moves focus there again.
+- Fix: a regiment's terrain effects are all read, each terrain on its own line under "Terrain Effects" (only the
+  first was read, so Light Footmen were said to fight well in forests but not in taiga or jungle).
 - Modify Vassal Contract is read: each obligation's levels under its heading ("Feudal Taxes", "Feudal Levies",
   "Special Contract", each right; `Ctrl+Up` and `Ctrl+Down` between them), each level's effect and why it cannot be
   picked on the same line; the two signatures, each before its house; Reset. Then the vassal as a person with their

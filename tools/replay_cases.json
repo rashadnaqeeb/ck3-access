@@ -769,5 +769,19 @@
     "tab down down down",
     "tab down down down down",
     "tab end enter"
+  ],
+  "game.men_at_arms_types": [
+    "down down down",
+    "down down down space",
+    "down down down enter",
+    "end",
+    "fail:men_at_arms_types"
+  ],
+  "game.men_at_arms_picked": [
+    "down down down down down down down down down",
+    "end",
+    "end enter",
+    "shift+tab",
+    "shift+tab down down down enter"
   ]
 }
