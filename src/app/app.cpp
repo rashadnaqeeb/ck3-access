@@ -119,13 +119,14 @@ void start(const Services* sv) {
   core::set_amount_icon_name([](std::string_view icon) {
     // A resource's icon written before its amount ("prestige_icon" and "100" in a war's cost, the only word for what
     // is paid): the resource's game concept, as its own tooltip names it ("Prestige"). Only the resources the top
-    // bar shows (docs/game-facts.md, Resources): other icons in text stand beside words that say the same. Asked each
+    // bar shows (docs/game-facts.md, Resources), and a rite's divergence (a holy order's rite in the Faith window): other
+    // icons in text stand beside words that say the same. Asked each
     // time, as the link names are (a snapshot records what the game answered).
     std::string n(icon);
     if (n.ends_with("_icon")) n.resize(n.size() - 5);
     else if (n.starts_with("icon_")) n.erase(0, 5);
     static const char* const kResources[] = {"gold", "prestige", "piety", "influence", "renown", "provisions",
-                                              "herd", "treasury", "barter_goods"};
+                                              "herd", "treasury", "barter_goods", "divergence"};   // divergence: a rite's, before its number
     if (std::find(std::begin(kResources), std::end(kResources), n) == std::end(kResources)) return std::string();
     const std::string word = game::speakable(game::localize("game_concept_" + n));
     return word.find_first_of("[$") == std::string::npos ? word : std::string();

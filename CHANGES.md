@@ -1,5 +1,9 @@
 # Unreleased
 
+- The Faith window (`Alt+R`) is read: the faith, its tabs, then on Beliefs its divergence and your spiritual
+  fulfillment, the Head of Faith and the Head of Rite, each tenet, the sins and virtues by name, and every doctrine
+  with its kind ("Marriage Type, Monogamous") under its group (`Ctrl+Up` and `Ctrl+Down` move between groups);
+  `Space` on any of them gives its description. Holy Orders reads each order, its rite's divergence, then its leader.
 - The window for choosing a councillor (`Enter` on a seat's Appoint in the Council window) is read: the councillor
   holding the seat, Fire, their skills by name, then the candidates as a table where focus starts. Each candidate's
   own button (Assign, Swap, Recruit) is the table's last column; `Enter` presses it, `Space` says why it cannot be

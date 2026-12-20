@@ -2398,3 +2398,16 @@ Five things that were rules without a tool behind them.
 - Modelled (`app/potential_councillor.cpp`): the seat's portrait column of texts (heading, name, relation) is the
   person's row; the heading a context. The skills row is shared with the court appoint window
   (`skill_fragments`, window_rows.h). In the in-game walk.
+
+## 2026-12-20: the Faith window
+
+- Modelled (`app/faith.cpp`) from its tree: almost nothing named. The open tab is read down its tree with a few
+  shapes: a text that is its box's only text with a list after it is a heading; a flow or grid of alike children
+  with words is a list, an entry a row; a box of two texts (and empty spacers) is one "kind, value" row (a label
+  ending in a colon joined to its value: "Divergence: 37%"); a row of wordless icons is read icon by icon by
+  tooltip; a portrait with words beside it not on a button is a person under those words. First tries: any VBox of
+  alike children counted as a list, so all the doctrine groups merged into one row; every lone text became a
+  heading, so Divergence vanished into a context; a holy order's name (on its button) was taken as its leader's
+  caption. Clergy Doctrines and Precepts were empty until the doctrine grids were built whole (fixed grids below
+  the scroll). A text's "divergence_icon" before a number is now named (game_concept_divergence). LIVE: the three
+  tabs; in the in-game walk.

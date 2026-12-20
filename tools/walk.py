@@ -66,6 +66,8 @@ SCREENS = [
 #   "focus LABEL@STOP"  focus on the row of that label, for a key after it (backspace: a person's interactions)
 #   "type TEXT"         the text typed into the field being edited
 #   "wait SCREEN"       until the mod's current screen is that one
+#   "menu"              Escape until the in-game menu shows (again when the game took a press to finish closing the
+#                       last scenario's window)
 WALK_SAVE = "ck3access_walk"
 # the Declare War window on Earl Muiredach of Desmond, through the Realm window, the player's character, the Petty
 # Kingdom's title, Desmond's title and the Earl's interactions
@@ -139,6 +141,10 @@ INGAME = [
     ("game.realm_succession", ["key f2", "wait realm", "enter Succession@tabs"], "realm", []),
     # the council (F4): six seats, their tasks
     ("game.council", ["key f4"], "council", []),
+    # the Faith window (Alt+R), each tab (the window keeps its tab)
+    ("game.faith", ["key alt+r", "wait faith", "enter Beliefs@tabs"], "faith", []),
+    ("game.faith_orders", ["key alt+r", "wait faith", "enter Holy Orders@tabs"], "faith", []),
+    ("game.faith_sites", ["key alt+r", "wait faith", "enter Holy Sites@tabs"], "faith", []),
     # a council seat's candidates (Enter on a seat's Appoint): the councillor, then the list with each one's Assign
     ("game.potential_councillor", ["key f4", "wait council", "enter Appoint a Chancellor@council",
                                    "wait potential_councillor"], "potential_councillor", []),
@@ -173,10 +179,10 @@ INGAME = [
                             "enter Petty Kingdom of Munster@realm", "wait title_view", "enter Earldom of Thomond@vassals",
                             "enter Luimneach@title", "wait holding_view", "enter Holding 2@holdings"], "holding_view", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
-    ("game.pause_menu", ["key escape"], "pause_menu", []),
-    ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),
-    ("game.load_game", ["key escape", "wait pause_menu", "enter Load Game@menu"], "load_game_ingame", []),
-    ("game.lobby", ["key escape", "wait pause_menu", "enter Switch Character@menu"], "lobby", []),
+    ("game.pause_menu", ["menu"], "pause_menu", []),
+    ("game.save_game", ["menu", "enter Save Game@menu"], "save_game", []),
+    ("game.load_game", ["menu", "enter Load Game@menu"], "load_game_ingame", []),
+    ("game.lobby", ["menu", "enter Switch Character@menu"], "lobby", []),
     # a letter (the game's test letter, one option)
     ("game.letter_event", ["console event debug.1004"], "event:letter_event", ["key 1", "last options"]),
     # a list's filter window, a dialog over the character window
@@ -461,8 +467,23 @@ def step(s):
         ck3.core("type", arg)
     elif kind == "wait":
         wait(f"the screen {arg}", lambda: current() == arg)
+    elif kind == "menu":
+        open_menu()
     else:
         raise Stop(f"unknown step {s!r}")
+
+
+def open_menu():
+    """Escape for the in-game menu: again if the game was still closing the last scenario's window and took the
+    first press for it (the window gone from the mod's screens, the game's fade not over)."""
+    for _ in range(3):
+        press("escape")
+        try:
+            wait("the in-game menu", lambda: current() == "pause_menu", seconds=3)
+            return
+        except Stop:
+            continue
+    wait("the in-game menu", lambda: current() == "pause_menu")
 
 
 def walk_ingame(names):
@@ -503,15 +524,7 @@ def walk_ingame(names):
             except Stop:
                 continue
         wait("the hub", lambda: current() == "hub")
-    # Escape for the in-game menu: once more if the game was still closing the last scenario's window and took it
-    for _ in range(3):
-        press("escape")
-        try:
-            wait("the in-game menu", lambda: current() == "pause_menu", seconds=3)
-            break
-        except Stop:
-            continue
-    wait("the in-game menu", lambda: current() == "pause_menu")
+    open_menu()
     activate("Exit Game")
     wait("the exit dialog", lambda: current() != "pause_menu")
     if not names or "game.exit_dialog" in names:

@@ -228,6 +228,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   (Assign, Swap, Reassign, Recruit): Enter clicks it, Space its tooltip; blank for an entry not built yet (the list
   scrolls to it as focus comes). Driven: Assign pressed (the game asked to confirm firing the Chancellor; cancelled);
   in the in-game walk. NOT SEEN: an empty seat, Swap and Recruit pressed, a list longer than the grid builds.
+- The Faith window (Mac, 2026-12-20, `app/faith.cpp`; CFaithWindow): stops for the faith (header, the faith line
+  with fervor), the tabs, the open tab. Beliefs: divergence, fulfillment, the heads of faith and rite as people
+  under their captions, the tenets, sins and virtues by tooltip under their names, the doctrines under their groups
+  (regions) as "kind, value" rows with their tooltips; the doctrine grids built whole. Holy Orders: each order (its
+  rite's divergence named by the icon in its text), its leader, its interactions. Holy Sites as the window's rows.
+  Driven: the three tabs; in the in-game walk. NOT SEEN: a faith with no head, Modify Rite pressed, Holy Sites read
+  site by site as regions (each site is several rows with no heading of its own).
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

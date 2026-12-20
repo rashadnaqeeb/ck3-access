@@ -496,5 +496,23 @@
     "down down down down down right right right right right right right right right right right right right right right enter",
     "down down down down down right right right right right right right right right right right right right right right space",
     "fail:potential_councillor"
+  ],
+  "game.faith": [
+    "tab",
+    "shift+tab",
+    "tab down down down",
+    "tab ctrl+down",
+    "tab ctrl+down down space",
+    "tab ctrl+down ctrl+down ctrl+down down",
+    "tab end",
+    "fail:faith"
+  ],
+  "game.faith_orders": [
+    "tab",
+    "tab down",
+    "tab enter"
+  ],
+  "game.faith_sites": [
+    "tab down down down down"
   ]
 }
