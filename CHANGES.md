@@ -1,5 +1,9 @@
 # Unreleased
 
+- The window for choosing a councillor (`Enter` on a seat's Appoint in the Council window) is read: the councillor
+  holding the seat, Fire, their skills by name, then the candidates as a table where focus starts. Each candidate's
+  own button (Assign, Swap, Recruit) is the table's last column; `Enter` presses it, `Space` says why it cannot be
+  pressed.
 - The window of a character interaction (Send Gift, Imprison, Sway, Educate Child and most others) is read in its own
   order: the people it involves, a list to pick someone from (where focus starts; once you pick, focus moves to the
   effects), the effects on each character under "Effects on ...", the options (check boxes, or round options of which

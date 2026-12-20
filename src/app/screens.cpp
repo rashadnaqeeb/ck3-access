@@ -32,6 +32,7 @@ void register_screens(core::ScreenManager& screens) {
   register_find_title(screens);
   register_law_change(screens);
   register_court_appoint(screens);
+  register_potential_councillor(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

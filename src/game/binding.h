@@ -328,6 +328,7 @@ struct Layout {
   size_t interface_achievements = kUnknown;  // CJominiAchievementUI*, CInterfaceApplication
   size_t achievements_window = kUnknown;     // CJominiAchievementWindow*, CJominiAchievementUI
   size_t mp_view_server_browser = kUnknown;  // a CJominiServerBrowserGui inside CJominiFrontEndMultiplayerView
+  size_t council_potential = kUnknown;       // a CPotentialCouncillorWindow inside CCouncilWindow (a seat's candidates)
   size_t handler_mp = kUnknown;              // a CJominiMultiplayerIngameInterfaceHandler inside CIngameInterfaceHandler
   size_t mp_lobby = kUnknown;                // CJominiMultiplayerLobbyView*, CJominiMultiplayerIngameInterfaceHandler
   size_t main_view_account = kUnknown;       // CAccountStatusWidget*, CFrontEndMainView

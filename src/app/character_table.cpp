@@ -307,6 +307,36 @@ void CharacterTable::scroll_to(std::uint32_t id) const {
     game::scroll_grid_to(grid, static_cast<int>(it - ids_.begin()), static_cast<int>(ids_.size()));
 }
 
+// An entry's own action, beside the character (a council seat's candidates: Assign, Swap, Reassign, Recruit): a
+// button with words of its own, none of them the character's name, that is no portrait or coat of arms.
+static Widget action_button(Widget entry, const std::string& name) {
+  if (!entry || name.empty()) return nullptr;
+  // Every button, outer before inner: the entry may be a button around the whole of it (its words have the name).
+  const auto buttons = game::every_where(entry, [](Widget w) { return game::is_button(w); });
+  for (Widget button : buttons) {
+    if (game::is_portrait_or_coat(button)) continue;
+    const std::vector<Widget> texts = game::texts_under(button);
+    bool words = false, named = false;
+    for (Widget t : texts) {
+      const std::string said = game::speakable(game::raw_text(t));
+      if (said == name) named = true;
+      else if (!said.empty() && !core::is_number(said)) words = true;
+    }
+    if (words && !named) return button;
+  }
+  return nullptr;
+}
+
+std::string CharacterTable::action(std::uint32_t id) {
+  const Widget w = action_button(built(id), cell(id, 0));
+  return w ? game::speakable(game::raw_text(game::texts_under(w).front())) : std::string();
+}
+
+bool CharacterTable::action_enabled(std::uint32_t id) {
+  const Widget w = action_button(built(id), cell(id, 0));
+  return !w || !game::disabled(w);
+}
+
 // Enter, Backspace or Space on a row, through the entry's own widgets: its portrait and its main button. An entry
 // out of view is scrolled to first, and the key acted on once the game has built it (emit()).
 void CharacterTable::act(std::uint32_t id, int how) {
@@ -330,7 +360,11 @@ void CharacterTable::act(std::uint32_t id, int how) {
         }))
       main = item.widget;
   }
-  if (how == 0) {
+  if (how >= 3) {   // the entry's own action: Enter presses it, Space its tooltip
+    const Widget w = action_button(entry, name);
+    if (w && how == 3) game::click(w);
+    else if (w) ItemNodes::open_tooltip(screen_, w, entry);
+  } else if (how == 0) {
     if (Widget w = main ? main : portrait) game::click(w);
   } else if (how == 1) {
     if (Widget w = portrait ? portrait : main) game::right_click(w);
@@ -440,6 +474,15 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
   for (int c = 1; c <= column_count(kills_); ++c) headings.push_back(game::speakable(game::localize(column_def(kills_, c).heading)));
   if (count.empty() && f.count && game::is_text(f.count)) count = game::speakable(game::raw_text(f.count));
   if (count.empty()) count = title;
+  // A list whose entries have an action of their own (a council seat's: Assign) has it as a last column, with no
+  // heading: the cell says the action.
+  actions_ = false;
+  const int grid_columns = std::max(1, game::grid_columns(f.grid));
+  for (const game::GridItem& gi : game::grid_items(f.grid)) {
+    const std::size_t index = static_cast<std::size_t>(gi.row * grid_columns + gi.column);
+    if (index < ids_.size() && action_button(gi.widget, cell(ids_[index], 0))) { actions_ = true; break; }
+  }
+  if (actions_) headings.push_back(std::string());
   sheet.region(count, headings);
   std::vector<core::NodeVtablePtr> heads;
   // The list's sort options, by key, in its dropdown's order: a column the dropdown can sort by is a heading that
@@ -488,6 +531,7 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
     vt->announcements.push_back(sorted);
     heads.push_back(vt);
   }
+  if (actions_) heads.push_back(nullptr);
   sheet.headings(std::move(heads));
 
   for (const std::uint32_t id : ids_) {
@@ -498,9 +542,26 @@ void CharacterTable::emit(core::GraphBuilder& b, const game::Surface& surface, c
     primary->on_tooltip = [this, id] { act(id, 2); };
     primary->on_reveal = [this, id] { scroll_to(id); };   // the game's list follows focus, built or not
     primary->search_text = name;
-    std::vector<core::GraphSheet::Text> cells;
-    for (int c = 1; c <= column_count(kills_); ++c) cells.push_back([this, id, c] { return cell(id, c); });
-    sheet.row(primary, row_ref(id), std::move(cells));
+    std::vector<std::pair<int, core::NodeVtablePtr>> cells;
+    for (int c = 1; c <= column_count(kills_); ++c) {
+      auto vt = controls::text([this, id, c] {
+        const std::string v = cell(id, c);
+        return v.empty() ? loc::text("value.blank") : v;
+      });
+      vt->search_text = name;   // type-ahead matches the row's name from any cell
+      cells.emplace_back(c, vt);
+    }
+    if (actions_) {
+      auto vt = controls::button([this, id] {
+        const std::string v = action(id);   // an entry out of view has its action once the list scrolls to it
+        return v.empty() ? loc::text("value.blank") : v;
+      }, [this, id] { act(id, 3); },
+                                 [this, id] { return action_enabled(id); });
+      vt->on_tooltip = [this, id] { act(id, 4); };
+      vt->search_text = name;
+      cells.emplace_back(column_count(kills_) + 1, vt);
+    }
+    sheet.row_at(primary, row_ref(id), std::move(cells));
   }
   sheet.finish();
   b.set_region(core::Key(key_ + "after"));

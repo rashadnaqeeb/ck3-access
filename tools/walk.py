@@ -139,6 +139,9 @@ INGAME = [
     ("game.realm_succession", ["key f2", "wait realm", "enter Succession@tabs"], "realm", []),
     # the council (F4): six seats, their tasks
     ("game.council", ["key f4"], "council", []),
+    # a council seat's candidates (Enter on a seat's Appoint): the councillor, then the list with each one's Assign
+    ("game.potential_councillor", ["key f4", "wait council", "enter Appoint a Chancellor@council",
+                                   "wait potential_councillor"], "potential_councillor", []),
     # the court (F6): its three tabs (the window keeps its tab), then a physician appointed (the walk save has none)
     # and the court read with a position filled (its hover buttons shown by the mod)
     ("game.court", ["key f6", "wait court", "enter Court Positions@tabs"], "court", []),

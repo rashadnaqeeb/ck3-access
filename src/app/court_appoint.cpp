@@ -92,14 +92,7 @@ class CourtAppointScreen : public ModelledScreen {
       while (!s.empty() && (s.front() == '|' || s.front() == ' ')) s.erase(0, 1);
       if (!s.empty()) m.list_item().fragment(s);
     }
-    if (skills) {
-      static const char* const kSkills[] = {"diplomacy", "martial", "stewardship", "intrigue", "learning"};
-      const std::vector<Widget> values = game::texts_under(skills);
-      for (std::size_t i = 0; i < values.size(); i++) {
-        const std::string name = i < 5 ? game::localize(std::string("game_concept_") + kSkills[i]) : std::string();
-        m.list_item().fragment(name.empty() ? said(values[i]) : name + " " + said(values[i]));
-      }
-    }
+    if (skills) skill_fragments(m, skills);
     // their opinion of you, printed beside the portrait
     for (Widget t : game::texts_under(entry))
       if (!game::is_under(t, button) && core::is_opinion(said(t))) { m.list_item().fragment(said(t)); break; }

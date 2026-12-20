@@ -10,6 +10,16 @@
 
 namespace ck3::app {
 
+void skill_fragments(core::MessageBuilder& m, game::Widget skills) {
+  static const char* const kSkills[] = {"diplomacy", "martial", "stewardship", "intrigue", "learning"};
+  const std::vector<game::Widget> values = game::texts_under(skills);
+  for (std::size_t i = 0; i < values.size(); i++) {
+    const std::string value = game::speakable(game::raw_text(values[i]));
+    const std::string name = i < 5 ? game::speakable(game::localize(std::string("game_concept_") + kSkills[i])) : std::string();
+    m.list_item().fragment(name.empty() ? value : name + " " + value);
+  }
+}
+
 using game::Widget;
 
 void WindowRows::add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras) {

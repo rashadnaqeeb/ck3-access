@@ -72,7 +72,8 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
   of Settings or of the main menu), or region of a table.
 - In a table (a list of characters): `Up` and `Down` go through the rows, and down the first column each row is read
   whole; `Left` and `Right` go through its columns. `Up` from the first row reaches the column headings: `Enter` on
-  one sorts by it, and again for the other order. Typing a name jumps among the rows only.
+  one sorts by it, and again for the other order. Typing a name jumps among the rows only. Where each character has
+  a button of their own (Assign, among a council seat's candidates), it is the last column: `Enter` presses it.
 - `Enter`: activate the item: press a button, flip a check box, open a dropdown's options, switch to a tab, start
   typing in a text field.
 - In a text field, after `Enter`: type as usual; every key goes to the game's field. What you type is left to your
@@ -123,7 +124,8 @@ These work wherever the mod has the keyboard (the main menu and the game's windo
   of Settings or of the main menu), or region of a table.
 - In a table (a list of characters): `Up` and `Down` go through the rows, and down the first column each row is read
   whole; `Left` and `Right` go through its columns. `Up` from the first row reaches the column headings: `Enter` on
-  one sorts by it, and again for the other order. Typing a name jumps among the rows only.
+  one sorts by it, and again for the other order. Typing a name jumps among the rows only. Where each character has
+  a button of their own (Assign, among a council seat's candidates), it is the last column: `Enter` presses it.
 - `Enter`: activate the item: press a button, flip a check box, open a dropdown's options, switch to a tab, start
   typing in a text field.
 - In a text field, after `Enter`: type as usual; every key goes to the game's field. What you type is left to your

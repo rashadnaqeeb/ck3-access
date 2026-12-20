@@ -2380,3 +2380,21 @@ Five things that were rules without a tool behind them.
   so the fallback read each candidate as three rows (portrait, opinion, entry): now one row on the entry's button,
   its words, the skills named, the opinion; the portrait's tooltip on Space. Focus starts on the candidates. LIVE:
   Lorcán ua Ceannéidigh picked (pressed in) and appointed; the walk's appointing scenario goes through the model.
+
+## 2026-12-20: a council seat's candidates; an entry's own button in the character table
+
+- The shared character table could not press a list entry's own button: the council seat's candidates each have
+  Assign (or Swap, Reassign, Recruit) beside the character, and the table's Enter clicks only the name's button or
+  the portrait. Now a last column, with no heading, wherever a built entry has a button whose words are not the
+  character's name (the entry is itself a button around everything, whose words include the name: every button is
+  looked at, outer first). A first try took only the innermost buttons: `swap_position` has an empty button inside
+  it, so Swap was missed. LIVE: Assign on Tadg mac Diarmait Briain; the game asked to confirm firing the
+  Chancellor (cancelled). The court and other lists gained no column (their entries have no such button).
+- The window (`potential_councillor_window`) is not one of the handler's views: CCouncilWindow constructs a
+  CPotentialCouncillorWindow (a CInGameView of its own, "gui/window_council_potential_councillor.gui") in place at
+  +0xe8 (`CCouncilWindow::CCouncilWindow`, read whole; `ShowPotentialList` adds 0xe8 and tail-calls
+  `CPotentialCouncillorWindow::ShowCouncilPosition`). Known by the id "potential_councillor" (`game/views.cpp`).
+  CPotentialTaskLocationView sits at +0x6b0 of the same object (not bound).
+- Modelled (`app/potential_councillor.cpp`): the seat's portrait column of texts (heading, name, relation) is the
+  person's row; the heading a context. The skills row is shared with the court appoint window
+  (`skill_fragments`, window_rows.h). In the in-game walk.

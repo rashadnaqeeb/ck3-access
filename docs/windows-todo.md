@@ -41,6 +41,9 @@ worked through only when the user calls for Windows to be brought level.
 - The in-game views (2026-12-20): the Mac's `kWindowViews` now lists every view `CIngameInterfaceHandler::Setup()`
   stores (175); the Windows table still has the first fourteen, so a screen known by a newer view finds its window
   by name there.
+- A council seat's candidates (2026-12-20): `council_potential` (CPotentialCouncillorWindow inside CCouncilWindow,
+  `CCouncilWindow::CCouncilWindow`) has no Windows row: the window falls to the fallback there, which reads it, with
+  the table's Assign column.
 - A push button's frame (2026-12-20): `push_gfx_sprite` and `sprite_frame` (`CPdxGuiGfxTypePushButton::SetProperty`,
   `CPdxGuiImageSprite::SetFrame`) and `gfx_sprite` have no Windows rows: an interaction's round options are read
   there as plain texts and buttons.

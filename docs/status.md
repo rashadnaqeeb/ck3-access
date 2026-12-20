@@ -221,6 +221,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   row a candidate with name, age, relation, personality, aptitude, skills by name and opinion, pressed in when
   picked) and the appointing (what the picked one would do, Appoint, Toggle Automation). Driven: a candidate picked
   and appointed; in the in-game walk. NOT SEEN: a long list (the grid is built whole here), filters used.
+- A council seat's candidates (Mac, 2026-12-20, `app/potential_councillor.cpp`; CPotentialCouncillorWindow, a member
+  of CCouncilWindow at +0xe8, known by the id "potential_councillor"): the seat (the councillor as a person under
+  "Currently Appointed Councillor", Fire, "Skills, Diplomacy 17, ...") and the candidates (the shared character
+  table, focus there). The shared table now has a last column wherever an entry has a button of its own with words
+  (Assign, Swap, Reassign, Recruit): Enter clicks it, Space its tooltip; blank for an entry not built yet (the list
+  scrolls to it as focus comes). Driven: Assign pressed (the game asked to confirm firing the Chancellor; cancelled);
+  in the in-game walk. NOT SEEN: an empty seat, Swap and Recruit pressed, a list longer than the grid builds.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

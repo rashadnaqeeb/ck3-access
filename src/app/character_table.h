@@ -73,7 +73,9 @@ class CharacterTable {
   game::Widget area_now() const;
   game::Widget built(std::uint32_t id) const;
   void scroll_to(std::uint32_t id) const;
-  void act(std::uint32_t id, int how);   // 0 Enter, 1 Backspace, 2 Space
+  void act(std::uint32_t id, int how);   // 0 Enter, 1 Backspace, 2 Space; the entry's action: 3 Enter, 4 Space
+  std::string action(std::uint32_t id);   // the words of the entry's action, when it is built and has one
+  bool action_enabled(std::uint32_t id);
   bool sorted_by_option(const std::string& name) const;
   void sort_step(game::Widget area);
 
@@ -90,6 +92,7 @@ class CharacterTable {
   int pending_sort_ = -1;            // a sort option to pick in the game's dropdown, over the next renders
   bool sort_opened_ = false;         // the dropdown was opened for it
   std::string filters_path_;        // the filter window, as of the last render that found it showing
+  bool actions_ = false;            // its entries have an action of their own: the last column
   bool kills_ = false;              // a kill list: how each died in place of age, relation and opinion
   std::string death_text_;          // the list's words for a death, its keys put in
 };

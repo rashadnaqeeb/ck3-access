@@ -216,6 +216,7 @@ void layout(Layout& at) {
   at.interface_achievements = 0x968; // [CInterfaceApplication::InitAchievements()]
   at.achievements_window = 0x8;      // [CJominiAchievementUI::CJominiAchievementUI(GuiContextGUI*)]
   at.mp_view_server_browser = 0xb0;  // [CJominiFrontEndMultiplayerView::CJominiFrontEndMultiplayerView(CJominiFrontEndInterfaceHandler&, char const*)]
+  at.council_potential = 0xe8;       // [CCouncilWindow::CCouncilWindow(CJominiIdler&, CIngameInterfaceHandler&)]: constructed in place there
   at.handler_mp = 0x50;              // [CIngameInterfaceHandler::CIngameInterfaceHandler(CJominiIdler&, CGameGraphics*)]
   at.mp_lobby = 0x10;                // [CJominiMultiplayerIngameInterfaceHandler::CJominiMultiplayerIngameInterfaceHandler(CJominiIdler&)]
   at.main_view_account = 0x2b8;      // [CFrontEndMainView::Setup()]

@@ -190,6 +190,8 @@ std::optional<std::vector<Widget>> windows_read(std::string_view id) {
   if (id == "encyclopedia") return one(pointee(app, at.interface_encyclopedia, "CJominiEncyclopedia"));
   if (id == "achievements")   // CJominiAchievementUI has no virtual table: its window is checked
     return one(pointee(pointee(app, at.interface_achievements, ""), at.achievements_window, "CJominiAchievementWindow"));
+  if (id == "potential_councillor")   // a member of the Council window's object, not a view of the handler's
+    return one(inside(ingame_view("CCouncilWindow"), at.council_potential, "CPotentialCouncillorWindow"));
   if (id == "join_game")
     return one(inside(frontend_view("CJominiFrontEndMultiplayerView"), at.mp_view_server_browser, "CJominiServerBrowserGui"));
   if (id == "lobby") {

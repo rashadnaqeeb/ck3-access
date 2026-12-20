@@ -32,6 +32,7 @@ void register_war_overview(core::ScreenManager& screens);          // war_overvi
 void register_find_title(core::ScreenManager& screens);            // find_title.cpp
 void register_law_change(core::ScreenManager& screens);            // law_change.cpp
 void register_court_appoint(core::ScreenManager& screens);         // court_appoint.cpp
+void register_potential_councillor(core::ScreenManager& screens);  // potential_councillor.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp

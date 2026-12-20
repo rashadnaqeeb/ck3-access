@@ -485,5 +485,16 @@
   "game.court_appoint_picked": [
     "tab",
     "tab end"
+  ],
+  "game.potential_councillor": [
+    "shift+tab",
+    "shift+tab down",
+    "space",
+    "down down down down",
+    "down down down down right",
+    "down down down down down right right right right right right right right right right right right right right right",
+    "down down down down down right right right right right right right right right right right right right right right enter",
+    "down down down down down right right right right right right right right right right right right right right right space",
+    "fail:potential_councillor"
   ]
 }

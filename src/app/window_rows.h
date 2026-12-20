@@ -13,7 +13,14 @@
 #include "core/graph_builder.h"
 #include "game/scan.h"
 
+namespace ck3::core { class MessageBuilder; }
+
 namespace ck3::app {
+
+// A character's five skills as the game prints them (a `skills_grid` of bare numbers, in the game's order of skills:
+// diplomacy, martial, stewardship, intrigue, learning), each named by its game concept: "Diplomacy 14", one list
+// item each.
+void skill_fragments(core::MessageBuilder& m, game::Widget skills);
 
 class WindowRows {
  public:
