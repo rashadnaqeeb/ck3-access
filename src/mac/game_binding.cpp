@@ -75,6 +75,8 @@ void layout(Layout& at) {
   // hands every property it does not keep to the sprite at +0x80; SetFrame stores the frame there at +0x94.
   at.push_gfx_sprite = 0x80;         // [CPdxGuiGfxTypePushButton::SetProperty]
   at.sprite_frame = 0x94;            // [CPdxGuiImageSprite::SetFrame]
+  // The constructor (read whole 2026-12-20) stores the textures' allocator, one global object with a vtable, at +0x10.
+  at.sprite_allocator = 0x10;        // [CPdxGuiImageSprite::CPdxGuiImageSprite()]
   // An icon's (read whole 2026-12-20): the constructor builds the sprite at +0x48, and SetProperty and ReadProperty
   // hand it every property but the effects (0x59).
   at.image_gfx_sprite = 0x48;        // [CPdxGuiGfxTypeImageSprite::SetProperty]

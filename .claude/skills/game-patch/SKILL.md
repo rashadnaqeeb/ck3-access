@@ -41,8 +41,14 @@ Windows rows stay on their build and this section waits.
 3. A function whose code changed is not matched: find it again by hand, with the Mac as the guide
    (`uv run tools/win_match.py build` first; `binary-research` skill, "Windows"). `probes/win/console.cpp` holds
    addresses of its own.
-4. `uv run tools/win_rows.py` (the row check), `vmps tools/win/build.ps1`, then the walk in the VM
-   (`walk.py --win`, `walk.py --win ingame`: with nothing recorded they compare with the Mac's; the VM only when the user has asked for it).
+4. `uv run tools/win_rows.py` (the row check), `vmps tools/win/build.ps1`, then in the VM (only when the user has
+   asked for it), with `CK3ACCESS_ANY_BUILD=1` until the build is added: **`ck3.py --win core rowcheck`** at the main
+   menu, then `walk.py --win load` and `rowcheck` again in the walk save. It exercises every kind of row in the
+   running game in seconds, each against something only the true place gives (a class, a same object, a 0 or 1),
+   and prints PASS, FAIL or SKIP per row (`src/game/rowcheck.cpp`; a row with no check yet: add one there). The
+   screens themselves are the Mac's code, checked by the replay, so the full in-game walk on Windows (an hour and
+   more in the VM) is not part of a catch-up; the front end's `walk.py --win only ...` (a few minutes) is.
+5. Add the new build to `kVerified` in `src/win/game_build.cpp`, replacing the old one (its rows are gone).
 
 ## After
 

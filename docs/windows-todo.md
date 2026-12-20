@@ -1,8 +1,10 @@
 # What the Windows build still needs
 
-Windows was brought level with the Mac on 2026-12-08 (game 1.21.1.1, Steam build 27144411; devlog): every row of
-`game/binding.h` the Mac has, Windows has, and both walks read every screen there as on the Mac. This is what is open
-since, and what one machine cannot show. Add an item when a Mac change creates one; remove it when Windows has it.
+Windows was brought level with the Mac on 2026-12-08 (game 1.21.1.1) and again on 2026-12-20 (game 1.21.2, Steam
+build 27406151; devlog): every row of `game/binding.h` the Mac has, Windows has. In 2026-12 both walks read every
+screen there as on the Mac; on 2026-12-20 the front-end walk and the in-game binding self-check (`core rowcheck`) did.
+This is what is open since, and what one machine cannot show. Add an item when a Mac change creates one; remove it
+when Windows has it.
 
 Since 2026-11-19 work is Mac-only (`.claude/rules/windows.md`, "Mac first"): this list grows with the Mac and is
 worked through only when the user calls for Windows to be brought level.
@@ -52,22 +54,10 @@ worked through only when the user calls for Windows to be brought level.
   default (`StartVFS`: `CPdxCommandLine::HasOption("userdir")`, `VFSGetCustomUserDir("userdir.txt")`, an absolute
   path created; read statically in the Mac binary, the same strings are in `ck3.exe`). The launcher's
   `gameDataPath` is the launcher's alone: `ck3.exe` has no such string. LIVE: `-userdir=C:\Users\rashadnaqeeb\AppData\Local\CK3Access\userdir`
-  got `pdx_settings.txt`, `logs\` and the rest on the VM's C: drive. Not used by the tools yet: `tools/win/run.ps1`
-  and `ck3.py --win` (`USER`, its logs and `dlc.py`) still use the shared folder. A new user folder has no saves
-  (Continue and Load greyed; offline Steam brings no cloud saves) and no `dlc_load.json`.
-- The in-game views (2026-12-20): the Mac's `kWindowViews` now lists every view `CIngameInterfaceHandler::Setup()`
-  stores (175); the Windows table still has the first fourteen, so a screen known by a newer view finds its window
-  by name there.
-- A council seat's candidates (2026-12-20): `council_potential` (CPotentialCouncillorWindow inside CCouncilWindow,
-  `CCouncilWindow::CCouncilWindow`) has no Windows row: the window falls to the fallback there, which reads it, with
-  the table's Assign column.
-- A push button's frame (2026-12-20): `push_gfx_sprite` and `sprite_frame` (`CPdxGuiGfxTypePushButton::SetProperty`,
-  `CPdxGuiImageSprite::SetFrame`) and `gfx_sprite` have no Windows rows: an interaction's round options are read
-  there as plain texts and buttons.
-- An icon's frame (2026-12-20): `image_gfx_sprite` (`CPdxGuiGfxTypeImageSprite::SetProperty`) has no Windows row: the
-  council's skills are said as bare numbers there ("17", not "Diplomacy 17").
-- A grid built whole (2026-12-20): `grid_in_view_only` (`CPdxGuiGridBox::GetVisibleSlots`) has no Windows row:
-  `game::build_whole` does nothing there, and a window that uses it (the decisions) reads only the entries in view.
-- A widget's screen position (2026-12-20): `map_to_screen` (`CPdxGuiWidget::MapLocalPositionToScreenPosition`) has
-  no Windows row: `game::screen_position` says {-1, -1} there, and the lifestyle's perks are read in the game's
-  list order instead of the picture's.
+  got `pdx_settings.txt`, `logs\` and the rest on the VM's C: drive. Every dev run uses it since (`tools/win/run.ps1`,
+  which copies the walk save in; `ck3.py --win log` and `shot` read it there). A new user folder has no saves but
+  what is copied in (offline Steam brings no cloud saves) and no `dlc_load.json`; `tools/dlc.py` still writes the
+  shared folder's, which the Windows game no longer reads.
+- **Offline, the multiplayer screens are shut**: Host Game and Join Game say "Multiplayer inaccessible: please sign
+  into Paradox Plaza" and open the Account screen, so the front-end walk leaves them out
+  (`walk.py --win only ...`, every other screen).

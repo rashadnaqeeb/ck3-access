@@ -20,6 +20,7 @@ replay's to check: it runs the code against snapshots that never move on.
                                     with keys and console commands (an event fired, a toast sent, a vassal's window
                                     opened), and exits to the main menu WITHOUT SAVING, so whatever a scenario did to
                                     the game is gone. It never unpauses.
+  uv run tools/walk.py [--win] load only into that save, to the hub, and stays there: for `ck3.py core rowcheck`
 
 Needs the game at the main menu and MUTED (it refuses otherwise): it presses keys inside the game. It presses Enter
 only on a row it has just read back, and it never presses Start, Continue, a save or a server. The readings and
@@ -514,10 +515,9 @@ def open_menu():
     wait("the in-game menu", lambda: current() == "pause_menu")
 
 
-def walk_ingame(names):
-    """Loads the fixed save from the main menu, sets up and reads each scenario, and goes back to the main menu
-    without saving. It presses Enter only on rows it has just read back."""
-    found = {}
+def load_walk_save(found=None, names=()):
+    """From the main menu, loads the fixed save and waits for the hub. It presses Enter only on rows it has just read
+    back. With `found`, the loading screen is read into it."""
     if current() != HOME:
         raise Stop(f"the game is not at the main menu (the mod's current screen is {current()!r})")
     activate("Load")
@@ -527,9 +527,16 @@ def walk_ingame(names):
     activate("Load")
     # the loading screen, while the save loads ("Loading", then a tip)
     wait("the loading screen", lambda: current() in ("loading", "hub"), seconds=60)
-    if current() == "loading" and (not names or "game.loading" in names):
+    if found is not None and current() == "loading" and (not names or "game.loading" in names):
         found["game.loading"] = take("game.loading")
     wait("the game to load (the hub)", lambda: current() == "hub", seconds=240)
+
+
+def walk_ingame(names):
+    """Loads the fixed save from the main menu, sets up and reads each scenario, and goes back to the main menu
+    without saving."""
+    found = {}
+    load_walk_save(found, names)
     time.sleep(2)   # the HUD fills in its panels over a few frames after the date shows
     found["game.hub"] = take("game.hub")
     for name, steps, screen, close in INGAME:
@@ -621,6 +628,15 @@ def main():
         FOLDER = os.path.join(ck3.DEST, "walk-windows")
         PAUSE = 0.6
         args = args[1:]
+    if args[:1] == ["load"]:        # only into the walk save, to the hub: for `ck3.py core rowcheck` in a game
+        if "MUTED" not in ck3.core("status"):
+            sys.exit("THE VOICE IS ON: `ck3.py voice off` first.")
+        try:
+            load_walk_save()
+        except Stop as e:
+            sys.exit(f"LOAD STOPPED: {e}")
+        print("in the walk save, at the hub")
+        return
     ingame = args[:1] == ["ingame"]
     if ingame:
         args = args[1:]

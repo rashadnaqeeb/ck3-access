@@ -15,6 +15,7 @@
 #include "app/speech.h"
 #include "core/controls.h"
 #include "core/loc.h"
+#include "game/rowcheck.h"
 #include "game/audio.h"
 #include "game/binding.h"
 #include "game/build.h"
@@ -264,6 +265,14 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
   } else if (cmd == "silence") {
     speech::silence();
     g_sv->out(sink, "silenced\n");
+  } else if (cmd == "rowcheck") {   // the binding checked row by row (game/rowcheck.h): after carrying rows to a build
+    const std::string report = game::rowcheck();
+    for (std::size_t from = 0; from < report.size();) {   // line by line: one call to the printer carries at most 8 KB
+      std::size_t to = report.find('\n', from);
+      to = to == std::string::npos ? report.size() : to + 1;
+      g_sv->out(sink, "%.*s", static_cast<int>(to - from), report.data() + from);
+      from = to;
+    }
   } else if (app::command(cmd, arg ? arg : "", sink)) {
   } else {
     g_sv->out(sink, "unknown command '%s'. status, say, voice on|off, spoken [since], silence, dump, layers, loc KEY, click NAME, shot PATH, screens, nav, key NAME, type TEXT\n", cmd.c_str());

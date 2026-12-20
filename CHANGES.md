@@ -1,5 +1,6 @@
 # Unreleased
 
+- Windows: the mod runs on game version 1.21.2 (it was off there since the patch).
 - The Inventory window (Inventory in the character window) is read: the Antiquarian, then each slot as one line
   ("Weapon, Fine Sword", "Crown, New 1") with Unequip after a filled one, then Court Artifacts, My Claims and
   Commission Artifact. Tab reaches the artifacts: the tabs by kind with their counts, the sort ("Sort by"), and each

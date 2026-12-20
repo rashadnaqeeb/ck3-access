@@ -278,6 +278,8 @@ struct Layout {
   size_t push_gfx_sprite = kUnknown;
   size_t image_gfx_sprite = kUnknown;
   size_t sprite_frame = kUnknown;           // int, CPdxGuiImageSprite
+  size_t sprite_allocator = kUnknown;       // pointer to the game's one textures allocator (an object with a class),
+                                            // CPdxGuiImageSprite: only the binding self-check reads it (game/rowcheck)
   // The controls
   size_t check_checked = kUnknown;          // bool, CPdxGuiCheckButton
   size_t scroll_value = kUnknown, scroll_min = kUnknown, scroll_max = kUnknown, scroll_step = kUnknown;   // floats, CPdxGuiScrollBar

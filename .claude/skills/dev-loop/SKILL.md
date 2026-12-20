@@ -172,6 +172,10 @@ Only when the user has asked for the VM in this conversation, through the `paral
   `tools/win/run.ps1`, which copies the walk save in from the shared folder): its logs, settings and saves are there,
   never in the folder the Mac's game uses. `ck3.py --win log` shows its game.log, `--win shot` copies its picture out.
 - A Windows run on a build not yet verified (after a patch): `CK3ACCESS_ANY_BUILD=1 uv run tools/ck3.py --win launch`.
+- **`ck3.py --win core rowcheck`** checks the Windows binding in the running game in seconds (every kind of row, each
+  against what only the true place gives; PASS, FAIL or SKIP each; a sabotaged offset fails it). Run it at the main
+  menu, then `walk.py --win load` (into the walk save, to the hub) and again: the in-game rows need a game. It is how
+  Windows is checked after a port or a new row; the full walks are slow there. Works on the Mac too.
 - Before the first launch: `vmps tools/win/volume.ps1 mute` (the VM's sound comes out of the Mac, and a screen
   reader runs in it); unmute when done, it was unmuted.
 - `uv run tools/ck3.py --win <command>` is the same client (`launch`, `status`, `reload`, `core`, `spoken`, `nav`,

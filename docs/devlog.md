@@ -2483,3 +2483,28 @@ Five things that were rules without a tool behind them.
   LIVE: Crown pressed (the list showed the crown alone, its tab selected), the sword equipped (its card pressed in,
   "Equipped"; the slot "Weapon, Fine Sword" with Unequip after it), Court Artifacts (its title and the game's
   words for a ruler without a royal court).
+
+## 2026-12-20: Windows on 1.21.2; `core rowcheck`, the binding checked in the running game
+
+- The Windows rows ported to 1.21.2 (Steam build 27406151, `PE-6B20FA0C-0701A000`): `win_rows.py port`, then by
+  hand what changed (four static searches, `build/windows/found_27406151_*.md`). MSVC now inlines
+  `SLanguageData::LocalizeStringView`: `localize` hashes the key (PMurHash32) and finds it in the language's map
+  itself. The six 2026-12-20 gaps closed: all 179 in-game views, `council_potential` 0xf0, `push_gfx_sprite` 0x88,
+  `image_gfx_sprite` 0x50, `sprite_frame` 0x94, `grid_in_view_only` 0x41a, `map_to_screen`. `win_rows.py`: 0 failed.
+  The console probe carried over too. The front-end walk in the VM (offline, `only` without Host and Join Game): 15
+  of 15.
+- The in-game walk in the VM did not finish in over an hour (each screen with its waits and the slow VM). In its place,
+  `core rowcheck` (`src/game/rowcheck.cpp`): every kind of row exercised in the running game in seconds, each against
+  something only the true place gives: localize a known key and a missing one, every view's class against its name,
+  each window object's class, a text expression, the capital's barony, province, liege, name, terrain, the regions
+  and speeds (under the game-state lock), and over the whole widget tree each frame in range, each picture's
+  textures allocator one same object (`sprite_allocator`, +0x10 in `CPdxGuiImageSprite`'s constructor on both
+  machines, read whole), each pressed-in flag 0 or 1, each grid's in-view flag 0 or 1, every screen position on
+  the screen. LIVE in the VM: 17 pass at the main menu (before the pictures and pressed-in checks were added); 27 pass, 0 fail, 2 skip (the front end's own) in the walk
+  save, 1.7 s.
+- Each check was tried against a wrong number, LIVE: `ingame_views` 0xa0 failed views, settings and the councillor;
+  `council_potential` 0xe8 failed the councillor; `push_gfx_sprite` 0x80 and `image_gfx_sprite` 0x48 passed the
+  frame range (any small int does) and failed the pictures (5120 and 14501 of 19621); `toggle_gfx_down` 0x280
+  failed pressed in (125 of 4401). The frame range alone and "pressed in" counted were blind before.
+- `walk.py [--win] load`: into the walk save and stop at the hub (the same steps the in-game walk starts with; not
+  driven on its own yet). Windows 1.21.2 added to `kVerified`, 1.21.1.1 taken out (its rows are gone).
