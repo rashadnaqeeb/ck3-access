@@ -43,6 +43,11 @@ class KnightsScreen : public ModelledScreen {
   }
 
  protected:
+  // where focus was while the panel was closed (asked between renders: during one the navigator has no row)
+  void on_update() override {
+    if (!was_open_) back_ = focused_row();
+  }
+
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     const Widget window = surface.widget;
     const Widget list = essential(window, "knights");   // the scroll area of the list: the window's main box
@@ -84,14 +89,12 @@ class KnightsScreen : public ModelledScreen {
       b.begin_stop("permissions");
       permissions(b, panel);
       if (!was_open_) {
-        back_ = focused_row();   // Permissions, as a rule
         focus_stop(core::Key("permissions"));
       }
     } else if (was_open_) {
       // the panel closed (its Close, or Permissions again): back where it was opened from
       if (back_) focus_row(*back_);
       else focus_stop(core::Key("knights"));
-      back_.reset();
     }
     was_open_ = open;
   }

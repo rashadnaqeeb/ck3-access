@@ -175,6 +175,18 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   as the window's rows read it; the regiments' grid built whole, each regiment one row named by its type (the
   tile's tooltip widget, "Light Footmen") whose Enter opens the regiment's window. Driven on both tabs, a regiment
   opened; in the in-game walk. NOT SEEN: the provincial armies tab, many regiments, event and hired troops.
+- The Dynasty Legacies window (Mac, 2026-12-20, `app/dynasty_legacy.cpp`; CDynastyLegacyWindow): stops for the
+  dynasty (the tree reader) and the tracks (each a region under its name: its motto, the legacies unlocked, read from
+  the tooltip box that replaces the button and said "unlocked", then the rest as the window's rows). Driven: renown
+  added by the console, Private Devotions unlocked through the game's confirmation; in the in-game walk. NOT SEEN: a
+  legacy that asks for a trait (the confirmation's trait grid).
+- The House window's houses panel (Mac, 2026-12-20, `houses_list` in `app/dynasty_house.cpp`): a stop while it
+  shows, focus there when it opens and back when it closes. Driven: opened from "2 Houses". The dynasty's members
+  (CDynastyHouseMembersWindow) and the dynasty tree are read by the fallback (the members with the shared character
+  table).
+- Windows of one layer are stacked in the order they were opened (`game/scan.cpp`, stack_by_opening; 2026-12-20): the
+  game's own order is fixed and put the members window under the House window that opened it, so focus stayed on
+  the House window.
 - The Inventory window (Mac, 2026-12-20, `app/inventory.cpp`; CInventoryView): stops for the slots (the
   Antiquarian as a person or the empty position; a slot a row: its name, the artifact in it named by its tooltip's
   second line, "New 1" from the slot's badge, its years; Unequip; then the buttons under them) and the artifacts (the

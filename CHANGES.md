@@ -1,6 +1,12 @@
 # Unreleased
 
 - Windows: the mod runs on game version 1.21.2 (it was off there since the patch).
+- The Dynasty Legacies window (Open Legacies on the House window's Dynasty tab) is read: the renown and cost, then
+  each legacy track under its name (`Ctrl+Up` and `Ctrl+Down` move between tracks): its motto, the legacies you have
+  ("unlocked"), then the rest, `Enter` unlocking the next.
+- The House window's "2 Houses" list is read with focus in it when it opens, and focus returns when it closes.
+- Fix: a window opened from another window now takes focus even when the game keeps it under the first (the
+  dynasty's members from the House window).
 - The Inventory window (Inventory in the character window) is read: the Antiquarian, then each slot as one line
   ("Weapon, Fine Sword", "Crown, New 1") with Unequip after a filled one, then Court Artifacts, My Claims and
   Commission Artifact. Tab reaches the artifacts: the tabs by kind with their counts, the sort ("Sort by"), and each

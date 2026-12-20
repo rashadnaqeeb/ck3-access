@@ -47,6 +47,14 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
 15. **A doctrine reads as its kind then its value, joined by the list comma** ("Marriage Type, Monogamous"), as the
     Faith window prints the two on two lines; a label the game ends with a colon is joined with a space instead
     ("Divergence: 37%").
+16. **A panel that opens beside a window takes focus, and closing it puts focus back** where it was opened from (the
+    Knights window's Permissions, the House window's houses). The other choice was leaving focus where it was and
+    the panel a Tab away.
+17. **A window opened from another window is on top, whatever order the game keeps them in** (the dynasty's
+    members opened from the House window had stayed under it: Enter seemed to do nothing). The rule is general: of
+    one layer's windows, the last opened has focus.
+18. **An artifact reads its name first, then its kind and rarity** ("Fine Sword, Weapon, 60 years, Equipped"); the
+    window prints the kind above the name. A slot reads its name, then the artifact in it ("Weapon, Fine Sword").
 
 ## Open questions
 

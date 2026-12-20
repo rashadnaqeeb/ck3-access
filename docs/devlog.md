@@ -2484,6 +2484,23 @@ Five things that were rules without a tool behind them.
   "Equipped"; the slot "Weapon, Fine Sword" with Unequip after it), Court Artifacts (its title and the game's
   words for a ruler without a royal court).
 
+## 2026-12-20: the Dynasty Legacies window; windows stacked by opening
+
+- Modelled (`app/dynasty_legacy.cpp`). A track is the smallest box around a name-and-motto box (two texts, no button)
+  that holds two or more buttons with words (not the renown and cost beside the coat of arms; not a legacy's own
+  name and "Unlock", which is on its button: taking that as a track read the button twice, "Duplicate control id").
+  An unlocked legacy has no button and no words: its slot shows only a box whose tooltip is the legacy
+  (DYNASTY_PERK_TOOLTIP), read as "unlocked". LIVE: `effect dynasty = { add_dynasty_prestige = 1000 }`, then Private
+  Devotions unlocked through the game's confirmation (a dialog: the effects, Cancel, Unlock), read back "Private
+  Devotions, unlocked", the next one "Alms and Endowments, Unlock". The coat of arms here has no tooltip (the .gui
+  empties its coa_button block) and is not read.
+- The dynasty's members ("15 Living Members") opened at layer order 7040 under the House window's 7120: the mod's
+  screens stack by the game's child index within a layer, which is fixed, so focus stayed in the House window and
+  a second Enter closed the members again. `game::surfaces` now gives a layer's windows their layer's window places
+  in the order they were opened (same render: the game's order; forgotten when hidden). LIVE: the members window
+  took focus. The houses panel ("2 Houses") is a child window of the House window (`houses_list`), read by the
+  sweep until now; it is a stop of the House model, with focus.
+
 ## 2026-12-20: Windows on 1.21.2; `core rowcheck`, the binding checked in the running game
 
 - The Windows rows ported to 1.21.2 (Steam build 27406151, `PE-6B20FA0C-0701A000`): `win_rows.py port`, then by

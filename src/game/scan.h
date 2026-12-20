@@ -15,7 +15,8 @@ struct Surface {
   Widget widget = nullptr;
   std::string layer;   // the layer's name ("_layer_", "windows_layer", "confirmation", ...)
   std::string name;    // the surface's own name, or its class and position when it has none
-  int order = 0;       // stacking order: layer index * 1000 + child index; higher is on top
+  int order = 0;       // stacking order: layer index * 1000 + child index, higher on top; a layer's windows take
+                       // their layer's windows' places in the order they were opened (scan.cpp, stack_by_opening)
   bool window = false; // one of the game's windows (CPdxGuiWindow), as against a panel that is always there
 };
 

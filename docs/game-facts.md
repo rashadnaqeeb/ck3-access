@@ -980,3 +980,18 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - The relation text of a court position holder repeats the position: its name as a link, then an icon in the same
   link (`TOOLTIP:COURT_POSITION_TYPE,court_physician_court_position`).
 
+
+## Window order, panels and artifacts (LIVE 2026-12-20, Mac, the walk save)
+
+- A layer's children keep a fixed order: a window opened later can sit at a lower index than the one it was opened
+  from (the dynasty's members, `dynasty_house_members_view`, under `dynasty_house_view`). The mod stacks a layer's
+  windows in the order they were opened (`game/scan.cpp`, stack_by_opening).
+- Panels that open beside a window are child windows of it, not windows of the layer: the Knights window's
+  `knight_permissions`, the House window's `houses_list`. A model reads them as a stop of its own.
+- The navigator has no focused row while a screen builds: a model that wants the row focus was on asks in
+  `on_update` (between renders).
+- Artifacts: the console's `effect create_artifact_*_effect` makes none (the weapon one faulted inside the probe);
+  the debug events `debug.0301` (a sword), `debug.307`, `debug.317` (a brooch, a crown) make them. A filled inventory
+  slot's tooltip starts with the artifact's kind, its name second. An empty court position's portrait tooltip names
+  the position like a person; the `portrait_unknown_head_small_glow` button is what shows it is empty.
+- A dynasty legacy unlocked has no button and no words: its slot shows a box whose tooltip is the legacy.

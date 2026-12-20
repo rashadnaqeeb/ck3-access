@@ -154,6 +154,13 @@ INGAME = [
                             "enter Dynasty@tabs"], "dynasty_house", []),
     ("game.dynasty_house_relations", ["key f1", "wait character_window", "enter House Briain", "wait dynasty_house",
                                       "enter House Relations, 0@tabs"], "dynasty_house", []),
+    # the dynasty's houses (2 Houses on the Dynasty tab: a panel of the House window, focus in it)
+    ("game.dynasty_houses", ["key f1", "wait character_window", "enter House Briain", "wait dynasty_house",
+                             "enter Dynasty@tabs", "enter 2 Houses@tab", "focus Houses@houses"], "dynasty_house", []),
+    # the dynasty's legacies (Open Legacies on the House window's Dynasty tab)
+    ("game.dynasty_legacy", ["key f1", "wait character_window", "enter House Briain", "wait dynasty_house",
+                             "enter Dynasty@tabs", "enter Open Legacies@tab", "wait dynasty_legacy"],
+     "dynasty_legacy", []),
     # a council seat's candidates (Enter on a seat's Appoint): the councillor, then the list with each one's Assign
     ("game.potential_councillor", ["key f4", "wait council", "enter Appoint a Chancellor@council",
                                    "wait potential_councillor"], "potential_councillor", []),
@@ -181,13 +188,15 @@ INGAME = [
     ("game.levy", ["key f3", "wait military", "enter Your Armies@tabs", "enter Levies@armies", "wait levy"],
      "levy", []),
     # the inventory (Inventory in the character window) with a sword made by the game's debug event, then with the
-    # sword equipped (the walk save has no artifacts)
+    # sword equipped (the walk save has no artifacts; the sword's name is the game's random pick: reached by keys,
+    # the first artifact after the eight kind tabs, the sort order and the sort)
     ("game.inventory", ["console event debug.0301", "wait event:character_event", "enter So soft! So smooth!@options",
                         "key f1", "wait character_window", "enter Inventory@actions", "wait inventory"],
      "inventory", []),
     ("game.inventory_equipped", ["console event debug.0301", "wait event:character_event",
                                  "enter So soft! So smooth!@options", "key f1", "wait character_window",
-                                 "enter Inventory@actions", "wait inventory", "enter Fine Sword@artifacts"],
+                                 "enter Inventory@actions", "wait inventory", "key tab"] + ["key down"] * 10 +
+                                ["key enter"],
      "inventory", []),
     # the knights (Knights and Accolades in Your Armies), then with its Permissions panel open
     ("game.knights", ["key f3", "wait military", "enter Your Armies@tabs", "enter Knights and Accolades@armies",

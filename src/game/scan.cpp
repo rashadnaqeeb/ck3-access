@@ -1,6 +1,9 @@
 #include "game/scan.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <map>
+#include <set>
 #include <cstdio>
 
 #include "core/game_text.h"
@@ -204,6 +207,42 @@ std::string speakable(const std::string& raw) {
   return out;
 }
 
+namespace {
+// THE WINDOW OPENED LAST IS ON TOP. The game keeps each layer's windows in a fixed order (built once), and draws
+// windows of one layer side by side more often than over each other, so its order says nothing of which the player
+// opened last: the House window's "15 Living Members" opens the members window at a LOWER place than the House
+// window's own (2026-12-20). So the windows of a layer take the places the layer's windows hold, in the order they
+// were opened (those that came in the same render, as a game loaded: the game's order); everything else keeps its
+// place. Known by layer and name, never by pointer; forgotten when it is hidden, so opening it again puts it on top.
+void stack_by_opening(std::vector<Surface>& out) {
+  static std::map<std::string, std::uint64_t> opened;
+  static std::uint64_t next = 0;
+  std::set<std::string> now;
+  bool fresh = false;
+  for (const Surface& s : out) {
+    if (!s.window) continue;
+    const std::string key = s.layer + "/" + s.name;
+    now.insert(key);
+    if (!opened.count(key)) { opened[key] = next; fresh = true; }
+  }
+  if (fresh) next++;
+  for (auto it = opened.begin(); it != opened.end();) it = now.count(it->first) ? std::next(it) : opened.erase(it);
+  std::map<std::string, std::vector<Surface*>> by_layer;
+  for (Surface& s : out)
+    if (s.window) by_layer[s.layer].push_back(&s);
+  for (auto& [layer, windows] : by_layer) {
+    std::vector<int> places;
+    for (const Surface* s : windows) places.push_back(s->order);
+    std::sort(places.begin(), places.end());
+    std::stable_sort(windows.begin(), windows.end(), [](const Surface* a, const Surface* b) {
+      const std::uint64_t oa = opened[a->layer + "/" + a->name], ob = opened[b->layer + "/" + b->name];
+      return oa != ob ? oa < ob : a->order < b->order;
+    });
+    for (std::size_t i = 0; i < windows.size(); i++) windows[i]->order = places[i];
+  }
+}
+}  // namespace
+
 std::vector<Surface> surfaces() {
   std::vector<Surface> out;
   Widget r = root();
@@ -224,6 +263,7 @@ std::vector<Surface> surfaces() {
       out.push_back(std::move(s));
     }
   }
+  stack_by_opening(out);
   return out;
 }
 

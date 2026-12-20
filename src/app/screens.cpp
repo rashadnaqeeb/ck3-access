@@ -39,6 +39,7 @@ void register_screens(core::ScreenManager& screens) {
   register_simple_windows(screens);
   register_knights(screens);
   register_inventory(screens);
+  register_dynasty_legacy(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

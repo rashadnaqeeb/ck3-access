@@ -9,15 +9,19 @@
 //
 // The model: the house (its coat of arms by its tooltip, then the rest read down its tree, tree_reader.h: a
 // person's row only their portrait's own box, so the words around it stay rows), the tabs, the open tab read the
-// same way.
+// same way; and the dynasty's houses (`houses_list`, a panel the Dynasty tab's "2 Houses" opens beside the window)
+// as a stop of its own, focus going there when it opens and back when it closes.
 #include <memory>
+#include <optional>
 #include <string>
 
+#include "app/app.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
 #include "app/tree_reader.h"
 #include "app/window_rows.h"
 #include "core/graph_builder.h"
+#include "game/gui.h"
 
 namespace ck3::app {
 namespace {
@@ -31,6 +35,11 @@ class DynastyHouseScreen : public ModelledScreen {
   }
 
  protected:
+  // where focus was while the panel was closed (asked between renders: during one the navigator has no row)
+  void on_update() override {
+    if (!houses_open_) back_ = focused_row();
+  }
+
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     rows_.begin(surface, current_frame());
     reader_.begin();
@@ -58,6 +67,27 @@ class DynastyHouseScreen : public ModelledScreen {
       reader_.finish(b);
       rows_.add_part(b, k);
     }
+    // the dynasty's houses (its "2 Houses"), a panel beside the window: a stop of its own, focus there while it shows
+    const Widget houses = part(surface.widget, "houses_list");
+    if (houses) {
+      b.begin_stop("houses");
+      if (const Widget header = part(houses, "header")) {
+        rows_.add_part(b, header);
+        b.note_reference(header);
+      }
+      // the sort dropdown has no caption of its own (the header's "Houses" is before it): the game's "Sort by"
+      if (const Widget sort = game::first_where(houses, [](Widget w) { return game::is_dropdown(w); })) {
+        rows_.add(b, rows_.item_of(sort), game::speakable(game::localize("sort_by")));
+        b.note_reference(sort);
+      }
+      rows_.add_part(b, houses);   // the sort, then each house: its name, branch, head, members, founding, strength
+      if (!houses_open_) {
+        focus_stop(core::Key("houses"));
+      }
+    } else if (houses_open_) {
+      if (back_) focus_row(*back_);
+    }
+    houses_open_ = houses != nullptr;
   }
 
  private:
@@ -68,6 +98,8 @@ class DynastyHouseScreen : public ModelledScreen {
   }
 
   WindowRows rows_{*this, "dh:"};
+  bool houses_open_ = false;
+  std::optional<core::ControlId> back_;   // the row focus was on when the houses opened
   TreeReader reader_{rows_, "dh:"};
 };
 

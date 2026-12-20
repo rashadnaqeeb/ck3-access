@@ -586,6 +586,20 @@
     "tab end",
     "fail:dynasty_house"
   ],
+  "game.dynasty_houses": [
+    "down",
+    "down down",
+    "down down enter",
+    "shift+tab"
+  ],
+  "game.dynasty_legacy": [
+    "tab",
+    "tab ctrl+down",
+    "tab ctrl+down down",
+    "tab down space",
+    "tab down enter",
+    "fail:dynasty_legacy"
+  ],
   "game.dynasty_house_relations": [
     "tab",
     "shift+tab"
