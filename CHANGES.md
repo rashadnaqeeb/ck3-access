@@ -21,6 +21,13 @@
 - The Council window (`F4`) is read seat by seat (`Ctrl+Up` and `Ctrl+Down` move between seats): the position, the
   councillor with their opinion of you, their skill by name ("Diplomacy 17"), Appoint, then the tasks, the current
   one "selected".
+- The Court window (`F6`) is read: its tabs, then on Court Positions each position under its name (`Ctrl+Up` and
+  `Ctrl+Down` move between them). An empty one is one row, "Seneschal, No Character", and `Enter` opens the game's
+  window for appointing someone. A filled one reads the person, their aptitude, their salary, Fire, Replace, Toggle
+  Automation (which the game shows only under the mouse), then its tasks, the active one "selected"; `Enter` on a
+  task sets it. Your Courtiers is a table, as in the character window.
+- Fix: an icon's name is no longer said twice when the game writes the same word just before the icon ("in exchange
+  for Gold", not "Gold Gold").
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.
 - Icons in the game's texts are now said as words: "Gains Dread 10", "Taxes: Gold +1.7/month", where before the mod
   said "Gains 10".

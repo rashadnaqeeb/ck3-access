@@ -76,6 +76,19 @@ TEST_CASE("an icon-only concept's icon is said as the concept's name") {
   set_link_name({});
   CHECK(s.text == "Courtly, and more");
   CHECK(twice.text == "Courtly Vassal Opinion");
+  set_link_name([](std::string_view, std::string_view key) {
+    return key == "court_physician_court_position" ? std::string("Personal Physician") : std::string();
+  });
+  const GameText after = clean_game_text("Your \x15TOOLTIP:COURT_POSITION_TYPE,court_physician_court_position \x15L; "
+                                         "Personal Physician\x15!\x15! \x15TOOLTIP:COURT_POSITION_TYPE,"
+                                         "court_physician_court_position \x16" "court_icon!\x15!");
+  set_link_name({});
+  CHECK(after.text == "Your Personal Physician");
+  set_concept_name([](std::string_view key) { return key == "gold_i" ? std::string("Gold") : std::string(); });
+  const GameText gold = clean_game_text("in exchange for \x15TOOLTIP:GAME_CONCEPT,gold Gold\x15! "
+                                        "\x15TOOLTIP:GAME_CONCEPT,gold_i \x16gold_icon!\x15!. The greedier");
+  set_concept_name({});
+  CHECK(gold.text == "in exchange for Gold. The greedier");
   CHECK(g.text == "Feudal");
 }
 

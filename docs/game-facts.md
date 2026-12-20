@@ -967,3 +967,16 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - An icon's picture: CPdxGuiGfxTypeImageSprite keeps its CPdxGuiImageSprite at +0x48 (a push button's at +0x80);
   the frame at the sprite's +0x94.
 
+## The Court window (LIVE 2026-12-20, Mac; the .gui in build/research/realm_council_court.md, 3)
+
+- `court_window`, CCourtWindow. The tabs are buttons in the box of `court_positions_tab_button_tutorial_uses_this`.
+- Court Positions: `court_position_items` (a fixedgridbox, 13 entries for the walk save's petty king); an entry is a
+  card: two portraits (one shown), the hover buttons `fire_courtier`, `replace_courtier`, `automate_position` under
+  the hidden one; an empty card's appoint button beside the portrait (its tooltip the requirements, empty when
+  allowed); the position's name and the employee's short name; the aptitude ("Poor", its tooltip "Aptitude: Poor
+  ...") and the salary; `task_items`, each entry an icon (the active task's ring, hidden otherwise) and a round
+  button whose tooltip is the task's name and effects. The card's `_mouse_hierarchy_enter` runs
+  `GetVariableSystem.Toggle( CourtPositionItem.GetItemId )`: run twice, it hides the buttons again.
+- The relation text of a court position holder repeats the position: its name as a link, then an icon in the same
+  link (`TOOLTIP:COURT_POSITION_TYPE,court_physician_court_position`).
+

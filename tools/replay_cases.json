@@ -355,5 +355,28 @@
     "ctrl+down",
     "end",
     "fail:council"
+  ],
+  "game.court": [
+    "tab",
+    "tab down down",
+    "tab down down space",
+    "tab down down enter",
+    "tab ctrl+down",
+    "fail:court"
+  ],
+  "game.court_courtiers": [
+    "tab",
+    "tab down down down",
+    "tab end"
+  ],
+  "game.court_prisoners": [
+    "tab"
+  ],
+  "game.court_appointed": [
+    "tab down down",
+    "tab down down down",
+    "tab down down down down down down",
+    "tab down down down down down down down down down enter",
+    "tab down down down down down down down down down down enter"
   ]
 }

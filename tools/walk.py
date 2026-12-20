@@ -125,6 +125,14 @@ INGAME = [
     ("game.realm_succession", ["key f2", "wait realm", "enter Succession@tabs"], "realm", []),
     # the council (F4): six seats, their tasks
     ("game.council", ["key f4"], "council", []),
+    # the court (F6): its three tabs (the window keeps its tab), then a physician appointed (the walk save has none)
+    # and the court read with a position filled (its hover buttons shown by the mod)
+    ("game.court", ["key f6", "wait court", "enter Court Positions@tabs"], "court", []),
+    ("game.court_courtiers", ["key f6", "wait court", "enter Your Courtiers@tabs"], "court", []),
+    ("game.court_prisoners", ["key f6", "wait court", "enter Prisoners@tabs"], "court", []),
+    ("game.court_appointed", ["key f6", "wait court", "enter Court Positions@tabs", "enter Personal Physician@court",
+                              "wait surface:middle/appoint_court_position_view", "enter Lorcán ua Ceannéidigh@rows",
+                              "enter Appoint@rows", "wait court"], "court", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["key escape"], "pause_menu", []),
     ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),

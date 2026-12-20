@@ -153,6 +153,16 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   a vassal's tabs (their liege's council), a vizier's, a nomad's, a ministry's or a patrician's layout, an empty
   seat, choosing a task (one with a county or a character to pick goes to the map), the Appoint window, the tasks
   that cannot be chosen (icons whose tooltips are widgets: not read).
+- The Court window (Mac, 2026-12-20, `app/court.cpp`; CCourtWindow): the tabs, then the tab. Court Positions: the
+  salaries, the recruit decision, a region a position (the largest box around a `task_items` holding no other): an
+  empty one a single row pressing its appoint button; a filled one the position, the employee with their opinion,
+  "Aptitude: Poor" (its tooltip's line), the salary, Fire, Replace and Toggle Automation (shown by running the card's
+  `_mouse_hierarchy_enter` state, CALLS THE ENGINE), the tasks as radio buttons (active: its ring shown). Your
+  Courtiers: the character table. Prisoners: as the fallback reads it. Driven for the walk save (no positions
+  filled, then a physician appointed through the appoint window, a task set); in the in-game walk with the
+  appointment. NOT SEEN: prisoners (the walk save has none), the spouse's council seat among the positions, the
+  unavailable positions unfolded, Fire and Replace pressed, the appoint window modelled (the fallback reads it, its
+  candidates not as a table).
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

@@ -34,6 +34,10 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
    "0" with no words). Say it ("2 available")? That needs words of the mod's.
 10. **An icon standing for a vassal stance, a law or similar is said by the game's name for it** ("Courtly"), as
     the concepts' icons are (7).
+11. **The court's tasks are radio buttons** ("Control Plagues, radio button, selected"), as the council's are pressed
+    buttons the fallback calls "selected". An empty position's tasks (which cannot be given) are left out.
+12. **The mod shows the court cards' Fire, Replace and Toggle Automation** by running the card's mouse-over state,
+    as it does the character window's own buttons. The cards look hovered on screen while the window is open.
 
 ## Open questions
 

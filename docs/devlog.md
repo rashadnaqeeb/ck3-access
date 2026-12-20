@@ -2266,3 +2266,19 @@ Five things that were rules without a tool behind them.
 - In the in-game walk (44 of 44, recorded); the replay recorded after the diff was read (the council's view asked
   of every screen).
 
+## 2026-12-20: the Court window
+
+- Modelled from the walk save's court (`app/court.cpp`). A position's card has no name: a card is the largest box
+  around a `task_items` list holding no other. Fire, Replace and Automate are hidden until the mouse is over the
+  card; the card's root widget has the `_mouse_hierarchy_enter` state (it toggles a variable named by the item's
+  id), the portrait inside it has one of its own: the mod runs the first such state above the buttons that is not
+  a portrait's. LIVE: the three buttons shown and read after the state ran.
+- Appointing in the walk save (Personal Physician: Lorcán, through the appoint window as the fallback reads it):
+  the card filled; Enter on a task (Control Plagues) set it, and its ring icon (the entry's first child) showed.
+- An icon alone in a link said its name after the same name ("Your Personal Physician Personal Physician": the
+  relation text has the position's link, then the same link around an icon): an icon's word is now dropped when the
+  same words come right before it as well as after, with the space before it ("in exchange for Gold.", which said
+  "Gold Gold" before the link names and "Gold ." for a moment).
+- In the in-game walk (48 of 48, recorded, one scenario appointing a physician); the replay recorded after the diff
+  was read.
+

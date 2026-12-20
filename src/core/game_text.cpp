@@ -215,7 +215,13 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
       const auto& [at, word] = *it;
       std::size_t next = at + word.size();
       while (next < line.text.size() && (line.text[next] == ' ' || line.text[next] == '\t')) next++;
-      if (line.text.compare(next, word.size(), word) == 0) line.text.erase(at, word.size());
+      // said once: the same words right after the icon, or right before it ("Personal Physician" and its icon)
+      std::size_t before = at;
+      while (before > 0 && (line.text[before - 1] == ' ' || line.text[before - 1] == '\t')) before--;
+      if (line.text.compare(next, word.size(), word) == 0)
+        line.text.erase(at, word.size());
+      else if (before >= word.size() && line.text.compare(before - word.size(), word.size(), word) == 0)
+        line.text.erase(before, at + word.size() - before);   // with the space before it ("Gold." not "Gold .")
     }
     for (TextLink& link : line.links) link.label = tidy(link.label);
     TextLine out;
