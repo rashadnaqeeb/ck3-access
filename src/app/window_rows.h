@@ -70,6 +70,12 @@ class WindowRows {
   // One portrait of a part, as add_part reads it.
   // `captioned`: the one text of their box names what they are here (not in a block of their effects).
   void add_portrait(core::GraphBuilder& b, game::Widget portrait, game::Widget part, bool captioned = true);
+  // One of several choices drawn as a round button with a ring around the chosen one (a court position's tasks, the
+  // intrigue window's countermeasures): a radio button named by `label`, chosen while `ring` is shown, Enter clicks
+  // `button` (the game decides what a click on the chosen one does), Space opens `tip_from`'s tooltip. `key` names it
+  // among the screen's rows.
+  void add_choice(core::GraphBuilder& b, game::Widget button, game::Widget ring, game::Widget tip_from,
+                  const std::string& label, const std::string& key);
 
  private:
   ItemNodes nodes_;

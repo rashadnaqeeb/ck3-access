@@ -378,5 +378,23 @@
     "tab down down down down down down",
     "tab down down down down down down down down down enter",
     "tab down down down down down down down down down down enter"
+  ],
+  "game.intrigue": [
+    "tab",
+    "tab down",
+    "tab down space",
+    "tab end",
+    "tab end enter",
+    "tab ctrl+down",
+    "fail:intrigue"
+  ],
+  "game.intrigue_hooks": [
+    "tab",
+    "tab down",
+    "tab down down down down down enter"
+  ],
+  "game.intrigue_puppets": [
+    "tab",
+    "tab down down"
   ]
 }

@@ -133,6 +133,10 @@ INGAME = [
     ("game.court_appointed", ["key f6", "wait court", "enter Court Positions@tabs", "enter Personal Physician@court",
                               "wait surface:middle/appoint_court_position_view", "enter Lorcán ua Ceannéidigh@rows",
                               "enter Appoint@rows", "wait court"], "court", []),
+    # the intrigue window (F7), each tab (the window keeps its tab)
+    ("game.intrigue", ["key f7", "wait intrigue", "enter Schemes@tabs"], "intrigue", []),
+    ("game.intrigue_hooks", ["key f7", "wait intrigue", "enter Hooks and Secrets@tabs"], "intrigue", []),
+    ("game.intrigue_puppets", ["key f7", "wait intrigue", "enter Puppets@tabs"], "intrigue", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["key escape"], "pause_menu", []),
     ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),

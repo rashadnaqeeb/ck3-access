@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <vector>
 
+#include "core/controls.h"
 #include "core/game_text.h"
 #include "core/loc.h"
 #include "core/message_builder.h"
@@ -133,8 +134,11 @@ bool persons_box(Widget w, Widget part) {
 
 // Whether `w`, or a box around it below `part`, is read already in this render.
 bool read_already(const core::GraphBuilder& b, Widget w, Widget part) {
-  for (Widget p = w; p && p != part; p = game::parent(p))
+  for (Widget p = w; p && p != part; p = game::parent(p)) {
+    // a text's row is its words, not what the game hangs under it (the counts under "Hooks on You")
+    if (p != w && game::is_text(p)) continue;
     if (b.references().count(p)) return true;
+  }
   return false;
 }
 }  // namespace
@@ -221,6 +225,35 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
       ++i;
       continue;
     }
+    // a bare number with no tooltip of its own ("0" beside a hook's picture): named by the tooltip of a small box
+    // around it that holds no other number, whose first line says what it counts ("Weak Hooks You Hold: 0")
+    if (!it.button && core::is_number(label) &&
+        nodes_.tip_line(game::path(surface_.widget, it.widget), it.widget, frame_).empty()) {
+      int depth = 0;
+      for (Widget p = game::parent(it.widget); p && p != part && depth < 2; p = game::parent(p), depth++) {
+        int numbers = 0;
+        for (Widget t : game::texts_under(p)) numbers += core::is_number(game::speakable(game::raw_text(t))) ? 1 : 0;
+        if (numbers > 1) break;
+        const std::string line = nodes_.tip_line(game::path(surface_.widget, p), p, frame_);
+        if (line.empty()) continue;
+        extras.tooltip_from = p;
+        extras.named_from = line;
+        // the line with the number in it ("Diplomacy Perks Available: 0"), else the line and the number
+        if (line.find(label) == std::string::npos) {
+          core::MessageBuilder m;
+          m.list_item().fragment(line).list_item().fragment(label);
+          label = m.build();
+        } else {
+          label = line;
+        }
+        break;
+      }
+      if (extras.tooltip_from) {
+        add(b, it, label, extras);
+        said_last = label;
+        continue;
+      }
+    }
     // a button with nothing to say of its own may have its tooltip on a button inside it (a portrait's Change)
     if (label.empty() && it.button)
       if (const Widget holder = tooltip_holder(it.widget, 8); holder && holder != it.widget) {
@@ -228,6 +261,20 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
         extras.tooltip_from = holder;
         extras.named_from = label;
       }
+    // a control with nothing to say of its own may be named by the tooltip of a box that holds it alone (the
+    // intrigue window's "show all secrets" check box)
+    if (label.empty() && it.kind != game::Kind::Text) {
+      int depth = 0;
+      for (Widget p = game::parent(it.widget); p && p != part && depth < 2; p = game::parent(p), depth++) {
+        if (game::items(p).size() > 1) break;
+        const std::string line = nodes_.tip_line(game::path(surface_.widget, p), p, frame_);
+        if (line.empty()) continue;
+        label = line;
+        extras.tooltip_from = p;
+        extras.named_from = line;
+        break;
+      }
+    }
     add(b, it, label, extras);
     said_last = label;
   }
@@ -303,6 +350,20 @@ void WindowRows::add_resource(core::GraphBuilder& b, Widget entry) {
   RowExtras extras;
   extras.named_from = first;
   add(b, item, m.build(), extras);
+}
+
+void WindowRows::add_choice(core::GraphBuilder& b, Widget button, Widget ring, Widget tip_from, const std::string& label,
+                            const std::string& key) {
+  namespace controls = core::controls;
+  core::Screen& screen = nodes_.screen();
+  auto chosen = [ring] { return ring && game::is_widget(ring) && !game::hidden(ring); };
+  auto vt = controls::choice_option([label] { return label; }, chosen, [button] {
+    if (game::is_widget(button) && !game::disabled(button)) game::click(button);
+  });
+  vt->announcements.push_back(controls::disabled_part([button] { return !game::is_widget(button) || !game::disabled(button); }));
+  vt->on_tooltip = [&screen, tip_from] { ItemNodes::open_tooltip(screen, tip_from); };
+  vt->announcements.push_back(controls::tooltip_part([tip_from, label] { return ItemNodes::tooltip_summary(tip_from, label); }));
+  b.add_item(core::ControlId::referenced(button, core::Key(prefix_ + key)), vt);
 }
 
 }  // namespace ck3::app

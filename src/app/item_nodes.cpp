@@ -126,6 +126,13 @@ bool named_before(const game::Item& item) {
 }
 bool named_after(const game::Item& item) { return unnamed(item) && item.kind == game::Kind::Toggle; }
 bool is_text(const game::Item& item) { return item.kind == game::Kind::Text && !item.label.empty(); }
+// The words after a check box name it when they are beside it: in the box around it or the one around that (the
+// intrigue window's "You know no Secrets" follows a check box named only by its tooltip, three boxes away).
+bool beside(const game::Item& toggle, const game::Item& text) {
+  if (!toggle.widget || !text.widget) return true;   // rows with no widget (tests): their order is all there is
+  const game::Widget box = game::parent(game::parent(toggle.widget));
+  return !box || game::is_under(text.widget, box);
+}
 }  // namespace
 
 std::string without_colon(std::string s) {
@@ -143,13 +150,15 @@ std::string of(const std::vector<game::Item>& items, std::size_t i) {
   // (Join Game's "Same Checksum" check box stands right before its unnamed search field).
   if (named_before(items[i]) && i > 0 && is_text(items[i - 1]) && !(i > 1 && named_after(items[i - 2])))
     return without_colon(items[i - 1].label);
-  if (named_after(items[i]) && i + 1 < items.size() && is_text(items[i + 1])) return without_colon(items[i + 1].label);
+  if (named_after(items[i]) && i + 1 < items.size() && is_text(items[i + 1]) && beside(items[i], items[i + 1]))
+    return without_colon(items[i + 1].label);
   return {};
 }
 
 bool is_caption(const std::vector<game::Item>& items, std::size_t i) {
   if (i >= items.size() || !is_text(items[i])) return false;
-  return (i + 1 < items.size() && named_before(items[i + 1])) || (i > 0 && named_after(items[i - 1]));
+  return (i + 1 < items.size() && named_before(items[i + 1])) ||
+         (i > 0 && named_after(items[i - 1]) && beside(items[i - 1], items[i]));
 }
 }  // namespace captions
 

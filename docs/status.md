@@ -163,6 +163,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   appointment. NOT SEEN: prisoners (the walk save has none), the spouse's council seat among the positions, the
   unavailable positions unfolded, Fire and Replace pressed, the appoint window modelled (the fallback reads it, its
   candidates not as a table).
+- The Intrigue window (Mac, 2026-12-20, `app/intrigue.cpp`; CIntrigueWindow): the tabs, then the tab as the
+  window's rows read it, with the countermeasures as radio buttons named by their containers' tooltips (chosen:
+  the ring icon shown) and each scheme a region whose target's row claims only the portrait (the odds and time
+  left read after). Driven on all three tabs for the walk save (one personal scheme, no hooks, no secrets); in the
+  in-game walk. NOT SEEN: a hostile scheme with agents, the agent picker, discovered schemes, hooks and secrets to
+  blackmail or expose, a countermeasure chosen. The puppets' interaction counts are bare numbers (their names are
+  in tooltip widgets the mod does not read).
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

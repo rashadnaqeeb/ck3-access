@@ -42,6 +42,7 @@ std::string without_colon(std::string s);
 class ItemNodes {
  public:
   explicit ItemNodes(core::Screen& screen) : screen_(screen) {}
+  core::Screen& screen() { return screen_; }
   // The row's label: its own text, else the first line of its tooltip, else empty (a picture with nothing to say).
   std::string label(const game::Item& item, int frame);
   // The label of row `i` of a run: its own text, else its caption (see captions above), else the first line of its

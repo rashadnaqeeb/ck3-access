@@ -2282,3 +2282,19 @@ Five things that were rules without a tool behind them.
 - In the in-game walk (48 of 48, recorded, one scenario appointing a physician); the replay recorded after the diff
   was read.
 
+## 2026-12-20: the Intrigue window, and numbers named by their boxes
+
+- Modelled from the walk save (`app/intrigue.cpp`). The countermeasures are round buttons named only by their
+  container's tooltip, the chosen one ringed (an icon beside the button, as the court's tasks):
+  `WindowRows::add_choice` makes both radio buttons. LIVE: six countermeasures, "No Countermeasure Focus" selected.
+- In any modelled window (`WindowRows::add_part`): a bare number with no tooltip of its own takes the first line of
+  the tooltip of a box around it (two levels, holding no other number), with the number when the line lacks it
+  ("Number of Weak Hooks, 0"); an unnamed control takes the tooltip of a box that holds it alone ("Hooks
+  visibility, toggle"). LIVE in the intrigue window; the walk also found the tributaries' "Total Tax, 0.0" on the
+  Realm window.
+- Two traps found: the counts under "Hooks on You" are children of that heading's text widget, and a text read as
+  a row counted everything under it as read (now a text's row covers only its words); and "You know no Secrets",
+  three boxes after the show-all check box, was taken as its caption (the words after an unnamed check box name it
+  now only within the box around the box that holds it). No other screen's reading changed (the replay).
+- In the in-game walk (51 of 51, recorded); the replay recorded after the diff was read.
+

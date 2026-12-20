@@ -26,6 +26,12 @@
   window for appointing someone. A filled one reads the person, their aptitude, their salary, Fire, Replace, Toggle
   Automation (which the game shows only under the mouse), then its tasks, the active one "selected"; `Enter` on a
   task sets it. Your Courtiers is a table, as in the character window.
+- The Intrigue window (`F7`) is read: its tabs; on Schemes the countermeasure focuses by name as choices (the
+  chosen one "selected"), then each scheme (`Ctrl+Up` and `Ctrl+Down` between them) with its target, odds and time
+  left; on Hooks and Secrets the number of weak and strong hooks you hold and that are held on you.
+- In the windows the mod reads, a number shown beside a picture is now named by the game's tooltip for it ("Number
+  of Weak Hooks, 0", "Total Tax, 0.0"), and a button or check box named only by such a tooltip is no longer left
+  out.
 - Fix: an icon's name is no longer said twice when the game writes the same word just before the icon ("in exchange
   for Gold", not "Gold Gold").
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.

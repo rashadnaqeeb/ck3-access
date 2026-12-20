@@ -24,7 +24,6 @@
 #include "app/modelled_screen.h"
 #include "app/screens.h"
 #include "app/window_rows.h"
-#include "core/controls.h"
 #include "core/game_text.h"
 #include "core/graph_builder.h"
 
@@ -32,7 +31,6 @@ namespace ck3::app {
 namespace {
 
 using game::Widget;
-namespace controls = core::controls;
 
 std::string said(Widget t) { return game::speakable(game::raw_text(t)); }
 
@@ -214,17 +212,8 @@ class CourtScreen : public ModelledScreen {
       if (!holder) continue;
       const std::string label = rows_.nodes().tip_line(game::path(rows_.surface().widget, holder), holder, rows_.frame());
       if (label.empty()) continue;
-      core::Screen* screen = this;
-      auto active = [ring] { return ring && game::is_widget(ring) && !game::hidden(ring); };
-      auto vt = controls::choice_option([label] { return label; }, active, [button] {
-        if (game::is_widget(button) && !game::disabled(button)) game::click(button);
-      });
-      vt->announcements.push_back(controls::disabled_part([button] { return !game::is_widget(button) || !game::disabled(button); }));
-      vt->on_tooltip = [screen, holder] { ItemNodes::open_tooltip(*screen, holder); };
-      vt->announcements.push_back(controls::tooltip_part([holder, label] { return ItemNodes::tooltip_summary(holder, label); }));
-      b.add_item(core::ControlId::referenced(button, core::Key("ct:task:" + game::path(rows_.surface().widget, c.box) + ":" +
-                                                               std::to_string(index++))),
-                 vt);
+      rows_.add_choice(b, button, ring, holder, label,
+                       "task:" + game::path(rows_.surface().widget, c.box) + ":" + std::to_string(index++));
       b.note_reference(entry);
     }
   }
