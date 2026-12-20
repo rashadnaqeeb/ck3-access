@@ -2574,3 +2574,12 @@ Five things that were rules without a tool behind them.
   add_part read each entry as its owner (the person's own box is the entry); entries are now read whole, the person
   last. A bare fraction ("20/38.8") is now named by its box's tooltip like a bare number (`core::is_fraction`).
 
+## 2026-12-20: Windows: the grid's whole extent (`grid_max_slot`)
+
+- The row the Ledger brought (Mac +0x3e8) found on Windows by the 8:30 pm timer: `SetForcedMaxSlotsUsed` @0x41237f0
+  (read whole) stores the vector at +0x410, the forced byte +0x418, reads the flip at +0x419 and clamps by +0x424 and
+  +0x428, the Mac's order 0x28 further on; unforced it calls 0x4122c40, auto-named `RemoveAll` but in fact
+  `RecalcCurrentMaxSlotsUsed` (returns when forced, else rebuilds +0x410 from the entries built). `win_rows.py`: ok.
+- LIVE in the VM: `core rowcheck` 19 pass, 0 fail, 5 skip at the main menu (34 grids); `walk.py --win load` (driven
+  now) and 28 pass, 0 fail, 2 skip in the walk save (530 grids' extents). 0x408 fails the grid extent (530 of 530).
+  Every Mac row and view now has its Windows twin again (but the Mac-only `tooltip_event_vptr`).

@@ -694,6 +694,11 @@ void fill_rows(Table& t) {
   at.grid_items = 0x3f8;           // [CPdxGuiGridBox::AccessItem @0x4124180]
   at.grid_item_count = 0x404;      // [CPdxGuiGridBox::AccessItem @0x4124180]
   at.grid_flip = 0x419;            // [CPdxGuiGridBox::AccessItem @0x4124180]
+  // The last slot the grid's list fills (read whole 2026-12-20, the Mac's twin): SetForcedMaxSlotsUsed stores it at
+  // +0x410 as two ints, swapped when +0x419 is set, sets the byte +0x418, and clamps by the slot limits +0x424 and
+  // +0x428; unforced it calls RecalcCurrentMaxSlotsUsed @0x4122c40 (auto-named RemoveAll), which rebuilds +0x410 from
+  // the entries built unless +0x418 is set.
+  at.grid_max_slot = 0x410;        // [CPdxGuiGridBox::SetForcedMaxSlotsUsed @0x41237f0]
   at.grid_model = 0x438;           // [CPdxGuiGridBox::GetDataModel @0x4123e10]
   // The lists of characters
   at.collection_array = 0xd8;      // [the collection's constructor @0x122dc70]
