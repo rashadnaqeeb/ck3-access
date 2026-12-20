@@ -995,3 +995,22 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   slot's tooltip starts with the artifact's kind, its name second. An empty court position's portrait tooltip names
   the position like a person; the `portrait_unknown_head_small_glow` button is what shows it is empty.
 - A dynasty legacy unlocked has no button and no words: its slot shows a box whose tooltip is the legacy.
+
+## Message Settings (LIVE 2026-12-20, Mac, the walk save; game/gui/window_message_settings.gui)
+
+- `window_message_settings` in `middle` (CMessageSettingsWindow). The tabs are a variable (`settings` or `log`), not
+  a tab control; the settings' box holds the column headings (texts "Filter Group", "Appearance", "Pause" and the
+  search field between them) and `message_group_scrollarea`.
+- The groups (`message_groups_container`, one `vbox_message_group_foldout` each) fold with their first button
+  (`button_expandable_toggle_field`, "Character (10)"); the game unfolds each when it builds it. A group's kinds are
+  a fixedgridbox `filters_in_group` that builds only what the scroll area shows (Family's 7 had 5 built). A kind is
+  a text (its name; its tooltip what it is), a dropdown (Toast, Feed, Pop-up, Never) and the check box
+  `toggle_auto_pause`. The same kind's name can be in two groups (a duplicate id when keyed by the name alone).
+  While the search field holds text, `serach_text_filter_container` (sic) lists the matching kinds with no groups.
+- Changes are kept by Apply Changes (`SaveAndClose`); Close asks first when something changed.
+- The log: two unnamed fixedgridboxes (whole and compact, one shown), newest first, at most 75 messages
+  (`MESSAGE_HISTORY_LOG_MAX_MESSAGES`, common/defines/graphic/00_graphics.txt). An entry: title (its tooltip the
+  description and whom it is about), date, a button to its kind's settings, Discard, then the description and the
+  portraits and coats of arms. A message sent by the console's `send_interface_message` lands in it at once, the
+  game paused; the walk save's log is empty.
+

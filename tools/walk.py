@@ -206,6 +206,15 @@ INGAME = [
                                   "focus Knight Permissions@permissions"], "knights", []),
     ("game.men_at_arms", ["key f3", "wait military", "enter Your Armies@tabs", "enter Light Footmen@armies",
                           "wait men_at_arms"], "men_at_arms", []),
+    # the message settings (Ctrl+Shift+M), each tab (the window keeps its tab); the log with the messages of the
+    # message sent about the player (the walk save's log is empty; the message comes as a toast first)
+    ("game.message_settings", ["key ctrl+shift+m", "wait message_settings", "enter Settings@window"],
+     "message_settings", []),
+    ("game.message_log", ["console effect send_interface_message = { type = event_generic_neutral "
+                          "title = ck3access_walk_toast desc = ck3access_walk_desc left_icon = root }",
+                          "wait mod.toast", "key escape", "wait hub", "key ctrl+shift+m", "wait message_settings",
+                          "enter Message Log@window"],
+     "message_settings", []),
     # a title (the player's primary title, from their character window, opened from the Realm window)
     ("game.title_view", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm",
                          "wait character_window", "enter Petty Kingdom of Munster@realm", "wait title_view"], "title_view", []),

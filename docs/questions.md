@@ -62,3 +62,10 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
    Ctrl+R Resources, Ctrl+W In progress...) are global keys and work while you type in a field, so Ctrl+A opens
    Alerts rather than selecting the field's text. Should those keys stand down while a field is being edited (then
    Ctrl+A, Ctrl+C and Ctrl+V could go to the field), or stay as they are?
+
+2. **The dynasty tree (Open Dynasty Tree on the House window's Dynasty tab).** The game draws a family tree, each
+   person with Expand to parent, Hide Children and Hide rest of the tree; the fallback reads it as one long list
+   (60 rows for the walk save's dynasty, each person three or four rows), which loses who is whose child. Proposal,
+   after the map's places within places: the person you are on, then their children ("Children"), then their
+   brothers and sisters; `PageUp` to their parent, `PageDown` back down; `Enter` opens their character window.
+   Or keep the game's own layout as a list with each person's generation said. Which?

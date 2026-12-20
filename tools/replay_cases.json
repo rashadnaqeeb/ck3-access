@@ -432,6 +432,21 @@
     "end up enter",
     "fail:knights"
   ],
+  "game.message_settings": [
+    "tab",
+    "tab tab",
+    "tab tab down right",
+    "tab tab ctrl+down ctrl+down",
+    "tab tab enter",
+    "tab tab right space",
+    "fail:message_settings"
+  ],
+  "game.message_log": [
+    "tab",
+    "tab down down down",
+    "tab space",
+    "tab ctrl+down"
+  ],
   "game.knights_permissions": [
     "ctrl+down",
     "ctrl+down down space",

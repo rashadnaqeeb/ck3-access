@@ -1,6 +1,11 @@
 # Unreleased
 
 - Windows: the mod runs on game version 1.21.2 (it was off there since the patch).
+- Message Settings (`Ctrl+Shift+M`) is read as a table: each kind of message under its group ("Character (10)";
+  `Ctrl+Up` and `Ctrl+Down` move between groups) is its dropdown ("New Heir, combo box, Toast"), and `Right` reaches
+  its Pause check box. The search field comes first, Reset to Default and Apply Changes last. The Message Log tab
+  reads each message as one line (its title, words and date; `Space` gives the rest), then whom it is about, its
+  settings and Discard, `Ctrl+Up` and `Ctrl+Down` moving from message to message.
 - The Dynasty Legacies window (Open Legacies on the House window's Dynasty tab) is read: the renown and cost, then
   each legacy track under its name (`Ctrl+Up` and `Ctrl+Down` move between tracks): its motto, the legacies you have
   ("unlocked"), then the rest, `Enter` unlocking the next.

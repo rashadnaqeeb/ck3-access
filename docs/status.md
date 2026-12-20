@@ -180,6 +180,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   the tooltip box that replaces the button and said "unlocked", then the rest as the window's rows). Driven: renown
   added by the console, Private Devotions unlocked through the game's confirmation; in the in-game walk. NOT SEEN: a
   legacy that asks for a trait (the confirmation's trait grid).
+- Message Settings (Mac, 2026-12-20, `app/message_settings.cpp`; CMessageSettingsWindow, Ctrl+Shift+M): stops for
+  the header and tabs, the search field (named by its "Filter Group" heading), the kinds as a table (each group a
+  region named by its fold button; its grid built whole; a kind's row its dropdown named by the kind, Space the
+  kind's tooltip, the pause check box the next cell, named by its column), the footer; on the log, each message a
+  region (one row of title, words, date; then whom it is about, its settings button, Discard). Driven: a dropdown
+  opened, the search typed and cleared, the log after a few game years; in the in-game walk (a message sent by the
+  console). NOT SEEN: a group folded (the game unfolds them all), the compact log, the Custom Message window.
 - The House window's houses panel (Mac, 2026-12-20, `houses_list` in `app/dynasty_house.cpp`): a stop while it
   shows, focus there when it opens and back when it closes. Driven: opened from "2 Houses". The dynasty's members
   (CDynastyHouseMembersWindow) and the dynasty tree are read by the fallback (the members with the shared character

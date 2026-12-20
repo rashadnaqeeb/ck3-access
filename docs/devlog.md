@@ -2501,6 +2501,19 @@ Five things that were rules without a tool behind them.
   took focus. The houses panel ("2 Houses") is a child window of the House window (`houses_list`), read by the
   sweep until now; it is a stop of the House model, with focus.
 
+## 2026-12-20: Message Settings
+
+- Modelled (`app/message_settings.cpp`): the fallback read every kind's dropdown after the first as "unlabelled" and
+  left the pause check boxes unnamed, the columns' headings being texts above them. Now a table (core/graph_sheet.h,
+  as Join Game): a kind's row is its dropdown named by the kind, Right its pause check box; each group a region named
+  by its fold button. LIVE: "Character (10), table, New Heir, combo box, Toast"; Right "Pause, toggle, off";
+  Ctrl+Down "Family (7), table, Child Born, ..."; Enter opened the dropdown's list (4 options); "stress" typed in the
+  search field left Stress and Courtier Stress. First try: a duplicate control id, one kind's name in two groups;
+  a row is keyed by its group and name now.
+- The log: a few game years run at speed 5 filled it (events answered as they came); read as one region a message.
+  The game was left running while the code was written and reached 1072: the walk's own save is untouched. For
+  the walk, `send_interface_message` with `left_icon = root` puts a message in the log of the paused walk save.
+
 ## 2026-12-20: Windows on 1.21.2; `core rowcheck`, the binding checked in the running game
 
 - The Windows rows ported to 1.21.2 (Steam build 27406151, `PE-6B20FA0C-0701A000`): `win_rows.py port`, then by

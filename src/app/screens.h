@@ -40,6 +40,7 @@ void register_simple_windows(core::ScreenManager& screens);        // simple_win
 void register_knights(core::ScreenManager& screens);               // knights.cpp
 void register_inventory(core::ScreenManager& screens);             // inventory.cpp
 void register_dynasty_legacy(core::ScreenManager& screens);        // dynasty_legacy.cpp
+void register_message_settings(core::ScreenManager& screens);      // message_settings.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp
