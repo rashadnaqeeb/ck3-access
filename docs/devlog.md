@@ -2411,3 +2411,21 @@ Five things that were rules without a tool behind them.
   caption. Clergy Doctrines and Precepts were empty until the doctrine grids were built whole (fixed grids below
   the scroll). A text's "divergence_icon" before a number is now named (game_concept_divergence). LIVE: the three
   tabs; in the in-game walk.
+
+## 2026-12-20: the Windows game in the VM beside a running Mac game
+
+- The question: can an agent test in the VM while the Mac game plays, on one Steam account? LIVE, once, and yes. The
+  VM's network card cut (`prlctl set "Windows 11" --device-set net0 --disconnect`): `prlctl exec`, `vmrun`, `vmps`
+  and `ck3.py --win status` all kept working. The VM's Steam shut down, `WantsOfflineMode` and
+  `SkipOfflineModeWarning` set to 1 in its `loginusers.vdf`, started again: signed in, OFFLINE MODE.
+- The plain `ck3.exe -gdpr-compliant -debug_mode -dx11 -userdir=C:\Users\rashadnaqeeb\AppData\Local\CK3Access\userdir`
+  (no mod, started with PowerShell's Start-Process through `prlctl exec --current-user`; a `cmd /c start` with the
+  same arguments never started it) reached its main menu in two minutes, every DLC mounted, Continue and Load
+  greyed (no saves in the new folder). Meanwhile the Mac game, up for six hours at its menu, kept running; the Mac's
+  Steam `connection_log.txt` gained no line and the Mac game's dev server answered. Closed with `taskkill /f`.
+- `-userdir` found in `StartVFS` (Mac binary, read statically): the command-line option, then `userdir.txt` in
+  the game folder, then the default. `gameDataPath` is not in `ck3.exe`: only the launcher reads it. The new folder
+  on C: got `pdx_settings.txt` and `logs\`; its `error.log` had only "Unknown GfxVendor ID" for the Parallels
+  adapter.
+- Left as found except: the VM's network stays cut and its Steam offline (both for the next test; undone with
+  `--connect` and the two values back to 0).

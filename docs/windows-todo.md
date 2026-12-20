@@ -38,6 +38,23 @@ worked through only when the user calls for Windows to be brought level.
   In Elsewhere"), the Mac game showed "No Save Game found" (the saves are Steam Cloud saves), and the Mac's Steam client
   then failed to log back on by itself. Before `ck3.py launch`: the Windows game stopped. Before `ck3.py --win
   launch`: the Mac game, and any other Steam game the user is playing, quit.
+- **The VM game beside a running Mac game: the VM offline and its own user folder** (LIVE once, 2026-12-20, devlog).
+  The VM's only network card cut (`prlctl set "Windows 11" --device-set net0 --disconnect`, back with `--connect`):
+  `prlctl exec`, `vmrun`, `vmps` and `ck3.py --win` all still work (they go through Parallels Tools, not the
+  network). The VM's Steam in offline mode: `steam.exe -shutdown`, then `"WantsOfflineMode"` and
+  `"SkipOfflineModeWarning"` set to `"1"` in `C:\Program Files (x86)\Steam\config\loginusers.vdf` (edit it while
+  Steam is down: Steam rewrites it on exit; the account is remembered, `RememberPassword` 1), then start Steam; its
+  bottom bar says OFFLINE MODE. The plain `ck3.exe` then ran to its main menu with every DLC mounted while the Mac
+  game sat at its menu, and the Mac's Steam was not touched (nothing new in its `logs/connection_log.txt`). Offline
+  Steam does not patch the game: bring it online (the two values back to `"0"`, or Steam's Go Online, with the network
+  connected) only while no CK3 runs on either machine, let it update, and go offline again before a test.
+- **The game's user folder is chosen by `-userdir=<path>`**, then a `userdir.txt` in the game folder, then the
+  default (`StartVFS`: `CPdxCommandLine::HasOption("userdir")`, `VFSGetCustomUserDir("userdir.txt")`, an absolute
+  path created; read statically in the Mac binary, the same strings are in `ck3.exe`). The launcher's
+  `gameDataPath` is the launcher's alone: `ck3.exe` has no such string. LIVE: `-userdir=C:\Users\rashadnaqeeb\AppData\Local\CK3Access\userdir`
+  got `pdx_settings.txt`, `logs\` and the rest on the VM's C: drive. Not used by the tools yet: `tools/win/run.ps1`
+  and `ck3.py --win` (`USER`, its logs and `dlc.py`) still use the shared folder. A new user folder has no saves
+  (Continue and Load greyed; offline Steam brings no cloud saves) and no `dlc_load.json`.
 - The in-game views (2026-12-20): the Mac's `kWindowViews` now lists every view `CIngameInterfaceHandler::Setup()`
   stores (175); the Windows table still has the first fourteen, so a screen known by a newer view finds its window
   by name there.
