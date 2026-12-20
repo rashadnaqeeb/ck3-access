@@ -2660,3 +2660,16 @@ Five things that were rules without a tool behind them.
   one row per icon. Tried first and dropped: the same in WindowRows::add_part (the pictures' tooltips after the
   colon in one row), before finding the regiment window already read by TreeReader.
 
+## 2026-12-20: the army window's rows
+
+- The army window's rows were the fallback's ("0%", "180/180", the commander as "-60", "19"). Now TreeReader with the
+  header first, as the levy and regiment windows. LIVE: the 1st Army of Thomond while gathering. TreeReader names a
+  fraction by its box's tooltip as it does a number ("Supplies: 180/180").
+- Fix (WindowRows): a text read on its own as a part ("0", the army's soldiers) was taken for the opinion of a
+  portrait elsewhere in the window and dropped: persons_box climbed past the part to the window. It now looks only
+  inside the part.
+- Tried and dropped: letting a text alone in a box count in TreeReader's two-text rows ("0" with "Low Quality"); it
+  also joined the Dynasty tab's "Dynasty Legacies" to its next line and changed the faith's holy sites.
+- Surveyed and left to the fallback: Select new Commander (the shared character table, its sort and filters),
+  Designate Heir (disabled for the walk save's ruler: no Absolute Crown Authority).
+

@@ -1,5 +1,7 @@
 # Unreleased
 
+- The army window names its numbers: "Monthly Attrition: 0%", "Supplies: 180/180", "Commander Advantage: 19", the
+  commander read as a person with their opinion, and the army's soldier count with its breakdown on `Space`.
 - Create Men-at-Arms Regiment (from the military window) is read: each kind of regiment one choice with its cost
   ("Pikemen, Gold 25"; `Space` the cost's breakdown). `Enter` picks one and moves focus to what it is: its soldiers,
   damage, toughness and the rest, what it counters, each terrain it fights well in, maintenance, its starting size and

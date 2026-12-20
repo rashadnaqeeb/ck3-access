@@ -11,7 +11,7 @@
 //    tooltip of its own ("Knights: 4/4" and "Knight Effectiveness: 100%": two rows);
 //  - a box whose only words are one text, with no button or one wordless button before the text, is one row with the
 //    box's tooltip (a culture's pillar: an icon and its name, the tooltip on the box; its ethos: an icon button and
-//    its name; not a name with Customize House after it); when that text is a bare number, it is named by the box's
+//    its name; not a name with Customize House after it); when that text is a bare number or fraction, it is named by the box's
 //    own tooltip's first line ("Damage: 10"), else as WindowRows names one;
 //  - a box a row already refers to (a header read first) is left alone;
 //  - a heading's text with a text inside it ("Traditions" with "5/6"): that text is the region's first row;

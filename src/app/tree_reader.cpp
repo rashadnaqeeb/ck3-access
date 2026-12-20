@@ -49,7 +49,8 @@ void TreeReader::read(core::GraphBuilder& b, Widget box) {
   }
   if (!game::is_text(box) && game::texts_under(box).size() == 1 && icon_then_words(box)) {
     // a bare number is named as the window's rows name one (by the tooltip of a small box around it: "Damage: 10")
-    if (core::is_number(said(game::texts_under(box).front()))) number(b, box);
+    const std::string words = said(game::texts_under(box).front());
+    if (core::is_number(words) || core::is_fraction(words)) number(b, box);   // "Damage: 10", "Supplies: 180/180"
     else entry(b, box);
     return;
   }

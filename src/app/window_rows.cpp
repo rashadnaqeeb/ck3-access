@@ -158,6 +158,9 @@ bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
 namespace {
 // Whether `w` is in a box, below `part`, that holds one portrait: that person's.
 bool persons_box(Widget w, Widget part) {
+  // only boxes inside the part: a part that is the text itself has none (an army's soldier count "0", read alone,
+  // is not the opinion of the commander elsewhere in the window)
+  if (w == part || !game::is_under(w, part)) return false;
   for (Widget p = game::parent(w); p && p != part; p = game::parent(p)) {
     const std::size_t n = game::portraits_under(p).size();
     if (n == 1) return true;

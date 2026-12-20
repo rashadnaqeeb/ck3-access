@@ -7,6 +7,8 @@
 #include "app/map_view.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
+#include "app/tree_reader.h"
+#include "app/window_rows.h"
 #include "core/loc.h"
 
 namespace ck3::app {
@@ -34,14 +36,24 @@ class ArmyWindowScreen : public ModelledScreen {
  protected:
   void model(core::GraphBuilder& b, const game::Surface& surface) override {
     b.begin_stop("rows");
-    read_rows(b, nodes_, nullptr, surface, std::string(key()) + "/");
+    // the window down its tree (app/tree_reader.h): the header first, as the levy and regiment windows do
+    rows_.begin(surface, current_frame());
+    reader_.begin();
+    if (const game::Widget header = Parts::optional(surface.widget, "header")) {   // a window may have none
+      rows_.add_part(b, header);
+      b.note_reference(header);
+    }
+    reader_.read(b, surface.widget);
+    reader_.finish(b);
+    rows_.add_part(b, surface.widget);   // what the reading did not take
     b.begin_stop("map").push_context(loc::text("section.map"));
     map_.build(b, std::string(key()) + "/map/", surface.widget);
     b.pop_context();
   }
 
  private:
-  ItemNodes nodes_{*this};
+  WindowRows rows_{*this, "army/"};
+  TreeReader reader_{rows_, "army/"};
   MapView map_{*this, false, "army"};
 };
 
