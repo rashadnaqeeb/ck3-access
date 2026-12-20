@@ -2175,3 +2175,16 @@ Five things that were rules without a tool behind them.
 - Also for Windows: the fault report names the pc and the caller (`ck3+0x...`, as `win_find.py` takes it), a dev run is
   in debug mode, the `console` probe, an unknown build's line in the language of the game's settings file.
 - A failed build was followed by a launch again (two commands chained); the old core ran, muted, and was closed.
+
+## 2026-12-20: the game's 1.21.2 on the Mac
+
+- Steam build 27406151 (program id 45492BD0). Every name found; every offset found. `layout_check.py` called one
+  function changed: `CIngameInterfaceHandler`'s constructor now clears a halfword at +0xcf8 where it cleared a byte
+  (a flag added beside it); nothing the mod reads is there, and the handler's members the binding reads checked
+  out in their own functions. The old record moved to `build/mac-builds/27144411/`.
+- Both walks (with `CK3ACCESS_ANY_BUILD`): the front end 19 of 19, in a game 30 of 31 at first. Save Game had lost
+  its list: the walk save was "Different version" and the window hides those. The walk save was saved again on this
+  build (`probe console 'save ck3access_walk'`), and then 31 of 31. Words the patch changed: "The Atlantic" is now
+  "Atlantic", the version string. The relative's window reads as the 2026-12-08 fix said it would (Conchobar as
+  himself; the disabled Inventory named by its tooltip, which is only why it is disabled). Both walks recorded.
+- Windows is left on 1.21.1.1 (the user, 2026-12-20).

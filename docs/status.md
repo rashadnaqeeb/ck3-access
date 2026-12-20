@@ -5,9 +5,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 
 ## The game build
 
-- **Both platforms verify 1.21.1.1** (Steam build 27144411): the Mac since 2026-12-07, Windows since 2026-12-08, each
-  by the static checks and then both walks. The Mac also verifies the three builds before it (26622941, 26757580,
-  26785313); the Windows rows are the current build's only.
+- **The Mac verifies 1.21.2** (Steam build 27406151, since 2026-12-20: the static checks, then both walks), and the
+  four builds before it. **Windows is on 1.21.1.1** (Steam build 27144411) and is left alone until the user calls
+  for it (the user, 2026-12-20: "ignore windows for now, completely").
 
 ## What works
 
