@@ -146,6 +146,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   fallback). Driven for the walk save's petty king on all four tabs; in the in-game walk. NOT SEEN: a merchant's,
   nomad's, landless or administrative realm's tabs, many vassals (the compact list, the directives view), elections,
   the law change window modelled.
+- The Council window (Mac, 2026-12-20, `app/council.cpp`; CCouncilWindow): a region a seat (the largest box around
+  its `title` holding no other): the position (its description on Space), the councillor with their opinion, the
+  skill named by its icon's frame ("Diplomacy 17"), then Appoint and the tasks as the fallback reads them (the
+  chosen one "selected"). Driven for the walk save's petty king (no spouse, a bishop); in the in-game walk. NOT SEEN:
+  a vassal's tabs (their liege's council), a vizier's, a nomad's, a ministry's or a patrician's layout, an empty
+  seat, choosing a task (one with a county or a character to pick goes to the map), the Appoint window, the tasks
+  that cannot be chosen (icons whose tooltips are widgets: not read).
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

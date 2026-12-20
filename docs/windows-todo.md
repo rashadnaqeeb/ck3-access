@@ -42,8 +42,10 @@ worked through only when the user calls for Windows to be brought level.
   stores (175); the Windows table still has the first fourteen, so a screen known by a newer view finds its window
   by name there.
 - A push button's frame (2026-12-20): `push_gfx_sprite` and `sprite_frame` (`CPdxGuiGfxTypePushButton::SetProperty`,
-  `CPdxGuiImageSprite::SetFrame`) and `is_push_gfx` have no Windows rows: an interaction's round options are read
+  `CPdxGuiImageSprite::SetFrame`) and `gfx_sprite` have no Windows rows: an interaction's round options are read
   there as plain texts and buttons.
+- An icon's frame (2026-12-20): `image_gfx_sprite` (`CPdxGuiGfxTypeImageSprite::SetProperty`) has no Windows row: the
+  council's skills are said as bare numbers there ("17", not "Diplomacy 17").
 - A grid built whole (2026-12-20): `grid_in_view_only` (`CPdxGuiGridBox::GetVisibleSlots`) has no Windows row:
   `game::build_whole` does nothing there, and a window that uses it (the decisions) reads only the entries in view.
 - A widget's screen position (2026-12-20): `map_to_screen` (`CPdxGuiWidget::MapLocalPositionToScreenPosition`) has

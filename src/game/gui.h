@@ -107,8 +107,9 @@ bool build_whole(Widget grid);
 // Empty for a button whose drawing class has no such state. An ordinary button's class has one whether or not the
 // .gui file uses it (then it is always false), so a value here does not make a button a tab. Follows the game's data a frame after a click.
 std::optional<bool> pressed_in(Widget w);
-// The frame a plain push button draws (a `button_radio`'s `frame = "[BoolTo1And2(...)]"`: 1 not chosen, 2 chosen),
-// or empty for any other drawing class, or where the binding does not know where it is kept.
+// The frame a plain push button or an icon draws (a `button_radio`'s `frame = "[BoolTo1And2(...)]"`: 1 not chosen, 2
+// chosen; a skill's icon, `[SkillItem.GetFrame]`), or empty for any other drawing class, or where the binding does
+// not know where it is kept.
 std::optional<int> frame(Widget w);
 // Where the widget's top left corner is on the screen, in pixels (x, y), as the game computes it to draw it: the
 // order a picture shows things in (a perk tree's rows), where the widget tree's order is not the layout's.

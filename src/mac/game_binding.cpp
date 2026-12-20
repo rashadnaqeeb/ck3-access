@@ -75,6 +75,9 @@ void layout(Layout& at) {
   // hands every property it does not keep to the sprite at +0x80; SetFrame stores the frame there at +0x94.
   at.push_gfx_sprite = 0x80;         // [CPdxGuiGfxTypePushButton::SetProperty]
   at.sprite_frame = 0x94;            // [CPdxGuiImageSprite::SetFrame]
+  // An icon's (read whole 2026-12-20): the constructor builds the sprite at +0x48, and SetProperty and ReadProperty
+  // hand it every property but the effects (0x59).
+  at.image_gfx_sprite = 0x48;        // [CPdxGuiGfxTypeImageSprite::SetProperty]
   // The controls
   at.check_checked = 0x8e8;          // [CPdxGuiCheckButton::SetChecked]
   at.scroll_value = 0x3f0;           // [CPdxGuiScrollBar::SetValue]
@@ -725,12 +728,17 @@ std::string class_name(const void* object) {
   return g_class_names.emplace(mangled, out).first->second;
 }
 
-bool is_push_gfx(const void* gfx) {
+std::optional<size_t> gfx_sprite(const void* gfx) {
   static const char* g_push_gfx = nullptr;
+  static const char* g_image_gfx = nullptr;
   const char* key = class_key(gfx);
-  if (!key) return false;
+  if (!key) return std::nullopt;
+  // Compare the text once per class, the pointer after that.
   if (!g_push_gfx && !std::strcmp(key, "__ZTV24CPdxGuiGfxTypePushButton")) g_push_gfx = key;
-  return key == g_push_gfx;
+  if (!g_image_gfx && !std::strcmp(key, "__ZTV25CPdxGuiGfxTypeImageSprite")) g_image_gfx = key;
+  if (key == g_push_gfx && known(g_table.at.push_gfx_sprite)) return g_table.at.push_gfx_sprite;
+  if (key == g_image_gfx && known(g_table.at.image_gfx_sprite)) return g_table.at.image_gfx_sprite;
+  return std::nullopt;
 }
 
 std::optional<size_t> down_flag(const void* gfx) {

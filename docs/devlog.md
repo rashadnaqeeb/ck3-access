@@ -2252,3 +2252,17 @@ Five things that were rules without a tool behind them.
 - In the in-game walk (43 of 43, recorded); the replay recorded after the diff was read (the realm's view asked of
   every screen, the stances' localizations, a space before a full stop gone).
 
+## 2026-12-20: the Council window, and an icon's frame
+
+- Modelled from the walk save's council (`app/council.cpp`). The cards have no names: a card is the largest box
+  around a `title` text holding no other (the portrait is in a box beside the text's). LIVE: six seats, each "Chancellor"
+  then the councillor with their opinion, "Diplomacy 17", Appoint, the tasks.
+- An icon's frame: `CPdxGuiGfxTypeImageSprite` (an icon's drawing class) builds its CPdxGuiImageSprite at +0x48 (the
+  constructor) and hands it every property but the effects (SetProperty, ReadProperty: read whole); the frame is
+  the sprite's +0x94 as for a push button. `game::frame` reads both; `binding::gfx_sprite` says where. LIVE: the
+  skill icons read 5, 1, 3, 2, 4 for the bishop's learning, the chancellor's diplomacy, the steward's stewardship,
+  the marshal's martial and the spymaster's intrigue: the frames are 1-based in icon_skills.dds's order
+  (gui/texticons.gui's `skill_*_icon` uv sixths). Snapshots now keep every widget's frame, not only buttons'.
+- In the in-game walk (44 of 44, recorded); the replay recorded after the diff was read (the council's view asked
+  of every screen).
+

@@ -389,11 +389,12 @@ static std::pair<int, int> screen_position_read(Widget w) {
 std::pair<int, int> screen_position(Widget w) { return record::kept("gui.screen_position", w, "", screen_position_read(w)); }
 
 std::optional<int> frame(Widget w) {
-  if (!binding::known(at.widget_gfx) || !binding::known(at.push_gfx_sprite) || !binding::known(at.sprite_frame)) return std::nullopt;
+  if (!binding::known(at.widget_gfx) || !binding::known(at.sprite_frame)) return std::nullopt;
   void* gfx = field<void*>(w, at.widget_gfx);
-  if (!gfx || !binding::is_push_gfx(gfx)) return std::nullopt;
+  const std::optional<size_t> sprite = gfx ? binding::gfx_sprite(gfx) : std::nullopt;
+  if (!sprite) return std::nullopt;
   int32_t f = 0;
-  std::memcpy(&f, static_cast<char*>(gfx) + at.push_gfx_sprite + at.sprite_frame, sizeof f);
+  std::memcpy(&f, static_cast<char*>(gfx) + *sprite + at.sprite_frame, sizeof f);
   return f;
 }
 

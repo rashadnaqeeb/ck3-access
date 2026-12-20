@@ -953,3 +953,17 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   and a number (`GetNumberOfAvailableLaws`). The crown authority laws are icon buttons with the law in the tooltip.
 - A link's key often localizes as it is: `TOOLTIP:VASSAL_STANCE,courtly` ("Courtly"). An obligation's key
   (`feudal_government_taxes`) localizes to "[GetGovernment(...)...] [taxes|U]", unevaluated.
+
+## The Council window (LIVE 2026-12-20, Mac; the .gui in build/research/realm_council_court.md, 2)
+
+- `council_window` (window_council.gui), CCouncilWindow; `my_council` holds the player's council (`council_refresh`
+  the liege's, for a vassal). A seat's card has no name: its `title` text (the position, its tooltip the position's
+  description) and the councillor's first name are in one box, the portrait (`councillor_portrait`) in a box beside
+  it; the opinion in another (`tutorial_highlight_portrait_opinion`). The main skill is `skill_icon` and
+  `skill_value` in a `skill_icon_label` whose tooltip is the skill's breakdown; which skill it is shows only as the
+  icon's frame (`[SkillItem.GetFrame]`, 1 diplomacy, 2 martial, 3 stewardship, 4 intrigue, 5 learning; read live).
+- The tasks (`council_position_tasks`) are push buttons, the chosen one pressed in; a task that cannot be chosen
+  is an icon whose tooltip is a widget (`invalid_potential_council_task_icon_tooltip_widget`).
+- An icon's picture: CPdxGuiGfxTypeImageSprite keeps its CPdxGuiImageSprite at +0x48 (a push button's at +0x80);
+  the frame at the sprite's +0x94.
+

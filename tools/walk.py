@@ -123,6 +123,8 @@ INGAME = [
     ("game.realm_subjects", ["key f2", "wait realm", "enter Subjects@tabs"], "realm", []),
     ("game.realm_laws", ["key f2", "wait realm", "enter Laws@tabs"], "realm", []),
     ("game.realm_succession", ["key f2", "wait realm", "enter Succession@tabs"], "realm", []),
+    # the council (F4): six seats, their tasks
+    ("game.council", ["key f4"], "council", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["key escape"], "pause_menu", []),
     ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),

@@ -347,5 +347,13 @@
   "game.realm_succession": [
     "tab tab",
     "tab tab down down down down"
+  ],
+  "game.council": [
+    "down",
+    "down down",
+    "down down down space",
+    "ctrl+down",
+    "end",
+    "fail:council"
   ]
 }

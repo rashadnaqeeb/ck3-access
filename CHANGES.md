@@ -18,6 +18,9 @@
   Stances: Courtly, Glory Hound, and Minor Landholder", where before the mod said ", , and".
 - A label and its number are read as one row ("Vassal Limit: 1/20"), and a title's name printed beside its coat of
   arms is no longer read twice.
+- The Council window (`F4`) is read seat by seat (`Ctrl+Up` and `Ctrl+Down` move between seats): the position, the
+  councillor with their opinion of you, their skill by name ("Diplomacy 17"), Appoint, then the tasks, the current
+  one "selected".
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.
 - Icons in the game's texts are now said as words: "Gains Dread 10", "Taxes: Gold +1.7/month", where before the mod
   said "Gains 10".
