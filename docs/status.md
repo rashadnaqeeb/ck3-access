@@ -240,6 +240,9 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   and the traditions each a row with its tooltip, "Traditions" a heading with its count "5/6" as its first row; the
   innovations under their groups), and the culture's head. Driven: both tabs; in the in-game walk. NOT SEEN: a
   reformation in progress, hybridize or diverge pressed, the eras named (the window names only the current one).
+- The House window (Mac, 2026-12-20, `app/dynasty_house.cpp`; CDynastyHouseView): stops for the house (its coat of
+  arms by tooltip, then the shared tree reader), the tabs, the open tab. Driven: both tabs (House Relations empty in
+  the walk save); in the in-game walk. NOT SEEN: house relations listed, another house's window, Customize pressed.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

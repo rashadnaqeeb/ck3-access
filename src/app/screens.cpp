@@ -35,6 +35,7 @@ void register_screens(core::ScreenManager& screens) {
   register_potential_councillor(screens);
   register_faith(screens);
   register_culture(screens);
+  register_dynasty_house(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

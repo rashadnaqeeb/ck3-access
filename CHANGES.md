@@ -1,5 +1,7 @@
 # Unreleased
 
+- The House window (a house's name, or House in the character window) is read: the house's coat of arms, name,
+  founding, motto, its head, its members; the tabs; then on Dynasty the dynasty's name, head, splendor and legacies.
 - The Culture window (`Alt+T`) is read: the culture, its tabs, then on Traditions and Pillars its ethos, each pillar
   and each tradition with its description on `Space`; on Innovations the eras, the current fascination and spread,
   then each innovation under its group (`Ctrl+Up` and `Ctrl+Down` move between groups); the culture's head last.

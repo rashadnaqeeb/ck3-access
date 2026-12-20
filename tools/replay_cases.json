@@ -529,5 +529,17 @@
     "tab ctrl+down",
     "tab ctrl+down down",
     "tab ctrl+down down space"
+  ],
+  "game.dynasty_house": [
+    "tab",
+    "shift+tab",
+    "shift+tab space",
+    "tab down down down down down",
+    "tab end",
+    "fail:dynasty_house"
+  ],
+  "game.dynasty_house_relations": [
+    "tab",
+    "shift+tab"
   ]
 }

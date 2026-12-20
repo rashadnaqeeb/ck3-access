@@ -2438,3 +2438,12 @@ Five things that were rules without a tool behind them.
   are tooltipwidgets on their boxes; the ethos is an icon button beside its name), and a heading's text that holds
   a text ("Traditions" holds "5/6": `texts_under` stops at the outer text, so `every_where`) gives that text as the
   region's first row. Modelled (`app/culture.cpp`), the culture's head a stop of its own. LIVE: both tabs.
+
+## 2026-12-20: the House window
+
+- Modelled (`app/dynasty_house.cpp`) with the tree reader. Its first reading showed three faults of the reader,
+  now fixed: a box of many words with one portrait took the dynasty's name as the head's caption (a caption is now
+  the box's only text); a name beside Customize House became one row named by the name and pressing Customize (the
+  one-text rule now allows one wordless button only before the text, as the culture's ethos icon is); the head's
+  coat of arms was lost inside the portrait's own box (its coats are now read after the person; reading the whole
+  box re-read a holy order leader's opinion as a row of its own, caught by the replay). LIVE: both tabs.

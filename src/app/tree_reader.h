@@ -8,11 +8,12 @@
 //    ending in a colon joined to what follows: "Divergence: 37%"), its tooltip (on the entry's first widget that has
 //    one, often the box: a tooltipwidget) on Space, Enter its button; an entry with a portrait is read down instead;
 //  - a box of exactly two texts (and empty spacers) is one row ("Marriage Type, Monogamous");
-//  - a box whose only words are one text, with no button that has words, is one row with the box's tooltip (a
-//    culture's pillar: an icon and its name, the tooltip on the box; its ethos: an icon button and its name);
+//  - a box whose only words are one text, with no button or one wordless button before the text, is one row with the
+//    box's tooltip (a culture's pillar: an icon and its name, the tooltip on the box; its ethos: an icon button and
+//    its name; not a name with Customize House after it);
 //  - a heading's text with a text inside it ("Traditions" with "5/6"): that text is the region's first row;
 //  - a row of wordless icons is read icon by icon by tooltip, under `icon_row_caption`'s words when it gives some;
-//  - a portrait with words beside it that are not on a button is a person under those words ("Head of Faith"); a
+//  - a portrait with one text beside it that is not on a button is a person under that text ("Head of Faith"); a
 //    portrait's own box is a person;
 //  - any other box of several texts is read as the window's rows read it (WindowRows::add_part).
 // Call begin() at the top of each render, read() for each part, finish() after the last.
@@ -44,6 +45,7 @@ class TreeReader {
   bool heading(core::GraphBuilder& b, Widget w, const std::string& words);
   void icons(core::GraphBuilder& b, Widget box);
   static bool holds_caption(Widget box, Widget portrait);
+  static bool icon_then_words(Widget box);
   void person(core::GraphBuilder& b, Widget box, Widget portrait);
   static bool is_icon_row(Widget box);
   static bool is_entry_list(Widget box);

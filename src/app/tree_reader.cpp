@@ -21,8 +21,11 @@ void TreeReader::read(core::GraphBuilder& b, Widget box) {
   if (game::is_portrait(box)) return;
   const std::vector<Widget> portraits = game::portraits_under(box);
   if (portraits.size() == 1 && holds_caption(box, portraits.front())) { person(b, box, portraits.front()); return; }
-  if (portraits.size() == 1 && game::parent(portraits.front()) == box) {   // a portrait's own box (a holy order's
-    rows_.add_person(b, portraits.front(), box);                           // leader): their opinion is in it
+  if (portraits.size() == 1 && game::parent(portraits.front()) == box) {
+    // a portrait's own box (a holy order's leader): their opinion is in it; then a coat of arms beside them (the
+    // House window's dynasty head)
+    rows_.add_person(b, portraits.front(), box);
+    for (Widget coat : game::all_where(box, [](Widget w) { return game::is_coat_of_arms(w); })) rows_.add_tip(b, coat);
     return;
   }
   if (said_elsewhere && said_elsewhere(box)) { for (Widget t : game::texts_under(box)) b.note_reference(t); return; }
@@ -32,8 +35,7 @@ void TreeReader::read(core::GraphBuilder& b, Widget box) {
     return;
   }
   if (is_label_pair(box)) { entry(b, box); return; }
-  if (!game::is_text(box) && game::texts_under(box).size() == 1 &&
-      !game::first_where(box, [](Widget w) { return game::is_button(w) && !game::texts_under(w).empty(); })) {
+  if (!game::is_text(box) && game::texts_under(box).size() == 1 && icon_then_words(box)) {
     entry(b, box);
     return;
   }
@@ -98,12 +100,31 @@ void TreeReader::icons(core::GraphBuilder& b, Widget box) {
 // A person's box: the portrait, and beside it the words that say who they are here and their buttons.
 // (words of their own: not in their portrait's box, not a number, not on a button: a holy order's name is on the
 // order's button beside its leader)
+bool TreeReader::icon_then_words(Widget box) {
+  // its one text, and at most one button, with no words, before it (the ethos's icon; not Customize House after the
+  // house's name, nor a coat of arms)
+  const Widget text = game::texts_under(box).front();
+  const auto buttons = game::all_where(box, [](Widget w) { return game::is_button(w); });
+  if (buttons.empty()) return true;
+  if (buttons.size() > 1 || !game::texts_under(buttons.front()).empty() || game::is_coat_of_arms(buttons.front()))
+    return false;
+  for (Widget p = text; p && p != box; p = game::parent(p))
+    for (Widget k : game::shown_children(game::parent(p))) {
+      if (k == p) break;
+      if (k == buttons.front() || game::is_under(buttons.front(), k)) return true;
+    }
+  return false;
+}
+
 bool TreeReader::holds_caption(Widget box, Widget portrait) {
+  // exactly one such text: a box of several is a part about someone, not their caption (the House window's
+  // dynasty, with its head's portrait among its words)
+  int captions = 0;
   for (Widget t : game::texts_under(box)) {
     if (game::is_under(t, game::parent(portrait)) || core::is_number(said(t)) || said(t).empty()) continue;
-    if (!game::first_where(box, [t](Widget w) { return game::is_button(w) && game::is_under(t, w); })) return true;
+    if (!game::first_where(box, [t](Widget w) { return game::is_button(w) && game::is_under(t, w); })) ++captions;
   }
-  return false;
+  return captions == 1;
 }
 
 void TreeReader::person(core::GraphBuilder& b, Widget box, Widget portrait) {

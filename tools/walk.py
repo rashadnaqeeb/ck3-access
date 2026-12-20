@@ -148,6 +148,11 @@ INGAME = [
     # the Culture window (Alt+T), each tab (the window keeps its tab)
     ("game.culture", ["key alt+t", "wait culture", "enter Traditions and Pillars@tabs"], "culture", []),
     ("game.culture_innovations", ["key alt+t", "wait culture", "enter Innovations (Early Medieval)@tabs"], "culture", []),
+    # the House window (the player's house, from their character window), each tab (the window keeps its tab)
+    ("game.dynasty_house", ["key f1", "wait character_window", "enter House Briain", "wait dynasty_house",
+                            "enter Dynasty@tabs"], "dynasty_house", []),
+    ("game.dynasty_house_relations", ["key f1", "wait character_window", "enter House Briain", "wait dynasty_house",
+                                      "enter House Relations, 0@tabs"], "dynasty_house", []),
     # a council seat's candidates (Enter on a seat's Appoint): the councillor, then the list with each one's Assign
     ("game.potential_councillor", ["key f4", "wait council", "enter Appoint a Chancellor@council",
                                    "wait potential_councillor"], "potential_councillor", []),

@@ -41,6 +41,12 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
 13. **A county's holding tabs are named "Holding 2", "Holding 3"**, the chosen one by the holding's name. The game
     shows only an icon of the holding's type on them, with no tooltip (it is commented out in its file). Naming
     each by its barony would mean reading the game's data rather than the screen; say if that is wanted.
+14. **A list entry's own button is the character table's last column, with no heading** (a council seat's
+    candidates: Assign, Swap, Recruit). `Enter` on the name still does what clicking the name does. The other choice
+    was `Enter` on the name pressing Assign; the column keeps both.
+15. **A doctrine reads as its kind then its value, joined by the list comma** ("Marriage Type, Monogamous"), as the
+    Faith window prints the two on two lines; a label the game ends with a colon is joined with a space instead
+    ("Divergence: 37%").
 
 ## Open questions
 
