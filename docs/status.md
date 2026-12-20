@@ -175,6 +175,14 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   as the window's rows read it; the regiments' grid built whole, each regiment one row named by its type (the
   tile's tooltip widget, "Light Footmen") whose Enter opens the regiment's window. Driven on both tabs, a regiment
   opened; in the in-game walk. NOT SEEN: the provincial armies tab, many regiments, event and hired troops.
+- The Inventory window (Mac, 2026-12-20, `app/inventory.cpp`; CInventoryView): stops for the slots (the
+  Antiquarian as a person or the empty position; a slot a row: its name, the artifact in it named by its tooltip's
+  second line, "New 1" from the slot's badge, its years; Unequip; then the buttons under them) and the artifacts (the
+  kind tabs named by their tooltips with their counts, the sort order, the dropdown as "Sort by" in the game's word,
+  each artifact a region: one row of its name, kind, Equipped or New, years, Enter its card, then its buttons).
+  Driven with three artifacts made by the game's debug events (debug.0301, 307, 317): a slot pressed (the list
+  filtered to it), an artifact equipped, Court Artifacts; in the in-game walk (a sword made the same way). NOT SEEN:
+  an Antiquarian appointed, claims listed, a court's artifacts listed, Reforge, Destroy and Details pressed.
 - The Knights window (Mac, 2026-12-20, `app/knights.cpp`; CKnightsView): stops for the head (the tree reader: the
   accolade slots named by their tooltips, the knight cap and effectiveness as two rows, Invite Knights,
   Permissions), the list (its heading and count the context; the fixedgridbox built whole; each person a region:

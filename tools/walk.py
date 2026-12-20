@@ -179,6 +179,15 @@ INGAME = [
     # the levies and a regiment of men-at-arms (Enter on their rows in Your Armies)
     ("game.levy", ["key f3", "wait military", "enter Your Armies@tabs", "enter Levies@armies", "wait levy"],
      "levy", []),
+    # the inventory (Inventory in the character window) with a sword made by the game's debug event, then with the
+    # sword equipped (the walk save has no artifacts)
+    ("game.inventory", ["console event debug.0301", "wait event:character_event", "enter So soft! So smooth!@options",
+                        "key f1", "wait character_window", "enter Inventory@actions", "wait inventory"],
+     "inventory", []),
+    ("game.inventory_equipped", ["console event debug.0301", "wait event:character_event",
+                                 "enter So soft! So smooth!@options", "key f1", "wait character_window",
+                                 "enter Inventory@actions", "wait inventory", "enter Fine Sword@artifacts"],
+     "inventory", []),
     # the knights (Knights and Accolades in Your Armies), then with its Permissions panel open
     ("game.knights", ["key f3", "wait military", "enter Your Armies@tabs", "enter Knights and Accolades@armies",
                       "wait knights"], "knights", []),

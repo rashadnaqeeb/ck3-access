@@ -1,5 +1,10 @@
 # Unreleased
 
+- The Inventory window (Inventory in the character window) is read: the Antiquarian, then each slot as one line
+  ("Weapon, Fine Sword", "Crown, New 1") with Unequip after a filled one, then Court Artifacts, My Claims and
+  Commission Artifact. Tab reaches the artifacts: the tabs by kind with their counts, the sort ("Sort by"), and each
+  artifact as one line ("Fine Sword, Weapon, 60 years, Equipped"; `Enter` equips it, `Space` gives its details),
+  then its buttons; `Ctrl+Up` and `Ctrl+Down` move from artifact to artifact.
 - The Knights window (`Enter` on Knights and Accolades in the Military window) is read: the accolade slots, how many
   knights you may have and their effectiveness, Invite Knights and Permissions; then everyone who could serve, each
   with their prowess and Force, Allow and Forbid (the one in force said as selected), `Ctrl+Up` and `Ctrl+Down`

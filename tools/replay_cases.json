@@ -406,6 +406,22 @@
     "tab tab down down down down down down space",
     "fail:military"
   ],
+  "game.inventory": [
+    "tab",
+    "down",
+    "down space",
+    "down enter",
+    "tab down down down down down down down down down down",
+    "tab end up up up enter",
+    "tab ctrl+down",
+    "fail:inventory"
+  ],
+  "game.inventory_equipped": [
+    "shift+tab",
+    "shift+tab down down down down down",
+    "shift+tab down down down down down down enter",
+    "ctrl+up"
+  ],
   "game.knights": [
     "tab",
     "tab ctrl+down",

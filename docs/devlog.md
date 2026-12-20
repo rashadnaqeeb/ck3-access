@@ -2470,3 +2470,16 @@ Five things that were rules without a tool behind them.
   reader took them as a button and a text). LIVE: Forbid then Allow on Earl Rögnvaldr, each read back as selected;
   Permissions opened (focus to its Close) and closed (focus back on Permissions). The replay was unchanged by the
   reader changes except for the new view's question.
+
+## 2026-12-20: the Inventory window
+
+- Modelled (`app/inventory.cpp`). The walk save has no artifacts: `effect create_artifact_crown_effect = {...}`
+  through the console probe reported success and made nothing, and the weapon effect FAULTED inside the probe
+  (signal 11 at 0x0, caught; the game kept running). The game's debug events make them: `event debug.0301` (a
+  sword), `debug.307`, `debug.317` (a brooch and a crown), each an event whose one option is "So soft! So smooth!".
+  The walk's two inventory scenarios fire debug.0301. An empty Antiquarian's portrait tooltip names the position
+  as if it were a person ("Antiquarian", "Court Position"): the unknown head's glow (`portrait_unknown_head_small_glow`)
+  is what says the position is empty. A filled slot's button tooltip starts with the artifact's kind, its name second.
+  LIVE: Crown pressed (the list showed the crown alone, its tab selected), the sword equipped (its card pressed in,
+  "Equipped"; the slot "Weapon, Fine Sword" with Unequip after it), Court Artifacts (its title and the game's
+  words for a ruler without a royal court).
