@@ -2672,4 +2672,7 @@ Five things that were rules without a tool behind them.
   also joined the Dynasty tab's "Dynasty Legacies" to its next line and changed the faith's holy sites.
 - Surveyed and left to the fallback: Select new Commander (the shared character table, its sort and filters),
   Designate Heir (disabled for the walk save's ruler: no Absolute Crown Authority).
+- Grant Titles and Revoke Title moved to TreeReader the same way (`app/title_pick_windows.cpp`). LIVE in the walk:
+  "New Domain Size: 3/5" one row (two before), the acceptance chance named by its box ("Acceptance Chance: -73%,
+  0%"; it was "0%").
 

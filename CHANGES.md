@@ -1,5 +1,7 @@
 # Unreleased
 
+- Grant Titles and Revoke Title read the new domain size on one line ("New Domain Size: 3/5") and name the chance
+  of acceptance ("Acceptance Chance: -73%, 0%"; `Space` the reasons).
 - The army window names its numbers: "Monthly Attrition: 0%", "Supplies: 180/180", "Commander Advantage: 19", the
   commander read as a person with their opinion, and the army's soldier count with its breakdown on `Space`.
 - Create Men-at-Arms Regiment (from the military window) is read: each kind of regiment one choice with its cost
