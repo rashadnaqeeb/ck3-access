@@ -396,5 +396,18 @@
   "game.intrigue_puppets": [
     "tab",
     "tab down down"
+  ],
+  "game.military": [
+    "down",
+    "tab",
+    "tab tab",
+    "tab tab down down down down",
+    "tab tab down down down down down down enter",
+    "fail:military"
+  ],
+  "game.military_mercenaries": [
+    "tab tab",
+    "tab tab down down down down",
+    "tab tab down down down down space"
   ]
 }

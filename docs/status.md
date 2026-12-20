@@ -170,6 +170,12 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   in-game walk. NOT SEEN: a hostile scheme with agents, the agent picker, discovered schemes, hooks and secrets to
   blackmail or expose, a countermeasure chosen. The puppets' interaction counts are bare numbers (their names are
   in tooltip widgets the mod does not read).
+- The Military window (Mac, 2026-12-20, `app/military.cpp`; CMilitaryView): stops for the window's buttons, the
+  tabs (found as a box of `tab_name` buttons: the Mercenaries tab's chosen state is not a pressed-in one), the tab
+  as the window's rows read it; the regiments' grid built whole. Driven on both tabs; in the in-game walk. NOT
+  SEEN: a regiment's type (only in a tooltip widget: the tile says soldiers, cost, size), the provincial armies tab,
+  many regiments, event and hired troops, the levy, knights and regiment windows modelled.
+- The Factions window (F8) is read by the fallback: the walk save has no faction to model it from.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

@@ -24,6 +24,7 @@ void register_screens(core::ScreenManager& screens) {
   register_council(screens);
   register_court(screens);
   register_intrigue(screens);
+  register_military(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

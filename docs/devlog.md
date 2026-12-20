@@ -2298,3 +2298,13 @@ Five things that were rules without a tool behind them.
   now only within the box around the box that holds it). No other screen's reading changed (the replay).
 - In the in-game walk (51 of 51, recorded); the replay recorded after the diff was read.
 
+## 2026-12-20: the Military window
+
+- Modelled (`app/military.cpp`): three stops and the window's rows. The Mercenaries tab's chosen state is not a
+  pressed-in state the mod reads (the Your Armies tab's is), so the tabs are found as a box of buttons each holding
+  a `tab_name` text, not by a pressed button: by a pressed button the Mercenaries sub-tabs were taken for the tabs.
+  LIVE on both tabs. The army and dialog walk scenarios now raise the armies through the modelled window.
+- The Factions window is left to the fallback: the walk save has no faction (only "There are no Factions targeting
+  you").
+- In the in-game walk (53 of 53, recorded).
+

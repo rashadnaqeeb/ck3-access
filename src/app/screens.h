@@ -24,6 +24,7 @@ void register_realm(core::ScreenManager& screens);                 // realm.cpp
 void register_council(core::ScreenManager& screens);               // council.cpp
 void register_court(core::ScreenManager& screens);                 // court.cpp
 void register_intrigue(core::ScreenManager& screens);              // intrigue.cpp
+void register_military(core::ScreenManager& screens);              // military.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp

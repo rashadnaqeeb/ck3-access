@@ -137,6 +137,9 @@ INGAME = [
     ("game.intrigue", ["key f7", "wait intrigue", "enter Schemes@tabs"], "intrigue", []),
     ("game.intrigue_hooks", ["key f7", "wait intrigue", "enter Hooks and Secrets@tabs"], "intrigue", []),
     ("game.intrigue_puppets", ["key f7", "wait intrigue", "enter Puppets@tabs"], "intrigue", []),
+    # the military window (F3): Your Armies, then Mercenaries (the window keeps its tab)
+    ("game.military", ["key f3", "wait military", "enter Your Armies@tabs"], "military", []),
+    ("game.military_mercenaries", ["key f3", "wait military", "enter Mercenaries@tabs"], "military", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["key escape"], "pause_menu", []),
     ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),
@@ -149,11 +152,11 @@ INGAME = [
      "character_filters", []),
     # the army window with the map as its last Tab-stop, on the army's barony with March here: armies raised from the
     # Military window (last: the raised army stays until the walk leaves without saving)
-    ("game.army_window", ["key f3", "wait surface:windows_layer/military_view", "enter Raise All Armies@rows"],
+    ("game.army_window", ["key f3", "wait military", "enter Your Armies@tabs", "enter Raise All Armies@military"],
      "army_window", []),
     # a small dialog (CGameDialog, found by the game's own list of them): Disband Army on the army just raised (the walk
     # leaves without saving; Escape is the dialog's Cancel)
-    ("game.dialog", ["key f3", "wait surface:windows_layer/military_view", "enter Raise All Armies@rows",
+    ("game.dialog", ["key f3", "wait military", "enter Your Armies@tabs", "enter Raise All Armies@military",
                      "wait army_window", "enter Disband Army@rows"], "dialog:basic_confirmation_popup", []),
     # Grant Titles for a courtier (Toirdelbach, the third of the Courtiers table), its map open on the capital barony
     ("game.grant_titles", ["key f1", "wait character_window", "row Courtiers@tabs"] + ["key down"] * 7 +

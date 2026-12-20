@@ -32,6 +32,9 @@
 - In the windows the mod reads, a number shown beside a picture is now named by the game's tooltip for it ("Number
   of Weak Hooks, 0", "Total Tax, 0.0"), and a button or check box named only by such a tooltip is no longer left
   out.
+- The Military window (`F3`) has three stops: its own buttons (Automated Armies, Raise All Armies, Disband All),
+  the tabs, then the tab, with labels and their numbers read together ("Men-at-Arms: 1/5", "Monthly Maintenance:
+  Gold -0.4") and every men-at-arms regiment listed.
 - Fix: an icon's name is no longer said twice when the game writes the same word just before the icon ("in exchange
   for Gold", not "Gold Gold").
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.
