@@ -38,6 +38,9 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
     buttons the fallback calls "selected". An empty position's tasks (which cannot be given) are left out.
 12. **The mod shows the court cards' Fire, Replace and Toggle Automation** by running the card's mouse-over state,
     as it does the character window's own buttons. The cards look hovered on screen while the window is open.
+13. **A county's holding tabs are named "Holding 2", "Holding 3"**, the chosen one by the holding's name. The game
+    shows only an icon of the holding's type on them, with no tooltip (it is commented out in its file). Naming
+    each by its barony would mean reading the game's data rather than the screen; say if that is wanted.
 
 ## Open questions
 
