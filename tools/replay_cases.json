@@ -432,6 +432,36 @@
     "end up enter",
     "fail:knights"
   ],
+  "game.ledger": [
+    "tab",
+    "tab tab",
+    "tab tab right right",
+    "tab tab down down right",
+    "tab tab up right",
+    "tab tab up right enter",
+    "tab tab enter",
+    "tab tab end",
+    "fail:ledger"
+  ],
+  "game.ledger_characters": [
+    "tab tab",
+    "tab tab down down down down down down down down down down down down",
+    "tab tab right right right right right"
+  ],
+  "game.ledger_counties": [
+    "tab tab right right right right right right right right right right"
+  ],
+  "game.ledger_holdings": [
+    "tab tab right right right right right right"
+  ],
+  "game.ledger_artifacts": [
+    "tab tab right right right"
+  ],
+  "game.ledger_filters": [
+    "down down",
+    "enter",
+    "escape"
+  ],
   "game.message_settings": [
     "tab",
     "tab tab",

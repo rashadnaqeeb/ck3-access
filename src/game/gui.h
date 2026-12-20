@@ -97,6 +97,9 @@ int grid_columns(Widget w);         // how many entries it puts side by side; 0 
 // (its data model's entry is row * columns + column for a grid filled row by row). Only the entries in view.
 struct GridItem { int column = 0, row = 0; Widget widget = nullptr; };
 std::vector<GridItem> grid_items(Widget grid);
+// How many columns and rows the grid's whole list fills, built or not ({0, 0} when it is empty; a list of one
+// column: its length). Empty where the binding cannot say (Windows, for now).
+std::optional<std::pair<int, int>> grid_extent(Widget grid);
 // CHANGES THE GAME'S WIDGET: makes a grid that builds only the entries in view (a fixedgridbox) build every entry,
 // as a dynamicgridbox does, from its next update on (the game builds them a frame later; nothing else changes: the
 // window looks the same, the entries out of view are clipped). For a list short enough to have whole (the decisions

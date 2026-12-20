@@ -206,6 +206,16 @@ INGAME = [
                                   "focus Knight Permissions@permissions"], "knights", []),
     ("game.men_at_arms", ["key f3", "wait military", "enter Your Armies@tabs", "enter Light Footmen@armies",
                           "wait men_at_arms"], "men_at_arms", []),
+    # the ledger (Shift+F1): a list of two lines an entry (the wars), one with numbers under no heading (the
+    # counties), one whose numbers are named by their own tooltips (the holdings), one of a single line (the
+    # artifacts), the characters (the window keeps its tab), then the filters open
+    ("game.ledger", ["key shift+f1", "wait ledger", "enter Ongoing Wars@tabs"], "ledger", []),
+    ("game.ledger_characters", ["key shift+f1", "wait ledger", "enter Characters@tabs"], "ledger", []),
+    ("game.ledger_counties", ["key shift+f1", "wait ledger", "enter Counties@tabs"], "ledger", []),
+    ("game.ledger_holdings", ["key shift+f1", "wait ledger", "enter Holdings@tabs"], "ledger", []),
+    ("game.ledger_artifacts", ["key shift+f1", "wait ledger", "enter Artifacts@tabs"], "ledger", []),
+    ("game.ledger_filters", ["key shift+f1", "wait ledger", "enter Ongoing Wars@tabs", "enter Toggle Filters@tools",
+                             "focus Close@filters"], "ledger", ["enter Close@filters"]),
     # the message settings (Ctrl+Shift+M), each tab (the window keeps its tab); the log with the messages of the
     # message sent about the player (the walk save's log is empty; the message comes as a toast first)
     ("game.message_settings", ["key ctrl+shift+m", "wait message_settings", "enter Settings@window"],

@@ -1014,3 +1014,38 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   portraits and coats of arms. A message sent by the console's `send_interface_message` lands in it at once, the
   game paused; the walk save's log is empty.
 
+## The Ledger (LIVE 2026-12-20, Mac, the walk save; the .gui in build/research/ledger.md)
+
+- `ledger_window` in `middle` (CLedgerWindow). The bookmarks are unnamed buttons, each holding `tab_icon_texture`,
+  named only by their tooltips. A tab's list is the fixedgridbox `gridbox` (one shown at a time); the toolbar's sort
+  is `sort_buttons` > `sort_options` (a dropdown whose active item holds the `sort_order` button); the filters are
+  the child window `ledger_filter_window` (its dropdowns are named `sort_options` too).
+- The sort icons over the list are named by what they sort, and the game sorts by the name
+  (`LedgerWindow.SortBy(PdxGuiWidget.GetName)`); their tooltip is "Sort by" and the text of `sort_l_<name>`, which
+  holds concept links (`[gold|e]`): the mod evaluates `[Localize('sort_l_<name>')]` as the game does. The icon over
+  the column sorted shows a box of two icons (`ledger_sort_icon`).
+- The lists' lengths (the podium button's number): 6 wars, 410 artifacts, 42,303 characters, 7,298 houses, 7,040
+  holdings, 6,697 counties, 1,842 duchies, 104 faiths, 255 cultures, 21 known killers. Never built whole.
+- Screen positions: an entry is two lines (a war's casus belli, sides and length over its numbers; a character's
+  name, skill, age and place over theirs), or one (an artifact). The numbers stand under the sort icons: centred
+  ones up to 15 pixels left or right of the icon's position, a wide cell's number up to 74 right of it (a war's
+  soldiers, after the side's coat of arms). Numbers under no icon (a county's districts) stand between. A holding's
+  headings are a row of their own in another order and do not stand over its numbers (Tax at 1060 over Loot's cell;
+  the cells some 60 pixels right), and each number has its own icon: named by their tooltips (value breakdowns,
+  whose first line names them: "Total Tax: +10.4").
+- Two cells are the game's placeholders: the Rich characters' prosperity "dev", the counties' "+2.2" (its tooltip
+  names it "Prosperity").
+- An entry's own button is the entry itself (a war) or its first child button; Enter on a war opened its overview
+  (LIVE).
+
+## A grid's whole list (read statically and LIVE 2026-12-20, Mac)
+
+- `SGridBoxDataHandler::Update` asks the data model for its size (vtable +0x30: columns and rows as one CVector<int,
+  2>) and calls `CPdxGuiGridBox::SetForcedMaxSlotsUsed` with each less one: +0x3e8 holds the last slot of the whole
+  list (two ints, stored swapped as the items' slots are when +0x3f1 is set), +0x3f0 the byte saying it was forced.
+  With no data model, `RecalcCurrentMaxSlotsUsed` keeps there the largest slot built. `game::grid_extent`; checked by
+  `core rowcheck` (every grid's built entries inside it, a grid that builds all of them filling it exactly; 0x3d8
+  in its place failed). A fixedgridbox's scroll bar runs from its first row at the top of the view to its last at
+  the bottom: `scroll_grid_centre` puts an entry in the middle of the rows built (LIVE: Down through 17 of 42,303
+  characters and back).
+

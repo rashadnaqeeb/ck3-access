@@ -158,6 +158,9 @@ void scroll_into_view(Widget w);
 // the grid has built a widget for it (gui.h, is_grid): by the scroll bar, as far down as the entry's row is down
 // the list.
 void scroll_grid_to(Widget grid, int index, int count);
+// CALLS THE ENGINE: the same, with entry `index` in the middle of the view (the rows in view counted from those the
+// grid has built), so the entries around it are built too: a list too long to build whole, read where it is.
+void scroll_grid_centre(Widget grid, int index, int count);
 
 // Whether a text already ends in punctuation of its own (in any of the game's languages).
 bool ends_sentence(const std::string& text);

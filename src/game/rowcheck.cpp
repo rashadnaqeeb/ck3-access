@@ -135,7 +135,7 @@ void map_tables(Report& r) {
 void widgets(Report& r) {
   const binding::Layout& at = binding::table().at;
   int count = 0, unnamed_class = 0, frames = 0, bad_frames = 0, pressed = 0, grids = 0, bad_grids = 0;
-  int in_view = 0, bad_in_view = 0, placed = 0, unplaced = 0, off_screen = 0, texts = 0;
+  int in_view = 0, bad_in_view = 0, extents = 0, bad_extents = 0, placed = 0, unplaced = 0, off_screen = 0, texts = 0;
   // Every picture names the same one allocator: a picture's place that is wrong by even 8 bytes reads something else
   // there (the frame alone is small whatever is read).
   int sprites = 0, bad_sprites = 0, bad_pressed = 0;
@@ -174,6 +174,22 @@ void widgets(Report& r) {
       if (cols < -1 || cols > 1000 || items > 100000) ++bad_grids;
       unsigned char only = 0;
       if (read(w, at.grid_in_view_only, &only)) { only > 1 ? ++bad_in_view : only ? ++in_view : 0; }
+      // The whole list's extent holds every entry built, in no more columns than the grid puts side by side: a wrong
+      // place reads a slot short of them, or nonsense.
+      if (const std::optional<std::pair<int, int>> ext = grid_extent(w)) {
+        ++extents;
+        // nor more columns than the grid puts side by side
+        // and a grid that builds every entry fills exactly the slots it built
+        const std::vector<GridItem> built = grid_items(w);
+        int max_col = -1, max_row = -1;
+        for (const GridItem& gi : built) { max_col = std::max(max_col, gi.column); max_row = std::max(max_row, gi.row); }
+        const bool whole = !only && !built.empty();
+        if (cols > 0 && ext->first > cols) ++bad_extents;
+        else if (max_col >= ext->first || max_row >= ext->second) ++bad_extents;
+        else if (whole && (ext->first != max_col + 1 || ext->second != max_row + 1)) ++bad_extents;
+      } else if (binding::known(at.grid_max_slot)) {
+        ++bad_extents;
+      }
     }
     if (!hidden(w)) {
       const auto [x, y] = screen_position(w);
@@ -195,6 +211,9 @@ void widgets(Report& r) {
   r.check(bad_pressed == 0, "pressed in", std::to_string(pressed) + " buttons with a pressed-in state, " +
                                             std::to_string(bad_pressed) + " not 0 or 1");
   r.check(grids == 0 || bad_grids == 0, "grids", std::to_string(grids) + " grids, " + std::to_string(bad_grids) + " implausible");
+  if (!binding::known(at.grid_max_slot)) r.skipped("grid extent", "not bound");
+  else r.check(extents > 0 && bad_extents == 0, "grid extent", std::to_string(extents) + " grids' whole lists, " +
+                                                                  std::to_string(bad_extents) + " short of what they built or implausible");
   if (!binding::known(at.grid_in_view_only)) r.skipped("grid in view only", "not bound");
   else r.check(bad_in_view == 0, "grid in view only", std::to_string(in_view) + " of " + std::to_string(grids) +
                                                           " build only what is in view, " + std::to_string(bad_in_view) + " not 0 or 1");

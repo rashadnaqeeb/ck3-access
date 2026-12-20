@@ -2501,6 +2501,28 @@ Five things that were rules without a tool behind them.
   took focus. The houses panel ("2 Houses") is a child window of the House window (`houses_list`), read by the
   sweep until now; it is a stop of the House model, with focus.
 
+## 2026-12-20: the Ledger; a grid's whole list
+
+- Researched by an agent from the .gui file (build/research/ledger.md), then modelled (`app/ledger.cpp`). The
+  fallback read the wars as "6 months, Invasion, Norway, England, 58, 4.7K, 0, 2.9K, 0", the numbers unnamed and
+  the sort icons silent. Now a table: headings from `sort_l_<icon's name>`, the numbers matched to them by screen
+  position. Logged positions first (LIVE): the characters' Gold heading at x 1278 and its 2037 at 1279; a war's
+  Total Losses at 1060 and its 58 at 1091; the counties' Total Levies at 1294 and its 1K at 1279, its districts (9 at
+  1339) under no heading. First rule (the last heading left of a number) put the districts under Levies and the
+  levies under Loot; the rule now: the nearest heading within 20 pixels, else the heading left of it when no other
+  number of the entry is nearer it; the rest are cells named by their tooltips. The holdings' headings stand some 60
+  pixels left of their cells and in another order: their numbers are named by tooltips alone ("Total Tax: +10.4",
+  "Control Level 4 (70/100)").
+- The characters' list is 42,303 long. The Character Finder with every character (Relation: All) showed what a
+  table of all of them costs: 1.7 to 3.3 seconds a key against 0.4 on the hub; `sample` put the time in the graph's
+  building (ControlId hashing, edges). So the Ledger's rows are the entries built, and the game's list is scrolled
+  to keep focus in their middle. That needs the list's length: `CPdxGuiGridBox`+0x3e8 (`SetForcedMaxSlotsUsed`,
+  read whole; binding `grid_max_slot`, `game::grid_extent`, `core rowcheck`'s "grid extent": 377 grids pass; 0x3e0
+  and 0x3f0 failed it, and 0x3d8 passed until the check also asked a grid that builds every entry to fill it
+  exactly). LIVE: Down from the first character to the 17th and back, each row read; Enter on a war opened its
+  overview; Enter on Total Losses sorted and said "Sort by: Descending"; the filters opened with focus and closed
+  back to Toggle Filters.
+
 ## 2026-12-20: Message Settings
 
 - Modelled (`app/message_settings.cpp`): the fallback read every kind's dropdown after the first as "unlabelled" and

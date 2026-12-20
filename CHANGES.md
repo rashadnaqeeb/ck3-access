@@ -1,6 +1,13 @@
 # Unreleased
 
 - Windows: the mod runs on game version 1.21.2 (it was off there since the patch).
+- The Ledger (`Shift+F1`) is read: its tabs, then each tab's own controls (Toggle Filters, the tabs within it, its
+  check boxes, "Sort by" and the order), then the list as a table. Each entry's row says what it is ("Invasion,
+  Norway, England, 6 months"; a character's name, then their skill, age and place in the list); `Right` steps through
+  its numbers, each named by the column it stands under ("Total Losses, 58"), then Add to Favorites and its other
+  buttons; `Enter` opens it. `Up` from the first entry reaches the column headings, where `Enter` sorts by one. The
+  list scrolls as you move through it, however long it is. The filters open with focus in them, and focus returns to
+  Toggle Filters when they close.
 - Message Settings (`Ctrl+Shift+M`) is read as a table: each kind of message under its group ("Character (10)";
   `Ctrl+Up` and `Ctrl+Down` move between groups) is its dropdown ("New Heir, combo box, Toast"), and `Right` reaches
   its Pause check box. The search field comes first, Reset to Default and Apply Changes last. The Message Log tab

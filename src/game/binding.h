@@ -291,6 +291,7 @@ struct Layout {
   size_t grid_items = kUnknown;             // CPdxGuiGridBox: the entries it has built, 16 bytes each: a slot, a widget
   size_t grid_item_count = kUnknown;        // int
   size_t grid_flip = kUnknown;              // bool: `flipdirection`, the slot's two numbers stored the other way round
+  size_t grid_max_slot = kUnknown;          // CVector<int, 2>: the last slot its whole list fills (stored as the items' slots)
   // CPdxGuiTooltip, as a widget answering a tooltip event fills it in
   size_t tooltip_size = kUnknown;           // room to give one on the stack
   size_t tooltip_text = kUnknown;           // pointer to the text object

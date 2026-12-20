@@ -432,4 +432,34 @@ void scroll_grid_to(Widget grid, int index, int count) {
   }
 }
 
+void scroll_grid_centre(Widget grid, int index, int count) {
+  if (!is_widget(grid) || !is_grid(grid) || count <= 0 || index < 0 || index >= count) return;
+  const int columns = std::max(1, grid_columns(grid));
+  const int rows = (count + columns - 1) / columns, row = index / columns;
+  // the rows in view: those the grid has built, less the one cut at an edge
+  int lo = -1, hi = -1;
+  for (const GridItem& i : grid_items(grid)) {
+    if (lo < 0 || i.row < lo) lo = i.row;
+    if (hi < 0 || i.row > hi) hi = i.row;
+  }
+  const int in_view = lo < 0 ? 1 : std::max(1, hi - lo);
+  if (rows <= in_view) return;
+  const int top = std::clamp(row - in_view / 2, 0, rows - in_view);
+  int guard = 0;
+  for (Widget p = parent(grid); p && guard < 80; p = parent(p), guard++) {
+    if (!is_scroll_area(p)) continue;
+    Widget bar = nullptr;
+    for (Widget k : children(p)) {
+      if (hidden(k) || !is_slider(k)) continue;
+      if (!bar || name(k) == "vertical_scrollbar") bar = k;
+    }
+    if (!bar) return;
+    // the bar's range runs from the first row at the top of the view to the last at its bottom
+    const SliderRange r = slider(bar);
+    const float share = static_cast<float>(top) / static_cast<float>(rows - in_view);
+    set_slider(bar, r.min + (r.max - r.min) * share);
+    return;
+  }
+}
+
 }  // namespace ck3::game

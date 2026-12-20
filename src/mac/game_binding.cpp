@@ -98,6 +98,11 @@ void layout(Layout& at) {
   at.grid_items = 0x3d0;             // [CPdxGuiGridBox::GetItem(CVector<int, 2> const&) const]
   at.grid_item_count = 0x3dc;        // [CPdxGuiGridBox::GetItem(CVector<int, 2> const&) const]
   at.grid_flip = 0x3f1;              // [CPdxGuiGridBox::ItemAtSlot(CVector<int, 2> const&) const]
+  // The last slot the grid's list fills, whether or not it has built it: SetForcedMaxSlotsUsed (read whole 2026-12-20;
+  // called by SGridBoxDataHandler::Update with the data model's size less one, each number) stores it at +0x3e8 as
+  // two ints, swapped as the items' slots are when +0x3f1 is set, and sets the byte +0x3f0; with no data model,
+  // RecalcCurrentMaxSlotsUsed (read whole) keeps there the largest slot of the entries built. {-1, -1}: none.
+  at.grid_max_slot = 0x3e8;          // [CPdxGuiGridBox::SetForcedMaxSlotsUsed(CVector<int, 2> const&)]
   // The front end, read whole 2026-11-19. Nothing here is called: five members read through the fault guard, the
   // idler's class checked by its type information before anything is read through it. The current idler: the one
   // UpdateOneFrame updates each frame, and the queued one (+0x68, SetIdler) moves here; CInterfaceApplication hands

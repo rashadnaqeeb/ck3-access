@@ -367,6 +367,25 @@ std::vector<GridItem> grid_items(Widget grid) {
   return out;
 }
 
+namespace {
+std::pair<int, int> grid_extent_read(Widget grid) {
+  if (!binding::known(at.grid_max_slot) || !binding::known(at.grid_flip) || !is_grid(grid)) return {-1, -1};
+  int slot[2];
+  std::memcpy(slot, static_cast<const unsigned char*>(grid) + at.grid_max_slot, sizeof slot);
+  const bool flip = field<uint8_t>(grid, at.grid_flip) != 0;
+  const int column = flip ? slot[1] : slot[0], row = flip ? slot[0] : slot[1];
+  if (column < 0 || row < 0) return {0, 0};
+  if (column > 1000000 || row > 1000000) return {-1, -1};
+  return {column + 1, row + 1};
+}
+}  // namespace
+
+std::optional<std::pair<int, int>> grid_extent(Widget grid) {
+  const std::pair<int, int> e = record::kept("gui.grid_extent", grid, "", grid_extent_read(grid));
+  if (e.first < 0) return std::nullopt;
+  return e;
+}
+
 std::optional<bool> pressed_in(Widget w) {
   // Two classes draw a button with a `down = ...` state, and each keeps the flag at its own place.
   if (!binding::known(at.widget_gfx)) return std::nullopt;

@@ -287,6 +287,11 @@ std::vector<GridItem> grid_items(Widget grid) {
       out.push_back({s.column, s.row, g_world.widgets[static_cast<std::size_t>(s.widget)].get()});
   return out;
 }
+std::optional<std::pair<int, int>> grid_extent(Widget grid) {
+  const std::pair<int, int> e = replay::answer_of<std::pair<int, int>>("gui.grid_extent", replay::about_widget(grid), "", {-1, -1});
+  if (e.first < 0) return std::nullopt;
+  return e;
+}
 std::optional<bool> pressed_in(Widget w) { return w ? fw(w)->pressed_in : std::nullopt; }
 std::optional<int> frame(Widget w) { return w ? fw(w)->frame : std::nullopt; }
 std::pair<int, int> screen_position(Widget w) {

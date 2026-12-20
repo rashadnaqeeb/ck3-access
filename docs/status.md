@@ -180,6 +180,21 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   the tooltip box that replaces the button and said "unlocked", then the rest as the window's rows). Driven: renown
   added by the console, Private Devotions unlocked through the game's confirmation; in the in-game walk. NOT SEEN: a
   legacy that asks for a trait (the confirmation's trait grid).
+- The Ledger (Mac, 2026-12-20, `app/ledger.cpp`; CLedgerWindow, Shift+F1): stops for the header and the ten
+  bookmarks (named by their tooltips), the tab's controls (the window's rows; the sort dropdown "Sort by" in the
+  game's word and its order button), the filters (a panel with focus while it shows), and the list as a table: the
+  headings are the sort icons named by the game's own `sort_l_<icon's name>`, Enter sorting (and the order said);
+  a row per entry built (its first line its name, its numbers named by their tooltips; each number under a heading
+  its column, matched by screen position; others cells named by their tooltips; then its icon buttons). The lists
+  are too long to build (42,303 characters): the rows are the entries in view, and the list is scrolled to keep
+  focus in their middle (game::scroll_grid_centre, with the list's length from the grid's own extent,
+  game::grid_extent). Driven on all ten tabs, a war opened, a column sorted, the filters opened and closed, 17 rows
+  down and back up the characters; in the in-game walk (six scenarios). NOT SEEN: favourites (pinned entries, read
+  as the window's rows), the artifacts' Reforge and claims, a ruler's dominance and legitimacy icons (no words).
+  Holdings' numbers are named by their tooltips: the game lays its headings out apart from the cells.
+- A character list of tens of thousands is slow: the Character Finder with Relation set to All (42,303 characters)
+  took 1.7 to 3.3 seconds a key (0.4 on the hub), all of it building the table's graph (a row and its cells a
+  character, every render). Not yet addressed; the Ledger reads only the entries in view for this reason.
 - Message Settings (Mac, 2026-12-20, `app/message_settings.cpp`; CMessageSettingsWindow, Ctrl+Shift+M): stops for
   the header and tabs, the search field (named by its "Filter Group" heading), the kinds as a table (each group a
   region named by its fold button; its grid built whole; a kind's row its dropdown named by the kind, Space the
