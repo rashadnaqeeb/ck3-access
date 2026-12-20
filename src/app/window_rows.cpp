@@ -185,6 +185,28 @@ bool has_digit(const std::string& s) {
 }
 }  // namespace
 
+std::string WindowRows::named_number(Widget text, const std::string& number, Widget stop, Widget* from) {
+  // the tooltip of a small box around it (up to three levels: a county's size is in an icon in a box in the card)
+  // that holds no other number, whose first line says what it counts ("Weak Hooks You Hold: 0")
+  int depth = 0;
+  for (Widget p = game::parent(text); p && p != stop && depth < 3; p = game::parent(p), depth++) {
+    int numbers = 0;
+    for (Widget t : game::texts_under(p)) numbers += core::is_number(game::speakable(game::raw_text(t))) ? 1 : 0;
+    if (numbers > 1) break;
+    const std::string line = nodes_.tip_line(game::path(surface_.widget, p), p, frame_);
+    if (line.empty()) continue;
+    if (from) *from = p;
+    // the line with the number in it ("Diplomacy Perks Available: 0"; "Supply Limit: 3915" for "3.91K"), else the
+    // line and the number
+    const bool shortened = number.ends_with("K") || number.ends_with("M");
+    if (line.find(number) != std::string::npos || (shortened && has_digit(line))) return line;
+    core::MessageBuilder m;
+    m.list_item().fragment(line).list_item().fragment(number);
+    return m.build();
+  }
+  return {};
+}
+
 void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) {
   if (!part) return;
   std::vector<game::Item> items = game::items(part);
@@ -225,33 +247,38 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
       ++i;
       continue;
     }
-    // a bare number with no tooltip of its own ("0" beside a hook's picture): named by the tooltip of a small box
-    // around it that holds no other number, whose first line says what it counts ("Weak Hooks You Hold: 0")
+    // a bare number with no tooltip of its own ("0" beside a hook's picture): named by a box around it
     if (!it.button && core::is_number(label) &&
         nodes_.tip_line(game::path(surface_.widget, it.widget), it.widget, frame_).empty()) {
-      int depth = 0;
-      for (Widget p = game::parent(it.widget); p && p != part && depth < 2; p = game::parent(p), depth++) {
-        int numbers = 0;
-        for (Widget t : game::texts_under(p)) numbers += core::is_number(game::speakable(game::raw_text(t))) ? 1 : 0;
-        if (numbers > 1) break;
-        const std::string line = nodes_.tip_line(game::path(surface_.widget, p), p, frame_);
-        if (line.empty()) continue;
-        extras.tooltip_from = p;
-        extras.named_from = line;
-        // the line with the number in it ("Diplomacy Perks Available: 0"), else the line and the number
-        if (line.find(label) == std::string::npos) {
-          core::MessageBuilder m;
-          m.list_item().fragment(line).list_item().fragment(label);
-          label = m.build();
-        } else {
-          label = line;
-        }
-        break;
-      }
-      if (extras.tooltip_from) {
-        add(b, it, label, extras);
-        said_last = label;
+      Widget from = nullptr;
+      if (std::string named = named_number(it.widget, label, part, &from); !named.empty()) {
+        extras.tooltip_from = from;
+        extras.named_from = nodes_.tip_line(game::path(surface_.widget, from), from, frame_);
+        add(b, it, named, extras);
+        said_last = named;
         continue;
+      }
+    }
+    // a button whose words are only numbers (a holding's fort level and garrison): its tooltip's first line, then
+    // each number as a box around it names it ("Castle Holding District, Fort Level: 2, Garrison: 208")
+    if (it.button && !label.empty() && it.label == label) {
+      const std::vector<Widget> texts = game::texts_under(it.widget);
+      const bool numbers_only = !texts.empty() && std::all_of(texts.begin(), texts.end(), [](Widget t) {
+        const std::string said = game::speakable(game::raw_text(t));
+        return said.empty() || core::is_number(said);
+      });
+      const std::string tip = numbers_only ? nodes_.tip_line(it.key, it.widget, frame_) : std::string();
+      if (!tip.empty()) {
+        core::MessageBuilder m;
+        m.list_item().fragment(tip);
+        for (Widget t : texts) {
+          const std::string number = game::speakable(game::raw_text(t));
+          if (number.empty()) continue;
+          const std::string named = named_number(t, number, it.widget, nullptr);
+          m.list_item().fragment(named.empty() ? number : named);
+        }
+        label = m.build();
+        extras.named_from = tip;
       }
     }
     // a button with nothing to say of its own may have its tooltip on a button inside it (a portrait's Change)

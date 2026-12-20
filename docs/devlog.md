@@ -2317,3 +2317,18 @@ Five things that were rules without a tool behind them.
   realm row opens the title (the walk scenario's way in).
 - In the walk (the one scenario recorded); the replay recorded after the diff was read (only the list of known
   views changed).
+
+## 2026-12-20: a county's window
+
+- Modelled (`app/holding_view.cpp`). Every number on it is named only by a tooltip, mostly tooltip widgets; the
+  window rows' rule names them once it looks three boxes up (the province size is in an icon in a box in the card)
+  and counts the game's shortened numbers ("3.91K") as numbers (`core::is_number`, tested). A button whose words
+  are only numbers is now read as its tooltip's first line and each number by its own box's tooltip ("Castle
+  Holding District, Fort Level: 2, Garrison: 208/208"). The holder's row was taking in the county's culture,
+  faith and numbers (a person is the largest box around the portrait holding no other): the holder's box is read
+  apart. LIVE on Thomond, a holding tab switched (the empty Aonach Urmhumhan). The holdings' tabs have no words
+  and no tooltip (commented out in the .gui): the chosen one is named by the holding's name, the others
+  "Holding 2" (a new string). Enter on a district opened nothing while the Realm window was also open.
+- The Military window's soldier count now asks one more tooltip (the deeper look); its walk scenarios recorded
+  again. In the walk (the front 19 and the four in-game scenarios recorded); the replay recorded after the diff
+  was read.

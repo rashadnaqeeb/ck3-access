@@ -67,6 +67,7 @@
   "screen.resources": "Ressourcen",
   "screen.in_progress": "Im Gange",
   "hub.ruler": "{name}, {age} Jahre",
+  "holding_view.holding": "Besitz {index}",
   "hub.nothing_in_progress": "Nichts im Gange",
   "hub.unavailable": "Nicht verfügbar",
   "alerts.offers": "Angebote",

@@ -67,6 +67,7 @@
   "screen.resources": "Ressources",
   "screen.in_progress": "En cours",
   "hub.ruler": "{name}, {age} ans",
+  "holding_view.holding": "Domaine {index}",
   "hub.nothing_in_progress": "Rien en cours",
   "hub.unavailable": "Indisponible",
   "alerts.offers": "Offres",

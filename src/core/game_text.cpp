@@ -254,7 +254,12 @@ bool all_digits(std::string_view s, bool point) {
 }
 }  // namespace
 
-bool is_number(std::string_view s) { return all_digits(s.substr(sign_size(s)), true); }
+bool is_number(std::string_view s) {
+  s.remove_prefix(sign_size(s));
+  // the game's shortened thousands and millions ("3.91K", "1.2M")
+  if (s.size() > 1 && (s.back() == 'K' || s.back() == 'M')) s.remove_suffix(1);
+  return all_digits(s, true);
+}
 
 bool is_opinion(std::string_view s) {
   if (s == "0") return true;

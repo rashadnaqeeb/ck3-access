@@ -78,6 +78,9 @@ class WindowRows {
                   const std::string& label, const std::string& key);
 
  private:
+  // A bare number (`text` shows `number`) as the tooltip of a small box around it below `stop` names it; empty when
+  // none does. `from`: that box.
+  std::string named_number(game::Widget text, const std::string& number, game::Widget stop, game::Widget* from);
   ItemNodes nodes_;
   std::vector<game::Widget> captions_said_;   // add_part: the captions read into a person's row in this part
   std::string prefix_;

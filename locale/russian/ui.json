@@ -67,6 +67,7 @@
   "screen.resources": "Ресурсы",
   "screen.in_progress": "В процессе",
   "hub.ruler": "{name}, возраст {age}",
+  "holding_view.holding": "Владение {index}",
   "hub.nothing_in_progress": "Ничего не происходит",
   "hub.unavailable": "Недоступно",
   "alerts.offers": "Предложения",

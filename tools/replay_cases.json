@@ -416,5 +416,18 @@
     "tab tab down down down down down down",
     "tab tab down down down down down down space",
     "fail:title_view"
+  ],
+  "game.holding_view": [
+    "tab",
+    "tab down",
+    "tab down enter",
+    "tab tab end",
+    "tab tab end space",
+    "fail:holding_view"
+  ],
+  "game.holding_empty": [
+    "tab",
+    "tab tab end",
+    "tab tab end enter"
   ]
 }

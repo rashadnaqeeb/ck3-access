@@ -234,6 +234,10 @@ TEST_CASE("numbers and opinions as the game prints them") {
   CHECK_FALSE(is_number(""));
   CHECK_FALSE(is_number("-"));
   CHECK_FALSE(is_number("12a"));
+  CHECK(is_number("3.91K"));
+  CHECK(is_number("+1.2M"));
+  CHECK_FALSE(is_number("K"));
+  CHECK_FALSE(is_number("12k"));
   CHECK(is_opinion("+100"));
   CHECK(is_opinion("-8"));
   CHECK(is_opinion("\xE2\x88\x92" "8"));

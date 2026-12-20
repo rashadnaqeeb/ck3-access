@@ -67,6 +67,7 @@
   "screen.resources": "資源",
   "screen.in_progress": "進行中",
   "hub.ruler": "{name}、{age}歳",
+  "holding_view.holding": "領地 {index}",
   "hub.nothing_in_progress": "進行中のものはありません",
   "hub.unavailable": "利用できません",
   "alerts.offers": "提案",

@@ -182,6 +182,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   of succession, each heir with their opinion). Driven on the walk save's Petty Kingdom of Munster; in the in-game
   walk. NOT SEEN: the Title Allegiance tab, a title held by someone else, a mercenary company's or holy order's,
   Customize Title and Title History's windows modelled.
+- A county's window (Mac, 2026-12-20, `app/holding_view.cpp`; CHoldingView): stops for the county (header,
+  lieges, holder, culture, faith, and the five numbers named by their tooltips: popular opinion, control,
+  prosperity, production, unmet needs), the holdings (tabs: the chosen one by the holding's name, the others
+  "Holding 2"; the game writes nothing on them), the holding (its districts by their tooltips, its numbers, its
+  own district with fort level and garrison). Driven on the walk save's Thomond, switching to an empty holding;
+  in the in-game walk. NOT SEEN: the district panel (Enter on a district opened nothing with the Realm window
+  open), the new holding and new district lists, sieges, raids, a foreign county, nomads' herds.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

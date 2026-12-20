@@ -39,6 +39,11 @@
   under "Inside your Realm" and each other realm (`Ctrl+Up` and `Ctrl+Down` between them), then the capital, the
   actions, the holder and the line of succession, each heir with their opinion of you. Names are no longer said
   twice there.
+- A county's window is read: the county with its holder, culture, faith and its numbers by name ("Neutral (+1)",
+  "Control Level -4 (30/100)", "Prosperity, 6"), then the county's holdings as tabs, then the chosen holding: its
+  districts, taxes, levies, supply and its own district with fort level and garrison.
+- Numbers the game shows only with an icon are named in more places, and shortened numbers such as "3.91K" are
+  named too.
 - Fix: an icon's name is no longer said twice when the game writes the same word just before the icon ("in exchange
   for Gold", not "Gold Gold").
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.

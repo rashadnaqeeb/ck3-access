@@ -67,6 +67,7 @@
   "screen.resources": "자원",
   "screen.in_progress": "진행 중",
   "hub.ruler": "{name}, {age}세",
+  "holding_view.holding": "영지 {index}",
   "hub.nothing_in_progress": "진행 중인 항목 없음",
   "hub.unavailable": "사용할 수 없음",
   "alerts.offers": "제안",

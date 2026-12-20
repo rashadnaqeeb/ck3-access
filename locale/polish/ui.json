@@ -67,6 +67,7 @@
   "screen.resources": "Zasoby",
   "screen.in_progress": "W toku",
   "hub.ruler": "{name}, wiek {age}",
+  "holding_view.holding": "Posiadłość {index}",
   "hub.nothing_in_progress": "Nic w toku",
   "hub.unavailable": "Niedostępne",
   "alerts.offers": "Oferty",

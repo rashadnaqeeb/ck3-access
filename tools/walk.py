@@ -143,6 +143,13 @@ INGAME = [
     # a title (the player's primary title, from their character window, opened from the Realm window)
     ("game.title_view", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm",
                          "wait character_window", "enter Petty Kingdom of Munster@realm", "wait title_view"], "title_view", []),
+    # a county (the capital barony's link in its title's window) and its second holding, an empty one
+    ("game.holding_view", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "wait character_window",
+                           "enter Petty Kingdom of Munster@realm", "wait title_view", "enter Earldom of Thomond@vassals",
+                           "enter Luimneach@title", "wait holding_view"], "holding_view", []),
+    ("game.holding_empty", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "wait character_window",
+                            "enter Petty Kingdom of Munster@realm", "wait title_view", "enter Earldom of Thomond@vassals",
+                            "enter Luimneach@title", "wait holding_view", "enter Holding 2@holdings"], "holding_view", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["key escape"], "pause_menu", []),
     ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),

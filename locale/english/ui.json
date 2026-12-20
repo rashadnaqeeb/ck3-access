@@ -67,6 +67,7 @@
   "screen.resources": "Resources",
   "screen.in_progress": "In progress",
   "hub.ruler": "{name}, age {age}",
+  "holding_view.holding": "Holding {index}",
   "hub.nothing_in_progress": "Nothing in progress",
   "hub.unavailable": "Not available",
   "alerts.offers": "Offers",

@@ -67,6 +67,7 @@
   "screen.resources": "资源",
   "screen.in_progress": "进行中",
   "hub.ruler": "{name}，{age}岁",
+  "holding_view.holding": "领地 {index}",
   "hub.nothing_in_progress": "没有进行中的事项",
   "hub.unavailable": "不可用",
   "alerts.offers": "提议",

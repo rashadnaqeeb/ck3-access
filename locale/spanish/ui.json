@@ -67,6 +67,7 @@
   "screen.resources": "Recursos",
   "screen.in_progress": "En curso",
   "hub.ruler": "{name}, {age} años",
+  "holding_view.holding": "Feudo {index}",
   "hub.nothing_in_progress": "Nada en curso",
   "hub.unavailable": "No disponible",
   "alerts.offers": "Ofertas",

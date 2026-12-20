@@ -26,6 +26,7 @@ void register_court(core::ScreenManager& screens);                 // court.cpp
 void register_intrigue(core::ScreenManager& screens);              // intrigue.cpp
 void register_military(core::ScreenManager& screens);              // military.cpp
 void register_title_view(core::ScreenManager& screens);            // title_view.cpp
+void register_holding_view(core::ScreenManager& screens);          // holding_view.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp
