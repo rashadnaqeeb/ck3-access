@@ -2716,3 +2716,12 @@ Five things that were rules without a tool behind them.
   comes after a scenario that ran the game is answered on the way back to the hub (the war's end brought one).
 - The outcome is the header's `header_text`, not the .gui's "outcome"; read first, then Minimize (TreeReader had
   joined them as "Victory, button, Minimize").
+
+## 2026-12-21: numbers named by the picture beside them
+
+- Intrigue's puppets read as bare counts ("2, 1, 11, 3, 3"): each is a text in a widget beside its group's picture,
+  whose tooltip (a tooltip widget) names the group; the widget itself has none, and a coloured backing picture is
+  a third child. WindowRows::named_number, when no box around the number has a tooltip, now takes the one picture
+  beside it in its box that has one (LIVE: "Diplomacy Interactions, 2", the interactions on Space). Tried first:
+  the picture tried before the boxes, which renamed the army window's "Commander Advantage: 19" by the skill icon.
+  The levy window asks one more tooltip (its soldier icon, none: unchanged, retaken).

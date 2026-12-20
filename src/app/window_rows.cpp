@@ -261,6 +261,15 @@ void WindowRows::add_headed_part(core::GraphBuilder& b, Widget part) {
 
 
 std::string WindowRows::named_number(Widget text, const std::string& number, Widget stop, Widget* from) {
+  // the line with the number in it ("Diplomacy Perks Available: 0"; "Supply Limit: 3915" for "3.91K"), else the
+  // line and the number
+  const auto named = [&number](const std::string& line) {
+    const bool shortened = number.ends_with("K") || number.ends_with("M");
+    if (line.find(number) != std::string::npos || (shortened && has_digit(line))) return line;
+    core::MessageBuilder m;
+    m.list_item().fragment(line).list_item().fragment(number);
+    return m.build();
+  };
   // the tooltip of a small box around it (up to three levels: a county's size is in an icon in a box in the card)
   // that holds no other number, whose first line says what it counts ("Weak Hooks You Hold: 0")
   int depth = 0;
@@ -271,15 +280,28 @@ std::string WindowRows::named_number(Widget text, const std::string& number, Wid
     const std::string line = nodes_.tip_line(game::path(surface_.widget, p), p, frame_);
     if (line.empty()) continue;
     if (from) *from = p;
-    // the line with the number in it ("Diplomacy Perks Available: 0"; "Supply Limit: 3915" for "3.91K"), else the
-    // line and the number
-    const bool shortened = number.ends_with("K") || number.ends_with("M");
-    if (line.find(number) != std::string::npos || (shortened && has_digit(line))) return line;
-    core::MessageBuilder m;
-    m.list_item().fragment(line).list_item().fragment(number);
-    return m.build();
+    return named(line);
   }
-  return {};
+  // else, in a box of the number and pictures only: the one picture with a tooltip (a puppet's group of
+  // interactions: its count under its picture, a coloured backing picture behind)
+  const Widget p = game::parent(text);
+  if (!p || p == stop) return {};
+  const std::vector<Widget> kids = game::shown_children(p);
+  if (kids.size() < 2 || kids.size() > 4) return {};
+  Widget picture = nullptr;
+  std::string line;
+  for (Widget k : kids) {
+    if (k == text) continue;
+    if (game::class_name(k) != "CPdxGuiIcon") return {};
+    std::string tip = nodes_.tip_line(game::path(surface_.widget, k), k, frame_);
+    if (tip.empty()) continue;
+    if (picture) return {};   // two named pictures: which one the number counts is not known
+    picture = k;
+    line = std::move(tip);
+  }
+  if (!picture) return {};
+  if (from) *from = picture;
+  return named(line);
 }
 
 void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) {

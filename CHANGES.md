@@ -9,6 +9,8 @@
 - The window at a war's end is read: the outcome ("Victory"), the war and its dates, your opponent, their letter,
   what the peace does, each side's losses ("Battle Losses: 101"; `Space` whose), what the war brought each party,
   and So be it.
+- Intrigue's Puppets tab names each count of interactions by its group ("Diplomacy Interactions, 2"; `Space` lists
+  them).
 - Fix: two equal values in a row are both read (the enemy's "3 Knights" after yours was dropped as a repeat).
 - Grant Titles and Revoke Title read the new domain size on one line ("New Domain Size: 3/5") and name the chance
   of acceptance ("Acceptance Chance: -73%, 0%"; `Space` the reasons).
