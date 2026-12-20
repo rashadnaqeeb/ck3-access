@@ -2429,3 +2429,12 @@ Five things that were rules without a tool behind them.
   adapter.
 - Left as found except: the VM's network stays cut and its Steam offline (both for the next test; undone with
   `--connect` and the two values back to 0).
+
+## 2026-12-20: the Culture window; the tree reader shared
+
+- The Faith window's reading down the tree moved to `app/tree_reader.h` (TreeReader), with the Faith window's
+  sins and virtues as hooks; the replay was unchanged by the move. Two shapes added for the Culture window: a box
+  whose only words are one text (no button with words) is one row with the box's tooltip (the pillars' tooltips
+  are tooltipwidgets on their boxes; the ethos is an icon button beside its name), and a heading's text that holds
+  a text ("Traditions" holds "5/6": `texts_under` stops at the outer text, so `every_where`) gives that text as the
+  region's first row. Modelled (`app/culture.cpp`), the culture's head a stop of its own. LIVE: both tabs.

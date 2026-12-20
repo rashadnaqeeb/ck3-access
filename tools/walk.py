@@ -145,6 +145,9 @@ INGAME = [
     ("game.faith", ["key alt+r", "wait faith", "enter Beliefs@tabs"], "faith", []),
     ("game.faith_orders", ["key alt+r", "wait faith", "enter Holy Orders@tabs"], "faith", []),
     ("game.faith_sites", ["key alt+r", "wait faith", "enter Holy Sites@tabs"], "faith", []),
+    # the Culture window (Alt+T), each tab (the window keeps its tab)
+    ("game.culture", ["key alt+t", "wait culture", "enter Traditions and Pillars@tabs"], "culture", []),
+    ("game.culture_innovations", ["key alt+t", "wait culture", "enter Innovations (Early Medieval)@tabs"], "culture", []),
     # a council seat's candidates (Enter on a seat's Appoint): the councillor, then the list with each one's Assign
     ("game.potential_councillor", ["key f4", "wait council", "enter Appoint a Chancellor@council",
                                    "wait potential_councillor"], "potential_councillor", []),

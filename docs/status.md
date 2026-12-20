@@ -235,6 +235,11 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   rite's divergence named by the icon in its text), its leader, its interactions. Holy Sites as the window's rows.
   Driven: the three tabs; in the in-game walk. NOT SEEN: a faith with no head, Modify Rite pressed, Holy Sites read
   site by site as regions (each site is several rows with no heading of its own).
+- The Culture window (Mac, 2026-12-20, `app/culture.cpp`; CCultureWindow): stops for the culture, the tabs, the open
+  tab (read by the shared tree reader, `app/tree_reader.h`, which the Faith window also uses: the ethos, the pillars
+  and the traditions each a row with its tooltip, "Traditions" a heading with its count "5/6" as its first row; the
+  innovations under their groups), and the culture's head. Driven: both tabs; in the in-game walk. NOT SEEN: a
+  reformation in progress, hybridize or diverge pressed, the eras named (the window names only the current one).
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

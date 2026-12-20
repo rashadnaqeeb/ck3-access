@@ -1,5 +1,8 @@
 # Unreleased
 
+- The Culture window (`Alt+T`) is read: the culture, its tabs, then on Traditions and Pillars its ethos, each pillar
+  and each tradition with its description on `Space`; on Innovations the eras, the current fascination and spread,
+  then each innovation under its group (`Ctrl+Up` and `Ctrl+Down` move between groups); the culture's head last.
 - The Faith window (`Alt+R`) is read: the faith, its tabs, then on Beliefs its divergence and your spiritual
   fulfillment, the Head of Faith and the Head of Rite, each tenet, the sins and virtues by name, and every doctrine
   with its kind ("Marriage Type, Monogamous") under its group (`Ctrl+Up` and `Ctrl+Down` move between groups);

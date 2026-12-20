@@ -514,5 +514,20 @@
   ],
   "game.faith_sites": [
     "tab down down down down"
+  ],
+  "game.culture": [
+    "tab",
+    "shift+tab",
+    "tab down down",
+    "tab ctrl+down",
+    "tab ctrl+down down space",
+    "tab tab",
+    "fail:culture"
+  ],
+  "game.culture_innovations": [
+    "tab",
+    "tab ctrl+down",
+    "tab ctrl+down down",
+    "tab ctrl+down down space"
   ]
 }
