@@ -176,6 +176,12 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   SEEN: a regiment's type (only in a tooltip widget: the tile says soldiers, cost, size), the provincial armies tab,
   many regiments, event and hired troops, the levy, knights and regiment windows modelled.
 - The Factions window (F8) is read by the fallback: the walk save has no faction to model it from.
+- A title's window (Mac, 2026-12-20, `app/title_view.cpp`; CTitleViewWindow): stops for the title (its header,
+  Claimants, Title History, the titles above it), the tabs (only when a vassal swears allegiance to it), the de jure
+  vassals under their "Inside ..." headings as regions, and the rest (the capital, the actions, the holder, the line
+  of succession, each heir with their opinion). Driven on the walk save's Petty Kingdom of Munster; in the in-game
+  walk. NOT SEEN: the Title Allegiance tab, a title held by someone else, a mercenary company's or holy order's,
+  Customize Title and Title History's windows modelled.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

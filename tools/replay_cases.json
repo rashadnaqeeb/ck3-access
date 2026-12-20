@@ -409,5 +409,12 @@
     "tab tab",
     "tab tab down down down down",
     "tab tab down down down down space"
+  ],
+  "game.title_view": [
+    "tab",
+    "tab down down down",
+    "tab tab down down down down down down",
+    "tab tab down down down down down down space",
+    "fail:title_view"
   ]
 }

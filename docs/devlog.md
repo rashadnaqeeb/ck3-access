@@ -2308,3 +2308,12 @@ Five things that were rules without a tool behind them.
   you").
 - In the in-game walk (53 of 53, recorded).
 
+## 2026-12-20: a title's window
+
+- Modelled (`app/title_view.cpp`) on the window's rows (a person with their opinion, a title's name beside its coat
+  of arms once): stops for the header, the tabs, the de jure vassals (headed groups) and the rest. LIVE on the
+  Petty Kingdom of Munster: the fallback said the capital's and the heirs' names twice and each heir's opinion as a
+  row of its own; the model says each once. The Realm window's first row opens the player's character window, whose
+  realm row opens the title (the walk scenario's way in).
+- In the walk (the one scenario recorded); the replay recorded after the diff was read (only the list of known
+  views changed).

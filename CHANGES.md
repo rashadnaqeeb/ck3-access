@@ -35,6 +35,10 @@
 - The Military window (`F3`) has three stops: its own buttons (Automated Armies, Raise All Armies, Disband All),
   the tabs, then the tab, with labels and their numbers read together ("Men-at-Arms: 1/5", "Monthly Maintenance:
   Gold -0.4") and every men-at-arms regiment listed.
+- A title's window is read: the title, Claimants and Title History, the titles above it, then its de jure vassals
+  under "Inside your Realm" and each other realm (`Ctrl+Up` and `Ctrl+Down` between them), then the capital, the
+  actions, the holder and the line of succession, each heir with their opinion of you. Names are no longer said
+  twice there.
 - Fix: an icon's name is no longer said twice when the game writes the same word just before the icon ("in exchange
   for Gold", not "Gold Gold").
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.
