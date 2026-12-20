@@ -35,6 +35,15 @@ std::string WindowRows::add_tip(core::GraphBuilder& b, Widget w) {
   return first;
 }
 
+namespace {
+bool ends_in_colon(const std::string& s) {
+  return s.ends_with(":") || s.ends_with("\xEF\xBC\x9A");   // the full-width colon too
+}
+bool has_digit(const std::string& s) {
+  return std::any_of(s.begin(), s.end(), [](char c) { return c >= '0' && c <= '9'; });
+}
+}  // namespace
+
 bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget around, const std::string& caption,
                             Widget opinion_elsewhere, Widget press) {
   game::Item item = item_of(portrait);
@@ -44,19 +53,31 @@ bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
   // personality ("Balanced", the cooltip's `AI_personality`) is not a relation: one with no relation to read (a
   // stranger's grandfather) has it second.
   std::vector<std::string> lines;
+  std::string tip_opinion;   // the opinion at the head of the tooltip, for a portrait that prints none beside it
   for (const core::TextLine& l : nodes_.tip_text_lines(item.key, portrait, frame_)) {
-    if (core::is_opinion(l.text)) continue;
+    if (core::is_opinion(l.text)) {
+      if (lines.empty() && tip_opinion.empty()) tip_opinion = l.text;
+      continue;
+    }
     bool personality = false;
     for (const std::string& tag : l.tags)
       if (tag == "ck3access_personality") personality = true;   // game/gui.cpp, collect_texts
     if (personality) break;   // the relation, when there is one, comes before it
     lines.push_back(l.text);
   }
+  // A tooltip that starts with what the person is here ("War Leader:", then the name): that is their caption.
+  std::string tip_caption;
+  if (lines.size() > 1 && ends_in_colon(lines[0])) {
+    tip_caption = captions::without_colon(lines[0]);
+    lines.erase(lines.begin());
+  }
   if (lines.empty()) return false;
   // The opinion printed by this portrait: in the largest box around it that holds no other portrait (a box that
   // holds several people holds their opinions too).
+  // (`around` the portrait itself: nothing around it is theirs, as a war's side, where the box around the picture
+  // holds the whole side)
   Widget own = portrait;
-  for (Widget p = game::parent(portrait); p && p != around; p = game::parent(p)) {
+  for (Widget p = game::parent(portrait); p && p != around && around != portrait; p = game::parent(p)) {
     if (game::portraits_under(p).size() > 1) break;
     own = p;
   }
@@ -72,6 +93,7 @@ bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
   if (opinion.empty() && opinion_elsewhere)
     for (Widget t : game::texts_under(opinion_elsewhere))
       if (const std::string s = game::speakable(game::raw_text(t)); core::is_opinion(s)) { opinion = s; break; }
+  if (opinion.empty()) opinion = tip_opinion;
   core::NodeVtablePtr vt = row(item, lines[0]);
   if (press) {
     const game::Kept kept = game::keep(press);
@@ -81,10 +103,12 @@ bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
   }
   vt->announcements.pop_back();   // not the whole tooltip: Space reads it
   vt->announcements[0].live = false;
-  const std::string relation = lines.size() > 1 ? lines[1] : std::string();
+  // (a tooltip that names their part here is not the character's own: what follows the name is how to click)
+  const std::string relation = lines.size() > 1 && tip_caption.empty() ? lines[1] : std::string();
   if (!relation.empty()) vt->announcements.push_back(core::NodeAnnouncement{[relation] { return relation; }});
-  if (!caption.empty() && relation.find(caption) == std::string::npos)
-    vt->announcements.push_back(core::NodeAnnouncement{[caption] { return caption; }});
+  const std::string said_caption = caption.empty() ? tip_caption : caption;
+  if (!said_caption.empty() && relation.find(said_caption) == std::string::npos)
+    vt->announcements.push_back(core::NodeAnnouncement{[said_caption] { return said_caption; }});
   if (!opinion.empty()) vt->announcements.push_back(core::NodeAnnouncement{[opinion] { return opinion; }});
   // The window's character's own opinion of their liege or host, under that portrait's caption (`liege_opinion`,
   // window_character.gui): read by its tooltip's first line, which says whose of whom, then the number. Only the
@@ -176,14 +200,6 @@ void WindowRows::add_headed_part(core::GraphBuilder& b, Widget part) {
   add_part(b, part);   // anything outside the headings' box
 }
 
-namespace {
-bool ends_in_colon(const std::string& s) {
-  return s.ends_with(":") || s.ends_with("\xEF\xBC\x9A");   // the full-width colon too
-}
-bool has_digit(const std::string& s) {
-  return std::any_of(s.begin(), s.end(), [](char c) { return c >= '0' && c <= '9'; });
-}
-}  // namespace
 
 std::string WindowRows::named_number(Widget text, const std::string& number, Widget stop, Widget* from) {
   // the tooltip of a small box around it (up to three levels: a county's size is in an icon in a box in the card)

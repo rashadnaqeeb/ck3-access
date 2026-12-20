@@ -46,7 +46,7 @@ class WindowRows {
   std::string add_tip(core::GraphBuilder& b, game::Widget w);
   // A person: "name, age", how they relate to you, `caption` ("Liege") when the relation does not say it, their
   // opinion (printed in the largest box around the portrait, inside `around`, that holds no other portrait; or in
-  // `opinion_elsewhere`), their own opinion of a liege or host, and how they died. Enter opens their character,
+  // `opinion_elsewhere`; `around` the portrait itself: nothing around it), their own opinion of a liege or host, and how they died. Enter opens their character,
   // Backspace their interactions, Space their tooltip.
   // Whether it was added: a portrait whose tooltip names no one (an empty slot) is not.
   // `press`: what Enter clicks in place of the portrait (an entry of a list to pick from: its own button picks them).

@@ -1,5 +1,6 @@
 #include "app/app.h"
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <memory>
@@ -114,6 +115,20 @@ void start(const Services* sv) {
     if (icon.starts_with("trigger_pass")) return loc::text("icon.met");
     if (icon.starts_with("trigger_fail")) return loc::text("icon.not_met");
     return std::string();
+  });
+  core::set_amount_icon_name([](std::string_view icon) {
+    // A resource's icon written before its amount ("prestige_icon" and "100" in a war's cost, the only word for what
+    // is paid): the resource's game concept, as its own tooltip names it ("Prestige"). Only the resources the top
+    // bar shows (docs/game-facts.md, Resources): other icons in text stand beside words that say the same. Asked each
+    // time, as the link names are (a snapshot records what the game answered).
+    std::string n(icon);
+    if (n.ends_with("_icon")) n.resize(n.size() - 5);
+    else if (n.starts_with("icon_")) n.erase(0, 5);
+    static const char* const kResources[] = {"gold", "prestige", "piety", "influence", "renown", "provisions",
+                                              "herd", "treasury", "barter_goods"};
+    if (std::find(std::begin(kResources), std::end(kResources), n) == std::end(kResources)) return std::string();
+    const std::string word = game::speakable(game::localize("game_concept_" + n));
+    return word.find_first_of("[$") == std::string::npos ? word : std::string();
   });
   g->nav = std::make_unique<core::GraphNavigator>(core::NavigatorHost{
       [](std::string_view text, bool interrupt) { speech::speak(text, interrupt); },

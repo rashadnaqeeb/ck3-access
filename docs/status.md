@@ -189,6 +189,19 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   own district with fort level and garrison). Driven on the walk save's Thomond, switching to an empty holding;
   in the in-game walk. NOT SEEN: the district panel (Enter on a district opened nothing with the Realm window
   open), the new holding and new district lists, sieges, raids, a foreign county, nomads' herds.
+- The Declare War window (Mac, 2026-12-20, `app/declare_war.cpp`; CDeclareWarInteractionWindow): stops for the
+  sides (each person, realm, Allies, soldiers and gold by their icons' concepts, then which is stronger), the casus
+  belli (the list; once one is chosen, it, the objective, the outcome tabs and what the outcome brings) and the
+  declaring (cost, Declare War, Automated Armies). Driven on Earl Muiredach of Desmond: a casus belli chosen and the
+  war declared; in the in-game walk. NOT SEEN: many objectives (a fixed grid: only the rows in view are built), the
+  options, a defender's allies, a top liege who may join, the allies list, warnings.
+- A war's window (Mac, 2026-12-20, `app/war_overview.cpp`; CWarOverviewWindow): stops for the war (name, start, the
+  score and its parts by their tooltips, the losses), the peace (tabs, then hostages, what the chosen tab brings,
+  the answer and the offer's button), each side under its heading (war leader, realm, soldiers, Allies, the Pope's
+  requests, which side is stronger). Driven on the declared war, Enforce Demands chosen; in the in-game walk. NOT
+  SEEN: the allies lists, a war with participants, a hostage chosen, a great holy war, the casus belli icon's
+  tooltip read (it is an icon with only a tooltip). The losses are read left side first, then the right, with
+  nothing saying which side each three belong to but their order.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

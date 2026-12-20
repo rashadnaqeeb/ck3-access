@@ -63,6 +63,15 @@ TEST_CASE("an icon-only concept's icon is said as the concept's name") {
   const GameText m = clean_game_text("\x16trigger_pass! You are an adult \x16unknown! here");
   set_icon_name({});
   CHECK(m.text == "Met: You are an adult here");
+  // An icon before an amount: what the amount is of; before a word, nothing (the word says it).
+  set_amount_icon_name([](std::string_view icon) { return icon == "prestige_icon" ? std::string("Prestige") : std::string(); });
+  const GameText cost = clean_game_text("\x16prestige_icon!100");
+  const GameText tagged = clean_game_text("\x16prestige_icon! \x15V; \xE2\x88\x92" "5\x15!");
+  const GameText worded = clean_game_text("\x16prestige_icon! Taxes");
+  set_amount_icon_name({});
+  CHECK(cost.text == "Prestige 100");
+  CHECK(tagged.text == "Prestige \xE2\x88\x92" "5");
+  CHECK(worded.text == "Taxes");
   // An icon that is the whole of a link of another kind: what the link is of; one with words beside it in the link
   // says nothing more (the words name it).
   set_link_name([](std::string_view kind, std::string_view key) {
@@ -236,6 +245,8 @@ TEST_CASE("numbers and opinions as the game prints them") {
   CHECK_FALSE(is_number("12a"));
   CHECK(is_number("3.91K"));
   CHECK(is_number("+1.2M"));
+  CHECK(is_number("-5%"));
+  CHECK_FALSE(is_number("%"));
   CHECK_FALSE(is_number("K"));
   CHECK_FALSE(is_number("12k"));
   CHECK(is_opinion("+100"));

@@ -429,5 +429,31 @@
     "tab",
     "tab tab end",
     "tab tab end enter"
+  ],
+  "game.declare_war": [
+    "tab",
+    "down down",
+    "tab down",
+    "tab down enter",
+    "fail:declare_war"
+  ],
+  "game.declare_war_cb": [
+    "tab",
+    "tab enter",
+    "tab tab",
+    "tab tab down space"
+  ],
+  "game.war_overview": [
+    "tab",
+    "down down down down down",
+    "tab tab",
+    "tab tab tab",
+    "tab end enter",
+    "fail:war_overview"
+  ],
+  "game.war_overview_terms": [
+    "tab end",
+    "tab end up",
+    "tab down down down enter"
   ]
 }

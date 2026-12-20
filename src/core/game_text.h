@@ -60,6 +60,9 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
 void set_concept_name(std::function<std::string(std::string_view concept_key)> name_of);
 // Set once at start: the word for an icon that is in no concept (`trigger_pass`, a requirement met), or empty.
 void set_icon_name(std::function<std::string(std::string_view icon)> name_of);
+// Set once at start: the word for an icon said only when an amount follows it (`prestige_icon` before "100": the
+// only word for what is paid; before a word, "gold_icon Taxes", the word says it), or empty.
+void set_amount_icon_name(std::function<std::string(std::string_view icon)> name_of);
 // Set once at start: the name of what a link of this kind and key is of (`VASSAL_STANCE`, `courtly`: "Courtly"), or
 // empty; said for an icon that is the whole of such a link (no words of its own in it).
 void set_link_name(std::function<std::string(std::string_view kind, std::string_view key)> name_of);
@@ -67,8 +70,8 @@ void set_link_name(std::function<std::string(std::string_view kind, std::string_
 std::string plain_game_text(std::string_view raw);
 
 // A number as the game prints one on its own: digits, a decimal point allowed, after an optional sign ("+", "-", or
-// U+2212, the minus sign the game writes), and a K or M after it for thousands or millions. "12", "-3.5",
-// "\u221212", "3.91K".
+// U+2212, the minus sign the game writes), and a K or M after it for thousands or millions, or a per cent sign.
+// "12", "-3.5", "\u221212", "3.91K", "0%".
 bool is_number(std::string_view s);
 // An opinion as the game prints it beside a portrait or as a tooltip's first line: a signed whole number, or "0"
 // (an opinion of nothing has no sign). "+100", "-8", "\u22128", "0"; not "12" or "+1.5".

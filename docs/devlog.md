@@ -2332,3 +2332,26 @@ Five things that were rules without a tool behind them.
 - The Military window's soldier count now asks one more tooltip (the deeper look); its walk scenarios recorded
   again. In the walk (the front 19 and the four in-game scenarios recorded); the replay recorded after the diff
   was read.
+
+## 2026-12-20: declaring a war, and a war's window
+
+- The console's `start_war` effect faulted the game's thread (the console probe caught it, the game ran on):
+  the walk declares the war through the game's own Declare War interaction instead, on Earl Muiredach of Desmond,
+  whose county is de jure the player's duchy's. Raised armies forbid declaring a war (the interaction says "Your
+  Armies are raised"): the war scenarios come before the army ones. A walk step `focus LABEL@STOP` (focus with no
+  Enter) lets a scenario press Backspace on a person.
+- The Declare War window modelled (`app/declare_war.cpp`). Each side's person was taking in the whole side (realm,
+  Allies): the person's box is the picture's, the realm read by itself; soldiers and gold read as resources.
+- A war's window modelled (`app/war_overview.cpp`). The war leader's portrait sits in the same box as the whole
+  side: `add_person` with the portrait as its own `around` now claims nothing around it. Its tooltip starts with
+  "War Leader:", now taken as the person's caption (a tooltip that names their part here, whose next line is how to
+  click, gives no relation). The peace terms are drawn above the tabs and read after them. A percentage counts as a
+  number (`core::is_number`, tested), so the war score's parts are named by their tooltips.
+- A portrait that prints no opinion beside it takes the opinion at the head of its tooltip (the enemy on Declare
+  War; also a vassal in the Realm window, -60).
+- A resource's icon right before an amount is said by the resource's concept ("Cost: Prestige 100", "Tax: Gold
+  1.7"); before a word it says nothing ("Taxes", not "Gold Taxes": a first try on every icon said "Soldier Levies"
+  and "Gold Taxes"). `core::set_amount_icon_name`, tested. An app-side cache of the answers hid them from snapshots,
+  so the replay could not read them: asked each time, as the link names are.
+- LIVE: the casus belli chosen, the war declared, its window opened from In progress, Enforce Demands chosen. In
+  the in-game walk (60 of 60, recorded) and the front walk; the replay recorded after the diff was read.

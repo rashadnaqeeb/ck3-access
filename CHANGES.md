@@ -44,6 +44,14 @@
   districts, taxes, levies, supply and its own district with fort level and garrison.
 - Numbers the game shows only with an icon are named in more places, and shortened numbers such as "3.91K" are
   named too.
+- The Declare War window is read: each side (the ruler, their realm, allies, soldiers and gold, then which is
+  stronger), the casus belli to choose from, then for the chosen one the objective, the outcome tabs and what each
+  brings, then the cost and Declare War.
+- A war's window is read: the war, its score and its parts by name, the losses, then the peace tabs and what the
+  chosen one brings (hostages, terms, whether they would accept, the button that offers it), then each side under
+  "Attackers" or "Defenders".
+- A resource's icon before an amount is said ("Cost: Prestige 100", "Tax: Gold 1.7").
+- A person whose opinion of you is only in their tooltip now has it read with them.
 - Fix: an icon's name is no longer said twice when the game writes the same word just before the icon ("in exchange
   for Gold", not "Gold Gold").
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.

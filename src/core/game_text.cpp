@@ -63,11 +63,18 @@ std::function<std::string(std::string_view)>& icon_name() {
   static std::function<std::string(std::string_view)> name_of;
   return name_of;
 }
+std::function<std::string(std::string_view)>& amount_icon_name() {
+  static std::function<std::string(std::string_view)> name_of;
+  return name_of;
+}
 
 }  // namespace
 
 void set_concept_name(std::function<std::string(std::string_view)> name_of) { concept_name() = std::move(name_of); }
 void set_icon_name(std::function<std::string(std::string_view)> name_of) { icon_name() = std::move(name_of); }
+void set_amount_icon_name(std::function<std::string(std::string_view)> name_of) {
+  amount_icon_name() = std::move(name_of);
+}
 void set_link_name(std::function<std::string(std::string_view, std::string_view)> name_of) {
   link_name() = std::move(name_of);
 }
@@ -188,6 +195,25 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
         if (!word.empty()) lines.back().icon_names.emplace_back(lines.back().text.size(), word);
       }
       if (word.empty() && icon_name()) word = icon_name()(name);
+      // an icon right before an amount (past the tags it closes and opens, and spaces): what the amount is of
+      if (word.empty() && amount_icon_name()) {
+        std::size_t next = end + 1;
+        for (bool moved = true; moved && next < raw.size();) {
+          moved = false;
+          if (raw[next] == ' ') { next++; moved = true; }
+          else if (raw.substr(next, 2) == std::string_view("\x15!", 2)) { next += 2; moved = true; }
+          else if (static_cast<unsigned char>(raw[next]) == 0x15) {   // an opening tag runs to a space
+            const std::size_t space = raw.find(' ', next);
+            if (space == std::string_view::npos) break;
+            next = space + 1;
+            moved = true;
+          }
+        }
+        std::size_t digit = next;
+        if (digit < raw.size() && (raw[digit] == '+' || raw[digit] == '-')) digit++;
+        else if (raw.substr(digit, 3) == "\xE2\x88\x92") digit += 3;
+        if (digit < raw.size() && raw[digit] >= '0' && raw[digit] <= '9') word = amount_icon_name()(name);
+      }
       for (char w : word) put(w);
       // a space after the word, unless what follows it (past the tags it closes) is a comma or a full stop
       std::size_t next = end + 1;
@@ -256,8 +282,8 @@ bool all_digits(std::string_view s, bool point) {
 
 bool is_number(std::string_view s) {
   s.remove_prefix(sign_size(s));
-  // the game's shortened thousands and millions ("3.91K", "1.2M")
-  if (s.size() > 1 && (s.back() == 'K' || s.back() == 'M')) s.remove_suffix(1);
+  // the game's shortened thousands and millions ("3.91K", "1.2M"), and a percentage ("0%")
+  if (s.size() > 1 && (s.back() == 'K' || s.back() == 'M' || s.back() == '%')) s.remove_suffix(1);
   return all_digits(s, true);
 }
 

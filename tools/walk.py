@@ -63,8 +63,15 @@ SCREENS = [
 #                       reading back that focus is on it
 #   "row LABEL@STOP"    Enter on the button of that label in the row of buttons that starts the stop (Home, then
 #                       Right, each landing read back)
+#   "focus LABEL@STOP"  focus on the row of that label, for a key after it (backspace: a person's interactions)
 #   "wait SCREEN"       until the mod's current screen is that one
 WALK_SAVE = "ck3access_walk"
+# the Declare War window on Earl Muiredach of Desmond, through the Realm window, the player's character, the Petty
+# Kingdom's title, Desmond's title and the Earl's interactions
+DECLARE_WAR = ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "wait character_window",
+               "enter Petty Kingdom of Munster@realm", "wait title_view", "enter Earldom of Desmond@vassals",
+               "focus Earl Muiredach mac Carthach of Desmond@holder", "key backspace", "wait interaction_menu",
+               "enter Declare War", "wait declare_war"]
 INGAME = [
     # the hub's Map stop a level up from the capital barony: its county, the baronies under it and its neighbours
     ("game.map_county", ["key tab", "key pageup"], "hub", []),
@@ -160,6 +167,20 @@ INGAME = [
     # a list's filter window, a dialog over the character window
     ("game.filters", ["key f1", "wait character_window", "row Courtiers@tabs", "enter Toggle Filters@tabs"],
      "character_filters", []),
+    # Declare War on Earl Muiredach of Desmond (whose county is de jure the player's duchy's), from his title's window;
+    # then the casus belli chosen; then the war declared and its window opened from In progress, Enforce Demands
+    # chosen. Before the armies are raised (raised armies forbid declaring a war); the war stays until the walk leaves
+    # without saving.
+] + [(name, DECLARE_WAR + more, screen, []) for name, more, screen in (
+    ("game.declare_war", [], "declare_war"),
+    ("game.declare_war_cb", ["enter Seize the Earldom of Desmond (De Jure)@casus_belli"], "declare_war"),
+    ("game.war_overview", ["enter Seize the Earldom of Desmond (De Jure)@casus_belli", "enter Declare War@declare",
+                           "wait mod.toast", "key escape", "wait hub", "key ctrl+w",
+                           "enter Munsterian De Jure War for the Earldom of Desmond", "wait war_overview"],
+     "war_overview"),
+)] + [
+    ("game.war_overview_terms", ["key ctrl+w", "enter Munsterian De Jure War for the Earldom of Desmond",
+                                 "wait war_overview", "enter Enforce Demands@peace"], "war_overview", []),
     # the army window with the map as its last Tab-stop, on the army's barony with March here: armies raised from the
     # Military window (last: the raised army stays until the walk leaves without saving)
     ("game.army_window", ["key f3", "wait military", "enter Your Armies@tabs", "enter Raise All Armies@military"],
@@ -415,6 +436,9 @@ def step(s):
     elif kind == "row":
         label, _, stop = arg.partition("@")
         along_row(label, stop)
+    elif kind == "focus":
+        label, _, stop = arg.partition("@")
+        focus(label, stop or None)
     elif kind == "wait":
         wait(f"the screen {arg}", lambda: current() == arg)
     else:
