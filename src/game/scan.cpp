@@ -214,6 +214,13 @@ namespace {
 // window's own (2026-12-20). So the windows of a layer take the places the layer's windows hold, in the order they
 // were opened (those that came in the same render, as a game loaded: the game's order); everything else keeps its
 // place. Known by layer and name, never by pointer; forgotten when it is hidden, so opening it again puts it on top.
+// The game's two layers of views, `windows_layer` and `middle`, count as one: their windows sit side by side too,
+// and a window of the lower one opened from a window of the upper one is the one in use (the culture window's
+// Establish New Tradition opens `add_tradition_window` in `windows_layer` beside it, 2026-12-20).
+std::string stacking_group(const std::string& layer) {
+  return layer == "windows_layer" || layer == "middle" ? std::string("views") : layer;
+}
+
 void stack_by_opening(std::vector<Surface>& out) {
   static std::map<std::string, std::uint64_t> opened;
   static std::uint64_t next = 0;
@@ -229,8 +236,8 @@ void stack_by_opening(std::vector<Surface>& out) {
   for (auto it = opened.begin(); it != opened.end();) it = now.count(it->first) ? std::next(it) : opened.erase(it);
   std::map<std::string, std::vector<Surface*>> by_layer;
   for (Surface& s : out)
-    if (s.window) by_layer[s.layer].push_back(&s);
-  for (auto& [layer, windows] : by_layer) {
+    if (s.window) by_layer[stacking_group(s.layer)].push_back(&s);
+  for (auto& [group, windows] : by_layer) {
     std::vector<int> places;
     for (const Surface* s : windows) places.push_back(s->order);
     std::sort(places.begin(), places.end());
@@ -239,7 +246,8 @@ void stack_by_opening(std::vector<Surface>& out) {
       return oa != ob ? oa < ob : a->order < b->order;
     });
     for (std::size_t i = 0; i < windows.size(); i++)
-      windows[i]->order = windows.size() > 1 ? window_place(layer + "/" + windows[i]->name, places[i]) : places[i];
+      windows[i]->order =
+          windows.size() > 1 ? window_place(windows[i]->layer + "/" + windows[i]->name, places[i]) : places[i];
   }
 }
 }  // namespace

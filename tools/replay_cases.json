@@ -741,5 +741,19 @@
     "shift+tab end",
     "shift+tab end enter",
     "home"
+  ],
+  "game.add_tradition": [
+    "down",
+    "down down down down down down down",
+    "down down down down down down down space",
+    "end",
+    "fail:add_tradition"
+  ],
+  "game.replace_pillar": [
+    "down down",
+    "down down enter",
+    "down down space",
+    "end",
+    "fail:replace_pillar"
   ]
 }

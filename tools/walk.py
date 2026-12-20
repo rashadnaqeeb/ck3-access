@@ -159,6 +159,13 @@ INGAME = [
     # the Culture window (Alt+T), each tab (the window keeps its tab)
     ("game.culture", ["key alt+t", "wait culture", "enter Traditions and Pillars@tabs"], "culture", []),
     ("game.culture_innovations", ["key alt+t", "wait culture", "enter Innovations (Early Medieval)@tabs"], "culture", []),
+    # the reform's pickers beside the culture window (the player is the Irish culture's head): Establish Tradition,
+    # Astute Diplomats selected (nothing established), and Replace Ethos (the first replace button, Ceremonious's)
+    ("game.add_tradition", ["key alt+t", "wait culture", "enter Reform Irish", "enter Establish New Tradition@tab",
+                            "wait add_tradition", "enter Astute Diplomats, Prestige 2000, 13 years@pick"],
+     "add_tradition", []),
+    ("game.replace_pillar", ["key alt+t", "wait culture", "enter Reform Irish", "enter Click to replace@tab",
+                             "wait replace_pillar"], "replace_pillar", []),
     # the House window (the player's house, from their character window), each tab (the window keeps its tab)
     ("game.dynasty_house", ["key f1", "wait character_window", "enter House Briain", "wait dynasty_house",
                             "enter Dynasty@tabs"], "dynasty_house", []),

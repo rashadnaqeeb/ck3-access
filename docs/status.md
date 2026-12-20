@@ -203,6 +203,14 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   each gains), the list (check boxes, prompt, the character table) and, once someone is picked, the offer with focus.
   Driven: Find Spouse for the player, a candidate picked and cleared; in the in-game walk. NOT SEEN: a proposal sent,
   marrying off a child or courtier (the change buttons), a matrilineal or hooked offer.
+- The culture reform's pickers (Mac, 2026-12-20, `app/culture_reform.cpp`; CCultureTraditionAdditionWindow and
+  CCulturePillarReplacementWindow, `windows_layer`): one stop, each card a choice (WindowRows::add_choice, its glow
+  the choice), the tradition grids built whole. Driven: Establish Tradition (31 Realm traditions, Astute Diplomats
+  selected) and Replace Ethos; in the in-game walk. NOT SEEN: a tradition established or a pillar replaced (the save
+  lacks the prestige), the replace-tradition form of the window, Replace Martial Custom.
+- Windows of `windows_layer` and `middle` are stacked together by when they were opened (scan.cpp,
+  stack_by_opening). Diverge Culture and the culture hybridization window are still read by the fallback (Diverge
+  reads acceptably: headings as rows, each pillar's options as buttons with "selected").
 - A market's button anywhere (add_part): the pictures after words ending in a colon are named by their tooltips
   ("The Munsterian Market, Unmet Needs: Your Holdings needing Cheese, ...").
 - A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a

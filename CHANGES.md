@@ -1,5 +1,11 @@
 # Unreleased
 
+- Establish Tradition and Replace Pillar (or Ethos), opened from the culture window while reforming, are read: each
+  tradition or pillar is one choice with its cost and time ("Astute Diplomats, Prestige 2000, 13 years"), "selected"
+  once picked and "disabled" when it cannot be (`Space` says what it does and why not), then the total cost, Cancel
+  and the confirm. Every tradition of the category is read, not only those in view.
+- Fix: a window opened from another one is now the one read even when the game keeps it in a lower layer (Establish
+  Tradition opened from the culture window was left unreachable behind it).
 - Arrange Marriage (Find Spouse, or the interaction) is read: the two to be married, each with "Spouse" after how
   they relate to you, and whoever decides for the other ("Earl Wulfstan, ..., Recipient") with their realms; then
   Matrilineal, Grand Wedding, the prompt and the candidates as a table. `Enter` on a candidate picks them and moves

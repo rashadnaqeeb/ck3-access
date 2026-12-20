@@ -1138,3 +1138,17 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   `marriage_info_and_send_offer` (shown once picked): `info_about_marriage` (`marriage_info`, `children_info`,
   `alliances_label` and `alliance_grid`), the options, the answer and Send Proposal. Enter on a candidate picks them
   (no proposal is sent).
+
+## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
+
+- `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in
+  `windows_layer` and open beside the culture window (`middle`), not over it; the game's layer order puts `middle`
+  above `windows_layer`, so the mod now orders the windows of those two layers by when they were opened. Escape in
+  either closes the culture window too.
+- Each card is a `widget_tradition_item` / `widget_pillar_item`: the entry (tooltip widget
+  `culture_tradition_tooltip_clickable` / `culture_pillar_tooltip`, with the blockers above the description) > a vbox
+  > the picture's `button_standard` (enabled only when it can be picked; `selection_glow` shown while selected), the
+  `name` (on the picture for pillars), a `warning_icon` with the blockers, `cost` and `time` (each with a breakdown
+  tooltip). Traditions: one `vbox_traditions_list` per category (`realm`, `combat`, `societal`, `ritual`,
+  `regional`) with a fixedgridbox of two columns; pillars: a flow container. Below: `cost` (the total, once one is
+  selected), `decline_button`, `done`.

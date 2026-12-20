@@ -2623,3 +2623,18 @@ Five things that were rules without a tool behind them.
   candidate. The fallback had read the empty spouse as "No Character" and an unlabelled glow button, and "Spouse" and
   "Recipient" as rows of their own; the recipient's realm was not read at all.
 - Surveyed and left to the fallback: the house members' window (already a character table).
+
+## 2026-12-20: the culture reform's pickers; windows of two layers stacked together
+
+- Establish Tradition (from the culture window while reforming) opened in `windows_layer` beside the culture window,
+  but the mod kept the culture window (`middle`, a higher layer) current: the picker could not be reached. Windows of
+  `windows_layer` and `middle` now take their places by when they were opened. LIVE: the picker current when opened;
+  after a reload both count as opened together (the game's order), so the culture window is current again.
+- Modelled both pickers (`app/culture_reform.cpp`). LIVE: 31 Realm traditions (8 were built before the grid was
+  built whole), the disabled ones with their blockers in the tooltip, Astute Diplomats selected ("selected", the
+  total "Cost: Prestige 2000", the confirm's "Missing Prestige 691"); Replace Ethos's six ethoses (a flow container,
+  the name on the picture: the first try looked only for grids and read every word as its own row).
+- Surveyed and left to the fallback: the character finder (already a table and its filters), the factions window
+  (empty for a petty king), Diverge Culture.
+- The log's "NOT READ BY ITS MODEL" lines for the lifestyle window come from its first frames while it opens; no
+  unread stop remains once it shows.

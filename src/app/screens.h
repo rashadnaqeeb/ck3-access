@@ -48,6 +48,7 @@ void register_trade_window(core::ScreenManager& screens);          // trade_wind
 void register_personal_beliefs(core::ScreenManager& screens);      // personal_beliefs.cpp
 void register_holy_site(core::ScreenManager& screens);             // holy_site.cpp
 void register_marriage(core::ScreenManager& screens);              // marriage.cpp
+void register_culture_reform(core::ScreenManager& screens);        // culture_reform.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp
