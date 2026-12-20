@@ -1186,6 +1186,15 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   besieging army in `allied_unit_icon_item`, the garrison `defender_side`), `holding_info` (daily progress with
   GetDailyProgressTooltip, siege weapons, the siege event box with GetSiegePhaseTooltip, Assault Fort).
 
+- `war_results` (CWarResultsWindow, `middle`, game/gui/window_war_results.gui), opened by the game when a war of the
+  player's ends, the game paused by it as by an event (`IsPausedByEvent` true, the player's pause false: Space would
+  run the game on). The outcome ("Victory") is the `header`'s `header_text` (the .gui's name "outcome" is lost to
+  the header's own); `header_with_divider` (the war's name, the dates); `portrait` (the opponent, "Attacker" or
+  "Defender"); `results` (the letter, `signature` with the house's sigil, `simple_desc`, the losses as in the war
+  overview: three numbers a side each with its tooltip, `main_end_war_effect`, the contribution parts); `close_button`
+  ("So be it", Dismiss). From the walk save the siege of Tralee ran about 8 s at the fastest speed before Desmond
+  gave in; an event can come with it.
+
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 
 - `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in

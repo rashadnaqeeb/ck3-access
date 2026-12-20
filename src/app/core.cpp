@@ -22,6 +22,7 @@
 #include "game/character_list.h"
 #include "game/text.h"
 #include "game/gui.h"
+#include "game/hud.h"
 #include "game/frontend.h"
 #include "game/views.h"
 #include "game/rules.h"
@@ -181,6 +182,10 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
     else { platform::set_env("CK3ACCESS_VOICE", nullptr); platform::set_env("CK3ACCESS_MUTE", "1"); }
     speech::set_muted(!on);
     g_sv->out(sink, "voice %s\n", on ? "on" : "off: lines are recorded, not spoken");
+  } else if (cmd == "paused") {   // who paused the game (the walk's "until" pauses only a running game)
+    auto said = [](std::optional<bool> v) { return v ? (*v ? "yes" : "no") : "unknown"; };
+    g_sv->out(sink, "by the player %s\nby an event %s\n", said(game::hud::manually_paused()),
+              said(game::hud::paused_by_event()));
   } else if (cmd == "spoken") {
     g_sv->out(sink, "%s", speech::history(arg && *arg ? std::strtoul(arg, nullptr, 10) : 0).c_str());
   } else if (cmd == "dump") {

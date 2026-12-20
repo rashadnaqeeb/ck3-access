@@ -797,5 +797,12 @@
     "end",
     "end enter",
     "fail:siege"
+  ],
+  "game.war_results": [
+    "down",
+    "home down down down down down down down down space",
+    "end",
+    "end enter",
+    "fail:war_results"
   ]
 }

@@ -355,7 +355,9 @@ INGAME = [
                      "enter Raise All Armies@military",
                      "wait army_window", "enter Barony of Tralee@map", "enter March here@map", "key shift+5",
                      "key shift+space", "until combat"], "combat", ["stay"]),
-    ("game.siege", ["key shift+space", "until siege"], "siege", []),
+    ("game.siege", ["key shift+space", "until siege"], "siege", ["stay"]),
+    # the war's end: the siege going on, Desmond gives in some seconds later (Victory)
+    ("game.war_results", ["key shift+space", "until war_results"], "war_results", []),
 ]
 # The front end's screens reached by more than a row of the main menu: (name, steps, screen), read after SCREENS.
 FRONT = [
@@ -610,6 +612,32 @@ def step(s):
         raise Stop(f"unknown step {s!r}")
 
 
+def answer_event():
+    """An event showing: its first option that can be taken (an option may be disabled), focused by its number key and
+    read back before Enter (again if the key came before the event's options were built)."""
+    def options():
+        return [(f, t) for st, f, t in rows() if st == "options"]
+    for _ in range(5):
+        listed = options()
+        pick = next((i for i, (f, t) in enumerate(listed) if ", disabled" not in t), None)
+        if pick is None or pick > 8:
+            time.sleep(0.5)
+            continue
+        press(str(pick + 1))
+        try:
+            wait("the event's option focused", lambda: (o := options()) and len(o) > pick and o[pick][0],
+                 seconds=2)
+            press("enter")
+            break
+        except Stop:
+            pass
+        if not current().startswith("event:"):
+            break
+    else:
+        raise Stop(f"no option of the event could be taken; the mod's current screen is {current()!r}")
+    time.sleep(PAUSE)
+
+
 def until(screen, seconds=30):
     # the game running: answer what stops it on the way, pause when the screen comes
     deadline = time.time() + seconds
@@ -619,32 +647,12 @@ def until(screen, seconds=30):
         if not seen or seen[-1] != now:
             seen.append(now)
         if now == screen:
-            press("shift+space")
+            # paused, unless the game paused itself for it (a war's end): then Shift+Space would run it again
+            if "yes" not in ck3.core("paused"):
+                press("shift+space")
             return
         if now.startswith("event:"):
-            # the first option that can be taken (an event's option may be disabled), focused by its number key and
-            # read back before Enter (again if the key came before the event's options were built)
-            def options():
-                return [(f, t) for st, f, t in rows() if st == "options"]
-            for _ in range(5):
-                listed = options()
-                pick = next((i for i, (f, t) in enumerate(listed) if ", disabled" not in t), None)
-                if pick is None or pick > 8:
-                    time.sleep(0.5)
-                    continue
-                press(str(pick + 1))
-                try:
-                    wait("the event's option focused", lambda: (o := options()) and len(o) > pick and o[pick][0],
-                         seconds=2)
-                    press("enter")
-                    break
-                except Stop:
-                    pass
-                if not current().startswith("event:"):
-                    break
-            else:
-                raise Stop(f"no option of the event could be taken; the mod's current screen is {current()!r}")
-            time.sleep(PAUSE)
+            answer_event()
         elif now == "mod.toast":
             press("escape")
             time.sleep(PAUSE)
@@ -705,6 +713,10 @@ def walk_ingame(names):
         for _ in range(6):
             if current() == "hub":
                 break
+            # an event that came with the game running (after the war's end), not one the scenario showed
+            if current().startswith("event:") and any(st.startswith("until ") for st in steps):
+                answer_event()
+                continue
             press("escape")
             try:
                 wait("the hub", lambda: current() == "hub", seconds=2)

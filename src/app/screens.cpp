@@ -53,6 +53,7 @@ void register_screens(core::ScreenManager& screens) {
   register_men_at_arms_types(screens);
   register_siege(screens);
   register_combat(screens);
+  register_war_results(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

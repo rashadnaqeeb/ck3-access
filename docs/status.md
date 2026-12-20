@@ -229,6 +229,11 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   TreeReader. Driven: the war on Desmond declared, the army marched on Tralee at the fastest speed, the battle and
   then the siege each paused as it opened; both in the in-game walk (last, as game time passes). NOT SEEN: a battle's
   later phases and its result (the battle summary window), siege weapons, an assault, a raid.
+- A war's end (Mac, 2026-12-21, `app/war_results.cpp`; CWarResultsWindow, `middle`): the outcome, Minimize, then
+  TreeReader (the war and its dates, the opponent as a person, the letter, what the peace does, each side's losses
+  named by their tooltips, what the war brought, So be it). Driven: the siege on Tralee run on until Desmond gave in
+  (Victory); in the walk after the siege. NOT SEEN: a defeat, a white peace, a war ended as an ally (the contribution
+  and war chest parts), a great holy war's beneficiary.
 - A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a
   region (add_card: the person with how and when the title came to them, the realm's coat of arms, the house), a
   holder-less entry its fate and date. Driven for the Petty Kingdom of Munster (4 entries); in the in-game walk.

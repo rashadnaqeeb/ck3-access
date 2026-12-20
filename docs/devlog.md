@@ -2706,3 +2706,13 @@ Five things that were rules without a tool behind them.
   toasts and pauses when the screen shows. Retake: 110 of 110 in game, 19 of 19 front end.
 - The siege's army button once counted more than its tooltip's line (870 against "Besieging Army: 655"): it is then
   named by that line's words with its own number. Seen once; the retake after it matched (638 and 638).
+
+## 2026-12-21: a war's end
+
+- Modelled the window at a war's end (`app/war_results.cpp`, CWarResultsWindow), reached by running the siege on: at
+  the fastest speed Desmond gave in about 8 s after the siege began. The game pauses itself for it (paused by event,
+  not by the player): the walk's "until" pressed Shift+Space to pause and so ran the game on, and an event came. A
+  new dev command, `core paused` (who paused the game), and "until" now pauses only a running game. An event that
+  comes after a scenario that ran the game is answered on the way back to the hub (the war's end brought one).
+- The outcome is the header's `header_text`, not the .gui's "outcome"; read first, then Minimize (TreeReader had
+  joined them as "Victory, button, Minimize").

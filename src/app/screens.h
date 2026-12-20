@@ -53,6 +53,7 @@ void register_subject_contract(core::ScreenManager& screens);      // subject_co
 void register_men_at_arms_types(core::ScreenManager& screens);     // men_at_arms.cpp
 void register_siege(core::ScreenManager& screens);                 // siege.cpp
 void register_combat(core::ScreenManager& screens);                // combat.cpp
+void register_war_results(core::ScreenManager& screens);           // war_results.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp

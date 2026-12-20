@@ -7,7 +7,7 @@ never touches focus or real input. One place for what was a pile of curl, pgrep 
   uv run tools/ck3.py health            the loader's own report
   uv run tools/ck3.py build             build the core, the locale files and the probes (the loader too when the game is down)
   uv run tools/ck3.py reload            build, then put the new core into the running game; prints what it said on start
-  uv run tools/ck3.py core [CMD] [ARG]  a command to the core: status (default), say TEXT, spoken [SINCE], silence
+  uv run tools/ck3.py core [CMD] [ARG]  a command to the core: status (default), say TEXT, spoken [SINCE], paused, silence
   uv run tools/ck3.py spoken [SINCE]    what the mod has said, each line with its index (! = interrupting)
   uv run tools/ck3.py snapshot NAME     the game's interface as it is, with the game's answers, into the install
                                         folder's snapshots/NAME.json, for tools/replay.py

@@ -6,6 +6,9 @@
 - A battle's window is read: the battle's name first ("Battle of Desmond"), each commander with their realm, their
   advantage and whether they attack or defend, each side's soldiers and routed soldiers ("Your Routed Casualties: 0"),
   the daily rolls, the advantage ("-3"; `Space` why) and each side's knights.
+- The window at a war's end is read: the outcome ("Victory"), the war and its dates, your opponent, their letter,
+  what the peace does, each side's losses ("Battle Losses: 101"; `Space` whose), what the war brought each party,
+  and So be it.
 - Fix: two equal values in a row are both read (the enemy's "3 Knights" after yours was dropped as a repeat).
 - Grant Titles and Revoke Title read the new domain size on one line ("New Domain Size: 3/5") and name the chance
   of acceptance ("Acceptance Chance: -73%, 0%"; `Space` the reasons).
