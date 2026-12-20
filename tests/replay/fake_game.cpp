@@ -363,6 +363,7 @@ std::optional<Widget> window(std::string_view id) {
   return w->empty() ? nullptr : w->front();
 }
 
+std::vector<std::string_view> ingame_classes() { return {}; }   // the snapshots know only the windows they name
 std::optional<bool> character_traits_expanded() {
   return replay::answer_of<std::optional<bool>>("views.traits_expanded", "", "");
 }
