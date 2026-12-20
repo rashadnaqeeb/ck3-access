@@ -74,13 +74,13 @@ class HolySiteScreen : public ModelledScreen {
     rows_.add_part(b, header);
     b.note_reference(header);
     for (Widget coat : game::all_where(header, game::is_coat_of_arms)) b.note_reference(coat);   // the barony's, no tooltip
-    walk(b, game::parent(header), header);
+    walk(b, main);
     b.set_region(core::Key());
 
     const bool open = inventory != nullptr;
     if (open) {
       b.begin_stop("inventory");
-      walk(b, inventory, nullptr);
+      walk(b, inventory);
       b.set_region(core::Key());
       if (!was_open_) focus_stop(core::Key("inventory"));
     } else if (was_open_ && back_) {
@@ -92,66 +92,38 @@ class HolySiteScreen : public ModelledScreen {
  private:
   std::string tip(Widget w) { return rows_.nodes().tip_line(game::path(rows_.surface().widget, w), w, rows_.frame()); }
 
-  // Whether `w` holds something read here other than as add_part reads it.
-  bool special(Widget w) {
+  // Whether `w` holds something of the model's own (below the sections' headings, add_sectioned_part).
+  bool holds(Widget w) {
     if (game::is_text(w) || game::is_button(w)) return false;
     if (game::name(w) == "holy_site_slots" || is_line(w)) return true;
     for (Widget k : game::shown_children(w))
-      if (game::name(k) == "faith_button" || special(k)) return true;
-    const std::vector<Widget> kids = game::shown_children(w);
-    for (Widget k : kids)
-      if (heading_text(k) && later_words(kids, k)) return true;
+      if (game::name(k) == "faith_button" || holds(k)) return true;
     return false;
   }
 
-  // A heading: a text alone (or alone in its box, nothing to press) with words after it in a later child.
-  static Widget heading_text(Widget k) {
-    if (game::is_button(k)) return nullptr;
-    const std::vector<Widget> texts = game::is_text(k) ? std::vector<Widget>{k} : game::texts_under(k);
-    if (texts.size() != 1 || has_button(k)) return nullptr;
-    const std::string s = said(texts.front());
-    // not a long line of effects, nor a sentence ("You have no artifacts that can be enshrined here.")
-    return !s.empty() && s.size() <= 60 && !game::ends_sentence(s) ? texts.front() : nullptr;
+  // The model's own reading of a part; false: the sections' walk reads it.
+  bool read(core::GraphBuilder& b, Widget k) {
+    if (game::name(k) == "header") {
+      // the site's header is read above; the inventory's (its title and Close) here
+      if (!game::texts_under(k).empty() && !b.references().count(k)) rows_.add_part(b, k);
+    } else if (game::name(k) == "faith_button") {
+      faith(b, k);
+    } else if (game::name(k) == "holy_site_slots") {
+      for (Widget slot : game::shown_children(k)) artifact(b, slot);
+      b.note_reference(k);
+    } else if (is_line(k)) {
+      line(b, k);
+    } else if (!titled(b, k)) {
+      return false;
+    }
+    return true;
   }
 
-  void walk(core::GraphBuilder& b, Widget w, Widget skip) {
-    const std::vector<Widget> kids = game::shown_children(w);
-    bool headed = false;
-    for (Widget k : kids) {
-      if (k == skip) continue;
-      if (heading_text(k) && later_words(kids, k) && !is_line(k)) {
-        const Widget t = heading_text(k);
-        if (headed) b.pop_context();
-        headed = !said(t).empty();
-        b.note_reference(t);
-        if (headed) {
-          b.set_region(core::Key("hs:heading:" + game::path(rows_.surface().widget, t)));
-          b.push_context(said(t));
-        }
-      } else if (game::name(k) == "faith_button") {
-        faith(b, k);
-      } else if (game::name(k) == "holy_site_slots") {
-        for (Widget slot : game::shown_children(k)) artifact(b, slot);
-        b.note_reference(k);
-      } else if (is_line(k)) {
-        line(b, k);
-      } else if (titled(b, k)) {
-      } else if (special(k)) {
-        walk(b, k, nullptr);
-      } else {
-        rows_.add_part(b, k);
-      }
-    }
-    if (headed) b.pop_context();
-  }
-
-  static bool later_words(const std::vector<Widget>& kids, Widget k) {
-    bool after = false;
-    for (Widget o : kids) {
-      if (o == k) { after = true; continue; }
-      if (after && !game::texts_under(o).empty()) return true;
-    }
-    return false;
+  void walk(core::GraphBuilder& b, Widget w) {
+    WindowRows::Sections hooks;
+    hooks.read = [this](core::GraphBuilder& gb, Widget k) { return read(gb, k); };
+    hooks.holds = [this](Widget k) { return holds(k); };
+    rows_.add_sectioned_part(b, w, hooks);
   }
 
   // The holder's faith: its icon, named by the tooltip of the box it is in (FAITH_HOLY_SITE_HOLDER_TOOLTIP: the

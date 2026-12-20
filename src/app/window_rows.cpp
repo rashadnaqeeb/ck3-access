@@ -177,6 +177,52 @@ bool read_already(const core::GraphBuilder& b, Widget w, Widget part) {
 }
 }  // namespace
 
+Widget WindowRows::heading_of(Widget w, const std::vector<Widget>& siblings) {
+  if (game::is_button(w)) return nullptr;
+  const std::vector<Widget> texts = game::is_text(w) ? std::vector<Widget>{w} : game::texts_under(w);
+  if (texts.size() != 1 || game::first_where(w, [](Widget k) { return game::is_button(k); })) return nullptr;
+  const std::string s = game::speakable(game::raw_text(texts.front()));
+  // short, and not a sentence ("You have no artifacts that can be enshrined here.") nor a line of effects, nor a value
+  // after its name ("Earl Rögnvaldr II's Opinion: 0"); a text ending in a colon names only what follows it
+  // ("Effects:"), so it is a row, not a heading over the rest
+  if (s.empty() || s.size() > 60 || game::ends_sentence(s) || s.find(':') != std::string::npos ||
+      s.find("\xEF\xBC\x9A") != std::string::npos)
+    return nullptr;
+  bool after = false;
+  for (Widget o : siblings) {
+    if (o == w) { after = true; continue; }
+    if (after && !game::texts_under(o).empty()) return texts.front();
+  }
+  return nullptr;
+}
+
+void WindowRows::add_sectioned_part(core::GraphBuilder& b, Widget part, const Sections& hooks) {
+  std::function<bool(Widget)> headed_below = [&](Widget w) {
+    if (game::is_text(w) || game::is_button(w)) return false;
+    const std::vector<Widget> kids = game::shown_children(w);
+    for (Widget k : kids)
+      if (heading_of(k, kids) || headed_below(k)) return true;
+    return false;
+  };
+  const std::vector<Widget> kids = game::shown_children(part);
+  bool headed = false;
+  for (Widget k : kids) {
+    if (hooks.read && hooks.read(b, k)) {
+    } else if (const Widget t = heading_of(k, kids)) {
+      if (headed) b.pop_context();
+      headed = true;
+      b.note_reference(t);
+      b.set_region(core::Key(prefix_ + "heading:" + game::path(surface_.widget, t)));
+      b.push_context(game::speakable(game::raw_text(t)));
+    } else if (headed_below(k) || (hooks.holds && hooks.holds(k))) {
+      add_sectioned_part(b, k, hooks);
+    } else {
+      add_part(b, k);
+    }
+  }
+  if (headed) b.pop_context();
+}
+
 void WindowRows::add_headed_part(core::GraphBuilder& b, Widget part) {
   // the box that holds the headings: the parent of the first text whose later siblings hold a control
   auto is_heading = [](Widget t) {

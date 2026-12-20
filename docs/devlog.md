@@ -2638,3 +2638,15 @@ Five things that were rules without a tool behind them.
   (empty for a petty king), Diverge Culture.
 - The log's "NOT READ BY ITS MODEL" lines for the lifestyle window come from its first frames while it opens; no
   unread stop remains once it shows.
+
+## 2026-12-20: Modify Vassal Contract; sections under headings shared
+
+- Modelled (`app/subject_contract.cpp`). LIVE: Earl Rögnvaldr of Ormond from the Subjects tab, High taxes proposed
+  (the effects, "Tax Level, +0.24", the opinion -15, the confirm disabled "You cannot demand more than one Tyrannical
+  change"). The fallback had read the headings as rows, the vassal's portrait as "-60", two unlabelled buttons beside
+  the bars, the realm's coat of arms twice and each house's arms before its signature.
+- The holy site's headings moved into WindowRows::add_sectioned_part, shared with the contract; the model's own
+  reading of a child now comes before the heading test (the contract's `no_effect_notice` was a heading over the
+  rest), and a "name: value" line is never a heading ("Earl Rögnvaldr II's Opinion: 0"). Tried and dropped: "Effects:"
+  as a heading put the levels after it under it too; a text ending in a colon names only the next thing.
+

@@ -5,6 +5,7 @@
 //
 // A WindowRows belongs to one screen. begin() is called at the top of each render with the window and the frame;
 // the rows' keys are paths under the window, after the screen's prefix ("cw:").
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -74,6 +75,19 @@ class WindowRows {
   // its box's row, with a list after it in the same box, is the heading of what follows it up to the next one: a
   // context and a region (`Ctrl+Up`/`Ctrl+Down`), not a row.
   void add_headed_part(core::GraphBuilder& b, game::Widget part);
+  // A PART IN SECTIONS UNDER HEADINGS, at any depth (a holy site's "Effects" and "Holy Site for Faiths (4)", a
+  // contract's "Feudal Taxes" over its levels): a heading is a short text that is not a sentence nor a "name: value"
+  // line, alone (or alone in a box with nothing to press), with words in a later sibling; it is a context and a region
+  // (`Ctrl+Up`/`Ctrl+Down`) over the siblings after it, to the next heading. A box holding a heading further down is
+  // read the same way; the rest as add_part reads it. `read`: the model's own reading of a child, before anything else
+  // (true: it read it); `holds`: a box to go into because something in it is the model's own.
+  struct Sections {
+    std::function<bool(core::GraphBuilder&, game::Widget)> read;
+    std::function<bool(game::Widget)> holds;
+  };
+  void add_sectioned_part(core::GraphBuilder& b, game::Widget part, const Sections& hooks = {});
+  // The text that makes `w` a heading (see add_sectioned_part) when words follow it among `siblings`; else null.
+  static game::Widget heading_of(game::Widget w, const std::vector<game::Widget>& siblings);
   // A CARD OF A LIST HEADED BY A PERSON (a client, a holder of a title): the person, their box the portrait's own
   // (the portrait, their opinion, their coat of arms), with `caption` after how they relate to you; then each coat of
   // arms beside the portrait (their realm, their company); then the rest of the card as add_part reads it. (add_part

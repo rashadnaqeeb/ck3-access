@@ -1,5 +1,10 @@
 # Unreleased
 
+- Modify Vassal Contract is read: each obligation's levels under its heading ("Feudal Taxes", "Feudal Levies",
+  "Special Contract", each right; `Ctrl+Up` and `Ctrl+Down` between them), each level's effect and why it cannot be
+  picked on the same line; the two signatures, each before its house; Reset. Then the vassal as a person with their
+  opinion, the effects of the change, "Tax Level, +0.24" and "Levies Level, 48" (`Space` the breakdown), their
+  opinion, Use a Hook and the confirm.
 - Establish Tradition and Replace Pillar (or Ethos), opened from the culture window while reforming, are read: each
   tradition or pillar is one choice with its cost and time ("Astute Diplomats, Prestige 2000, 13 years"), "selected"
   once picked and "disabled" when it cannot be (`Space` says what it does and why not), then the total cost, Cancel

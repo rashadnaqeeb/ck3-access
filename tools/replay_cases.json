@@ -94,7 +94,7 @@
     "down down down",
     "space",
     "down down space",
-    "shift+tab enter",
+    "tab end enter",
     "ctrl+down",
     "ctrl+down ctrl+down",
     "fail:character_window",
@@ -755,5 +755,19 @@
     "down down space",
     "end",
     "fail:replace_pillar"
+  ],
+  "game.subject_contract": [
+    "down down down",
+    "down down down space",
+    "ctrl+down ctrl+down",
+    "end up up",
+    "tab",
+    "tab down down down down space",
+    "fail:subject_contract"
+  ],
+  "game.subject_contract_proposal": [
+    "tab down down down",
+    "tab down down down down",
+    "tab end enter"
   ]
 }

@@ -213,6 +213,11 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   reads acceptably: headings as rows, each pillar's options as buttons with "selected").
 - A market's button anywhere (add_part): the pictures after words ending in a colon are named by their tooltips
   ("The Munsterian Market, Unmet Needs: Your Holdings needing Cheese, ...").
+- Modify Vassal Contract (Mac, 2026-12-20, `app/subject_contract.cpp`; CModifySubjectContractInteractionWindow): a
+  stop for the contract (WindowRows::add_sectioned_part: each heading a context and a region; the signatures words
+  first) and one for the result (the vassal a person card, a level and its bar one row, the effects once a change is
+  proposed). Driven: Earl Rögnvaldr of Ormond, High taxes proposed; in the in-game walk. NOT SEEN: a change sent,
+  a hook used, a vassal of another government (other obligations), the window opened by the vassal.
 - A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a
   region (add_card: the person with how and when the title came to them, the realm's coat of arms, the house), a
   holder-less entry its fate and date. Driven for the Petty Kingdom of Munster (4 entries); in the in-game walk.
@@ -315,9 +320,6 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   Cancel, Change law) and the vassals (who approves, who opposes, each a person with "Approves" or "Opposes"
   after). Driven on the succession law, another picked; in the in-game walk. NOT SEEN: a law with tabs, a law
   passed, approving vassals.
-- Arrange Marriage (CMarriageInteractionWindow) is read by the fallback: in the walk save its list of candidates
-  was empty ("0 of 1 Characters") for both the Earl of Desmond and the player's heir, so there was nothing to model
-  the picking and the marriage's details from.
 - The court position appoint window (Mac, 2026-12-20, `app/court_appoint.cpp`; CCourtPositionAppointView): stops
   for the position (name, salary, description), the candidates (where focus starts: the list's controls, then one
   row a candidate with name, age, relation, personality, aptitude, skills by name and opinion, pressed in when
@@ -358,8 +360,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 
 ## Not done
 
-- Most of the game's windows (all but the character window
-  are read by the fallback).
+- Every window not listed above as modelled is read by the fallback.
 - The map, beyond what is built: the other picks (travel, activities, title picks) and the valid-targets section;
   the free cursor.
 - Open research: the engine's own controller navigation.

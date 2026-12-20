@@ -1139,6 +1139,22 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   `alliances_label` and `alliance_grid`), the options, the answer and Send Proposal. Enter on a candidate picks them
   (no proposal is sent).
 
+## Modify Vassal Contract (LIVE 2026-12-20, Mac, the walk save; game/gui/interaction_modify_vassal_window.gui)
+
+- `modify_vassal_contract_interaction_window` (CModifySubjectContractInteractionWindow, `middle`; the interaction on a
+  vassal). Under the header an hbox of `obligation_level_negotiation` (the paper, `default_subject_paper_contract`)
+  and `contract_result_info`.
+- The paper: `major_line_tree_levels` (per obligation a vbox of an hbox with the heading text over the level
+  buttons, "Exempt" to "Extortionate"; the current one selected, those not adjacent to it disabled, the tooltip
+  saying the effect and why), `minor_list_levels_radio_buttons` (Special Contract), `minor_list_levels_checkboxes`
+  (a widget per right: its heading over a flow container of `button_checkbox` and its label), then an hbox of the
+  signatures: a house's arms (a button group WITHOUT `coa_overlay`, so not game::is_coat_of_arms), then
+  `liege_signature` or `vassal_signature`; then Reset.
+- The result: `vassal_profile` (the portrait's box, the opinion, the realm's coat of arms; "Modifying the Contract
+  of ..."), `no_effect_notice` (shown while nothing is proposed) or "Effects:" over the `effects` vbox, a box per
+  level (its name, then a bar's box whose tooltip is the breakdown, the number, and a wordless button), the
+  opinion line, Use a Hook, a note and the confirm (disabled with its reason).
+
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 
 - `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in

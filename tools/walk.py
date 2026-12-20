@@ -166,6 +166,16 @@ INGAME = [
      "add_tradition", []),
     ("game.replace_pillar", ["key alt+t", "wait culture", "enter Reform Irish", "enter Click to replace@tab",
                              "wait replace_pillar"], "replace_pillar", []),
+    # Modify Vassal Contract on the player's marshal (his interactions from the Subjects tab), and a proposal (High
+    # taxes: the result's effects shown)
+    ("game.subject_contract", ["key f1", "wait character_window", "row Subjects@tabs",
+                               "focus Earl Rögnvaldr II Sigtryggrsson of Ormond", "key backspace",
+                               "wait interaction_menu", "enter Modify Vassal Contract@interactions",
+                               "wait subject_contract"], "subject_contract", []),
+    ("game.subject_contract_proposal", ["key f1", "wait character_window", "row Subjects@tabs",
+                                        "focus Earl Rögnvaldr II Sigtryggrsson of Ormond", "key backspace",
+                                        "wait interaction_menu", "enter Modify Vassal Contract@interactions",
+                                        "wait subject_contract", "enter High@contract"], "subject_contract", []),
     # the House window (the player's house, from their character window), each tab (the window keeps its tab)
     ("game.dynasty_house", ["key f1", "wait character_window", "enter House Briain", "wait dynasty_house",
                             "enter Dynasty@tabs"], "dynasty_house", []),
