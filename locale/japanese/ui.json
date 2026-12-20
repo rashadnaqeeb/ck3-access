@@ -61,6 +61,7 @@
   "section.options": "オプション",
   "icon.met": "達成：",
   "icon.not_met": "未達成：",
+  "perk.unlocked": "解除済み",
   "screen.alerts": "アラート",
   "screen.messages": "メッセージ",
   "screen.resources": "資源",

@@ -133,6 +133,12 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   Confession's window, the Great Projects tab; `walk.py ingame` reads all three. NOT SEEN: a decision with a choice
   (options, a character, a holy site, a title on the map), a second step (Next and Back), the assembly's approval,
   a folded group, the great project windows.
+- The lifestyle window (Mac, 2026-12-20, `app/lifestyle.cpp`; CCharacterLifestyleWindow): Choose Lifestyle (a row
+  a lifestyle, its name first), and one lifestyle's page: its tabs (the open one "selected"), the description, perks
+  to spend and experience, the focuses under "Lifestyle Focus", each perk tree a stop under its name with its perks
+  in the picture's order (by their screen positions), taken ones "unlocked"; the skills by name. Driven for the walk
+  save's ruler (no focus); in the in-game walk. NOT SEEN: a focus chosen and perks to take, the confirmation
+  dialogs from here, another character's lifestyle (read-only), a modded lifestyle.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

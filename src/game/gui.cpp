@@ -379,6 +379,15 @@ std::optional<bool> pressed_in(Widget w) {
   return down != 0;
 }
 
+static std::pair<int, int> screen_position_read(Widget w) {
+  if (!g_ready || !fn.map_to_screen || !w) return {-1, -1};
+  const binding::Vec2 origin{0, 0};
+  const binding::Vec2 at_screen = fn.map_to_screen(w, &origin);
+  return {static_cast<int>(at_screen.x), static_cast<int>(at_screen.y)};
+}
+
+std::pair<int, int> screen_position(Widget w) { return record::kept("gui.screen_position", w, "", screen_position_read(w)); }
+
 std::optional<int> frame(Widget w) {
   if (!binding::known(at.widget_gfx) || !binding::known(at.push_gfx_sprite) || !binding::known(at.sprite_frame)) return std::nullopt;
   void* gfx = field<void*>(w, at.widget_gfx);

@@ -46,3 +46,6 @@ worked through only when the user calls for Windows to be brought level.
   there as plain texts and buttons.
 - A grid built whole (2026-12-20): `grid_in_view_only` (`CPdxGuiGridBox::GetVisibleSlots`) has no Windows row:
   `game::build_whole` does nothing there, and a window that uses it (the decisions) reads only the entries in view.
+- A widget's screen position (2026-12-20): `map_to_screen` (`CPdxGuiWidget::MapLocalPositionToScreenPosition`) has
+  no Windows row: `game::screen_position` says {-1, -1} there, and the lifestyle's perks are read in the game's
+  list order instead of the picture's.

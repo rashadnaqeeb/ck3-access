@@ -423,6 +423,12 @@ void bind(const Services* sv) {
   // (anonymous namespace)::OnMouseAction with the right-click callbacks (+0x690, +0x450: OnClick's twin, which uses
   // +0x490 and +0x3d0), then the right-click sound at +0x8a0 when there is one. Returns nothing. Main thread.
   maybe(gui.on_right_click, "__ZN17CPdxGuiButtonBase12OnRightClickERK13SKeyModifiers");
+  // MapLocalPositionToScreenPosition (read whole 2026-12-20, with CalculateWidgetPositionScaled and the two it calls,
+  // CalculateMovePosition and CalculateWidgetPosition: arithmetic only, no store, no other call): member, x0 the
+  // widget, x1 a CVector<float, 2> in the widget's own space; walks the parents (+0xe8) adding each one's scaled
+  // position; returns the screen position in s0, s1 (two floats: a homogeneous aggregate, returned in registers).
+  // Writes nothing. Main thread (the widgets').
+  maybe(gui.map_to_screen, "__ZNK13CPdxGuiWidget32MapLocalPositionToScreenPositionERK7CVectorIfLi2EE");
   maybe(gui.tooltip_helper, "__ZN12_GLOBAL__N_113TooltipHelperE");
   // TriggerAnimation (read whole 2026-11-20, with the two it runs): member, x0 the widget (passed through), x1 a
   // CPdxStringView of the state's name; PdxGuiFindAnimation looks the name up in the widget's animation map (under

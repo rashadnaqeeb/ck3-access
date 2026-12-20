@@ -2220,3 +2220,15 @@ Five things that were rules without a tool behind them.
 - The Decisions window and a decision's own window are modelled from pictures of the walk save (Take Confession).
   Driven: every decision a row (26), Enter opens a decision, Escape back to it, the Great Projects tab under its
   heading. In the in-game walk (37 of 37, recorded).
+
+## 2026-12-20: the lifestyle window
+
+- Modelled from pictures of the walk save's ruler (no focus, 12 of 27 Diplomacy perks). A perk tree's widgets are
+  in the game's list order, not the picture's (the tree is placed by C++ from each perk's `position`): the perks are
+  ordered by where they are drawn. `CPdxGuiWidget::MapLocalPositionToScreenPosition` read whole with the three it
+  calls (arithmetic only: no store, no other call); `game::screen_position` calls it. LIVE: the Diplomacy trees read
+  row by row (Thoughtful, Ducal Conquest, then the second row...).
+- The five skills at the bottom left are numbers beside pictures under the same three names each: named by the
+  game's own concept words in the .gui's order. The perks to spend is a bare number: named by its box's tooltip
+  ("Diplomacy Perks Available: 0").
+- In the in-game walk (39 of 39, recorded).

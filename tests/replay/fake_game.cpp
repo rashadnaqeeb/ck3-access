@@ -289,6 +289,9 @@ std::vector<GridItem> grid_items(Widget grid) {
 }
 std::optional<bool> pressed_in(Widget w) { return w ? fw(w)->pressed_in : std::nullopt; }
 std::optional<int> frame(Widget w) { return w ? fw(w)->frame : std::nullopt; }
+std::pair<int, int> screen_position(Widget w) {
+  return replay::answer_of<std::pair<int, int>>("gui.screen_position", replay::about_widget(w), "", {-1, -1});
+}
 
 void set_slider(Widget s, float value) { replay::call("set_slider " + replay::path_of(s) + " " + std::to_string(value)); }
 void toggle_dropdown(Widget d) { replay::call("toggle_dropdown " + replay::path_of(d)); }

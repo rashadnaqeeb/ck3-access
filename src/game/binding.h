@@ -55,6 +55,7 @@ struct Gui {
   void (*on_click)(void* button, const uint32_t* modifiers) = nullptr;    // CPdxGuiButtonBase::OnClick(SKeyModifiers const&)
   // May be null: no right-click then.
   void (*on_right_click)(void* button, const uint32_t* modifiers) = nullptr;   // CPdxGuiButtonBase::OnRightClick
+  Vec2 (*map_to_screen)(const void* widget, const Vec2* local) = nullptr;     // CPdxGuiWidget::MapLocalPositionToScreenPosition
   void (*set_focus)(void* widget, int reason) = nullptr;                  // CPdxGuiWidget::SetFocus(EFocusReason)
   void (*set_focus_widget)(void* context, void* widget, int policy, int reason) = nullptr;   // CPdxGuiContext::SetFocusWidget
   StringView (*localize)(const StringView* key) = nullptr;                // LocalizeStringView(CPdxStringView const&)

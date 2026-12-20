@@ -7,6 +7,9 @@
 - The Decisions window (`F9`) lists every decision under its group's name (`Ctrl+Up` and `Ctrl+Down` move between
   groups), each with why you cannot take it or what it does; `Enter` opens it. A decision's window reads its
   description, its effects, its requirements, then its buttons. The Great Projects tab is read under its headings.
+- The lifestyle window is read: on Choose Lifestyle, each lifestyle by name; on a lifestyle's page, its tabs, the
+  description, the experience, the focuses, then each perk tree with its perks row by row as drawn ("unlocked" for
+  the ones you have), and your skills by name.
 - A requirement's line now says whether it is met: "Met:" or "Not met:" before it.
 - Icons in the game's texts are now said as words: "Gains Dread 10", "Taxes: Gold +1.7/month", where before the mod
   said "Gains 10".

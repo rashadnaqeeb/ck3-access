@@ -193,6 +193,20 @@
     "tab down",
     "tab enter"
   ],
+  "game.lifestyle": [
+    "down",
+    "tab",
+    "down enter",
+    "fail:lifestyle"
+  ],
+  "game.lifestyle_page": [
+    "down",
+    "tab",
+    "tab tab",
+    "tab tab tab down down",
+    "tab tab tab space",
+    "tab tab down enter"
+  ],
   "game.pause_menu": [
     "down",
     "down enter",

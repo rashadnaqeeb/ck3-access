@@ -61,6 +61,7 @@
   "section.options": "선택지",
   "icon.met": "충족:",
   "icon.not_met": "미충족:",
+  "perk.unlocked": "해금됨",
   "screen.alerts": "알림",
   "screen.messages": "메시지",
   "screen.resources": "자원",

@@ -19,6 +19,7 @@ void register_character_window(core::ScreenManager& screens);   // character_win
 void register_interaction_menu(core::ScreenManager& screens);   // interaction_menu.cpp
 void register_interaction_window(core::ScreenManager& screens);   // interaction_window.cpp
 void register_decisions(core::ScreenManager& screens);            // decisions.cpp
+void register_lifestyle(core::ScreenManager& screens);             // lifestyle.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp

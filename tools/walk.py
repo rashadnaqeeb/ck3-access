@@ -113,6 +113,11 @@ INGAME = [
     ("game.decisions", ["key f9"], "decisions", []),
     ("game.decision_detail", ["key f9", "wait decisions", "enter Take Confession@decisions"], "decision_detail", []),
     ("game.great_projects", ["key f9", "wait decisions", "enter Great Projects@tabs"], "decisions", []),
+    # the lifestyle window from the character window: Choose Lifestyle (the walk save's ruler has no focus), then
+    # Diplomacy's page (perks taken and not, three trees)
+    ("game.lifestyle", ["key f1", "wait character_window", "enter Lifestyle: None@actions"], "lifestyle", []),
+    ("game.lifestyle_page", ["key f1", "wait character_window", "enter Lifestyle: None@actions", "wait lifestyle",
+                             "enter Diplomacy@lifestyles"], "lifestyle", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["key escape"], "pause_menu", []),
     ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),
