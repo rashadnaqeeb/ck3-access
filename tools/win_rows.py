@@ -23,6 +23,9 @@ tools/layout_check.py, and the way to carry the rows to the next build of the ga
       then for the new build ONLY; the old numbers are in git. It also files the folders: the old exe's goes to
       build/windows-<its Steam build>/ and the new one's becomes build/windows/ (moved, never deleted). The new
       exe comes out of the VM with `vmps tools/win/copy_exe.ps1`. Nothing here is proof: the regression walk is.
+      With --write --partial it writes all the same when something was not found: every address that was found is
+      carried, the rest stay as they were (the old build's, wrong for the new one), and `win_rows.py check` against
+      the new exe then fails on exactly those: find them by hand (tools/win_find.py) and fix those rows.
 
 The format it reads, in src/win/game_binding.cpp:
   at_rva(gui.on_click, 0x406e1b0);              // CPdxGuiButtonBase::OnClick   [how it was found]
@@ -278,7 +281,7 @@ def file_folders(old, new):
     print(f"the new build's folder is now {current}")
 
 
-def port(old, new, write=False):
+def port(old, new, write=False, partial=False):
     functions, data, vtables, offsets, build = read_rows()
     if build != old.identity:
         sys.exit(f"the rows are for build {build[0]:#x} {build[1]:#x}, and {old.path} is {old.identity[0]:#x} {old.identity[1]:#x}: give the exe the rows were read from with --exe")
@@ -404,8 +407,8 @@ def port(old, new, write=False):
     print("\nEVERYTHING THE ROWS NEED WAS FOUND." if not missing and not again else f"\n{len(missing)} address(es) not found ({', '.join(missing)}) and {len(again)} offset(s) to read again: by hand, with tools/win_find.py.")
     print("An address found here is where the same bytes are, not proof that the game behaves the same: walk the screens (tools/walk.py --win).")
     if write:
-        if missing or again:
-            sys.exit("--write: not written, see above")
+        if (missing or again) and not partial:
+            sys.exit("--write: not written, see above (--partial writes what was found)")
         moved = {o: n for o, (n, how) in result.items() if n is not None}
         moved.update({o: n for o, n in new_data.items() if n is not None})
         text = open(SOURCE).read()
@@ -441,6 +444,7 @@ def main():
     ap.add_argument("new", nargs="?", help="port: the other build's ck3.exe")
     ap.add_argument("--exe", default=EXE, help="the exe the rows were read from")
     ap.add_argument("--write", action="store_true", help="port: rewrite the source file for the new build")
+    ap.add_argument("--partial", action="store_true", help="port --write: write what was found even if not everything was")
     a = ap.parse_args()
     if not os.path.isfile(a.exe):
         sys.exit(f"no Windows exe at {a.exe} (copy the game's ck3.exe there, or set CK3ACCESS_WIN_EXE)")
@@ -448,7 +452,7 @@ def main():
         sys.exit(check(Exe(a.exe)))
     if not a.new:
         sys.exit("port needs the other build's ck3.exe")
-    sys.exit(port(Exe(a.exe), Exe(a.new), a.write))
+    sys.exit(port(Exe(a.exe), Exe(a.new), a.write, a.partial))
 
 
 if __name__ == "__main__":

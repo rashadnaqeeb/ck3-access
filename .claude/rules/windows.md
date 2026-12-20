@@ -99,7 +99,9 @@ Driving the Windows game is the `dev-loop` skill's "The game in the VM"; a game 
   captures the launcher's output then waits for as long as the program it started lives. The self-test's stand-in
   is a windowed program for that reason (the game is one).
 - A user folder shared between two installs of the game shares `pdx_settings.txt`: the Mac writes renderer
-  "Vulkan" and the Windows game then crashes at start in a VM with no Vulkan. Not the mod; `-dx11` overrides.
+  "Vulkan" and the Windows game then crashes at start in a VM with no Vulkan. Not the mod; `-dx11` overrides. Dev runs
+  no longer share it: the Windows game takes `-userdir` on the VM's disk (`tools/win/run.ps1`), and runs beside the
+  Mac's only with the VM offline (`ck3.py --win offline`; the `dev-loop` skill, "The game in the VM").
 - The Windows prototype of June 2026 (proxy `version.dll`, `Present` hook, RTTI resolver) is
   `src/win/proxy_prototype.cpp`, with `docs/re_windows_prototype.md`. Its numbers (+0x390 text, the vtable RVAs)
   are for an older build. Do not use them.

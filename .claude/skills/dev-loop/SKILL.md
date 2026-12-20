@@ -163,9 +163,15 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
 
 Only when the user has asked for the VM in this conversation, through the `parallels` skill.
 
-- **ONE GAME AT A TIME, and never start the Mac game while the Windows one runs**: they share a Steam account, and
-  on 2026-11-18 doing so got the Mac's Steam client logged off ("Logged In Elsewhere"); it did not log back on by
-  itself, and the Mac game then finds no cloud saves.
+- **The VM game runs beside the Mac's only OFFLINE** (they share a Steam account; an online VM game got the Mac's
+  Steam logged off on 2026-11-18, "Logged In Elsewhere"). `uv run tools/ck3.py --win offline` cuts the VM's network
+  card and restarts its Steam in offline mode; `--win launch` refuses while the VM is online. `--win online` brings
+  both back for Steam to patch the game, only while no CK3 runs on either machine; then `--win offline` again. Offline,
+  Host Game and Join Game are shut: walk the front end with `walk.py --win only` and every other screen.
+- The Windows game has its own user folder on the VM's disk (`%LOCALAPPDATA%\CK3Access\userdir`, `-userdir` in
+  `tools/win/run.ps1`, which copies the walk save in from the shared folder): its logs, settings and saves are there,
+  never in the folder the Mac's game uses. `ck3.py --win log` shows its game.log, `--win shot` copies its picture out.
+- A Windows run on a build not yet verified (after a patch): `CK3ACCESS_ANY_BUILD=1 uv run tools/ck3.py --win launch`.
 - Before the first launch: `vmps tools/win/volume.ps1 mute` (the VM's sound comes out of the Mac, and a screen
   reader runs in it); unmute when done, it was unmuted.
 - `uv run tools/ck3.py --win <command>` is the same client (`launch`, `status`, `reload`, `core`, `spoken`, `nav`,

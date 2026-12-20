@@ -35,7 +35,11 @@ never touches focus or real input. One place for what was a pile of curl, pgrep 
 
 `uv run tools/ck3.py --win <command>` talks to the game in the "Windows 11" VM instead (launch, status, reload, core,
 spoken, nav, key, type, probe, kill, log, health): the same server, asked from inside the VM through prlctl. Only
-when the user has asked for the VM. Mute the VM's sound first (`vmps tools/win/volume.ps1 mute`).
+when the user has asked for the VM. Mute the VM's sound first (`vmps tools/win/volume.ps1 mute`). The Windows game has
+a user folder of its own on the VM's disk (tools/win/run.ps1), and it runs beside the Mac's only with the VM offline:
+  uv run tools/ck3.py --win offline     the VM's network card cut and its Steam set to start offline (one Steam account
+                                        plays on one machine at a time); `launch` refuses while the VM is online
+  uv run tools/ck3.py --win online      both back, for Steam to patch the game: only while no CK3 runs on either machine
 
 A dev call that times out is followed by `status` before anything is relaunched: a crashed game can look alive.
 Ask the user before launching unless they have handed the game over for the current stretch of work."""
@@ -51,6 +55,7 @@ PORT = 8772
 _request = 0
 WIN = False     # `ck3.py --win ...`: the game in the "Windows 11" VM, reached through prlctl
 VM = "Windows 11"
+WIN_USER = r"%LOCALAPPDATA%\CK3Access\userdir"    # the Windows game's user folder, on the VM's disk (run.ps1)
 
 
 def vm(*command, timeout=120):
@@ -124,10 +129,16 @@ def win_status():
     return "running in the VM: " + ", ".join(l for l in health.splitlines() if l.startswith(("pid", "ticks")))
 
 
-def win_scripts(name, *args):
-    """A PowerShell script of tools/win, run in the VM from the repo's folder; its output."""
-    r = subprocess.run(["vmps", os.path.join("tools", "win", name), *args], capture_output=True, text=True, cwd=ROOT)
-    return r.returncode, "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("vmrun:"))
+def win_scripts(name, *args, again=False):
+    """A PowerShell script of tools/win, run in the VM from the repo's folder; its output. With `again`, asked again
+    when Parallels lost the answer ("PrlJob_GetResult"): only for a script that can safely run twice."""
+    for _ in range(3 if again else 1):
+        r = subprocess.run(["vmps", os.path.join("tools", "win", name), *args], capture_output=True, text=True, cwd=ROOT)
+        out = "\n".join(l for l in (r.stdout + r.stderr).splitlines() if not l.startswith("vmrun:"))
+        if "PrlJob_GetResult" not in out:
+            break
+        time.sleep(1)
+    return r.returncode, out
 
 
 def status():
@@ -150,14 +161,44 @@ def status():
     return f"running: pid {game[0]}, {tail.strip('- ')}"
 
 
+def win_network():
+    """'connected' or 'disconnected': the VM's one network card (net0), as Parallels has it."""
+    out = subprocess.run(["prlctl", "list", "-i", VM], capture_output=True, text=True).stdout
+    line = next((l for l in out.splitlines() if l.strip().startswith("net0")), "")
+    return "disconnected" if "state=disconnected" in line else "connected"
+
+
+def win_online(online):
+    """`--win offline`: the network card cut first, then Steam restarted offline (a Steam started online with the
+    network up would sign in). `--win online`: the card back first, so the restarted Steam can sign in and patch."""
+    if "ck3.exe" in (vm("tasklist") or ""):
+        sys.exit("the game is running in the VM: quit it first")
+    if online:
+        subprocess.run(["prlctl", "set", VM, "--device-set", "net0", "--connect"], capture_output=True)
+        print(win_scripts("steam.ps1", "online")[1])
+        print("the VM is ONLINE: start no CK3 in it while the Mac plays; `ck3.py --win offline` when Steam has updated")
+    else:
+        subprocess.run(["prlctl", "set", VM, "--device-set", "net0", "--disconnect"], capture_output=True)
+        print(win_scripts("steam.ps1", "offline")[1])
+    print(f"network {win_network()}; Steam {win_scripts('steam.ps1', again=True)[1]}")
+
+
 def win_launch():
     if "ck3.exe" in (vm("tasklist") or ""):
         sys.exit("the game is already running: " + status())
+    # One Steam account plays on one machine at a time: an online VM game can log the Mac's Steam off (2026-11-18).
+    steam = win_scripts("steam.ps1", again=True)[1]
+    if (win_network() != "disconnected" or not steam.startswith("offline")) and not os.environ.get("CK3ACCESS_WIN_ONLINE"):
+        sys.exit(f"the VM is online (network {win_network()}; Steam {steam}): `ck3.py --win offline` first, or "
+                 "CK3ACCESS_WIN_ONLINE=1 when no game runs on the Mac")
+    if "not running" in steam:
+        sys.exit("Steam is not running in the VM: `ck3.py --win offline` starts it")
     rc, out = win_scripts("build.ps1")
     print(out)
     if rc != 0:
         sys.exit("BUILD FAILED in the VM")
-    print(win_scripts("run.ps1")[1])
+    # CK3ACCESS_ANY_BUILD on the Mac is passed on: research on a build not yet verified (game-patch skill)
+    print(win_scripts("run.ps1", *(["-AnyBuild"] if os.environ.get("CK3ACCESS_ANY_BUILD") else []))[1])
     deadline = time.time() + 300
     while time.time() < deadline:
         time.sleep(5)
@@ -259,6 +300,8 @@ def shot(name):
     os.makedirs(folder, exist_ok=True)
     final = os.path.join(folder, (name or time.strftime("shot-%H%M%S")) + ".png")
     relative = "screenshots/ck3access-shot.png"
+    if WIN:
+        return win_shot(relative, final)
     made = os.path.join(USER, relative)
     had_folder = os.path.isdir(os.path.dirname(made))
     os.makedirs(os.path.dirname(made), exist_ok=True)
@@ -279,6 +322,33 @@ def shot(name):
     shutil.move(made, final)
     if not had_folder and not os.listdir(os.path.dirname(made)):
         os.rmdir(os.path.dirname(made))   # leave the user's game folder as it was
+    subprocess.run(["sips", "-Z", "1600", final], capture_output=True)
+    print(final)
+
+
+def win_shot(relative, final):
+    """shot() for the Windows game, whose user folder is on the VM's disk: the picture is waited for there and copied
+    out through the folder the VM shares with the Mac."""
+    made = WIN_USER + "\\" + relative.replace("/", "\\")
+    vm("cmd", "/c", "del", "/q", made)
+    out = core("shot", relative)
+    if "queued" not in out:
+        sys.exit(out.strip())
+    size = None
+    for _ in range(40):     # the render thread writes it a frame or two later: wait until its size holds
+        time.sleep(0.5)
+        listing = vm("cmd", "/c", "for", "%f", "in", f'("{made}")', "do", "@echo", "%~zf") or ""
+        now = listing.strip()
+        if now.isdigit() and int(now) > 12 and now == size:
+            break
+        size = now
+    else:
+        sys.exit("no complete picture appeared; see the game's logs/error.log (`ck3.py --win log`)")
+    home = os.path.expanduser("~")
+    target = "\\\\Mac\\Home\\" + os.path.relpath(final, home).replace("/", "\\")
+    vm("cmd", "/c", "move", "/y", made, target)
+    if not os.path.exists(final):
+        sys.exit(f"the picture could not be copied out of the VM ({made})")
     subprocess.run(["sips", "-Z", "1600", final], capture_output=True)
     print(final)
 
@@ -429,7 +499,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("launch"); s.add_argument("--no-build", action="store_true"); s.add_argument("options", nargs="*")
-    for name in ("status", "health", "tip", "quit", "kill", "front", "build", "reload", "play"):
+    for name in ("status", "health", "tip", "quit", "kill", "front", "build", "reload", "play", "offline", "online"):
         sub.add_parser(name)
     s = sub.add_parser("probe"); s.add_argument("name"); s.add_argument("arg", nargs="?", default=""); s.add_argument("--here", action="store_true")
     s = sub.add_parser("tree"); s.add_argument("mode", nargs="?", default=""); s.add_argument("--under", default=""); s.add_argument("--brief", action="store_true")
@@ -455,6 +525,10 @@ def main():
             sys.exit("the game is already running: " + status())
         subprocess.check_call([os.path.join(SCRIPTS, "build.sh")])
         subprocess.check_call([os.path.join(SCRIPTS, "run.sh"), "--play"])
+    elif a.cmd in ("offline", "online"):
+        if not WIN:
+            sys.exit("offline and online are for the VM: `ck3.py --win offline`")
+        win_online(a.cmd == "online")
     elif a.cmd == "build": build()
     elif a.cmd == "reload": reload_core()
     elif a.cmd == "core": print(core(a.command, a.arg), end="")
@@ -476,6 +550,8 @@ def main():
     elif a.cmd == "front": print(front())
     elif a.cmd == "log" and WIN:
         print(vm("cmd", "/c", "type", r"%LOCALAPPDATA%\CK3Access\dev\loader.log") or "(no loader.log in the VM)", end="")
+        game = vm("cmd", "/c", "type", WIN_USER + r"\logs\game.log") or "(no game.log in the VM)\n"
+        print("== game.log\n" + "".join(game.splitlines(keepends=True)[-a.n:]), end="")
     elif a.cmd == "log":
         print("== loader.log\n" + tail(os.path.join(DEST, "loader.log"), a.n) + "== game.log\n" + tail(os.path.join(USER, "logs", "game.log"), a.n), end="")
 
