@@ -24,6 +24,8 @@ bool init(const Services* sv);
 // game or the front end). Empty when it has none now; nullopt when it cannot be known: this build's
 // binding does not know the way, an object on it is not of its class, or that interface is not up.
 std::optional<std::vector<Widget>> windows(std::string_view id);
+// Every in-game view class this build's binding knows (for `core views all`).
+std::vector<std::string_view> ingame_classes();
 // The first of them, or null for none.
 std::optional<Widget> window(std::string_view id);
 // Whether the character window shows all of a character's traits (its "Click to expand"), not the first five; nullopt

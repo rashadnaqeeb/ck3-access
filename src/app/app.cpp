@@ -407,7 +407,11 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
         "CResignConfirmationWindow", "CTutorialWindow", "CKillListWindow", "CMemoriesWindow", "CMessagePopupWindow",
         "CToastMessageHandler", "settings", "game_rules", "encyclopedia", "achievements", "join_game", "lobby", "account",
         "events", "dialogs"};
-    for (const char* cls : kClasses) {
+    std::vector<std::string_view> classes(std::begin(kClasses), std::end(kClasses));
+    if (arg == "all")   // every in-game view of the binding; only those with a window shown, `all hidden` every one
+      for (std::string_view c : game::views::ingame_classes())
+        if (std::find(classes.begin(), classes.end(), c) == classes.end()) classes.push_back(c);
+    for (std::string_view cls : classes) {
       const std::optional<std::vector<game::Widget>> ws = game::views::windows(cls);
       std::string where = !ws ? "cannot be known" : ws->empty() ? "no window" : "";
       for (const game::Widget w : ws ? *ws : std::vector<game::Widget>{}) {
@@ -420,7 +424,7 @@ bool command(const std::string& name, const std::string& arg, void* sink) {
           else if (game::is_under(sf.widget, w)) where += "; over the surface " + sf.layer + "/" + sf.name;
         }
       }
-      sv->out(sink, "%s: %s\n", cls, where.c_str());
+      sv->out(sink, "%s: %s\n", std::string(cls).c_str(), where.c_str());
     }
     return true;
   }

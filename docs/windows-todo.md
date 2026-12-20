@@ -38,3 +38,6 @@ worked through only when the user calls for Windows to be brought level.
   In Elsewhere"), the Mac game showed "No Save Game found" (the saves are Steam Cloud saves), and the Mac's Steam client
   then failed to log back on by itself. Before `ck3.py launch`: the Windows game stopped. Before `ck3.py --win
   launch`: the Mac game, and any other Steam game the user is playing, quit.
+- The in-game views (2026-12-20): the Mac's `kWindowViews` now lists every view `CIngameInterfaceHandler::Setup()`
+  stores (175); the Windows table still has the first fourteen, so a screen known by a newer view finds its window
+  by name there.

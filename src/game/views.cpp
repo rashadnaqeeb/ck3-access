@@ -64,6 +64,17 @@ const void* ingame_view(std::string_view cls) {
   return nullptr;
 }
 
+}  // namespace
+
+std::vector<std::string_view> ingame_classes() {
+  const binding::Table& t = binding::table();
+  std::vector<std::string_view> out;
+  for (size_t i = 0; i < t.at.window_view_count; ++i) out.push_back(t.at.window_views[i].cls);
+  return out;
+}
+
+namespace {
+
 // The object a member of `from` points at, if it is of class `cls` (null `from`, an unknown offset: null).
 const void* pointee(const void* from, size_t offset, std::string_view cls) {
   void* p = nullptr;
