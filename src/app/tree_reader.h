@@ -10,7 +10,9 @@
 //  - a box of exactly two texts (and empty spacers) is one row ("Marriage Type, Monogamous");
 //  - a box whose only words are one text, with no button or one wordless button before the text, is one row with the
 //    box's tooltip (a culture's pillar: an icon and its name, the tooltip on the box; its ethos: an icon button and
-//    its name; not a name with Customize House after it);
+//    its name; not a name with Customize House after it); when that text is a bare number, it is named by the box's
+//    own tooltip's first line ("Damage: 10"), else as WindowRows names one;
+//  - a box a row already refers to (a header read first) is left alone;
 //  - a heading's text with a text inside it ("Traditions" with "5/6"): that text is the region's first row;
 //  - a row of wordless icons is read icon by icon by tooltip, under `icon_row_caption`'s words when it gives some;
 //  - a portrait with one text beside it that is not on a button is a person under that text ("Head of Faith"); a
@@ -46,6 +48,7 @@ class TreeReader {
   void icons(core::GraphBuilder& b, Widget box);
   static bool holds_caption(Widget box, Widget portrait);
   static bool icon_then_words(Widget box);
+  void number(core::GraphBuilder& b, Widget box);
   void person(core::GraphBuilder& b, Widget box, Widget portrait);
   static bool is_icon_row(Widget box);
   static bool is_entry_list(Widget box);

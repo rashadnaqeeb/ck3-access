@@ -9,15 +9,15 @@
 //
 // The model: three stops, the window's own buttons ("military"), the tabs, the tab ("armies"; everything after the
 // tabs), each read as the window's rows read them (window_rows.h: "Men-at-Arms: 1/5", a number named by its box's
-// tooltip). The regiments' list is built whole (the game builds the tiles in view only). A regiment's tile says
-// its soldiers, cost and size; its type is only in a tooltip widget the mod does not read (Enter opens the
-// regiment's own window).
+// tooltip). The regiments' list is built whole (the game builds the tiles in view only). A regiment's tile is a
+// row: its type (its tooltip's first line), its soldiers, cost and size; Enter opens the regiment's own window.
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "app/modelled_screen.h"
 #include "app/screens.h"
+#include "core/message_builder.h"
 #include "app/window_rows.h"
 #include "core/graph_builder.h"
 
@@ -35,8 +35,9 @@ class MilitaryScreen : public ModelledScreen {
     rows_.begin(surface, current_frame());
     const Widget window = surface.widget;
     // the regiments: a short list, whole
-    if (const Widget tiles = part(window, "tutorial_maa_tiles"))
-      for (Widget grid : game::all_where(tiles, [](Widget w) { return game::is_grid(w); })) game::build_whole(grid);
+    tiles_ = part(window, "tutorial_maa_tiles");
+    if (tiles_)
+      for (Widget grid : game::all_where(tiles_, [](Widget w) { return game::is_grid(w); })) game::build_whole(grid);
     tabs_ = game::first_where(window, [](Widget w) { return is_tab_row(w); });
     b.begin_stop("military");
     past_tabs_ = false;
@@ -64,6 +65,10 @@ class MilitaryScreen : public ModelledScreen {
         past_tabs_ = true;
       } else if (tabs_ && game::is_under(tabs_, k)) {
         read(b, k);
+      } else if (k == tiles_) {
+        regiments(b, k);
+      } else if (tiles_ && game::is_under(tiles_, k)) {
+        read(b, k);
       } else if (!past_tabs_ && has_close(k)) {
         // the header: its title (the window's name, said on opening) and Close noted, its buttons read
         const std::vector<Widget> texts = game::texts_under(k);
@@ -75,9 +80,32 @@ class MilitaryScreen : public ModelledScreen {
     }
   }
 
+  // The men-at-arms regiments: each tile (`maa_entry`) a row named by its tooltip's first line (the type, "Light
+  // Footmen": the tooltip widget is on the tile's box), then its words; Enter presses the full-size button laid over
+  // the tile (`Regiment.ToggleMaaView`, the last wordless button directly in it: the tile's own button does nothing).
+  void regiments(core::GraphBuilder& b, Widget tiles) {
+    for (Widget entry : game::every_where(tiles, [](Widget w) { return game::name(w) == "maa_entry"; })) {
+      const Widget tile = game::parent(entry);
+      Widget press = entry;
+      for (Widget k : game::shown_children(entry))
+        if (game::is_button(k) && game::texts_under(k).empty()) press = k;
+      const game::Item item = rows_.item_of(entry);
+      const std::string type = rows_.nodes().tip_line(game::path(rows_.surface().widget, tile), tile, rows_.frame());
+      core::MessageBuilder m;
+      if (!type.empty()) m.list_item().fragment(type);
+      if (!item.label.empty()) m.list_item().fragment(item.label);
+      RowExtras extras;
+      extras.tooltip_from = tile;
+      extras.named_from = type;
+      rows_.add(b, rows_.item_of(press), m.build(), extras);
+      b.note_reference(entry);
+    }
+    rows_.add_part(b, tiles);   // anything else among the tiles
+  }
+
   static bool has_close(Widget w) { return game::find(w, "button_close") != nullptr; }   // lint: any (a test)
 
-  Widget tabs_ = nullptr;
+  Widget tabs_ = nullptr, tiles_ = nullptr;
   bool past_tabs_ = false;
   WindowRows rows_{*this, "ml:"};
 };

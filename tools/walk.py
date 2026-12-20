@@ -176,6 +176,11 @@ INGAME = [
     # the military window (F3): Your Armies, then Mercenaries (the window keeps its tab)
     ("game.military", ["key f3", "wait military", "enter Your Armies@tabs"], "military", []),
     ("game.military_mercenaries", ["key f3", "wait military", "enter Mercenaries@tabs"], "military", []),
+    # the levies and a regiment of men-at-arms (Enter on their rows in Your Armies)
+    ("game.levy", ["key f3", "wait military", "enter Your Armies@tabs", "enter Levies@armies", "wait levy"],
+     "levy", []),
+    ("game.men_at_arms", ["key f3", "wait military", "enter Your Armies@tabs", "enter Light Footmen@armies",
+                          "wait men_at_arms"], "men_at_arms", []),
     # a title (the player's primary title, from their character window, opened from the Realm window)
     ("game.title_view", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm",
                          "wait character_window", "enter Petty Kingdom of Munster@realm", "wait title_view"], "title_view", []),

@@ -1,5 +1,8 @@
 # Unreleased
 
+- The Levies window and a regiment's window (`Enter` on Levies or a regiment in the Military window's Your Armies)
+  are read: the name, the soldiers, the buttons with their costs, then each stat named ("Damage: 10.5"), with what
+  makes it up on `Space`. In the Military window each regiment is now named by its type ("Light Footmen, 200, ...").
 - The House window (a house's name, or House in the character window) is read: the house's coat of arms, name,
   founding, motto, its head, its members; the tabs; then on Dynasty the dynasty's name, head, splendor and legacies.
 - The Culture window (`Alt+T`) is read: the culture, its tabs, then on Traditions and Pillars its ethos, each pillar

@@ -18,7 +18,7 @@ static std::string said(Widget t) { return game::speakable(game::raw_text(t)); }
 // words of their box ("Head of Faith"); a row of trait icons (the sins, the virtues) each icon by its tooltip,
 // under its name; a box of words is read as the window's rows read it ("Divergence: 37%").
 void TreeReader::read(core::GraphBuilder& b, Widget box) {
-  if (game::is_portrait(box)) return;
+  if (game::is_portrait(box) || b.references().count(box)) return;   // a box read already (a window's header)
   const std::vector<Widget> portraits = game::portraits_under(box);
   if (portraits.size() == 1 && holds_caption(box, portraits.front())) { person(b, box, portraits.front()); return; }
   if (portraits.size() == 1 && game::parent(portraits.front()) == box) {
@@ -36,7 +36,9 @@ void TreeReader::read(core::GraphBuilder& b, Widget box) {
   }
   if (is_label_pair(box)) { entry(b, box); return; }
   if (!game::is_text(box) && game::texts_under(box).size() == 1 && icon_then_words(box)) {
-    entry(b, box);
+    // a bare number is named as the window's rows name one (by the tooltip of a small box around it: "Damage: 10")
+    if (core::is_number(said(game::texts_under(box).front()))) number(b, box);
+    else entry(b, box);
     return;
   }
   if (game::is_button(box)) { rows_.add_part(b, box); return; }
@@ -100,6 +102,22 @@ void TreeReader::icons(core::GraphBuilder& b, Widget box) {
 // A person's box: the portrait, and beside it the words that say who they are here and their buttons.
 // (words of their own: not in their portrait's box, not a number, not on a button: a holy order's name is on the
 // order's button beside its leader)
+void TreeReader::number(core::GraphBuilder& b, Widget box) {
+  // the box's own tooltip names it ("Damage: 10"), else a box around it does (WindowRows)
+  const Widget text = game::texts_under(box).front();
+  const std::string n = said(text);
+  const std::string line = rows_.nodes().tip_line(game::path(rows_.surface().widget, box), box, rows_.frame());
+  if (line.empty()) { rows_.add_part(b, game::parent(box)); return; }
+  core::MessageBuilder m;
+  if (line.find(n) != std::string::npos) m.list_item().fragment(line);
+  else m.list_item().fragment(line).list_item().fragment(n);
+  RowExtras extras;
+  extras.tooltip_from = box;
+  extras.named_from = line;
+  rows_.add(b, rows_.item_of(text), m.build(), extras);
+  b.note_reference(box);
+}
+
 bool TreeReader::icon_then_words(Widget box) {
   // its one text, and at most one button, with no words, before it (the ethos's icon; not Customize House after the
   // house's name, nor a coat of arms)

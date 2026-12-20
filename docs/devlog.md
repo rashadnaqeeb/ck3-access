@@ -2447,3 +2447,15 @@ Five things that were rules without a tool behind them.
   one-text rule now allows one wordless button only before the text, as the culture's ethos icon is); the head's
   coat of arms was lost inside the portrait's own box (its coats are now read after the person; reading the whole
   box re-read a holy order leader's opinion as a row of its own, caught by the replay). LIVE: both tabs.
+
+## 2026-12-20: the Levies and a regiment's window
+
+- `app/simple_windows.cpp`: one screen class for a window that is a header and then rows the tree reader reads
+  (SimpleWindowScreen), registered for CLevyView and CMenAtArmsView. Its first reading showed two faults, both fixed:
+  the title and the wordless Close became one row under the one-text rule (the header is now read first, and the
+  reader leaves a box a row already refers to); the stats were bare numbers ("10", "17"): their tooltips are on the
+  very box around the number, which WindowRows' naming never asks (it looks above), so the reader names a bare
+  number by its box's own tooltip first. The Military window's regiment tile was "200, Gold 0.48, ...": now named by
+  the tile's tooltip widget ("Light Footmen"), Enter the tile's own full-size button (Regiment.ToggleMaaView). LIVE:
+  both windows read, Enter on a regiment opens its window. The levies' "480/480" has only a soldier icon beside it,
+  as on screen.

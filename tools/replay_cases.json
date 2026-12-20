@@ -403,7 +403,22 @@
     "tab tab",
     "tab tab down down down down",
     "tab tab down down down down down down enter",
+    "tab tab down down down down down down space",
     "fail:military"
+  ],
+  "game.levy": [
+    "down",
+    "down down down down",
+    "down down down down space",
+    "end",
+    "fail:levy"
+  ],
+  "game.men_at_arms": [
+    "down",
+    "down down down",
+    "down down down down down down down down down down down down down space",
+    "end",
+    "fail:men_at_arms"
   ],
   "game.military_mercenaries": [
     "tab tab",

@@ -172,9 +172,14 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   in tooltip widgets the mod does not read).
 - The Military window (Mac, 2026-12-20, `app/military.cpp`; CMilitaryView): stops for the window's buttons, the
   tabs (found as a box of `tab_name` buttons: the Mercenaries tab's chosen state is not a pressed-in one), the tab
-  as the window's rows read it; the regiments' grid built whole. Driven on both tabs; in the in-game walk. NOT
-  SEEN: a regiment's type (only in a tooltip widget: the tile says soldiers, cost, size), the provincial armies tab,
-  many regiments, event and hired troops, the levy, knights and regiment windows modelled.
+  as the window's rows read it; the regiments' grid built whole, each regiment one row named by its type (the
+  tile's tooltip widget, "Light Footmen") whose Enter opens the regiment's window. Driven on both tabs, a regiment
+  opened; in the in-game walk. NOT SEEN: the provincial armies tab, many regiments, event and hired troops, the
+  knights window modelled.
+- The Levies and a regiment's window (Mac, 2026-12-20, `app/simple_windows.cpp`; CLevyView, CMenAtArmsView): one
+  stop, the header first, then the shared tree reader; a stat's bare number named by its box's own tooltip
+  ("Damage: 10.5", "Base: 10. Irish: +5%"). Driven: both opened from Your Armies, Space on a stat; in the in-game
+  walk. NOT SEEN: a raised regiment, Increase, Decrease, Destroy or Change Stationed Holding pressed.
 - The Factions window (F8) is read by the fallback: the walk save has no faction to model it from.
 - A title's window (Mac, 2026-12-20, `app/title_view.cpp`; CTitleViewWindow): stops for the title (its header,
   Claimants, Title History, the titles above it), the tabs (only when a vassal swears allegiance to it), the de jure
