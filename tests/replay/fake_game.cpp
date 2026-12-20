@@ -112,6 +112,7 @@ bool load(const std::string& path, std::string& error) {
     w.selected = static_cast<int>(number_of(j.get("ds")));
     w.caret = static_cast<int>(number_of(j.get("ec")));
     if (const core::Json* pi = j.get("pi")) w.pressed_in = bool_of(pi);
+    if (const core::Json* fr = j.get("fr")) w.frame = static_cast<int>(number_of(fr));
     w.grid_columns = static_cast<int>(number_of(j.get("gc")));
     if (const core::Json* gi = j.get("gi"))
       for (const core::Json& t : gi->array)
@@ -286,6 +287,7 @@ std::vector<GridItem> grid_items(Widget grid) {
   return out;
 }
 std::optional<bool> pressed_in(Widget w) { return w ? fw(w)->pressed_in : std::nullopt; }
+std::optional<int> frame(Widget w) { return w ? fw(w)->frame : std::nullopt; }
 
 void set_slider(Widget s, float value) { replay::call("set_slider " + replay::path_of(s) + " " + std::to_string(value)); }
 void toggle_dropdown(Widget d) { replay::call("toggle_dropdown " + replay::path_of(d)); }

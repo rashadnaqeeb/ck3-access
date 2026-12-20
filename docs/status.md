@@ -119,6 +119,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - The character interaction menu (Mac, 2026-11-20, `app/interaction_menu.cpp`): driven for the player, the heir, a
   vassal (from the Subjects table) and a foreign child (from Arrange Marriage); "N more..." and "More..." open the
   rest under them.
+- The interaction's own window (Mac, 2026-12-20, `app/interaction_window.cpp`; CInteractionConfirmationWindow):
+  its column in order, content first and the answer and its button last; the effects under "Effects on X", their
+  tabs, check boxes and round options, the people apart with their captions, the list to pick someone from (landed
+  on, then left for the effects once someone is picked). Driven: Send Gift, Sway (a scheme), Educate Child (people
+  and the list), Imprison (tabs, a check box), Set Relationship (twenty round options, one chosen). `walk.py ingame`
+  reads three. NOT SEEN: an option changing the answer (the new answer is said), a cost, a title, artifact or
+  men-at-arms picker inside it; the window's own list of people is read as rows, not as a table (it is a vbox).
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

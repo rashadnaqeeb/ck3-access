@@ -100,6 +100,14 @@ INGAME = [
     ("game.subjects", ["key f1", "wait character_window", "row Subjects@tabs"], "character_window", []),
     # a person's interactions: Backspace on the last of the family (a sibling in this save)
     ("game.interaction_menu", ["key f1", "wait character_window", "last tabs backspace"], "interaction_menu", []),
+    # an interaction's window, for the vassal Earl of Ormond (the first of the Subjects table): Send Gift (effects on
+    # both, the answer), Imprison (the effects' tabs, a check box) and the debug Set Relationship (twenty round options)
+    ("game.interaction_window", ["key f1", "wait character_window", "row Subjects@tabs"] + ["key down"] * 6 +
+     ["key backspace", "wait interaction_menu", "enter Send Gift@interactions"], "interaction_window", []),
+    ("game.interaction_imprison", ["key f1", "wait character_window", "row Subjects@tabs"] + ["key down"] * 6 +
+     ["key backspace", "wait interaction_menu", "enter Imprison@interactions"], "interaction_window", []),
+    ("game.interaction_radio", ["key f1", "wait character_window", "row Subjects@tabs"] + ["key down"] * 6 +
+     ["key backspace", "wait interaction_menu", "enter Set Relationship@interactions"], "interaction_window", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["key escape"], "pause_menu", []),
     ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),

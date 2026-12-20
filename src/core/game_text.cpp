@@ -51,7 +51,14 @@ int heading_of(std::string_view tag) {
   return level;
 }
 
+std::function<std::string(std::string_view)>& concept_name() {
+  static std::function<std::string(std::string_view)> name_of;
+  return name_of;
+}
+
 }  // namespace
+
+void set_concept_name(std::function<std::string(std::string_view)> name_of) { concept_name() = std::move(name_of); }
 
 GameText clean_game_text(std::string_view raw, const std::function<std::string(std::string_view)>& icon_word) {
   GameText result;
@@ -62,6 +69,9 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
     std::vector<std::string> tags;
     bool any_plain = false;   // a visible character outside every heading tag
     int heading = 0;          // the strongest heading style a visible character sat in
+    // Where a concept's name stands for its icon (offset into text, the name), to drop it when the game writes the
+    // name itself after the icon ("Use a [hook icon] Hook").
+    std::vector<std::pair<std::size_t, std::string>> icon_names;
   };
   std::vector<Line> lines(1);
   std::vector<OpenTag> open;
@@ -140,12 +150,19 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
       if (end == std::string_view::npos) { i++; continue; }  // no closing mark: drop the byte, keep the text
       const std::string_view name = raw.substr(i + 1, end - i - 1);
       result.icons.emplace_back(name);
+      std::string word = icon_word ? icon_word(name) : std::string();
       put(' ');
-      if (icon_word) {
-        const std::string word = icon_word(name);
-        for (char w : word) put(w);
-        if (!word.empty()) put(' ');
+      if (word.empty() && concept_name()) {
+        for (auto t = open.rbegin(); t != open.rend(); ++t) {
+          if (!t->link) continue;
+          const TextLink& link = lines[t->line].links[t->link_index];
+          if (link.kind == "GAME_CONCEPT" && link.key.ends_with("_i")) word = concept_name()(link.key);
+          break;
+        }
+        if (!word.empty()) lines.back().icon_names.emplace_back(lines.back().text.size(), word);
       }
+      for (char w : word) put(w);
+      if (!word.empty()) put(' ');
       i = end + 1;
       continue;
     }
@@ -163,6 +180,12 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
 
   for (TextLink& click : result.clicks) click.label = tidy(click.label);
   for (Line& line : lines) {
+    for (auto it = line.icon_names.rbegin(); it != line.icon_names.rend(); ++it) {
+      const auto& [at, word] = *it;
+      std::size_t next = at + word.size();
+      while (next < line.text.size() && (line.text[next] == ' ' || line.text[next] == '\t')) next++;
+      if (line.text.compare(next, word.size(), word) == 0) line.text.erase(at, word.size());
+    }
     for (TextLink& link : line.links) link.label = tidy(link.label);
     TextLine out;
     out.text = tidy(line.text);

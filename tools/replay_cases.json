@@ -153,6 +153,26 @@
     "tab",
     "fail:interaction_menu"
   ],
+  "game.interaction_window": [
+    "tab",
+    "tab tab",
+    "tab tab down space",
+    "tab tab down down enter",
+    "fail:interaction_window"
+  ],
+  "game.interaction_imprison": [
+    "down",
+    "down enter",
+    "tab enter",
+    "tab tab"
+  ],
+  "game.interaction_radio": [
+    "tab",
+    "tab down",
+    "tab down down down enter",
+    "tab down down enter",
+    "tab space"
+  ],
   "game.pause_menu": [
     "down",
     "down enter",

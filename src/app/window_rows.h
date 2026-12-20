@@ -6,6 +6,7 @@
 // A WindowRows belongs to one screen. begin() is called at the top of each render with the window and the frame;
 // the rows' keys are paths under the window, after the screen's prefix ("cw:").
 #include <string>
+#include <vector>
 
 #include "app/item_nodes.h"
 #include "app/modelled_screen.h"
@@ -46,15 +47,28 @@ class WindowRows {
   // opinion (printed in the largest box around the portrait, inside `around`, that holds no other portrait; or in
   // `opinion_elsewhere`), their own opinion of a liege or host, and how they died. Enter opens their character,
   // Backspace their interactions, Space their tooltip.
-  void add_person(core::GraphBuilder& b, game::Widget portrait, game::Widget around, const std::string& caption = {},
-                  game::Widget opinion_elsewhere = nullptr);
+  // Whether it was added: a portrait whose tooltip names no one (an empty slot) is not.
+  // `press`: what Enter clicks in place of the portrait (an entry of a list to pick from: its own button picks them).
+  bool add_person(core::GraphBuilder& b, game::Widget portrait, game::Widget around, const std::string& caption = {},
+                  game::Widget opinion_elsewhere = nullptr, game::Widget press = nullptr);
   // A resource (gold, prestige, piety, soldiers...): named by its icon's game concept (`icon_gold`: "Gold"), else
   // by its tooltip's first line up to a colon; the numbers after. The tooltip sits on the box around the icon and
   // the number.
   void add_resource(core::GraphBuilder& b, game::Widget entry);
+  // A PART OF THE WINDOW READ AS THE FALLBACK READS IT, for a model that knows where a part is and what it is for
+  // but not every row in it (the part varies with what the window is for; a mod may add to it): every row in the
+  // game's order, a text that names the control beside it as its caption (item_nodes.h), a portrait as a person
+  // (add_person) with the words in its own box as its caption ("Sender", "Guardian"), a coat of arms by its tooltip. A row the model read already in this render (a node refers to it or
+  // to a box around it, below `part`, or it was noted) is not read again. `people_last`: the part's people after
+  // its other rows (a block of effects beside the portrait of whom they are on).
+  void add_part(core::GraphBuilder& b, game::Widget part, bool people_last = false);
+  // One portrait of a part, as add_part reads it.
+  // `captioned`: the one text of their box names what they are here (not in a block of their effects).
+  void add_portrait(core::GraphBuilder& b, game::Widget portrait, game::Widget part, bool captioned = true);
 
  private:
   ItemNodes nodes_;
+  std::vector<game::Widget> captions_said_;   // add_part: the captions read into a person's row in this part
   std::string prefix_;
   game::Surface surface_;
   int frame_ = 0;

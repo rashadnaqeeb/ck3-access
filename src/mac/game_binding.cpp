@@ -71,6 +71,10 @@ void layout(Layout& at) {
   // The two drawing classes with a "pressed in" state
   at.toggle_gfx_down = 0x254;        // [CPdxGuiGfxTypeTogglePushButton::DetermineFrame]
   at.updown_gfx_down = 0x248;        // [CPdxGuiGfxTypeUpDownFramedPushButton::SetProperty]
+  // A plain push button's frame (read whole 2026-12-20; LIVE: a radio button's 2 for chosen, 1 for not): SetProperty
+  // hands every property it does not keep to the sprite at +0x80; SetFrame stores the frame there at +0x94.
+  at.push_gfx_sprite = 0x80;         // [CPdxGuiGfxTypePushButton::SetProperty]
+  at.sprite_frame = 0x94;            // [CPdxGuiImageSprite::SetFrame]
   // The controls
   at.check_checked = 0x8e8;          // [CPdxGuiCheckButton::SetChecked]
   at.scroll_value = 0x3f0;           // [CPdxGuiScrollBar::SetValue]
@@ -710,6 +714,14 @@ std::string class_name(const void* object) {
   std::string out = d && !std::strncmp(d, "vtable for ", 11) ? d + 11 : mangled;
   std::free(d);
   return g_class_names.emplace(mangled, out).first->second;
+}
+
+bool is_push_gfx(const void* gfx) {
+  static const char* g_push_gfx = nullptr;
+  const char* key = class_key(gfx);
+  if (!key) return false;
+  if (!g_push_gfx && !std::strcmp(key, "__ZTV24CPdxGuiGfxTypePushButton")) g_push_gfx = key;
+  return key == g_push_gfx;
 }
 
 std::optional<size_t> down_flag(const void* gfx) {

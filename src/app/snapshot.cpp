@@ -68,8 +68,10 @@ Json widget_json(game::Widget w, const Tree& tree) {
     put("ds", number(game::dropdown_selected(w)));
   }
   if (k.find('e') != std::string::npos) put("ec", number(game::edit_caret(w)));
-  if (k.find('b') != std::string::npos)
+  if (k.find('b') != std::string::npos) {
     if (const std::optional<bool> in = game::pressed_in(w)) put("pi", boolean(*in));
+    if (const std::optional<int> f = game::frame(w)) put("fr", number(*f));
+  }
   if (k.find('g') != std::string::npos) {
     put("gc", number(game::grid_columns(w)));
     Json items = Json::make_array();

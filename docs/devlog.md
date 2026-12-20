@@ -2188,3 +2188,21 @@ Five things that were rules without a tool behind them.
   "Atlantic", the version string. The relative's window reads as the 2026-12-08 fix said it would (Conchobar as
   himself; the disabled Inventory named by its tooltip, which is only why it is disabled). Both walks recorded.
 - Windows is left on 1.21.1.1 (the user, 2026-12-20).
+
+## 2026-12-20: the interaction window, icons in text, round options
+
+- The window most interactions open (Send Gift, Imprison, a scheme's) is modelled on its view
+  (`CInteractionConfirmationWindow`), from pictures of Send Gift, Sway and Educate Child: the column's parts in their
+  order, each a stop. Driven (muted, the walk save) for Send Gift, Sway, Educate Child (Change Character, the list,
+  Enter on a child picks him and focus goes to the effects), Imprison and the debug Set Relationship. Three are in
+  the in-game walk (34 of 34; both walks recorded, 246 replays).
+- Icons in the game's text said nothing ("Gains 10", "Loses 20"). The game wraps most of them in a concept's tooltip
+  whose key ends in `_i` (`TOOLTIP:GAME_CONCEPT,dread_i` around `@dread_icon!`, read with the `text` probe); such an
+  icon is now said as the concept's name from the game's localization (`game_concept_dread`: "Dread"), and not twice
+  when the game writes the name after it ("Use a [hook icon] Hook"). Everywhere text is read: "Taxes: Gold +1.7/month"
+  in Grant Titles, "Pays Gold 108". An icon with no concept (the warning sign) still says nothing.
+- The round options of an interaction (`exclusive_options`, 73 interactions of the game have them) are push buttons
+  whose only state is the frame they draw (`frame = "[BoolTo1And2(OptionItem.HasOption)]"`). Read whole:
+  `CPdxGuiGfxTypePushButton::SetProperty` passes what it does not keep to its sprite at +0x80, and
+  `CPdxGuiImageSprite::SetFrame` keeps the frame at +0x94. LIVE (probe `gfx`, which now shows a text's siblings): 2 on
+  the chosen option, 1 on the others. Enter on Friend chose it and the effects became "Becomes your Friend".

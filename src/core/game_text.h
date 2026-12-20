@@ -52,7 +52,12 @@ struct GameText {
 
 // `icon_word`, if set, gives the spoken word for an icon name (empty = say nothing). Never the icon's own name:
 // a sprite name is not speech.
+// An icon the game wraps in a concept's tooltip whose key ends in `_i` (`TOOLTIP:GAME_CONCEPT,dread_i` around
+// `dread_icon`: the game's icon-only concepts) is said as the concept's name, which `set_concept_name` supplies (the
+// game layer, from the game's localization; unset, as in the tests, such an icon says nothing). `icon_word` wins.
 GameText clean_game_text(std::string_view raw, const std::function<std::string(std::string_view icon)>& icon_word = {});
+// Set once at start: the name of the concept with this key ("dread_i"), or empty.
+void set_concept_name(std::function<std::string(std::string_view concept_key)> name_of);
 // The text alone.
 std::string plain_game_text(std::string_view raw);
 

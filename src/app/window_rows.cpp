@@ -1,5 +1,6 @@
 #include "app/window_rows.h"
 
+#include <algorithm>
 #include <vector>
 
 #include "core/game_text.h"
@@ -32,8 +33,8 @@ void WindowRows::add_tip(core::GraphBuilder& b, Widget w) {
   add(b, item, first, extras);
 }
 
-void WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget around, const std::string& caption,
-                            Widget opinion_elsewhere) {
+bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget around, const std::string& caption,
+                            Widget opinion_elsewhere, Widget press) {
   game::Item item = item_of(portrait);
   item.kind = game::Kind::Button;
   item.button = true;
@@ -49,7 +50,7 @@ void WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
     if (personality) break;   // the relation, when there is one, comes before it
     lines.push_back(l.text);
   }
-  if (lines.empty()) return;
+  if (lines.empty()) return false;
   // The opinion printed by this portrait: in the largest box around it that holds no other portrait (a box that
   // holds several people holds their opinions too).
   Widget own = portrait;
@@ -70,6 +71,12 @@ void WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
     for (Widget t : game::texts_under(opinion_elsewhere))
       if (const std::string s = game::speakable(game::raw_text(t)); core::is_opinion(s)) { opinion = s; break; }
   core::NodeVtablePtr vt = row(item, lines[0]);
+  if (press) {
+    const game::Kept kept = game::keep(press);
+    vt->on_activate = [kept] {
+      if (const Widget p = game::still(kept); p && game::is_button(p) && !game::disabled(p)) game::click(p);
+    };
+  }
   vt->announcements.pop_back();   // not the whole tooltip: Space reads it
   vt->announcements[0].live = false;
   const std::string relation = lines.size() > 1 ? lines[1] : std::string();
@@ -109,6 +116,104 @@ void WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
     if (!how.empty()) vt->announcements.push_back(core::NodeAnnouncement{[how] { return how; }});
   }
   b.add_item(id(item), vt);
+  return true;
+}
+
+namespace {
+// Whether `w` is in a box, below `part`, that holds one portrait: that person's.
+bool persons_box(Widget w, Widget part) {
+  for (Widget p = game::parent(w); p && p != part; p = game::parent(p)) {
+    const std::size_t n = game::portraits_under(p).size();
+    if (n == 1) return true;
+    if (n > 1) return false;
+  }
+  return false;
+}
+
+// Whether `w`, or a box around it below `part`, is read already in this render.
+bool read_already(const core::GraphBuilder& b, Widget w, Widget part) {
+  for (Widget p = w; p && p != part; p = game::parent(p))
+    if (b.references().count(p)) return true;
+  return false;
+}
+}  // namespace
+
+void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) {
+  if (!part) return;
+  std::vector<game::Item> items = game::items(part);
+  for (game::Item& it : items) it.key = game::path(surface_.widget, it.widget);
+  std::vector<Widget> people;
+  captions_said_.clear();
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    const game::Item& it = items[i];
+    if (read_already(b, it.widget, part) || captions::is_caption(items, i)) continue;
+    if (std::find(captions_said_.begin(), captions_said_.end(), it.widget) != captions_said_.end()) continue;
+    // a person's opinion, printed beside their portrait: read with them
+    if (!it.button && core::is_opinion(it.label) && persons_box(it.widget, part)) continue;
+    if (game::is_portrait(it.widget) || game::is_coat_of_arms(it.widget)) {
+      if (people_last) { people.push_back(it.widget); continue; }
+      if (game::is_portrait(it.widget)) add_portrait(b, it.widget, part);
+      else add_tip(b, it.widget);
+      continue;
+    }
+    std::string label = nodes_.label(items, i, frame_);
+    RowExtras extras;
+    // a button with nothing to say of its own may have its tooltip on a button inside it (a portrait's Change)
+    if (label.empty() && it.button)
+      if (const Widget holder = tooltip_holder(it.widget, 8); holder && holder != it.widget) {
+        label = nodes_.tip_line(game::path(surface_.widget, holder), holder, frame_);
+        extras.tooltip_from = holder;
+        extras.named_from = label;
+      }
+    add(b, it, label, extras);
+  }
+  for (Widget w : people) {
+    if (read_already(b, w, part)) continue;
+    if (game::is_portrait(w)) add_portrait(b, w, part, false);
+    else add_tip(b, w);
+  }
+}
+
+void WindowRows::add_portrait(core::GraphBuilder& b, Widget portrait, Widget part, bool captioned) {
+  // the person's own box: the largest around the portrait, inside the part, that holds no other portrait; the first
+  // words in it that are not their opinion name what they are here ("Sender", "Guardian")
+  Widget own = portrait;
+  for (Widget p = game::parent(portrait); p && p != part && game::portraits_under(p).size() <= 1; p = game::parent(p)) own = p;
+  // An entry of a list to pick from: a button of its own beside the portrait, with the name on it, picks them.
+  Widget press = nullptr;
+  for (const game::Item& it : game::items(own))
+    if (it.button && it.widget != portrait && !game::is_under(it.widget, portrait) && !game::is_portrait_or_coat(it.widget) &&
+        !game::texts_under(it.widget).empty()) { press = it.widget; break; }
+  // Else what the person is here: the one text of their box ("Sender", "Guardian"), when it has one.
+  std::string caption;
+  Widget caption_text = nullptr;
+  int texts = 0;
+  for (Widget t : game::texts_under(own)) {
+    if (game::is_under(t, portrait) || (press && game::is_under(t, press))) continue;
+    const std::string s = game::speakable(game::raw_text(t));
+    if (s.empty() || core::is_opinion(s)) continue;
+    caption = s;
+    caption_text = t;
+    texts++;
+  }
+  if (texts != 1 || press || !captioned) caption.clear(), caption_text = nullptr;
+  if (add_person(b, portrait, own, caption, nullptr, press)) {
+    // what the row said: the caption (not what is inside it: a change button), the entry's own button
+    if (caption_text) captions_said_.push_back(caption_text);
+    b.note_reference(press);
+    return;
+  }
+  // nobody there (an empty slot to pick someone for): what it is, and the button that stands in the portrait's place
+  for (const game::Item& it : game::items(own)) {
+    if (read_already(b, it.widget, part)) continue;
+    game::Item item = it;
+    item.key = game::path(surface_.widget, it.widget);
+    std::string label = nodes_.label(item, frame_);
+    if (!caption.empty() && label != caption) label = label.empty() ? caption : label + loc::current().punctuation().list + caption;
+    add(b, item, label);
+    if (item.button) break;
+  }
+  b.note_reference(own);
 }
 
 void WindowRows::add_resource(core::GraphBuilder& b, Widget entry) {

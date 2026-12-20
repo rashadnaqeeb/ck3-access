@@ -37,6 +37,28 @@ extern "C" void probe_run(const Services* sv, void* sink) {
     if (!ctx || !rd(sv, ctx, kContextRoot, &root) || !root) { sv->out(sink, "no GUI\n"); return; }
     void* w = find_text(sv, root, sv->arg, 0);
     if (!w) { sv->out(sink, "no visible text contains '%s'\n", sv->arg); return; }
+    // The text's siblings too (a radio button beside its caption), with 0x60 bytes from +0x220.
+    void* parent0 = nullptr;
+    rd(sv, w, kWidgetParent, &parent0);
+    if (parent0) {
+        void** p = nullptr;
+        int n = 0;
+        rd(sv, parent0, kWidgetChildren, &p);
+        rd(sv, parent0, kWidgetChildCount, &n);
+        for (int i = 0; i < n && i < 50; i++) {
+            void* k = nullptr;
+            if (!sv->read(p + i, &k, sizeof k) || !k) continue;
+            void* gfx = nullptr;
+            rd(sv, k, 0xc8, &gfx);
+            unsigned char bytes[0x60] = {};
+            if (gfx) sv->read((char*)gfx + 0x100, bytes, sizeof bytes);
+            std::string hex;
+            char b[8];
+            for (int j = 0; j < 0x60; j++) { snprintf(b, sizeof b, "%02x%s", bytes[j], j % 16 == 15 ? " | " : " "); hex += b; }
+            sv->out(sink, "sibling %s '%s' drawn by %s; +0x100: %s\n", class_of(sv, k).c_str(), str(sv, (char*)k + kWidgetName).c_str(),
+                    gfx ? class_of(sv, gfx).c_str() : "nothing", hex.c_str());
+        }
+    }
     for (int up = 0; up < 8 && w; up++) {
         void* gfx = nullptr;
         rd(sv, w, 0xc8, &gfx);

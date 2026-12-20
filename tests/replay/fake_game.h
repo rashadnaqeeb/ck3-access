@@ -29,6 +29,7 @@ struct FakeWidget {
   float slider[4] = {0, 0, 0, 0};
   int selected = 0, caret = 0, grid_columns = 0;
   std::optional<bool> pressed_in;
+  std::optional<int> frame;
   struct Slot { int column, row, widget; };
   std::vector<Slot> grid_items;
   FakeWidget* parent = nullptr;

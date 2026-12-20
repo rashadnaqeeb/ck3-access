@@ -19,6 +19,7 @@
 #include "app/surface_screen.h"
 #include "app/text_entry.h"
 #include "core/controls.h"
+#include "core/game_text.h"
 #include "core/loc.h"
 #include "core/input.h"
 #include "core/navigator.h"
@@ -94,6 +95,12 @@ void follow_focus() {
 void start(const Services* sv) {
   g = std::make_unique<App>();
   g->sv = sv;
+  // An icon-only concept ("dread_i") is named by its concept without the suffix, as the game's localization has it
+  // ("game_concept_dread": "Dread"; read live 2026-12-20). game::localize is empty while the GUI layer is off.
+  core::set_concept_name([](std::string_view key) {
+    key.remove_suffix(key.ends_with("_i") ? 2 : 0);
+    return game::localize("game_concept_" + std::string(key));
+  });
   g->nav = std::make_unique<core::GraphNavigator>(core::NavigatorHost{
       [](std::string_view text, bool interrupt) { speech::speak(text, interrupt); },
       {},                         // no landing sound of the mod's own yet

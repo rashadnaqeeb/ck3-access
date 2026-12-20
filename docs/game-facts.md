@@ -125,7 +125,12 @@ file it was read from and whether it was seen live.
   a texture layer, their buttons' drawing class has no `down` flag, and the only trace is the widget flag the .gui
   file binds to the same test (`alwaystransparent`, `game::mouse_through`). Look at the picture, then at what the
   .gui file binds to the same expression. Three classes draw buttons: the toggle button (tabs in Settings), the
-  ordinary button's (`game::pressed_in` reads both), and the plain push button, which has no such state.
+  ordinary button's (`game::pressed_in` reads both), and the plain push button, which has no such state. But a plain
+  push button may draw a frame the .gui file binds (`button_radio`'s `frame = "[BoolTo1And2(...)]"`): `game::frame`
+  reads it (its sprite at +0x80 of the drawing object, the frame at +0x94 of that; LIVE 2026-12-20, 2 chosen, 1 not).
+- **Icons in text** (LIVE 2026-12-20): most of the game's inline icons sit inside a concept tooltip whose key ends in
+  `_i` (`TOOLTIP:GAME_CONCEPT,dread_i` around `@dread_icon!`); the concept without `_i` names it
+  (`game_concept_dread`). The game often writes the name after the icon too (`Use a [hook_i] [hook]`).
 - A tooltip can be wrong in the game itself: Start on New Game says to choose a character while one is chosen
   (`CFrontEndGameSetupView::PlayTooltip`, the test is inverted). A tooltip the mod reads aloud unasked must be
   true; read the function behind a tooltip that contradicts the screen, and leave it out if the game is wrong.

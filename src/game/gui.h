@@ -100,6 +100,9 @@ std::vector<GridItem> grid_items(Widget grid);
 // Empty for a button whose drawing class has no such state. An ordinary button's class has one whether or not the
 // .gui file uses it (then it is always false), so a value here does not make a button a tab. Follows the game's data a frame after a click.
 std::optional<bool> pressed_in(Widget w);
+// The frame a plain push button draws (a `button_radio`'s `frame = "[BoolTo1And2(...)]"`: 1 not chosen, 2 chosen),
+// or empty for any other drawing class, or where the binding does not know where it is kept.
+std::optional<int> frame(Widget w);
 
 // CALLS THE ENGINE: sets a slider as a drag would: the change-started callbacks, the value (clamped by the game
 // to its range), the change-finished callbacks.

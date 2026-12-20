@@ -371,6 +371,15 @@ std::optional<bool> pressed_in(Widget w) {
   return down != 0;
 }
 
+std::optional<int> frame(Widget w) {
+  if (!binding::known(at.widget_gfx) || !binding::known(at.push_gfx_sprite) || !binding::known(at.sprite_frame)) return std::nullopt;
+  void* gfx = field<void*>(w, at.widget_gfx);
+  if (!gfx || !binding::is_push_gfx(gfx)) return std::nullopt;
+  int32_t f = 0;
+  std::memcpy(&f, static_cast<char*>(gfx) + at.push_gfx_sprite + at.sprite_frame, sizeof f);
+  return f;
+}
+
 void set_slider(Widget slider_widget, float value) {
   if (!g_ready || !fn.scroll_change_start || !fn.scroll_set_value || !fn.scroll_change_finish || !is_slider(slider_widget)) return;
   fn.scroll_change_start(slider_widget);

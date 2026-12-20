@@ -917,6 +917,9 @@ std::string class_name(const void* object) {
   return g_class_names.emplace(raw, out).first->second;
 }
 
+// The push button's picture and frame have no Windows rows yet (docs/windows-todo.md): the class is never claimed.
+bool is_push_gfx(const void*) { return false; }
+
 std::optional<size_t> down_flag(const void* gfx) {
   const char* key = class_key(gfx);
   if (!key) return std::nullopt;

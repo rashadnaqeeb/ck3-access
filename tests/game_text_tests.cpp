@@ -41,6 +41,25 @@ TEST_CASE("an icon is never spoken by its sprite name: it is dropped, or replace
   CHECK(plain_game_text("broken \x16icon without an end") == "broken icon without an end");
 }
 
+TEST_CASE("an icon-only concept's icon is said as the concept's name") {
+  // Read from the running game 2026-12-20 (an interaction's effects, 1.21.2), byte for byte.
+  const std::string raw = "\xE2\x80\xA2 Gains \x15TOOLTIP:GAME_CONCEPT,dread_i \x16" "dread_icon!\x15!\x15V; 10\x15!\x15!"
+                          " \x16warning_icon! \x15TOOLTIP:GAME_CONCEPT,tyranny Tyranny\x15!";
+  CHECK(plain_game_text(raw) == "\xE2\x80\xA2 Gains 10 Tyranny");
+  set_concept_name([](std::string_view key) { return key == "dread_i" ? std::string("Dread") : std::string(); });
+  const GameText t = clean_game_text(raw);
+  set_concept_name({});
+  CHECK(t.text == "\xE2\x80\xA2 Gains Dread 10 Tyranny");
+  REQUIRE(t.links.size() == 2);
+  CHECK(t.links[0].label == "Dread");
+  // The game often writes the name after the icon itself: said once.
+  set_concept_name([](std::string_view key) { return key == "hook_i" ? std::string("Hook") : std::string(); });
+  const GameText h = clean_game_text("Use a \x15TOOLTIP:GAME_CONCEPT,hook_i \x16" "cs_weak_hook_icon!\x15!\x15" "e; "
+                                     "\x15TOOLTIP:GAME_CONCEPT,hook Hook\x15!\x15!");
+  set_concept_name({});
+  CHECK(h.text == "Use a Hook");
+}
+
 // Every string below was read from the running game on 2026-11-18 (main menu, 1.21.0), byte for byte.
 TEST_CASE("real main menu texts") {
   CHECK(plain_game_text("Game Version: Florin (1.21.0)\nMP Checksum: \x15V; 8d18\x15!  ") == "Game Version: Florin (1.21.0)\nMP Checksum: 8d18");

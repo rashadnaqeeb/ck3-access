@@ -272,6 +272,9 @@ struct Layout {
   // The classes that draw a button with a pressed-in state: where each keeps the flag
   size_t toggle_gfx_down = kUnknown;        // bool, CPdxGuiGfxTypeTogglePushButton
   size_t updown_gfx_down = kUnknown;        // bool, CPdxGuiGfxTypeUpDownFramedPushButton
+  // A plain push button's picture (CPdxGuiImageSprite, inside CPdxGuiGfxTypePushButton) and the frame it draws
+  size_t push_gfx_sprite = kUnknown;
+  size_t sprite_frame = kUnknown;           // int, CPdxGuiImageSprite
   // The controls
   size_t check_checked = kUnknown;          // bool, CPdxGuiCheckButton
   size_t scroll_value = kUnknown, scroll_min = kUnknown, scroll_max = kUnknown, scroll_step = kUnknown;   // floats, CPdxGuiScrollBar
@@ -463,6 +466,9 @@ const char* class_key(const void* object);
 std::string class_name(const void* object);
 // Where a drawing object (CPdxGuiGfxType) keeps its "pressed in" flag, for the two classes that have one.
 std::optional<size_t> down_flag(const void* gfx);
+// Whether a drawing object is a plain push button's (CPdxGuiGfxTypePushButton, no class below it): the class whose
+// picture Layout::push_gfx_sprite finds.
+bool is_push_gfx(const void* gfx);
 // The event the mod hands a widget to ask it for its tooltip, as the game itself builds one when the mouse rests
 // (CPdxGuiTooltipHandler::GetNextToolTip): `event` is kTooltipEventRoom zeroed bytes to be made into a
 // CPdxGuiTooltipEvent that points at `tooltip`; `tooltip` is zeroed room to be made into an empty CPdxGuiTooltip.

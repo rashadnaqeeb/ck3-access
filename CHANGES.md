@@ -1,5 +1,12 @@
 # Unreleased
 
+- The window of a character interaction (Send Gift, Imprison, Sway, Educate Child and most others) is read in its own
+  order: the people it involves, a list to pick someone from (where focus starts; once you pick, focus moves to the
+  effects), the effects on each character under "Effects on ...", the options (check boxes, or round options of which
+  you choose one), then whether they will accept, why, and the button that sends it.
+- Icons in the game's texts are now said as words: "Gains Dread 10", "Taxes: Gold +1.7/month", where before the mod
+  said "Gains 10".
+
 - Works with the game's 1.21.1.1 patch, on the Mac and on Windows.
 - Windows now has everything the Mac has: the whole main game screen with your ruler, the map and marching armies,
   toasts, alerts and messages that can be dismissed, lists of characters as tables, the character window's hidden

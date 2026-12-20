@@ -41,3 +41,6 @@ worked through only when the user calls for Windows to be brought level.
 - The in-game views (2026-12-20): the Mac's `kWindowViews` now lists every view `CIngameInterfaceHandler::Setup()`
   stores (175); the Windows table still has the first fourteen, so a screen known by a newer view finds its window
   by name there.
+- A push button's frame (2026-12-20): `push_gfx_sprite` and `sprite_frame` (`CPdxGuiGfxTypePushButton::SetProperty`,
+  `CPdxGuiImageSprite::SetFrame`) and `is_push_gfx` have no Windows rows: an interaction's round options are read
+  there as plain texts and buttons.
