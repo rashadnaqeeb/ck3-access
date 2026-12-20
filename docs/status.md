@@ -186,6 +186,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   the leaderboard) with focus while it shows. Driven for the walk save (a feudal petty king: Trade Routes and
   Client Merchants); in the in-game walk. NOT SEEN: Trade Experience and a merchant's stats (merchant governments),
   the panels, routes of one's own.
+- Personal Beliefs (Mac, 2026-12-20, `app/personal_beliefs.cpp`; CPersonalBeliefsWindow, Ctrl+Alt+R): stops for
+  the left side (the faith, the slots' heading and count as one row, each held tenet a row with Reject and Swap, the
+  fulfillment with the bar's thresholds left out) and the right (tabs, sort, each tenet one row: name, fulfillment
+  it gives, popularity, its description; groups as regions; Doctrines: each doctrine "name, state" under its kind as
+  a context and region). Picking (Swap, Add) moves focus to the list's heading and back to the row it left. Driven:
+  Swap started, a tenet's tooltip, Cancel and Escape, the Doctrines tab; in the in-game walk. NOT SEEN: a tenet
+  picked (it changes the save), an empty slot's Add, more than one slot.
 - A market's button anywhere (add_part): the pictures after words ending in a colon are named by their tooltips
   ("The Munsterian Market, Unmet Needs: Your Holdings needing Cheese, ...").
 - A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a

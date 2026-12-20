@@ -691,5 +691,25 @@
     "tab tab ctrl+down",
     "tab tab down down down space",
     "tab tab enter"
+  ],
+  "game.personal_beliefs": [
+    "tab",
+    "down down down down down",
+    "down down down down down space",
+    "tab down down down down down",
+    "tab down down down down down space",
+    "tab ctrl+down",
+    "fail:personal_beliefs"
+  ],
+  "game.personal_beliefs_swap": [
+    "tab",
+    "down",
+    "tab down down down down down down enter"
+  ],
+  "game.personal_beliefs_doctrines": [
+    "tab",
+    "tab down down down down down down",
+    "tab ctrl+down ctrl+down",
+    "tab down down down down down down space"
   ]
 }

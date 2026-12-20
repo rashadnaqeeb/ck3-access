@@ -2597,3 +2597,13 @@ Five things that were rules without a tool behind them.
 - LIVE in the VM: `core rowcheck` 19 pass, 0 fail, 5 skip at the main menu (34 grids); `walk.py --win load` (driven
   now) and 28 pass, 0 fail, 2 skip in the walk save (530 grids' extents). 0x408 fails the grid extent (530 of 530).
   Every Mac row and view now has its Windows twin again (but the Mac-only `tooltip_event_vptr`).
+
+## 2026-12-20: Personal Beliefs
+
+- Modelled (`app/personal_beliefs.cpp`). LIVE: Apostolic Succession in the one slot with Reject and Swap; 39
+  tenets under Known Tenets as one row each; Swap moved focus to "Choose a Personal Tenet to replace Successio
+  Apostolica" and each tenet's picking button became its row (Apostolic Succession's disabled); Space read the
+  tenet's tooltip; Escape stopped picking and focus returned to Swap; the Doctrines tab as doctrines under their
+  kinds. First readings: a slot's Reject and Swap were swept (the slot's hbox was taken for a list entry, then the
+  row's tooltip box counted as read); the Doctrines tab's foldout was taken for a tenet (its button holds a wordless
+  button beside a text); both fixed in how a tenet is recognised and read.

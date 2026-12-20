@@ -1088,3 +1088,22 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   were opened, which the game's tree does not show; a snapshot keeps each one's place (`scan.window_place`), or the
   replay put the title's view over its history.
 
+## Personal Beliefs (LIVE 2026-12-20, Mac, the walk save; game/gui/window_personal_beliefs.gui)
+
+- `window_personal_beliefs` (CPersonalBeliefsWindow, `middle`; the game's key `hud_personal_beliefs`, Ctrl+Alt+R).
+  The named parts: `header`, `personal_tenets_tutorial_uses_this` (the held tenets' scroll area, one
+  `hbox_personal_tenet_slot` per slot), `spiritual_fulfillment_tutorial_uses_this` (the value, the level, whose
+  tooltip widget is `fulfillment_tooltip`, and a bar of the levels' thresholds -95 to 95 with
+  `highlight_current_level`), `personal_beliefs_right_side_tutorial_uses_this` (`tabs`, hidden while picking; the
+  picking heading with its Cancel; the Tenets tab's sort and foldout groups; the Doctrines tab).
+- A tenet is drawn alike in a slot and the list: a column with the banner (`widget_browse_tenet_banner`: a button
+  with no words, the popularity badge `FAITH_TENET_ITEM_POPULARITY`, an icon only, its tooltip
+  `FAITH_TENET_ITEM_POPULARITY_TT` "Tenet Popularity: Neutral (111)"; in the list also
+  `PERSONAL_TENET_BANNER_FULFILLMENT`, the bare fulfillment "+10") beside a column of the name and the short
+  description. Nothing in it is named. A slot's tooltip (`personal_tenet_tooltip`) is on the tenet's own hbox; a
+  list entry's on the `widget` around it, which also holds two `button_standard`s (add, swap) shown only while
+  picking (`SelectNewPersonalTenet`), disabled for a tenet not allowed. The swap's Cancel has
+  `shortcut = close_window`: Escape stops picking without closing the window.
+- The Doctrines tab: foldouts ("Main Doctrines", "Special Doctrines"), each kind a box of its name over a box of its
+  doctrines, each an hbox of the name and a box with its state ("Main Doctrine", "Rite Doctrine", "Known",
+  "Not known"); the doctrine's tooltip is on the name text.

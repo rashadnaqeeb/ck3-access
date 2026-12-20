@@ -45,6 +45,7 @@ void register_ledger(core::ScreenManager& screens);                // ledger.cpp
 void register_trade_market(core::ScreenManager& screens);          // trade_market.cpp
 void register_title_history(core::ScreenManager& screens);         // title_history.cpp
 void register_trade_window(core::ScreenManager& screens);          // trade_window.cpp
+void register_personal_beliefs(core::ScreenManager& screens);      // personal_beliefs.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp

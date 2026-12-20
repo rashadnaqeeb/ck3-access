@@ -1,5 +1,12 @@
 # Unreleased
 
+- Personal Beliefs (`Ctrl+Alt+R`, or the fulfillment button) is read. The left side: the faith followed, "Your
+  Personal Tenets (1/1)", each tenet held (name, popularity, what it does) with Reject and Swap, then your Spiritual
+  Fulfillment and its level. The right side: each tenet in its group as one line, "Adaptability, Spiritual
+  Fulfillment +10, Tenet Popularity: Neutral (111)", then what it does; `Space` its tooltip. Swap (or adding a
+  tenet) moves focus to the list's heading, `Enter` on a tenet picks it, and focus returns when picking ends. On the
+  Doctrines tab each doctrine is one line with what you know of it ("Equal, Known"), under its kind ("View on
+  Gender"; `Ctrl+Up` and `Ctrl+Down` between kinds).
 - The Trade window (`F5`) is read: the tabs, the tab's own controls, and on Client Merchants each client as a group
   (`Ctrl+Up` and `Ctrl+Down` between them): the person first ("Master Condla of the Luimneach Company, 34, Your
   Client, +11"), their company, its size, the tax they pay ("Total Tax, +0.0") and the interactions.

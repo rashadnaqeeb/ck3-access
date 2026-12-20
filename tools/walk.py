@@ -219,6 +219,13 @@ INGAME = [
     # the Trade window (F5): its routes and markets; its client merchants (the window keeps its tab)
     ("game.trade", ["key f5", "wait trade", "enter Trade Routes@window"], "trade", []),
     ("game.trade_clients", ["key f5", "wait trade", "enter Client Merchants@window"], "trade", []),
+    # Personal Beliefs (Ctrl+Alt+R): the tenets; a tenet being swapped (the list to pick from; Escape stops picking);
+    # the Doctrines tab (Tenets again after, as the window keeps its tab)
+    ("game.personal_beliefs", ["key ctrl+alt+r", "wait personal_beliefs"], "personal_beliefs", []),
+    ("game.personal_beliefs_swap", ["key ctrl+alt+r", "wait personal_beliefs", "enter Swap Personal Tenet@beliefs"],
+     "personal_beliefs", []),
+    ("game.personal_beliefs_doctrines", ["key ctrl+alt+r", "wait personal_beliefs", "enter Doctrines@tenets"],
+     "personal_beliefs", ["enter Tenets@tenets"]),
     # a market (from the Realm window's Domain): a good picked and its holdings' needs; a good's buyers and the panel
     # of its traders; the panel of the market's profit routes (the window keeps the good picked and its tab)
     ("game.trade_market", ["key f2", "wait realm", "enter Domain@tabs", "enter The Munsterian Market@body",
