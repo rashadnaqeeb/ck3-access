@@ -180,6 +180,17 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   the tooltip box that replaces the button and said "unlocked", then the rest as the window's rows). Driven: renown
   added by the console, Private Devotions unlocked through the game's confirmation; in the in-game walk. NOT SEEN: a
   legacy that asks for a trait (the confirmation's trait grid).
+- The Trade window (Mac, 2026-12-20, `app/trade_window.cpp`; CTradeWindow, F5): stops for the header and tabs, the
+  tab's rows, on Client Merchants the clients (each a region: the person by WindowRows::add_card, their company's
+  coat of arms, the card's rows with the printed name left out), and a panel over the window (the traders' list,
+  the leaderboard) with focus while it shows. Driven for the walk save (a feudal petty king: Trade Routes and
+  Client Merchants); in the in-game walk. NOT SEEN: Trade Experience and a merchant's stats (merchant governments),
+  the panels, routes of one's own.
+- A market's button anywhere (add_part): the pictures after words ending in a colon are named by their tooltips
+  ("The Munsterian Market, Unmet Needs: Your Holdings needing Cheese, ...").
+- A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a
+  region (add_card: the person with how and when the title came to them, the realm's coat of arms, the house), a
+  holder-less entry its fate and date. Driven for the Petty Kingdom of Munster (4 entries); in the in-game walk.
 - A market's window (Mac, 2026-12-20, `app/trade_market.cpp`; CTradeMarketWindow, opened from a market's button):
   stops for the header; the good picked (its name, "Surplus, +51", its price named by its tooltip "Buy Price", the
   tabs, Your Holdings, and on Buying/Selling the share and the traders); the holdings' needs as a table (headings

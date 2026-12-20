@@ -669,5 +669,27 @@
     "down down down",
     "end",
     "enter"
+  ],
+  "game.title_history": [
+    "tab",
+    "tab down",
+    "tab down down down space",
+    "tab ctrl+down ctrl+down",
+    "tab enter",
+    "fail:title_history"
+  ],
+  "game.trade": [
+    "tab",
+    "tab down down",
+    "tab end",
+    "tab end space",
+    "fail:trade"
+  ],
+  "game.trade_clients": [
+    "tab tab",
+    "tab tab down",
+    "tab tab ctrl+down",
+    "tab tab down down down space",
+    "tab tab enter"
   ]
 }

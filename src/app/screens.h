@@ -43,6 +43,8 @@ void register_dynasty_legacy(core::ScreenManager& screens);        // dynasty_le
 void register_message_settings(core::ScreenManager& screens);      // message_settings.cpp
 void register_ledger(core::ScreenManager& screens);                // ledger.cpp
 void register_trade_market(core::ScreenManager& screens);          // trade_market.cpp
+void register_title_history(core::ScreenManager& screens);         // title_history.cpp
+void register_trade_window(core::ScreenManager& screens);          // trade_window.cpp
 void register_memories(core::ScreenManager& screens);           // memories.cpp
 void register_encyclopedia(core::ScreenManager& screens);   // encyclopedia.cpp
 void register_credits(core::ScreenManager& screens);        // credits.cpp

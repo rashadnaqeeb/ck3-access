@@ -308,6 +308,23 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
         extras.named_from = tip;
       }
     }
+    // a button whose words end in a colon, then pictures that say what follows (a market's "Unmet Needs:" and an
+    // icon per good): each picture's tooltip's first line after the colon
+    if (it.button && ends_in_colon(label)) {
+      const Widget button = it.widget;
+      std::string named;
+      // in the order they stand, the pictures after the last words (not the coat of arms before the name)
+      for (Widget w : game::all_where(button, [this, button](Widget x) {
+             if (x == button) return false;
+             if (game::is_text(x)) return !game::speakable(game::raw_text(x)).empty();
+             return !nodes_.tip_line(game::path(surface_.widget, x), x, frame_).empty();
+           })) {
+        if (game::is_text(w)) { named.clear(); continue; }
+        const std::string line = nodes_.tip_line(game::path(surface_.widget, w), w, frame_);
+        named += (named.empty() ? std::string(" ") : loc::current().punctuation().list) + line;
+      }
+      label += named;
+    }
     // a button with nothing to say of its own may have its tooltip on a button inside it (a portrait's Change)
     if (label.empty() && it.button)
       if (const Widget holder = tooltip_holder(it.widget, 8); holder && holder != it.widget) {
@@ -379,6 +396,30 @@ void WindowRows::add_portrait(core::GraphBuilder& b, Widget portrait, Widget par
     if (item.button) break;
   }
   b.note_reference(own);
+}
+
+bool WindowRows::add_card(core::GraphBuilder& b, Widget portrait, Widget card, const std::string& caption) {
+  const Widget box = game::parent(portrait);
+  const bool added = box && box != card && add_person(b, portrait, box, caption);
+  if (added) {
+    b.note_reference(portrait);
+    for (Widget coat : game::all_where(box, [](Widget w) { return game::is_coat_of_arms(w); })) add_tip(b, coat);
+    // their name printed on the card ("Master Condla of the Luimneach Company"): their row said it (a line of their
+    // tooltip starts with it, the line going on with ", 34", never with a letter)
+    const std::vector<std::string>& lines = nodes_.tip_lines(game::path(surface_.widget, portrait), portrait, frame_);
+    for (Widget t : game::texts_under(card)) {
+      const std::string s = game::speakable(game::raw_text(t));
+      if (s.empty() || core::is_number(s)) continue;
+      for (const std::string& who : lines) {
+        if (!who.starts_with(s)) continue;
+        const unsigned char next = who.size() > s.size() ? static_cast<unsigned char>(who[s.size()]) : 0;
+        if (next == 0 || next == ',' || next == ' ' || next == '.' || next >= 0x80) b.note_reference(t);
+        break;
+      }
+    }
+    add_part(b, card);
+  }
+  return added;
 }
 
 void WindowRows::add_resource(core::GraphBuilder& b, Widget entry) {

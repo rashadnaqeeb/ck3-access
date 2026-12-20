@@ -43,6 +43,8 @@ void register_screens(core::ScreenManager& screens) {
   register_message_settings(screens);
   register_ledger(screens);
   register_trade_market(screens);
+  register_title_history(screens);
+  register_trade_window(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

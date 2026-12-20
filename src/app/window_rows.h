@@ -74,6 +74,12 @@ class WindowRows {
   // its box's row, with a list after it in the same box, is the heading of what follows it up to the next one: a
   // context and a region (`Ctrl+Up`/`Ctrl+Down`), not a row.
   void add_headed_part(core::GraphBuilder& b, game::Widget part);
+  // A CARD OF A LIST HEADED BY A PERSON (a client, a holder of a title): the person, their box the portrait's own
+  // (the portrait, their opinion, their coat of arms), with `caption` after how they relate to you; then each coat of
+  // arms beside the portrait (their realm, their company); then the rest of the card as add_part reads it. (add_part
+  // alone takes the person's box to be the largest around the portrait, the whole card, and reads the card as them.)
+  // False, and nothing read, when the portrait shows no one (an empty slot): the caller reads the card.
+  bool add_card(core::GraphBuilder& b, game::Widget portrait, game::Widget card, const std::string& caption = {});
   // One portrait of a part, as add_part reads it.
   // `captioned`: the one text of their box names what they are here (not in a block of their effects).
   void add_portrait(core::GraphBuilder& b, game::Widget portrait, game::Widget part, bool captioned = true);

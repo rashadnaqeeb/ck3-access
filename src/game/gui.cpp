@@ -405,6 +405,8 @@ static std::pair<int, int> screen_position_read(Widget w) {
   return {static_cast<int>(at_screen.x), static_cast<int>(at_screen.y)};
 }
 
+int window_place(const std::string& window, int computed) { return record::kept("scan.window_place", nullptr, window, computed); }
+
 std::pair<int, int> screen_position(Widget w) { return record::kept("gui.screen_position", w, "", screen_position_read(w)); }
 
 std::optional<int> frame(Widget w) {

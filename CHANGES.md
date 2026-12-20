@@ -1,5 +1,13 @@
 # Unreleased
 
+- The Trade window (`F5`) is read: the tabs, the tab's own controls, and on Client Merchants each client as a group
+  (`Ctrl+Up` and `Ctrl+Down` between them): the person first ("Master Condla of the Luimneach Company, 34, Your
+  Client, +11"), their company, its size, the tax they pay ("Total Tax, +0.0") and the interactions.
+- A market's button (the Trade window's markets, the Realm window's Domain tab) says which goods its holdings lack
+  after "Unmet Needs:", one by one.
+- A title's history (Title History on a title's window) is read: each holder in turn (`Ctrl+Up` and `Ctrl+Down`
+  between them) with how and when the title came to them ("Inherited, 1 July, 1063") and how they died, then the
+  realm they held it in and their house. A time the title was destroyed reads as "Destroyed" and the date.
 - A market's window (a market's button in the Realm window's Domain tab, a county's view or the map) is read. The
   goods come in their categories (`Ctrl+Up` and `Ctrl+Down` move between them), each category first with its unmet
   need ("Cereals, -21"; `Space` lists its needs and the goods that supply them), then each good by name with its

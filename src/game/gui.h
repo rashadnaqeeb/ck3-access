@@ -100,6 +100,9 @@ std::vector<GridItem> grid_items(Widget grid);
 // How many columns and rows the grid's whole list fills, built or not ({0, 0} when it is empty; a list of one
 // column: its length). Empty where the binding cannot say (Windows, for now).
 std::optional<std::pair<int, int>> grid_extent(Widget grid);
+// The stacking place a window of a layer shared with others takes (`layer/name`; scan.cpp works it out from the order
+// the windows were opened, which is the mod's memory, not the game's): `computed`, kept for the replay.
+int window_place(const std::string& window, int computed);
 // CHANGES THE GAME'S WIDGET: makes a grid that builds only the entries in view (a fixedgridbox) build every entry,
 // as a dynamicgridbox does, from its next update on (the game builds them a frame later; nothing else changes: the
 // window looks the same, the entries out of view are clipped). For a list short enough to have whole (the decisions

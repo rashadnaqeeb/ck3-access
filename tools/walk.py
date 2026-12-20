@@ -216,6 +216,9 @@ INGAME = [
     ("game.ledger_artifacts", ["key shift+f1", "wait ledger", "enter Artifacts@tabs"], "ledger", []),
     ("game.ledger_filters", ["key shift+f1", "wait ledger", "enter Ongoing Wars@tabs", "enter Toggle Filters@tools",
                              "focus Close@filters"], "ledger", ["enter Close@filters"]),
+    # the Trade window (F5): its routes and markets; its client merchants (the window keeps its tab)
+    ("game.trade", ["key f5", "wait trade", "enter Trade Routes@window"], "trade", []),
+    ("game.trade_clients", ["key f5", "wait trade", "enter Client Merchants@window"], "trade", []),
     # a market (from the Realm window's Domain): a good picked and its holdings' needs; a good's buyers and the panel
     # of its traders; the panel of the market's profit routes (the window keeps the good picked and its tab)
     ("game.trade_market", ["key f2", "wait realm", "enter Domain@tabs", "enter The Munsterian Market@body",
@@ -241,6 +244,10 @@ INGAME = [
     # a title (the player's primary title, from their character window, opened from the Realm window)
     ("game.title_view", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm",
                          "wait character_window", "enter Petty Kingdom of Munster@realm", "wait title_view"], "title_view", []),
+    # the title's holders (Title History on its view)
+    ("game.title_history", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "wait character_window",
+                            "enter Petty Kingdom of Munster@realm", "wait title_view", "enter Title History@title",
+                            "wait title_history"], "title_history", []),
     # a county (the capital barony's link in its title's window) and its second holding, an empty one
     ("game.holding_view", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "wait character_window",
                            "enter Petty Kingdom of Munster@realm", "wait title_view", "enter Earldom of Thomond@vassals",

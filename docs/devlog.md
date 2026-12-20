@@ -2574,6 +2574,20 @@ Five things that were rules without a tool behind them.
   add_part read each entry as its owner (the person's own box is the entry); entries are now read whole, the person
   last. A bare fraction ("20/38.8") is now named by its box's tooltip like a bare number (`core::is_fraction`).
 
+## 2026-12-20: title history, the Trade window, person cards
+
+- Title History modelled (`app/title_history.cpp`). LIVE: the Petty Kingdom of Munster's four entries, the dead
+  holders with their deaths, the destroyed entry "No Character, Destroyed, 23 April, 1014". add_part read each
+  holder as the person alone (the person's box is the whole entry, see the market's panels); now
+  WindowRows::add_card: the person with the portrait's own box, the coats of arms there, the rest of the card.
+- The Trade window modelled (`app/trade_window.cpp`). LIVE: three clients read as cards (the printed name left out:
+  it is in the portrait's tooltip, whose first line here is the opinion "+16"); the tax named "Total Tax, +0.0" by
+  its box; the market's unmet needs named one by one (the first try also named the location's coat of arms before
+  the words, and is now only the pictures after them).
+- The walk's snapshot of Title History replayed as the title's view: the replay knew nothing of which window was
+  opened last and took the game's order. Each shared layer's window place is now recorded (`game::window_place`).
+
+
 ## 2026-12-20: Windows: the grid's whole extent (`grid_max_slot`)
 
 - The row the Ledger brought (Mac +0x3e8) found on Windows by the 8:30 pm timer: `SetForcedMaxSlotsUsed` @0x41237f0

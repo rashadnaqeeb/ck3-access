@@ -1069,3 +1069,22 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   other portrait as the person's own, and the person's row refers to it, so add_part on a part holding such entries
   reads each entry as its person alone. Read each entry with add_part(entry, people_last) first.
 
+## Title history, the Trade window, windows' order in the replay (LIVE 2026-12-20, Mac, the walk save)
+
+- `title_history_window` (CTitleHistoryWindow, `middle`): `characters_grid` (a fixedgridbox of the holders, newest
+  first) whose entries have `date`, `holder_name` (hidden when no one held it), `title_state` ("Inherited",
+  "Destroyed"), `type` (the house's name); the portrait's own box holds the coat of arms of the holder's realm.
+- `trade_window` (CTradeWindow, `windows_layer`): `header`, then a box of `button_tab`s (each with a `tab_name`),
+  then the tab's box. Client Merchants: `character_list` > `characters_grid` (a vbox, all built), a card per client:
+  the portrait's box (portrait, the company's coat of arms, opinion), the name, `company_size` (its tooltip the
+  company's law), the tax (`hbox_vassal_gold_tax`, its tooltip "Total Tax"), the interactions by name
+  (`suzerain_modify_tributary_contract_interaction`, `grant_merchant_charter_interaction`,
+  `commission_trade_route_interaction`). A person's portrait tooltip's first line can be their opinion ("+16"):
+  look for their name in every line.
+- A market's header button (`button_trade_market_group_header`, trade_needs.gui 899): the location's coat of arms,
+  the name, `unmet_needs` ("Unmet Needs:" and up to five boxes whose tooltip widget starts "Your Holdings needing
+  Cheese"), a "+" icon for more.
+- Two windows of one layer (a title's view and its history, both `middle`): the mod stacks them in the order they
+  were opened, which the game's tree does not show; a snapshot keeps each one's place (`scan.window_place`), or the
+  replay put the title's view over its history.
+

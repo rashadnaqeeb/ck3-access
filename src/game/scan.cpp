@@ -238,7 +238,8 @@ void stack_by_opening(std::vector<Surface>& out) {
       const std::uint64_t oa = opened[a->layer + "/" + a->name], ob = opened[b->layer + "/" + b->name];
       return oa != ob ? oa < ob : a->order < b->order;
     });
-    for (std::size_t i = 0; i < windows.size(); i++) windows[i]->order = places[i];
+    for (std::size_t i = 0; i < windows.size(); i++)
+      windows[i]->order = windows.size() > 1 ? window_place(layer + "/" + windows[i]->name, places[i]) : places[i];
   }
 }
 }  // namespace
