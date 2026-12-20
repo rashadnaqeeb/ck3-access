@@ -1,0 +1,32 @@
+# Questions for the user
+
+Choices made while modelling screens unattended (2026-12-20 on). Each was made by default, from the other mods or
+from earlier decisions here, and is easy to change. Answer any you disagree with; the rest stand.
+
+## Choices made by default
+
+1. **The interaction window's order** (Send Gift, Imprison, Educate Child...): the window's own column, content
+   first, then whether they accept with the reasons, then the Send button last (as wotr-access's vendor and the
+   Stellaris mod's diplomacy). When the window has a list to pick someone from, focus starts on the list; once
+   someone is picked, focus moves to the effects. After an option changes the answer, the new answer is said.
+2. **Round options in the interaction window** (Set Relationship's twenty, 73 interactions have them): "Friend,
+   radio button, selected". The chosen one is not called disabled, though the game greys it.
+3. **The decisions are one flat list**, each group's name read when you cross into it, `Ctrl+Up` and `Ctrl+Down`
+   between groups (your rule for small groups, Settings). Achievements, with groups of 13 to 73, is a tree; the
+   decisions' groups here are 1 to 8, but a later game can have 20 to 40 in "Decisions". A tree instead?
+4. **Effects and requirements are one row per block** ("Requirements, Met: You do not have the Trait:
+   Excommunicated. Met: You are employing a Court Chaplain"), as the interaction's effects and the tooltips are,
+   not one row per line. One row per line instead?
+5. **The mod makes the game build whole lists it would build only in part** (`game::build_whole`): a list the game
+   builds only as far as it is scrolled (the decisions of a group) is told to build every entry, so every entry is a
+   row and type-ahead finds it. It writes one byte of the list's widget; the window looks the same. This is the
+   first write to the game's objects (before, the mod only read, called and clicked). It is used only for short
+   lists, never for lists of thousands (characters are read from the game's data instead).
+6. **A requirement's mark is said "Met:" or "Not met:"** before its line (the game shows a green tick or red
+   cross). Shorter words, or a sound instead, are possible.
+7. **Inline icons are said as their concept's name** ("Gains Dread 10", "Pays Gold 108"), from the game's own words;
+   an icon the game gives no concept to (a warning sign) still says nothing.
+
+## Open questions
+
+(none yet)
