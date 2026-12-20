@@ -179,6 +179,12 @@ INGAME = [
     # the levies and a regiment of men-at-arms (Enter on their rows in Your Armies)
     ("game.levy", ["key f3", "wait military", "enter Your Armies@tabs", "enter Levies@armies", "wait levy"],
      "levy", []),
+    # the knights (Knights and Accolades in Your Armies), then with its Permissions panel open
+    ("game.knights", ["key f3", "wait military", "enter Your Armies@tabs", "enter Knights and Accolades@armies",
+                      "wait knights"], "knights", []),
+    ("game.knights_permissions", ["key f3", "wait military", "enter Your Armies@tabs",
+                                  "enter Knights and Accolades@armies", "wait knights", "enter Permissions@knights",
+                                  "focus Knight Permissions@permissions"], "knights", []),
     ("game.men_at_arms", ["key f3", "wait military", "enter Your Armies@tabs", "enter Light Footmen@armies",
                           "wait men_at_arms"], "men_at_arms", []),
     # a title (the player's primary title, from their character window, opened from the Realm window)

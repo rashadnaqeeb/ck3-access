@@ -174,8 +174,15 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   tabs (found as a box of `tab_name` buttons: the Mercenaries tab's chosen state is not a pressed-in one), the tab
   as the window's rows read it; the regiments' grid built whole, each regiment one row named by its type (the
   tile's tooltip widget, "Light Footmen") whose Enter opens the regiment's window. Driven on both tabs, a regiment
-  opened; in the in-game walk. NOT SEEN: the provincial armies tab, many regiments, event and hired troops, the
-  knights window modelled.
+  opened; in the in-game walk. NOT SEEN: the provincial armies tab, many regiments, event and hired troops.
+- The Knights window (Mac, 2026-12-20, `app/knights.cpp`; CKnightsView): stops for the head (the tree reader: the
+  accolade slots named by their tooltips, the knight cap and effectiveness as two rows, Invite Knights,
+  Permissions), the list (its heading and count the context; the fixedgridbox built whole; each person a region:
+  their row, their title's coat of arms, prowess, Force, Allow, Forbid or Recruit to Court), and the Permissions panel
+  while it shows (focus goes there when it opens and back to where it was when it closes; its group headings are
+  contexts and regions). Driven: both, Forbid then Allow pressed on a knight, the panel opened and closed; in the
+  in-game walk. NOT SEEN: an accolade held (an acclaimed knight's slot), Create Accolade, Recruit to Court, the
+  prowess and dropdown changed.
 - The Levies and a regiment's window (Mac, 2026-12-20, `app/simple_windows.cpp`; CLevyView, CMenAtArmsView): one
   stop, the header first, then the shared tree reader; a stat's bare number named by its box's own tooltip
   ("Damage: 10.5", "Base: 10. Irish: +5%"). Driven: both opened from Your Armies, Space on a stat; in the in-game

@@ -49,6 +49,7 @@ void TreeReader::read(core::GraphBuilder& b, Widget box) {
   bool headed = false;   // a heading heads the rest of its own box
   for (std::size_t i = 0; i < kids.size(); ++i) {
     const Widget k = kids[i];
+    if (b.references().count(k)) continue;   // read already (a list's heading the model reads)
     bool list_after = false;
     for (std::size_t j = i + 1; j < kids.size() && !list_after; ++j)
       list_after = game::first_where(kids[j], [](Widget w) { return is_entry_list(w); }) != nullptr;
@@ -187,12 +188,17 @@ bool TreeReader::is_entry_list(Widget box) {
 // A doctrine's kind over its value ("Marriage Type" over "Monogamous"), Spiritual Fulfillment over "Penitent": a box
 // of two texts, its other children empty spacers.
 bool TreeReader::is_label_pair(Widget box) {
-  int texts = 0;
+  std::vector<Widget> texts;
   for (Widget k : game::shown_children(box)) {
-    if (game::is_text(k)) { ++texts; continue; }
+    if (game::is_text(k)) { texts.push_back(k); continue; }
     if (!game::texts_under(k).empty() || game::first_where(k, [](Widget w) { return game::is_button(w); })) return false;
   }
-  return texts == 2;
+  if (texts.size() != 2) return false;
+  // two texts each with a tooltip of its own are two rows ("Knights: 4/4" and "Knight Effectiveness: 100%")
+  const auto tip = [this](Widget t) {
+    return !rows_.nodes().tip_line(game::path(rows_.surface().widget, t), t, rows_.frame()).empty();
+  };
+  return !(tip(texts[0]) && tip(texts[1]));
 }
 
 // One entry: its words together, its tooltip (on the entry's first widget that has one) on Space, Enter its button.

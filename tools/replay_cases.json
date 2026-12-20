@@ -406,6 +406,23 @@
     "tab tab down down down down down down space",
     "fail:military"
   ],
+  "game.knights": [
+    "tab",
+    "tab ctrl+down",
+    "tab down down down",
+    "tab down down down down down down down down enter",
+    "tab down down space",
+    "down down down",
+    "end up enter",
+    "fail:knights"
+  ],
+  "game.knights_permissions": [
+    "ctrl+down",
+    "ctrl+down down space",
+    "ctrl+down ctrl+down",
+    "tab",
+    "up up enter"
+  ],
   "game.levy": [
     "down",
     "down down down down",

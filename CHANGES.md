@@ -1,5 +1,10 @@
 # Unreleased
 
+- The Knights window (`Enter` on Knights and Accolades in the Military window) is read: the accolade slots, how many
+  knights you may have and their effectiveness, Invite Knights and Permissions; then everyone who could serve, each
+  with their prowess and Force, Allow and Forbid (the one in force said as selected), `Ctrl+Up` and `Ctrl+Down`
+  moving from person to person. Permissions opens its panel with focus in it: minimum prowess, the House and Vassals
+  choices, and the check boxes under Family and Relations, Court and Traits; closing it returns to Permissions.
 - The Levies window and a regiment's window (`Enter` on Levies or a regiment in the Military window's Your Armies)
   are read: the name, the soldiers, the buttons with their costs, then each stat named ("Damage: 10.5"), with what
   makes it up on `Space`. In the Military window each regiment is now named by its type ("Light Footmen, 200, ...").

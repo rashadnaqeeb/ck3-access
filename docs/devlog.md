@@ -2459,3 +2459,14 @@ Five things that were rules without a tool behind them.
   the tile's tooltip widget ("Light Footmen"), Enter the tile's own full-size button (Regiment.ToggleMaaView). LIVE:
   both windows read, Enter on a regiment opens its window. The levies' "480/480" has only a soldier icon beside it,
   as on screen.
+
+## 2026-12-20: the Knights window
+
+- Modelled (`app/knights.cpp`). The tree reader alone read most of it; a model of its own for the list (all fifteen
+  people: the fixedgridbox had built five), each person a region with the name and relation printed on the card left
+  to the person's row, and the Permissions panel as a stop of its own. Two reader changes: two texts each with a
+  tooltip of its own are no longer one row ("Knights: 4/4", "Knight Effectiveness: 100%"), and a text a model noted
+  is skipped (the list's heading, read as the list's context). The panel's dropdowns are read by WindowRows (the
+  reader took them as a button and a text). LIVE: Forbid then Allow on Earl Rögnvaldr, each read back as selected;
+  Permissions opened (focus to its Close) and closed (focus back on Permissions). The replay was unchanged by the
+  reader changes except for the new view's question.

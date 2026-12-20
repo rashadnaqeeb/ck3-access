@@ -7,7 +7,8 @@
 //  - a list: a grid or a flow of alike children, each with words; an entry is one row, its words together (a label
 //    ending in a colon joined to what follows: "Divergence: 37%"), its tooltip (on the entry's first widget that has
 //    one, often the box: a tooltipwidget) on Space, Enter its button; an entry with a portrait is read down instead;
-//  - a box of exactly two texts (and empty spacers) is one row ("Marriage Type, Monogamous");
+//  - a box of exactly two texts (and empty spacers) is one row ("Marriage Type, Monogamous"), unless each has a
+//    tooltip of its own ("Knights: 4/4" and "Knight Effectiveness: 100%": two rows);
 //  - a box whose only words are one text, with no button or one wordless button before the text, is one row with the
 //    box's tooltip (a culture's pillar: an icon and its name, the tooltip on the box; its ethos: an icon button and
 //    its name; not a name with Customize House after it); when that text is a bare number, it is named by the box's
@@ -52,7 +53,7 @@ class TreeReader {
   void person(core::GraphBuilder& b, Widget box, Widget portrait);
   static bool is_icon_row(Widget box);
   static bool is_entry_list(Widget box);
-  static bool is_label_pair(Widget box);
+  bool is_label_pair(Widget box);
   void entry(core::GraphBuilder& b, Widget k);
 
   WindowRows& rows_;
