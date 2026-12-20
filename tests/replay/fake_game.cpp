@@ -278,6 +278,7 @@ bool run_shortcut(int key_code, unsigned modifiers) {
 }
 bool is_grid(Widget w) { return w && fw(w)->is('g'); }
 int grid_columns(Widget w) { return w ? fw(w)->grid_columns : 0; }
+bool build_whole(Widget) { return false; }   // a snapshot is taken with the grid already whole
 std::vector<GridItem> grid_items(Widget grid) {
   std::vector<GridItem> out;
   if (!grid) return out;

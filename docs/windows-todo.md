@@ -44,3 +44,5 @@ worked through only when the user calls for Windows to be brought level.
 - A push button's frame (2026-12-20): `push_gfx_sprite` and `sprite_frame` (`CPdxGuiGfxTypePushButton::SetProperty`,
   `CPdxGuiImageSprite::SetFrame`) and `is_push_gfx` have no Windows rows: an interaction's round options are read
   there as plain texts and buttons.
+- A grid built whole (2026-12-20): `grid_in_view_only` (`CPdxGuiGridBox::GetVisibleSlots`) has no Windows row:
+  `game::build_whole` does nothing there, and a window that uses it (the decisions) reads only the entries in view.

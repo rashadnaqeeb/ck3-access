@@ -18,6 +18,7 @@ void register_screens(core::ScreenManager& screens) {
   register_title_picks(screens);
   register_interaction_menu(screens);
   register_interaction_window(screens);
+  register_decisions(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

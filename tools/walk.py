@@ -108,6 +108,11 @@ INGAME = [
      ["key backspace", "wait interaction_menu", "enter Imprison@interactions"], "interaction_window", []),
     ("game.interaction_radio", ["key f1", "wait character_window", "row Subjects@tabs"] + ["key down"] * 6 +
      ["key backspace", "wait interaction_menu", "enter Set Relationship@interactions"], "interaction_window", []),
+    # the decisions (F9), one decision's window (Take Confession: no choice to make, possible), the great projects
+    # tab last (the window keeps its tab while the game runs)
+    ("game.decisions", ["key f9"], "decisions", []),
+    ("game.decision_detail", ["key f9", "wait decisions", "enter Take Confession@decisions"], "decision_detail", []),
+    ("game.great_projects", ["key f9", "wait decisions", "enter Great Projects@tabs"], "decisions", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["key escape"], "pause_menu", []),
     ("game.save_game", ["key escape", "wait pause_menu", "enter Save Game@menu"], "save_game", []),

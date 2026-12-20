@@ -62,6 +62,10 @@ class WindowRows {
   // to a box around it, below `part`, or it was noted) is not read again. `people_last`: the part's people after
   // its other rows (a block of effects beside the portrait of whom they are on).
   void add_part(core::GraphBuilder& b, game::Widget part, bool people_last = false);
+  // The same for a part made of lists under headings ("Planned Great Projects" over its projects): a text alone in
+  // its box's row, with a list after it in the same box, is the heading of what follows it up to the next one: a
+  // context and a region (`Ctrl+Up`/`Ctrl+Down`), not a row.
+  void add_headed_part(core::GraphBuilder& b, game::Widget part);
   // One portrait of a part, as add_part reads it.
   // `captioned`: the one text of their box names what they are here (not in a block of their effects).
   void add_portrait(core::GraphBuilder& b, game::Widget portrait, game::Widget part, bool captioned = true);

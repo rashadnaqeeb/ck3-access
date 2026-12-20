@@ -173,6 +173,26 @@
     "tab down down enter",
     "tab space"
   ],
+  "game.decisions": [
+    "tab",
+    "tab down",
+    "tab ctrl+down",
+    "tab down space",
+    "tab down enter",
+    "fail:decisions"
+  ],
+  "game.decision_detail": [
+    "down",
+    "tab",
+    "tab down",
+    "tab enter",
+    "fail:decision_detail"
+  ],
+  "game.great_projects": [
+    "tab",
+    "tab down",
+    "tab enter"
+  ],
   "game.pause_menu": [
     "down",
     "down enter",

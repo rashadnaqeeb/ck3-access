@@ -138,6 +138,39 @@ bool read_already(const core::GraphBuilder& b, Widget w, Widget part) {
 }
 }  // namespace
 
+void WindowRows::add_headed_part(core::GraphBuilder& b, Widget part) {
+  // the box that holds the headings: the parent of the first text whose later siblings hold a control
+  auto is_heading = [](Widget t) {
+    if (!game::is_text(t) || game::is_button(t) || !game::name(t).empty()) return false;
+    bool after = false;
+    for (Widget k : game::shown_children(game::parent(t))) {
+      if (k == t) { after = true; continue; }
+      if (after && game::first_where(k, [](Widget w) { return game::is_button(w); })) return true;
+    }
+    return false;
+  };
+  const Widget first = game::first_where(part, is_heading);
+  if (!first) { add_part(b, part); return; }
+  bool headed = false;
+  for (Widget k : game::shown_children(game::parent(first))) {
+    if (is_heading(k)) {
+      if (headed) b.pop_context();
+      const std::string said = game::speakable(game::raw_text(k));
+      headed = !said.empty();
+      b.note_reference(k);
+      if (headed) {
+        b.set_region(core::Key(prefix_ + "heading:" + game::path(surface_.widget, k)));
+        b.push_context(said);
+      }
+      continue;
+    }
+    add_part(b, k);
+  }
+  if (headed) b.pop_context();
+  b.set_region(core::Key());
+  add_part(b, part);   // anything outside the headings' box
+}
+
 void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) {
   if (!part) return;
   std::vector<game::Item> items = game::items(part);

@@ -2206,3 +2206,17 @@ Five things that were rules without a tool behind them.
   `CPdxGuiGfxTypePushButton::SetProperty` passes what it does not keep to its sprite at +0x80, and
   `CPdxGuiImageSprite::SetFrame` keeps the frame at +0x94. LIVE (probe `gfx`, which now shows a text's siblings): 2 on
   the chosen option, 1 on the others. Enter on Friend chose it and the effects became "Becomes your Friend".
+
+## 2026-12-20: the decisions, and lists built whole
+
+- The Decisions window's groups are fixedgridboxes: in the walk save the "Decisions" group had built one of its six
+  and the last two groups none. `CPdxGuiGridBox`+0x3f2 is set only by the constructor's bool (a fixedgridbox's 1) and
+  read by `GetVisibleSlots` (read whole: every slot when 0) and `SGridBoxDataHandler::Update`. With the `gridall`
+  probe it was cleared on the six groups: each built all its entries at once (6, 3, 1). `game::build_whole` does
+  this for a list short enough to have whole; the decisions are its first user. It is the first time the mod
+  writes to one of the game's objects: one byte of a widget, nothing the game saves.
+- The requirements' only sign of met or not is an icon (`trigger_pass`, `trigger_fail` and their greyed
+  `_inactive`, gui/shared/texticons_trigger.gui): said "Met:" or "Not met:" before the line, wherever text is read.
+- The Decisions window and a decision's own window are modelled from pictures of the walk save (Take Confession).
+  Driven: every decision a row (26), Enter opens a decision, Escape back to it, the Great Projects tab under its
+  heading. In the in-game walk (37 of 37, recorded).

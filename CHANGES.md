@@ -4,6 +4,10 @@
   order: the people it involves, a list to pick someone from (where focus starts; once you pick, focus moves to the
   effects), the effects on each character under "Effects on ...", the options (check boxes, or round options of which
   you choose one), then whether they will accept, why, and the button that sends it.
+- The Decisions window (`F9`) lists every decision under its group's name (`Ctrl+Up` and `Ctrl+Down` move between
+  groups), each with why you cannot take it or what it does; `Enter` opens it. A decision's window reads its
+  description, its effects, its requirements, then its buttons. The Great Projects tab is read under its headings.
+- A requirement's line now says whether it is met: "Met:" or "Not met:" before it.
 - Icons in the game's texts are now said as words: "Gains Dread 10", "Taxes: Gold +1.7/month", where before the mod
   said "Gains 10".
 

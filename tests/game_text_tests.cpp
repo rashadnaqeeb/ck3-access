@@ -58,6 +58,11 @@ TEST_CASE("an icon-only concept's icon is said as the concept's name") {
                                      "\x15TOOLTIP:GAME_CONCEPT,hook Hook\x15!\x15!");
   set_concept_name({});
   CHECK(h.text == "Use a Hook");
+  // An icon in no concept: the word the mod gives it.
+  set_icon_name([](std::string_view icon) { return icon == "trigger_pass" ? std::string("Met:") : std::string(); });
+  const GameText m = clean_game_text("\x16trigger_pass! You are an adult \x16unknown! here");
+  set_icon_name({});
+  CHECK(m.text == "Met: You are an adult here");
 }
 
 // Every string below was read from the running game on 2026-11-18 (main menu, 1.21.0), byte for byte.

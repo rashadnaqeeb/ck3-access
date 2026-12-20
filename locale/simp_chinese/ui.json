@@ -59,6 +59,8 @@
   "section.screens": "界面",
   "section.more": "其他",
   "section.options": "选项",
+  "icon.met": "已满足：",
+  "icon.not_met": "未满足：",
   "screen.alerts": "提醒",
   "screen.messages": "消息",
   "screen.resources": "资源",

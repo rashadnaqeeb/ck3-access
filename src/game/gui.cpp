@@ -339,6 +339,14 @@ bool run_shortcut(int key_code, unsigned modifiers) {
 }
 int grid_columns(Widget w) { return binding::known(at.grid_columns) && is_grid(w) ? field<int>(w, at.grid_columns) : 0; }
 
+bool build_whole(Widget grid) {
+  if (!g_ready || !binding::known(at.grid_in_view_only) || !is_grid(grid)) return false;
+  uint8_t* in_view_only = static_cast<uint8_t*>(grid) + at.grid_in_view_only;
+  if (*in_view_only == 0) return false;
+  *in_view_only = 0;
+  return true;
+}
+
 std::vector<GridItem> grid_items(Widget grid) {
   std::vector<GridItem> out;
   if (!binding::known(at.grid_items) || !binding::known(at.grid_item_count) || !binding::known(at.grid_flip) ||

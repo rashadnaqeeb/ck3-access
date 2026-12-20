@@ -58,6 +58,8 @@ struct GameText {
 GameText clean_game_text(std::string_view raw, const std::function<std::string(std::string_view icon)>& icon_word = {});
 // Set once at start: the name of the concept with this key ("dread_i"), or empty.
 void set_concept_name(std::function<std::string(std::string_view concept_key)> name_of);
+// Set once at start: the word for an icon that is in no concept (`trigger_pass`, a requirement met), or empty.
+void set_icon_name(std::function<std::string(std::string_view icon)> name_of);
 // The text alone.
 std::string plain_game_text(std::string_view raw);
 

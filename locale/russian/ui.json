@@ -59,6 +59,8 @@
   "section.screens": "Экраны",
   "section.more": "Прочее",
   "section.options": "Варианты",
+  "icon.met": "Выполнено:",
+  "icon.not_met": "Не выполнено:",
   "screen.alerts": "Оповещения",
   "screen.messages": "Сообщения",
   "screen.resources": "Ресурсы",

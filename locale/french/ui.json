@@ -59,6 +59,8 @@
   "section.screens": "Écrans",
   "section.more": "Autres",
   "section.options": "Options",
+  "icon.met": "Rempli :",
+  "icon.not_met": "Non rempli :",
   "screen.alerts": "Alertes",
   "screen.messages": "Messages",
   "screen.resources": "Ressources",

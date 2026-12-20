@@ -59,6 +59,8 @@
   "section.screens": "화면",
   "section.more": "기타",
   "section.options": "선택지",
+  "icon.met": "충족:",
+  "icon.not_met": "미충족:",
   "screen.alerts": "알림",
   "screen.messages": "메시지",
   "screen.resources": "자원",

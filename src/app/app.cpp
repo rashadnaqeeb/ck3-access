@@ -101,6 +101,13 @@ void start(const Services* sv) {
     key.remove_suffix(key.ends_with("_i") ? 2 : 0);
     return game::localize("game_concept_" + std::string(key));
   });
+  // A requirement's mark, the only sign whether it is met (gui/shared/texticons_trigger.gui; "_inactive" is the
+  // same mark greyed).
+  core::set_icon_name([](std::string_view icon) {
+    if (icon.starts_with("trigger_pass")) return loc::text("icon.met");
+    if (icon.starts_with("trigger_fail")) return loc::text("icon.not_met");
+    return std::string();
+  });
   g->nav = std::make_unique<core::GraphNavigator>(core::NavigatorHost{
       [](std::string_view text, bool interrupt) { speech::speak(text, interrupt); },
       {},                         // no landing sound of the mod's own yet

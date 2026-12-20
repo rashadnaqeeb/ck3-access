@@ -282,6 +282,7 @@ struct Layout {
   size_t dropdown_selected = kUnknown;      // int
   size_t edit_caret = kUnknown;             // u32, CPdxGuiEditbox: the caret, in characters
   size_t grid_columns = kUnknown;           // int, CPdxGuiGridBox: `maxhorizontalslots`
+  size_t grid_in_view_only = kUnknown;      // bool, CPdxGuiGridBox: builds only the entries in view (a fixedgridbox)
   size_t grid_items = kUnknown;             // CPdxGuiGridBox: the entries it has built, 16 bytes each: a slot, a widget
   size_t grid_item_count = kUnknown;        // int
   size_t grid_flip = kUnknown;              // bool: `flipdirection`, the slot's two numbers stored the other way round

@@ -55,10 +55,15 @@ std::function<std::string(std::string_view)>& concept_name() {
   static std::function<std::string(std::string_view)> name_of;
   return name_of;
 }
+std::function<std::string(std::string_view)>& icon_name() {
+  static std::function<std::string(std::string_view)> name_of;
+  return name_of;
+}
 
 }  // namespace
 
 void set_concept_name(std::function<std::string(std::string_view)> name_of) { concept_name() = std::move(name_of); }
+void set_icon_name(std::function<std::string(std::string_view)> name_of) { icon_name() = std::move(name_of); }
 
 GameText clean_game_text(std::string_view raw, const std::function<std::string(std::string_view)>& icon_word) {
   GameText result;
@@ -161,6 +166,7 @@ GameText clean_game_text(std::string_view raw, const std::function<std::string(s
         }
         if (!word.empty()) lines.back().icon_names.emplace_back(lines.back().text.size(), word);
       }
+      if (word.empty() && icon_name()) word = icon_name()(name);
       for (char w : word) put(w);
       if (!word.empty()) put(' ');
       i = end + 1;

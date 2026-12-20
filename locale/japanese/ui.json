@@ -59,6 +59,8 @@
   "section.screens": "画面",
   "section.more": "その他",
   "section.options": "オプション",
+  "icon.met": "達成：",
+  "icon.not_met": "未達成：",
   "screen.alerts": "アラート",
   "screen.messages": "メッセージ",
   "screen.resources": "資源",

@@ -85,6 +85,9 @@ void layout(Layout& at) {
   at.dropdown_selected = 0x404;      // [CPdxGuiDropdown::GetSelectedIndex]
   at.edit_caret = 0x418;             // [CPdxGuiEditbox::SetCursorIndex]
   at.grid_columns = 0x3fc;           // [CPdxGuiGridBox::SetMaxHorizontalSlots]
+  // Set only by the constructor (its bool: a fixedgridbox's 1); read by GetVisibleSlots (read whole 2026-12-20: every
+  // slot when 0) and SGridBoxDataHandler::Update. LIVE: cleared on the decision groups, each built all its entries.
+  at.grid_in_view_only = 0x3f2;      // [CPdxGuiGridBox::GetVisibleSlots]
   // GetItem / ItemAtSlot (read whole 2026-11-20): walk the array at +0x3d0 (count +0x3dc) of {CVector<int, 2> slot,
   // CPdxGuiWidget*} from the end for the slot asked, its two numbers swapped first when the byte +0x3f1 is set.
   at.grid_items = 0x3d0;             // [CPdxGuiGridBox::GetItem(CVector<int, 2> const&) const]

@@ -126,6 +126,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   and the list), Imprison (tabs, a check box), Set Relationship (twenty round options, one chosen). `walk.py ingame`
   reads three. NOT SEEN: an option changing the answer (the new answer is said), a cost, a title, artifact or
   men-at-arms picker inside it; the window's own list of people is read as rows, not as a table (it is a vbox).
+- The decisions (Mac, 2026-12-20, `app/decisions.cpp`; CDecisionsView, CDecisionDetailView): the tabs, every
+  decision of every group (the game's lists built whole, `game::build_whole`) under its group's name as a context
+  and region, the great projects under their headings; a decision's window: description, Effects and
+  Requirements (each line said met or not), its choice when it has one, the buttons. Driven: the list, Take
+  Confession's window, the Great Projects tab; `walk.py ingame` reads all three. NOT SEEN: a decision with a choice
+  (options, a character, a holy site, a title on the map), a second step (Next and Back), the assembly's approval,
+  a folded group, the great project windows.
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).

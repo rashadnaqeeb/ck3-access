@@ -59,6 +59,8 @@
   "section.screens": "Pantallas",
   "section.more": "Otros",
   "section.options": "Opciones",
+  "icon.met": "Cumplido:",
+  "icon.not_met": "No cumplido:",
   "screen.alerts": "Alertas",
   "screen.messages": "Mensajes",
   "screen.resources": "Recursos",
