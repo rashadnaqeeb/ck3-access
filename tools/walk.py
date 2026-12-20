@@ -64,6 +64,7 @@ SCREENS = [
 #   "row LABEL@STOP"    Enter on the button of that label in the row of buttons that starts the stop (Home, then
 #                       Right, each landing read back)
 #   "focus LABEL@STOP"  focus on the row of that label, for a key after it (backspace: a person's interactions)
+#   "type TEXT"         the text typed into the field being edited
 #   "wait SCREEN"       until the mod's current screen is that one
 WALK_SAVE = "ck3access_walk"
 # the Declare War window on Earl Muiredach of Desmond, through the Realm window, the player's character, the Petty
@@ -181,6 +182,9 @@ INGAME = [
 )] + [
     ("game.war_overview_terms", ["key ctrl+w", "enter Munsterian De Jure War for the Earldom of Desmond",
                                  "wait war_overview", "enter Enforce Demands@peace"], "war_overview", []),
+    # Find Title (V, with Ctrl), "munster" typed: the matches listed (the focus step waits for them)
+    ("game.find_title", ["key ctrl+v", "wait find_title", "enter Find Title@search", "type munster", "key tab",
+                         "focus Petty Kingdom of Munster@titles"], "find_title", []),
     # the army window with the map as its last Tab-stop, on the army's barony with March here: armies raised from the
     # Military window (last: the raised army stays until the walk leaves without saving)
     ("game.army_window", ["key f3", "wait military", "enter Your Armies@tabs", "enter Raise All Armies@military"],
@@ -439,6 +443,8 @@ def step(s):
     elif kind == "focus":
         label, _, stop = arg.partition("@")
         focus(label, stop or None)
+    elif kind == "type":
+        ck3.core("type", arg)
     elif kind == "wait":
         wait(f"the screen {arg}", lambda: current() == arg)
     else:

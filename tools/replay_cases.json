@@ -455,5 +455,11 @@
     "tab end",
     "tab end up",
     "tab down down down enter"
+  ],
+  "game.find_title": [
+    "tab",
+    "tab down",
+    "tab down enter",
+    "fail:find_title"
   ]
 }

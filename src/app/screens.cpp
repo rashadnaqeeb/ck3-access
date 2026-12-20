@@ -29,6 +29,7 @@ void register_screens(core::ScreenManager& screens) {
   register_holding_view(screens);
   register_declare_war(screens);
   register_war_overview(screens);
+  register_find_title(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

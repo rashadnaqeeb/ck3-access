@@ -44,4 +44,7 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
 
 ## Open questions
 
-(none yet)
+1. **Ctrl plus a letter while typing in a game field.** The mod's own screens (Ctrl+A Alerts, Ctrl+M Messages,
+   Ctrl+R Resources, Ctrl+W In progress...) are global keys and work while you type in a field, so Ctrl+A opens
+   Alerts rather than selecting the field's text. Should those keys stand down while a field is being edited (then
+   Ctrl+A, Ctrl+C and Ctrl+V could go to the field), or stay as they are?

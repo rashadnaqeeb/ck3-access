@@ -2355,3 +2355,12 @@ Five things that were rules without a tool behind them.
   so the replay could not read them: asked each time, as the link names are.
 - LIVE: the casus belli chosen, the war declared, its window opened from In progress, Enforce Demands chosen. In
   the in-game walk (60 of 60, recorded) and the front walk; the replay recorded after the diff was read.
+
+## 2026-12-20: Find Title
+
+- Modelled (`app/find_title.cpp`): the field has no words of its own and no caption; the window's title names it.
+  LIVE: typed, Tab to the matches. A walk step `type TEXT`. Ctrl+A while editing opens the mod's Alerts screen
+  (a global key), not the field's select-all; typing then went on into the field but the game's list did not
+  follow until the field was edited again.
+- The Character Finder is left to the fallback: it already reads its list as the shared character table, and its
+  search field is in the Filters window, which is modelled.

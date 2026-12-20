@@ -202,6 +202,12 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   SEEN: the allies lists, a war with participants, a hostage chosen, a great holy war, the casus belli icon's
   tooltip read (it is an icon with only a tooltip). The losses are read left side first, then the right, with
   nothing saying which side each three belong to but their order.
+- Find Title (Mac, 2026-12-20, `app/find_title.cpp`; CFindTitleView, V with Ctrl): stops for the search (the field,
+  named by the window's title) and the matches. Driven: "munster" and "desmond" typed, Tab back to the list; in the
+  in-game walk. Enter in the field is the game's own: it opens the first match's window. NOT SEEN: a title held by
+  no one told apart (the game greys its name).
+- The Character Finder (C with Ctrl) is read by the fallback, whose list is the shared character table; its search
+  is in its Filters window (modelled as character_filters).
 - **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
   was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).
