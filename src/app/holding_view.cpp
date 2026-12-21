@@ -22,6 +22,7 @@
 #include "app/window_rows.h"
 #include "core/graph_builder.h"
 #include "core/loc.h"
+#include "core/message_builder.h"
 #include "game/text.h"
 
 namespace ck3::app {
@@ -99,16 +100,54 @@ class HoldingViewScreen : public ModelledScreen {
         b.push_context(said);
         b.note_reference(title);
       }
-      // its Close last: what the panel is for comes first
+      name_pictures(b, k);
+      // its Back (a building's choice, back to its district) and Close last: what the panel is for comes first
+      const Widget back = Parts::optional(k, "button_back");   // shown only while choosing a building
       const Widget close = part(k, "button_close");
-      if (close) b.note_reference(close);
+      for (Widget w : {back, close})
+        if (w) b.note_reference(w);
       rows_.add_part(b, k);
-      if (close) {
-        const game::Item item = rows_.item_of(close);
-        rows_.add(b, item, rows_.nodes().label(item, rows_.frame()));
-      }
+      for (Widget w : {back, close})
+        if (w && !game::hidden(w)) {
+          const game::Item item = rows_.item_of(w);
+          rows_.add(b, item, rows_.nodes().label(item, rows_.frame()));
+        }
       if (!said.empty()) b.pop_context();
       return;
+    }
+  }
+
+  // Construct New District's kinds are pictures with no words (a tooltip only in debug mode): each is named as the
+  // panel names the chosen one, from its own data. Its potential buildings, pictures too, are one row after their
+  // heading ("Potential Buildings, Assay, Mint"). Parts only that page has (Parts::optional: the district page lacks
+  // them).
+  void name_pictures(core::GraphBuilder& b, Widget panel) {
+    if (const Widget kinds = Parts::optional(panel, "potential_district_icons"))
+      for (Widget k : game::all_where(kinds, [](Widget w) { return game::is_button(w); }))
+        rows_.name_instead(k, rows_.evaluated(k, "[DistrictType.CalcTriggeredNameNoTooltip( HoldingView.GetProvince )]"));
+    // Construct New Building's buildings (those that can be built, then, unfolded, those that could be later)
+    if (const Widget buildings = Parts::optional(panel, "potential_building_icons"))
+      for (Widget k : game::all_where(buildings, [](Widget w) { return game::is_button(w); }))
+        if (game::name(k) != "collapse_future_buildings")
+          if (std::string said = rows_.evaluated(k, "[GUIPotentialItem.GetBuilding.CalcTriggeredNameNoTooltip( HoldingView.GetProvince )]");
+              !said.empty())
+            rows_.name_instead(k, std::move(said));
+    for (Widget list : game::every_where(panel, [](Widget w) { return game::name(w) == "potential_buildings"; })) {
+      const std::vector<Widget> kids = game::shown_children(list);
+      if (kids.size() < 2 || !game::is_text(kids.front())) continue;
+      core::MessageBuilder m;
+      m.list_item().fragment(game::speakable(game::raw_text(kids.front())));
+      int named = 0;
+      for (std::size_t i = 1; i < kids.size(); ++i)
+        for (Widget item : game::shown_children(kids[i])) {
+          const std::string said = rows_.evaluated(item, "[BuildingType.CalcTriggeredNameNoTooltip( Province.Self )]");
+          if (said.empty()) continue;
+          m.list_item().fragment(said);
+          ++named;
+        }
+      if (named == 0) continue;
+      rows_.name_instead(kids.front(), m.build());
+      for (std::size_t i = 1; i < kids.size(); ++i) b.note_reference(kids[i]);
     }
   }
 

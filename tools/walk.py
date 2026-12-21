@@ -329,6 +329,11 @@ INGAME = [
                                 "enter Petty Kingdom of Munster@realm", "wait title_view",
                                 "enter Earldom of Thomond@vassals", "enter Luimneach@title", "wait holding_view",
                                 "enter Empty District Slot@holding", "stop panel"], "holding_view", []),
+    # the castle's own district (the holding stop's last row), then Construct New Building
+    ("game.holding_building", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "wait character_window",
+                               "enter Petty Kingdom of Munster@realm", "wait title_view",
+                               "enter Earldom of Thomond@vassals", "enter Luimneach@title", "wait holding_view",
+                               "last holding", "stop panel", "enter Construct New Building@panel"], "holding_view", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["menu"], "pause_menu", []),
     ("game.save_game", ["menu", "enter Save Game@menu"], "save_game", []),

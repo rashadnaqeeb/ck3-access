@@ -19,6 +19,12 @@ std::string evaluate(std::string_view expression);
 // `scope` names the binding as the expression spells it: "CHARACTER" (the .gui's), or "Character" (the localization's
 // own texts: "[Character.GetDeathReason]"); nine letters, as the game's function is made for.
 std::string evaluate_for(const void* character, std::string_view expression, const char* scope = "CHARACTER");
+// The expression in the data contexts of `widget` (a widget found by walking down from the root THIS tick: a
+// context is a pointer the widget was given at its last update), as the game would evaluate it in a text of that
+// widget: "[DistrictType.GetName]" on a district's button in Construct New District. Empty where the binding lacks
+// it (Windows until it is found), or the expression names a context the widget's chain lacks (the game then writes
+// a line to its error log: never ask per frame for something that fails).
+std::string evaluate_in(void* widget, std::string_view expression);
 // For a caller that evaluates many expressions in one go: the lock taken once around all of them. The calls above
 // nest inside it (the lock nests on the thread that holds it).
 class Locked {

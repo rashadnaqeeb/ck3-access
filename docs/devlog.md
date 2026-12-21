@@ -2813,3 +2813,22 @@ Five things that were rules without a tool behind them.
   (`tooltip_visible = "[InDebugMode]"`) and no text: a player hears only the chosen kind. Research for naming
   them through the icon's own data context: build/research/widget_context_expression.md (static, unbuilt).
 - Walk: 5 of 5 (two new scenarios); replay 720 of 720.
+
+## 2026-12-21: an expression in a widget's own data contexts
+
+- Static research (build/research/widget_context_expression.md, a delegated Fable read) found the engine's path:
+  a widget's contexts are a list at `+0xe0` -> `+0xa8` (count `+0xb4`, 0x30 bytes each), inherited by walking up
+  at evaluation time; `PdxDataParseAndLocalize` merges the thread's "current contexts" (`SetCurrentContexts`), which
+  the engine's own `DataModelJoinList` sets around a localization.
+- The `ctx` probe (probes/ctx.cpp) on Construct New District, LIVE: the kind's button holds DistrictType (type 202),
+  one up the model's item (930), HoldingView at the window; `FetchWidgetAndParentContexts` filled 8 types;
+  `[DistrictType.GetName]` gave "Assay District", "Bailiwick District", "Staple District" for three buttons;
+  the thread-local was null before and after; a global (`[GetPlayer.GetFullNameNoTooltip]`) unchanged; an
+  expression naming a context the chain lacks gave an empty text and no fault.
+- Built as `game::text::evaluate_in` (binding `Contexts`, eight layout rows), cached per widget and expression for
+  about two seconds (`WindowRows::evaluated`). The county panel names its kinds of district
+  (`[DistrictType.CalcTriggeredNameNoTooltip( HoldingView.GetProvince )]`, the panel's own spelling), its buildings
+  to construct (`[GUIPotentialItem.GetBuilding.CalcTriggeredNameNoTooltip( HoldingView.GetProvince )]`: "Citadel",
+  "Castle Garrison", "Great Hall", "Drill Grounds", unfolded "Castle Court", "Castle Larder") and a kind's potential
+  buildings in one row ("Potential Buildings, Mining Office, Exchequer, ..."). Tick 0.51 ms average with the panel
+  open.

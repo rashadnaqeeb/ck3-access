@@ -1278,6 +1278,21 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - Dev runs are in debug mode: buildings' tooltips there carry "DEBUG KEY" and "AI Construction Score" lines a
   player never sees.
 
+## A widget's data contexts (read statically 2026-12-21, build/research/widget_context_expression.md; LIVE the same day, Mac)
+
+- `CPdxGuiWidget + 0xe0` is its `SPdxGuiWidgetDataProperties*` (null when it has none); there `+0xa8` the
+  `SDataContext` array, `+0xb4` its count, `+0x100` a data parent override. An `SDataContext` (0x30 bytes) is a
+  variant of a const or mutable pointer or getter (index `+0x20`), the data type's index (`+0x28`), an enabled byte
+  (`+0x2c`). Nothing is copied to children: the engine walks up when it evaluates, nearest of each type wins.
+- `CPdxGuiDataManager::FetchWidgetAndParentContexts(widget, span)` resolves a list of wanted types for a widget;
+  `PdxDataParseAndLocalize` merges the thread's current contexts (`SetCurrentContexts`, swapped and put back), so a
+  bare `[DistrictType.GetName]` binds to the widget's own. The mod's `game::text::evaluate_in` does exactly that
+  under the game-state lock (binding `Contexts`). LIVE: the district kinds' buttons in Construct New District each
+  answered their own name.
+- Use it for pictures the game names only in its data, on a widget found this render (a pointer context is as
+  fresh as the widget's last update). An expression naming a context the chain lacks gives an empty text and an
+  error-log line: never ask it per frame.
+
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 
 - `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in

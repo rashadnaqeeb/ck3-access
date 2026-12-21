@@ -429,6 +429,9 @@ std::string evaluate_for(const void* character, std::string_view expression, con
 }
 Locked::Locked() { held_ = room_[0] != 0; }   // nothing to lock: the replay has one thread
 Locked::~Locked() {}
+std::string evaluate_in(void* widget, std::string_view expression) {
+  return replay::text_answer("text.evaluate_in", replay::about_widget(widget), std::string(expression));
+}
 }  // namespace text
 
 namespace rules {
@@ -507,6 +510,15 @@ std::string title_pick_tooltip(int province) {
 }
 std::vector<uint32_t> title_pick_titles() { return replay::answer_of<std::vector<uint32_t>>("map.title_pick_titles", "", ""); }
 void title_pick_select(uint32_t title) { replay::call("map.title_pick_select " + std::to_string(title)); }
+bool activity_pick() { return replay::answer_of<bool>("map.activity_pick", "", ""); }
+std::string activity_pick_tooltip(int province) {
+  return replay::text_answer("map.activity_pick_tooltip", "", std::to_string(province));
+}
+std::vector<uint32_t> activity_pick_offered() { return replay::answer_of<std::vector<uint32_t>>("map.activity_pick_offered", "", ""); }
+bool activity_pick_select(int province) {
+  replay::call("map.activity_pick_select " + std::to_string(province));
+  return true;
+}
 }  // namespace map
 
 namespace audio {

@@ -1,5 +1,8 @@
 #include "app/window_rows.h"
 
+#include "game/record.h"
+#include "game/text.h"
+
 #include <algorithm>
 #include <vector>
 
@@ -35,7 +38,24 @@ core::NodeVtablePtr WindowRows::row(const game::Item& item, const std::string& l
 }
 
 void WindowRows::add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras) {
+  for (const auto& [w, named] : names_)
+    if (w == item.widget && !named.empty()) {
+      b.add_item(id(item), row(item, named, extras));
+      return;
+    }
   if (!label.empty()) b.add_item(id(item), row(item, label, extras));
+}
+
+std::string WindowRows::evaluated(Widget w, const std::string& expression) {
+  const std::string key = game::path(surface_.widget, w) + "|" + expression;
+  auto it = evaluated_.find(key);
+  constexpr int kLifetime = 120;   // frames: about two seconds, as a tooltip line is kept
+  if (it != evaluated_.end() && it->second.widget == w && it->second.generation == game::record::generation() &&
+      frame_ - it->second.frame <= kLifetime && frame_ >= it->second.frame)
+    return it->second.text;
+  std::string said = game::speakable(game::text::evaluate_in(w, expression));
+  evaluated_[key] = Evaluated{w, frame_, game::record::generation(), said};
+  return said;
 }
 
 Widget WindowRows::tooltip_holder(Widget w, std::size_t limit) {

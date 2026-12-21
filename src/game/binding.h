@@ -154,6 +154,39 @@ struct TextEngine {
 };
 inline constexpr size_t kGameStateLockRoom = 0x48;
 
+// An expression evaluated in ONE WIDGET'S data contexts (game/text.h evaluate_in): the contexts the widget and its
+// ancestors hold, resolved by the engine, made the thread's "current contexts" for one localization, as the engine's
+// own DataModelJoinList does. Under the game-state lock, main thread. All three or evaluate_in answers nothing.
+struct ContextAndType {   // SPdxDataContextAndType
+  const void* object;
+  int32_t type;           // the data type's index
+  uint8_t is_const;
+  uint8_t pad[3];
+};
+struct ContextArray {     // CPdxArray<SPdxDataContextAndType, int>, as the readers of the current contexts read it
+  ContextAndType* data;
+  int32_t capacity;
+  int32_t size;
+  void* allocator;
+};
+struct Contexts {
+  // CPdxGuiDataManager::FetchWidgetAndParentContexts(CPdxGuiWidget*, CPdxSpan<SPdxDataContextAndType>): static, x0
+  // the widget, x1 and w2 the span; fills each entry whose object is null from the nearest widget up the chain with
+  // an enabled context of that type (getters called); returns nothing
+  void (*fetch)(void* widget, ContextAndType* entries, int count) = nullptr;
+  // SetCurrentContexts(CPdxArray<SPdxDataContextAndType, int> const*): static; the thread's current contexts set,
+  // the previous returned
+  const void* (*set_current)(const void* array) = nullptr;
+  // PdxDataParseAndLocalize(CPdxStringView const&, CPdxDataLocalizeKeyValuePair const*, int, CPdxAnyDataContainer
+  // const&, CPdxDataFactoryMissingStatementCallback*): static; the CString through x8; merges the current contexts
+  GameString (*localize)(const StringView* text, const void* pairs, int count, const void* container,
+                         void* callback) = nullptr;
+};
+// An empty CPdxAnyDataContainer, as the game makes one on its stack (GetRaiseAllTooltip): room for it (the Mac's is
+// 0x168 bytes, Windows' 0x1a8: the larger serves both), its data pointer at +0 pointing at its inline room
+// (at.data_container_inline), its capacity at +8, its size (0) at +0xc
+inline constexpr size_t kDataContainerRoom = 0x1a8;
+
 // The game's sounds, played as the .gui's own `PlaySfxEvent( 'event:/...' )` plays one. Both or game/audio.h plays
 // nothing.
 struct Audio {
@@ -233,6 +266,17 @@ struct TitlePicks {
   void (*revoke_select)(void* window, const void* title) = nullptr;
 };
 
+// The activity planner's destination (CActivityPlanner, a view of the in-game handler): what a click on the map
+// calls while it picks a place (game/map.h). Under the game-state lock, main thread.
+struct ActivityPicks {
+  // GetProvinceTooltip(CProvince const&) const: member, x1 the province, the CString through x8
+  GameString (*tooltip)(const void* planner, const void* province) = nullptr;
+  // CanSelectDestination(CProvince const&, CString*) const: member, x2 the reason or null; a bool
+  bool (*can_select)(const void* planner, const void* province, GameString* reason) = nullptr;
+  // SelectDestination(CProvince const&): member, x1 the province; returns nothing
+  void (*select)(void* planner, const void* province) = nullptr;
+};
+
 // SDL, which the game links statically. All but `ticks` or the keyboard layer is off.
 struct Sdl {
   int (*get_event_filter)(int (**filter)(void*, void*), void** userdata) = nullptr;
@@ -269,6 +313,17 @@ struct Layout {
   size_t widget_size = kUnknown;            // two floats, the widget's own (local) width and height
   size_t text_gfx_data = kUnknown;          // CPdxGuiTextData, inside a CPdxGuiGfxTypeTextWidget
   uint16_t flag_destroyed = 0, flag_disabled = 0, flag_hidden = 0, flag_mouse_through = 0;
+  // A widget's data contexts (game/text.h evaluate_in)
+  size_t widget_data = kUnknown;            // SPdxGuiWidgetDataProperties*, null for a widget with none
+  size_t data_contexts = kUnknown;          // its SDataContext array (pointer)
+  size_t data_context_count = kUnknown;     // int
+  size_t data_parent_override = kUnknown;   // CPdxGuiWidget*: where the walk up goes instead of the parent
+  size_t data_context_size = 0;             // bytes per SDataContext
+  size_t data_context_variant = kUnknown;   // int: 0..3 a pointer or a getter, -1 none
+  size_t data_context_type = kUnknown;      // int: the data type's index
+  size_t data_context_enabled = kUnknown;   // byte: 1 when it counts
+  size_t data_container_inline = kUnknown;  // CPdxAnyDataContainer's inline room
+  int data_container_capacity = 0;          // and how many items it holds
   size_t slot_get_text = kUnknown;          // CPdxGuiTextWidget's virtual `const CUTF8String& GetText() const`: its slot
   // The classes that draw a button with a pressed-in state: where each keeps the flag
   size_t toggle_gfx_down = kUnknown;        // bool, CPdxGuiGfxTypeTogglePushButton
@@ -421,6 +476,13 @@ struct Layout {
   size_t pick_item_count = kUnknown;       // int
   size_t pick_item_size = 0;
   size_t pick_item_title = kUnknown;       // u32 title id, SInteractionTitleListItem
+  // The activity planner (game/map.h): its view, the GUI mode its Show sets, the phase being edited (null when no
+  // place is being picked) and the places the map's pins offer (province ids)
+  int activity_planner_view = -1;
+  int activity_planner_mode = -1;
+  size_t planner_editing = kUnknown;       // NActivity::SPlannedPhase*, CActivityPlanner
+  size_t planner_offered = kUnknown;       // int array (pointer), CActivityPlanner
+  size_t planner_offered_count = kUnknown; // int
 };
 
 struct Table {
@@ -428,19 +490,21 @@ struct Table {
   Rules rules;
   Session session;
   TextEngine text;
+  Contexts contexts;
   Toasts toasts;
   CharacterLists lists;
   Audio audio;
   Map map;
   Orders orders;
   TitlePicks picks;
+  ActivityPicks activity;
   Sdl sdl;
   Layout at;
   // The game's current language as a C string, or null before its localization exists; null when not found.
   const char* (*current_language)() = nullptr;   // LocalizeGetCurrentLanguage()
   // What bind() could not find, by group; empty = that group is whole.
-  std::string gui_missing, rules_missing, sdl_missing, text_missing, toasts_missing, lists_missing,
-      audio_missing, map_missing, orders_missing, picks_missing;
+  std::string gui_missing, rules_missing, sdl_missing, text_missing, contexts_missing, toasts_missing, lists_missing,
+      audio_missing, map_missing, orders_missing, picks_missing, activity_missing;
   // What the GUI layer runs WITHOUT on this platform and build: abilities not found yet. For the log.
   std::string gui_unavailable;
 };

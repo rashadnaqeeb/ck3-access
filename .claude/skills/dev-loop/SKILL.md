@@ -147,6 +147,8 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
   - `geo` (PAUSED: `tree:ID` neighbours and both title trees, `regions:ID,ID`, `fog`, `river:X,Y`, `modes`);
   - `pass` (a game key past the mod's filter, `pageup:5`; pushed keys did not reach the map-mode shortcuts:
     use `core shortcut t`);
+  - `ctx` (a widget's data contexts up its chain: `arg=ANCESTOR#N`, the Nth visible button under ANCESTOR;
+    `ANCESTOR#N|[DistrictType.GetName]` also evaluates the expression in them, as `game::text::evaluate_in` does);
   - `console` (one console command, its answer printed: `probe console 'effect add_gold = 100'`, `help` lists them).
     It holds the game-state lock itself and runs the command under a nested guard, so an effect that faults cannot
     leave the lock held (one did, and the next load hung); an effect that rolls dice (`start_scheme`) faults from it.

@@ -6,6 +6,7 @@
 // A WindowRows belongs to one screen. begin() is called at the top of each render with the window and the frame;
 // the rows' keys are paths under the window, after the screen's prefix ("cw:").
 #include <functional>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -32,6 +33,7 @@ class WindowRows {
     surface_ = surface;
     frame_ = frame;
     presses_.clear();
+    names_.clear();
   }
   const game::Surface& surface() const { return surface_; }
   int frame() const { return frame_; }
@@ -47,6 +49,14 @@ class WindowRows {
   // and words are on it but whose click the game put on a button covering it (a county's district: the tooltip on
   // the slot, `GUIDistrictItem.OnClick` on its `district_button`). For this render (begin() forgets it).
   void press_instead(game::Widget row_widget, game::Widget instead) { presses_.push_back({row_widget, instead}); }
+  // The row of `row_widget`, however it is read (add_part too), says `label` in place of what it shows: a picture
+  // with no words whose name the game has only in its data (a kind of district to construct; evaluated()). For this
+  // render.
+  void name_instead(game::Widget row_widget, std::string label) { names_.push_back({row_widget, std::move(label)}); }
+  // A .gui expression evaluated in the data contexts of `w` (a widget found this render), as a text of that widget
+  // would show it, spoken form ("[DistrictType.GetName]": "Assay District"). Kept about two seconds per widget and
+  // expression, asked again sooner when the widget at that place is another. CALLS THE ENGINE (game/text.h).
+  std::string evaluated(game::Widget w, const std::string& expression);
   // The row, when it has a label.
   void add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras = {});
   // The first widget at or under `w`, breadth first, whose tooltip says something (at most `limit` looked at);
@@ -125,6 +135,9 @@ class WindowRows {
   ItemNodes nodes_;
   std::vector<game::Widget> captions_said_;   // add_part: the captions read into a person's row in this part
   std::vector<std::pair<game::Widget, game::Widget>> presses_;   // press_instead
+  std::vector<std::pair<game::Widget, std::string>> names_;      // name_instead
+  struct Evaluated { game::Widget widget; int frame; int generation; std::string text; };
+  std::map<std::string, Evaluated> evaluated_;                    // evaluated(), by path and expression
   std::string prefix_;
   game::Surface surface_;
   int frame_ = 0;

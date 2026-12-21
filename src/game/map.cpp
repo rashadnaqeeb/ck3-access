@@ -582,4 +582,61 @@ void title_pick_select(uint32_t title) {
   (which == TitlePick::Grant ? k.grant_select : k.revoke_select)(window, t);
 }
 
+namespace {
+// The activity planner while it picks a place; null otherwise.
+void* planner_picking() {
+  const binding::Table& t = binding::table();
+  const binding::Layout& a = t.at;
+  if (!bound() || !t.activity_missing.empty() || !t.activity.tooltip || !t.activity.can_select || !t.activity.select ||
+      !t.toasts.ingame_handler || !binding::known(a.handler_gui_mode) || !binding::known(a.ingame_views) ||
+      a.activity_planner_view < 0 || a.activity_planner_mode < 0 || !binding::known(a.planner_editing))
+    return nullptr;
+  void* h = binding::ingame_handler();
+  if (!h || at<int>(h, a.handler_gui_mode) != a.activity_planner_mode) return nullptr;
+  void* planner = at<void*>(h, a.ingame_views + static_cast<size_t>(a.activity_planner_view) * sizeof(void*));
+  return planner && at<void*>(planner, a.planner_editing) ? planner : nullptr;
+}
+
+std::string activity_pick_tooltip_read(int province) {
+  void* planner = planner_picking();
+  if (!planner) return {};
+  text::Locked lock;
+  const void* p = province_ptr(province);
+  return p ? binding::table().activity.tooltip(planner, p) : std::string();
+}
+
+std::vector<uint32_t> activity_pick_offered_read() {
+  const binding::Layout& a = binding::table().at;
+  void* planner = planner_picking();
+  std::vector<uint32_t> out;
+  if (!planner || !binding::known(a.planner_offered) || !binding::known(a.planner_offered_count)) return out;
+  const int* ids = at<const int*>(planner, a.planner_offered);
+  const int count = at<int>(planner, a.planner_offered_count);
+  if (!ids || count <= 0 || count > 1000) return out;
+  for (int i = 0; i < count; ++i) out.push_back(static_cast<uint32_t>(ids[i]));
+  return out;
+}
+}  // namespace
+
+bool activity_pick() { return record::kept("map.activity_pick", nullptr, "", planner_picking() != nullptr); }
+
+std::string activity_pick_tooltip(int province) {
+  return record::kept("map.activity_pick_tooltip", nullptr, std::to_string(province), activity_pick_tooltip_read(province));
+}
+
+std::vector<uint32_t> activity_pick_offered() {
+  return record::kept("map.activity_pick_offered", nullptr, "", activity_pick_offered_read());
+}
+
+bool activity_pick_select(int province) {
+  void* planner = planner_picking();
+  if (!planner) return false;
+  const binding::ActivityPicks& k = binding::table().activity;
+  text::Locked lock;
+  const void* p = province_ptr(province);
+  if (!p || !k.can_select(planner, p, nullptr)) return false;
+  k.select(planner, p);
+  return true;
+}
+
 }  // namespace ck3::game::map

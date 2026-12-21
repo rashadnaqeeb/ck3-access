@@ -342,10 +342,14 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   a district's buildings, their upgrades and the one chosen, Queue Upgrade, Replace District; an empty slot's
   "Construct New District", the chosen kind's cost, time, Construct and effects, Close last. Driven on the walk
   save's Thomond, switching to an empty holding; in the in-game walk (`game.holding_district`,
-  `game.holding_construct`). GAP: the kinds of district to construct (and a district's potential buildings) are
-  icons with no words and a tooltip only in debug mode, so only the chosen kind is read; reading them needs the
-  game's expression in the icon's own data context (build/research/widget_context_expression.md). NOT SEEN: the new
-  holding list, sieges, raids, a foreign county, nomads' herds.
+  `game.holding_construct`, `game.holding_building`). The kinds of district and the buildings to construct, and a
+  kind's potential buildings, are pictures with no words (a tooltip only in debug mode): each is named by the game's
+  own expression evaluated in the picture's data context (`game::text::evaluate_in`, `WindowRows::evaluated`,
+  2026-12-21), "Assay District", "Citadel". NOT SEEN: the new holding list, sieges, raids, a foreign county, nomads'
+  herds.
+- A .gui expression evaluated in ONE WIDGET's data contexts (Mac, 2026-12-21, `game/text.h` evaluate_in; binding
+  `Contexts`): what the game would show in a text of that widget. For lists of pictures the game names only in its
+  data. LIVE on Construct New District and Construct New Building; Windows: not bound (windows-todo).
 - The Declare War window (Mac, 2026-12-20, `app/declare_war.cpp`; CDeclareWarInteractionWindow): stops for the
   sides (each person, realm, Allies, soldiers and gold by their icons' concepts, then which is stronger), the casus
   belli (the list; once one is chosen, it, the objective, the outcome tabs and what the outcome brings) and the

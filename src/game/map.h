@@ -85,4 +85,16 @@ std::vector<uint32_t> title_pick_titles();
 // county; a title the list does not hold is left alone. CALLS THE ENGINE.
 void title_pick_select(uint32_t title);
 
+// ---- the activity planner's destination: a feast's or a pilgrimage's place, picked by a click on the map ----
+// Whether the planner is picking a place now (its view there, its GUI mode on, a phase being edited).
+bool activity_pick();
+// The planner's own tooltip for a province, as its pins and the map's hover show it (what the place offers, or why
+// it cannot be picked): formatted text; empty where it says nothing. CALLS THE ENGINE.
+std::string activity_pick_tooltip(int province);
+// The places the planner's pins show (the best few by the game's own score; any valid place can be picked).
+std::vector<uint32_t> activity_pick_offered();
+// Picks the province as a click on the map does, when the planner allows it: true when it was picked. CALLS THE
+// ENGINE.
+bool activity_pick_select(int province);
+
 }  // namespace ck3::game::map

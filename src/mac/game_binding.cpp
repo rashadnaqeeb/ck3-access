@@ -61,6 +61,26 @@ void layout(Layout& at) {
   at.widget_children = 0xf0;         // [CPdxGuiWidget::CountVisibleChildren]
   at.widget_child_count = 0xfc;      // [CPdxGuiWidget::GetChildrenCount]
   at.widget_name = 0x1b0;            // [CPdxGuiWidget::GetWidgetInfo]
+  // A widget's data contexts (read whole 2026-12-21: FetchWidgetAndParentContexts; the rest in
+  //   build/research/widget_context_expression.md). The properties object at +0xe0 (created lazily by
+  //   AccessOrCreateWidgetDataProperties: null for a widget with none); in it the SDataContext array at +0xa8, its
+  //   count at +0xb4, and at +0x100 the widget the walk up goes to instead of the parent (+0xe8) when set. Each
+  //   SDataContext is 0x30 bytes: a std::variant of a const or mutable pointer or getter, its index at +0x20, the
+  //   data type's index at +0x28, an enabled byte at +0x2c. LIVE 2026-12-21 (the ctx probe on Construct New
+  //   District's kinds): the kind's button holds its DistrictType, the model's item one widget up, HoldingView at
+  //   the window.
+  at.widget_data = 0xe0;             // [CPdxGuiDataManager::FetchWidgetAndParentContexts]
+  at.data_contexts = 0xa8;           // [CPdxGuiDataManager::FetchWidgetAndParentContexts]
+  at.data_context_count = 0xb4;      // [CPdxGuiDataManager::FetchWidgetAndParentContexts]
+  at.data_parent_override = 0x100;   // [CPdxGuiDataManager::FetchWidgetAndParentContexts]
+  at.data_context_size = 0x30;       // [-: the stride FetchWidgetAndParentContexts walks (add #0x30)]
+  at.data_context_variant = 0x20;    // [CPdxGuiDataManager::FetchWidgetAndParentContexts]
+  at.data_context_type = 0x28;       // [CPdxGuiDataManager::FetchWidgetAndParentContexts]
+  at.data_context_enabled = 0x2c;    // [CPdxGuiDataManager::FetchWidgetAndParentContexts]
+  // An empty CPdxAnyDataContainer as GetRaiseAllTooltip makes one on its stack for PdxDataParseAndLocalize: its
+  //   data pointer at +0 is its own +0x20, its capacity at +8 is 8, its size at +0xc is 0.
+  at.data_container_inline = 0x20;   // [NCharacterInterfaceUtil::NDataFactoryHooks::GetRaiseAllTooltip]
+  at.data_container_capacity = 8;    // [-: w21 stored at +8 in NCharacterInterfaceUtil::NDataFactoryHooks::GetRaiseAllTooltip]
   at.widget_size = 0x128;            // [CPdxGuiWidget::CalculateWidgetScreenRect() const]
   at.text_gfx_data = 0x250;          // [CPdxGuiGfxTypeTextWidget::Render(SPdxGuiWidgetRenderData const&, CVector<float, 2> const&)]
   at.flag_destroyed = 0x1;           // [-: the bit CPdxGuiWidget::DestroyWidgetInternal sets last, read whole]
@@ -347,6 +367,16 @@ void layout(Layout& at) {
   at.pick_items = 0xf60;             // [CGrantTitlesInteractionWindow::SelectTitleForConfirmationWindow(CLandedTitle const&, CInteractionConfirmationWindow&)]
   at.pick_item_count = 0xf6c;        // [CGrantTitlesInteractionWindow::SelectTitleForConfirmationWindow(CLandedTitle const&, CInteractionConfirmationWindow&)]
   at.pick_item_size = 0x40;          // [-: the stride SelectTitleForConfirmationWindow walks (lsl #6, add #0x40)]
+  // The activity planner (read whole 2026-12-21; build/research/activity_destinations.md): Setup stores it as view
+  //   0x65 (the views table above); its Show calls the handler's SetGUIMode (vtable +0x78) with 0x10, Hide with 3.
+  //   IsEditingPhase is +0x1990 not null (the SPlannedPhase whose place is being picked). The places the map's pins
+  //   are limited to, the best `max_province_icons` by score: an int array at +0x1948, its count at +0x1954, inside
+  //   the SProvincePlanningPhaseData at +0x1918 (ShouldHave asks Contains on it).
+  at.activity_planner_view = 0x65;   // [-: CActivityPlanner's EIngameView, as the views table above has it]
+  at.activity_planner_mode = 0x10;   // [-: w1 of the handler's SetGUIMode in CActivityPlanner::Show()]
+  at.planner_editing = 0x1990;       // [CActivityPlanner::IsEditingPhase() const]
+  at.planner_offered = 0x1948;       // [-: the list CActivityPlannerMapIcon::ShouldHave(CProvince const&, CCharacter const&) asks Contains of]
+  at.planner_offered_count = 0x1954; // [-: its count, beside it]
   at.pick_item_title = 0x24;         // [CGrantTitlesInteractionWindow::SelectTitleForConfirmationWindow(CLandedTitle const&, CInteractionConfirmationWindow&)]
   // CPdxGuiTooltip
   at.tooltip_size = 0x100;           // [-: room given on the stack, more than CPdxGuiTooltipHandler::GetNextToolTip uses]
@@ -556,6 +586,24 @@ void bind(const Services* sv) {
   words(text.localize_character,
         "__Z17PdxDataLocalizeExIJRA10_KcRPK10CCharacterEE7CStringRK14CPdxStringViewP39CPdxDataFactoryMissingStatementCallbackDpOT_");
 
+  // An expression in a widget's data contexts (game/text.h evaluate_in; read whole 2026-12-21, the calls in
+  //   build/research/widget_context_expression.md, LIVE the same day through the ctx probe). FetchWidgetAndParentContexts:
+  //   static, x0 the widget, x1 the span's entries, w2 its size (masked to 31 bits); for each entry with a null
+  //   object, the nearest widget up (the data parent override, else the parent) whose enabled context has the
+  //   entry's type fills it through the variant's visitor (a getter is called), with its const byte; allocates and
+  //   frees a small int list; returns nothing (x8 is a callee's). SetCurrentContexts: static, x0 the array; swaps the
+  //   thread-local through its TLV thunk and returns the old one; writes nothing else. PdxDataParseAndLocalize:
+  //   static, x0 the view, x1 pairs (null), w2 their count (0), x3 the container, x4 the callback (null); the CString
+  //   through x8; merges the thread's current contexts after the container's own; a failed statement logs "Data
+  //   error in loc string" and gives an empty or partial text. Main thread; the simulation is read: under the lock.
+  Contexts& contexts = g_table.contexts;
+  const Lookup ctx{sv, &g_table.contexts_missing};
+  ctx(contexts.fetch,
+      "__ZN18CPdxGuiDataManager28FetchWidgetAndParentContextsEP13CPdxGuiWidget8CPdxSpanI22SPdxDataContextAndTypeLi2147483647EE");
+  ctx(contexts.set_current, "__Z18SetCurrentContextsPK9CPdxArrayI22SPdxDataContextAndTypeiE");
+  ctx(contexts.localize,
+      "__Z23PdxDataParseAndLocalizeRK14CPdxStringViewPK28CPdxDataLocalizeKeyValuePairiRK20CPdxAnyDataContainerP39CPdxDataFactoryMissingStatementCallback");
+
   // The lists of characters (read whole 2026-11-20). IsBuildingList: member, reads the task at +8 and calls
   //   CTask::IsDone on it; returns a bool in w0; writes nothing. GetOpinionOfOtherCharacter: member; looks up the
   //   item's character and its list's opinion character (both null objects when gone) and tail-calls
@@ -693,6 +741,23 @@ void bind(const Services* sv) {
   pick(picks.revoke_tooltip, "__ZNK29CRevokeTitleInteractionWindow18GetProvinceTooltipERK9CProvince");
   pick(picks.grant_select, "__ZN29CGrantTitlesInteractionWindow11SelectTitleERK12CLandedTitle");
   pick(picks.revoke_select, "__ZN29CRevokeTitleInteractionWindow11SelectTitleERK12CLandedTitle");
+
+  // The activity planner's destination (read whole 2026-12-21). GetProvinceTooltip: member, x0 the planner, x1 the
+  //   CProvince, the CString through x8: with a phase being edited, CanSelectDestination(province, &reason) and then
+  //   ACTIVITY_PLANNER_PHASE_PROVINCE_TOOLTIP with the script's description, or ..._BLOCKED_TOOLTIP with the reason;
+  //   without, the travel planner's tooltip in the route stages or ACTIVITY_PLANNER_PROVINCE_TOOLTIP; writes nothing
+  //   but the string. CanSelectDestination: member, const, x2 a CString* or null (null: no reason written); false
+  //   unless the stage (+0x1980) is 1 or 2 and the province is among the valid ones (+0x1918, sorted, searched)
+  //   and the phases allow it; reads the simulation. SelectDestination: member, x1 the province; returns at once
+  //   when no phase is edited (+0x1990 null), else writes the province id into the phase, recomputes the phases'
+  //   places and the draft travel plan (path searches) and moves the planner on: the planner's draft only, no
+  //   command posted. Both callers (the pin's OnClick, the map's OnLeftMouseUp in GUI mode 0x10) ask
+  //   CanSelectDestination first. Main thread, under the game-state lock.
+  ActivityPicks& act = g_table.activity;
+  const Lookup activity{sv, &g_table.activity_missing};
+  activity(act.tooltip, "__ZNK16CActivityPlanner18GetProvinceTooltipERK9CProvince");
+  activity(act.can_select, "__ZNK16CActivityPlanner20CanSelectDestinationERK9CProvinceP7CString");
+  activity(act.select, "__ZN16CActivityPlanner17SelectDestinationERK9CProvince");
 }
 
 bool is_text_gfx(const void* gfx) {
