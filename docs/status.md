@@ -241,6 +241,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   named by their tooltips, what the war brought, So be it). Driven: the siege on Tralee run on until Desmond gave in
   (Victory); in the walk after the siege. NOT SEEN: a defeat, a white peace, a war ended as an ally (the contribution
   and war chest parts), a great holy war's beneficiary.
+- The travel planner (Mac, 2026-12-21, `app/travel_planner.cpp`; CTravelPlannerWindow, `middle`): one stop, the
+  header, then TreeReader with two shapes of its own: a travel option's empty slot (a button with no words and the
+  caption beside it) one row named by the caption; a chosen option its name and cost in one row ("Make Haste, No
+  Cost"; Space its tooltip) and its remove button after it, named by that button's tooltip. Driven: Visit a Silk Road
+  Market toward Tabriz, Make Haste chosen in the option picker (read well by the fallback); in the in-game walk. The
+  header's Close is not read: the game gives it no tooltip (Escape closes). NOT SEEN: Start Traveling, an entourage
+  or caravan master chosen, Customize Route, Change Destination enabled, a travel with a cost.
 - A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a
   region (add_card: the person with how and when the title came to them, the realm's coat of arms, the house), a
   holder-less entry its fate and date. Driven for the Petty Kingdom of Munster (4 entries); in the in-game walk.

@@ -2754,3 +2754,14 @@ Five things that were rules without a tool behind them.
 - The same in TreeReader: a word (a text, or a box of only that text), then the next box with words holding only a
   number nothing names, spacers between: one row. LIVE: the Levies window's "Unraised, 480/480". The army, culture
   and men-at-arms windows asked new tooltips for it and read as before (retaken).
+
+## 2026-12-21: the travel planner
+
+- Modelled the travel planner (`app/travel_planner.cpp`), reached through Visit a Silk Road Market. The fallback read
+  each travel option's slot as a wordless button and its caption apart, and a chosen option as three rows.
+- TreeReader asks a model's `read_own` of a list's entries too (a chosen option is an entry of `travel_options`). No
+  replay reading changed.
+- The header's Close is not read: its tooltip is empty in the game, so nothing names it (the rally point's says
+  "Close"). Left as it is; Escape closes.
+- The walk: a "past SCREEN" step waits for a screen and skips a tutorial lesson on the way (the lesson shows once a
+  profile, so "wait tutorial" failed the second time).

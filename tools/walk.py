@@ -72,6 +72,8 @@ SCREENS = [
 #   "until SCREEN"      the game running (unpaused by the steps before): until the mod's current screen is that one,
 #                       then paused at once; an event on the way is answered with its first option and a toast
 #                       dismissed (game time passes: the events differ with what the scenarios before did)
+#   "past SCREEN"       "wait SCREEN", skipping an advice lesson that comes first (a lesson shows once per profile:
+#                       the travel planner's on a profile that has not skipped it)
 #   "menu"              Escape until the in-game menu shows (again when the game took a press to finish closing the
 #                       last scenario's window)
 WALK_SAVE = "ck3access_walk"
@@ -248,6 +250,15 @@ INGAME = [
     # a rally point (its row in Your Armies)
     ("game.rally_point", ["key f3", "wait military", "enter Your Armies@tabs", "enter Rally Point in Thomond@armies",
                           "wait rally_point"], "rally_point", []),
+    # the travel planner: Visit a Silk Road Market toward Tabriz (Gold 30), its lesson skipped if it comes, Make Haste
+    # chosen in the first option's slot (the second left empty); Escape leaves the plan undone
+    ("game.travel_planner", ["key f9", "wait decisions", "enter Visit a Silk Road Market@decisions",
+                             "wait decision_detail", "enter Bazaar of Tabriz (Pharmacopoeia)@choice",
+                             "enter The Silk Road Awaits!@actions", "enter What riches will I find?@actions",
+                             "past travel_planner",
+                             "enter Select Travel Option@travel",
+                             "wait surface:middle/travel_option_selection_window", "enter Make Haste, No Cost@rows",
+                             "key escape", "wait travel_planner"], "travel_planner", []),
     # the ledger (Shift+F1): a list of two lines an entry (the wars), one with numbers under no heading (the
     # counties), one whose numbers are named by their own tooltips (the holdings), one of a single line (the
     # artifacts), the characters (the window keeps its tab), then the filters open
@@ -612,6 +623,13 @@ def step(s):
         wait(f"the screen {arg}", lambda: current() == arg)
     elif kind == "until":
         until(arg)
+    elif kind == "past":
+        # the screen; an advice lesson that comes first (once per profile) skipped on the way
+        def there():
+            if current() == "tutorial":
+                activate("Skip Lesson", "lesson")
+            return current() == arg
+        wait(f"the screen {arg}", there)
     elif kind == "menu":
         open_menu()
     else:

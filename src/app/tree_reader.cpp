@@ -37,7 +37,8 @@ void TreeReader::read(core::GraphBuilder& b, Widget box) {
   if (said_elsewhere && said_elsewhere(box)) { for (Widget t : game::texts_under(box)) b.note_reference(t); return; }
   if (is_icon_row(box)) { icons(b, box); return; }
   if (is_entry_list(box)) {
-    for (Widget k : game::shown_children(box)) entry(b, k);
+    for (Widget k : game::shown_children(box))
+      if (!(read_own && read_own(b, k))) entry(b, k);   // the model's own reading first, for an entry too
     return;
   }
   if (is_label_pair(box)) { entry(b, box); return; }

@@ -1206,6 +1206,24 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   ("So be it", Dismiss). From the walk save the siege of Tralee ran about 8 s at the fastest speed before Desmond
   gave in; an event can come with it.
 
+## The travel planner (LIVE 2026-12-21, Mac, the walk save; game/gui/window_travel_planner.gui)
+
+- `travel_planner_window` (CTravelPlannerWindow, `middle`), opened when the player's character sets out: from the
+  walk save, the decision Visit a Silk Road Market (F9), its choice Bazaar of Tabriz, then the event's two options
+  ("The Silk Road Awaits!", "What riches will I find?"). The first time on a profile a tutorial lesson comes over it
+  ("Skip Lesson"); not again after.
+- Its `header` is inside `window_content` (not the window's child), and its `button_close` has an empty tooltip:
+  nothing names it.
+- `window_content`'s boxes: the destination (with Change Destination), `entourage_tutorial_uses_this` (the count
+  opens the entourage list), the caravan master's slot (a button whose tooltip is "Appoint Caravan Master"),
+  `travel_options_tutorial_uses_this` with `travel_options` (each slot a widget of a wordless button and a caption,
+  "Select Travel Option"; a chosen one a box of the picture's button, the option's name and cost as texts, and a
+  wordless remove button with its own tooltip), `speed_safety_tutorial_uses_this` (the speed and safety numbers, each
+  named by its picture's tooltip; the dangers on the route one row per level); `bottom_right_area` (the estimated
+  arrival, `travel_cost`, Start Traveling).
+- Select Travel Option opens `travel_option_selection_window` in `middle` over it (each option a row with its cost,
+  read well by the fallback; Enter picks it and leaves it open; Escape back to the planner).
+
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 
 - `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in

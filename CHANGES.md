@@ -1,5 +1,8 @@
 # Unreleased
 
+- The travel planner is read: the destination, the entourage, the caravan master, each travel option (a chosen one
+  as its name and cost, "Make Haste, No Cost", then its remove button), the speed and safety with the dangers on
+  the route, the estimated arrival, the cost and Start Traveling.
 - A siege's window is read: the siege's name first ("Siege of Tralee"), the fort's state, the besieger and the
   defender, the time left, the fort's level, the loot, the soldiers on each side ("Besieging Army: 627", "Garrison:
   184"), the daily progress, the siege weapons, the next siege event and the last one, and Assault Fort.

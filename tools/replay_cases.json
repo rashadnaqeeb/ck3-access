@@ -491,6 +491,14 @@
     "end",
     "fail:levy"
   ],
+  "game.travel_planner": [
+    "down",
+    "down down down down down down down down",
+    "down down down down down down down down down",
+    "down down down down down down down down down enter",
+    "end",
+    "fail:travel_planner"
+  ],
   "game.rally_point": [
     "down",
     "down down down",
