@@ -4,7 +4,8 @@
   pilgrimage says "selected"; on Destination Selection the map is the last Tab-stop, starting where you stand, with
   a row saying whether the activity can be held there and why ("You start a Pilgrimage to Canterbury. ..."), `Enter`
   on it picking the place, and the places offered "In the list". After a pick, focus goes to the top of the next
-  page.
+  page. An activity's intent picker (Reflection or the like on that page) reads its intents, the chosen one
+  "selected", then Cancel and Confirm.
 - Fix: the game could crash a moment after the mod ran into a problem while asking the game for a text (the mod
   restarted, then the game closed). The mod now puts back what the game was in the middle of.
 

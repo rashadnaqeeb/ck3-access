@@ -520,6 +520,12 @@
     "down down down down enter",
     "end"
   ],
+  "game.activity_intent": [
+    "down",
+    "down down down enter",
+    "end",
+    "fail:activity_intent"
+  ],
   "game.travel_planner": [
     "down",
     "down down down down down down down down",

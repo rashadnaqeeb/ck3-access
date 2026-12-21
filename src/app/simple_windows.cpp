@@ -9,6 +9,9 @@
 // - A rally point's window (`rally_point_window` in `middle`, game/gui/window_rally_points.gui; a rally point in the
 //   Military window or on the map): its name, the local levies and Raise Local Army, all soldiers (levies,
 //   men-at-arms, knights, quality), Raise All Here, Raise All Men-at-Arms Here, Move and Remove.
+// - An activity's intent (`activity_intent_selection` in `middle`, game/gui/window_activity_planner.gui; Reflection
+//   or the like on the activity planner's options page): the host as a person, each intent (the chosen one
+//   selected) with its description, the chosen one's description again, Cancel and Confirm.
 #include <memory>
 #include <string>
 
@@ -56,6 +59,8 @@ void register_simple_windows(core::ScreenManager& screens) {
   screens.register_screen(std::make_unique<SimpleWindowScreen>("men_at_arms", "menatarms_view", "CMenAtArmsView", "ma:"));
   screens.register_screen(
       std::make_unique<SimpleWindowScreen>("rally_point", "rally_point_window", "CRallyPointWindow", "rp:"));
+  screens.register_screen(std::make_unique<SimpleWindowScreen>("activity_intent", "activity_intent_selection",
+                                                               "CActivityIntentSelectionWindow", "ai:"));
 }
 
 }  // namespace ck3::app

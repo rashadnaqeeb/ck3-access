@@ -278,6 +278,11 @@ INGAME = [
                                                          "enter Bishopric of Canterbury@map",
                                                          "enter You start a Pilgrimage to Canterbury@map",
                                                          "focus Travel@rows"], "activity_planner", DISCARD_PLAN),
+    # its intent (Reflection on the options page): Cancel, then discard the plan
+    ("game.activity_intent", PLAN_PILGRIMAGE + ["enter Confirm@rows", "stop map", "enter Bishopric of Canterbury@map",
+                                                "enter You start a Pilgrimage to Canterbury@map", "focus Travel@rows",
+                                                "enter Reflection@rows", "wait activity_intent"], "activity_intent",
+     ["enter Cancel@window", "wait activity_planner"] + DISCARD_PLAN),
     # the ledger (Shift+F1): a list of two lines an entry (the wars), one with numbers under no heading (the
     # counties), one whose numbers are named by their own tooltips (the holdings), one of a single line (the
     # artifacts), the characters (the window keeps its tab), then the filters open

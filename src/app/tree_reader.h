@@ -17,8 +17,9 @@
 //  - a heading's text with a text inside it ("Traditions" with "5/6"): that text is the region's first row;
 //  - a row of wordless icons is read icon by icon by tooltip, under `icon_row_caption`'s words when it gives some;
 //    beside a box's one text ending in a colon, under that text ("Terrain Effects:" over an icon per terrain);
-//  - a portrait with one text beside it that is not on a button is a person under that text ("Head of Faith"); a
-//    portrait's own box is a person;
+//  - a portrait with one text beside it that is not on a button, nor read already (a window's header), is a person
+//    under that text ("Head of Faith"); a portrait's own box is a person, unless the portrait names no one (an
+//    activity's host beside its intents): then the box is read on;
 //  - any other box of several texts is read as the window's rows read it (WindowRows::add_part).
 // Call begin() at the top of each render, read() for each part, finish() after the last.
 #include <functional>
@@ -50,7 +51,9 @@ class TreeReader {
   using Widget = game::Widget;
   bool heading(core::GraphBuilder& b, Widget w, const std::string& words);
   void icons(core::GraphBuilder& b, Widget box);
-  static bool holds_caption(Widget box, Widget portrait);
+  // Whether the box holds exactly one text that could be the portrait's caption (none read already: a window's
+  // header, read first, is not its host's caption).
+  static bool holds_caption(const core::GraphBuilder& b, Widget box, Widget portrait);
   // A text with no tooltip, and beside it a box of only a bare number that nothing names: read as one row.
   bool joins_number(Widget text, Widget box);
   static bool icon_then_words(Widget box);

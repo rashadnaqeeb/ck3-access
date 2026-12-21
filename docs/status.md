@@ -332,7 +332,11 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   stand, the pick's row is the planner's tooltip for the place (Enter its `SelectDestination`) and "In the list" the
   places offered; once picked, a placeholder holds focus until the options page shows and the place's help and
   option editor are hidden, a game frame on, then focus goes to its top. Driven: a feast (Luimneach, Inis, Ros Cré) and a pilgrimage (Pious then Worldly; Canterbury);
-  in the in-game walk (`game.activity_planner_kind`, `_place`, `_options`). NOT SEEN: an activity with several
+  in the in-game walk (`game.activity_planner_kind`, `_place`, `_options`). Its intent picker
+  (CActivityIntentSelectionWindow, `app/simple_windows.cpp`): the header, the intents (the chosen one selected) with
+  their descriptions, Cancel and Confirm (`game.activity_intent`). The guest list (CActivityGuestListWindow) is read
+  by the fallback: its categories as buttons ("selected" when invited), the honorary guest's slot unlabelled, the
+  guests as the character table. NOT SEEN: an activity with several
   places (a grand tournament's), the guest list's pages, Change Activity Type, starting the activity.
 - The Factions window (F8) is read by the fallback: the walk save has no faction to model it from.
 - A title's window (Mac, 2026-12-20, `app/title_view.cpp`; CTitleViewWindow): stops for the title (its header,

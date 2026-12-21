@@ -2880,3 +2880,15 @@ Five things that were rules without a tool behind them.
 - The same on Windows (79ff2c1, in the VM, offline and muted, LIVE): `core fail fault_locked` at the hub logged "the
   current data contexts put back; 1 game-state lock(s) released", the core restarted, and the game ran unpaused
   from 21 January to 9 February 1067. `core rowcheck` 32 pass, 0 fail, 3 skip before it, after it and at the end.
+
+## 2026-12-21: an activity's intent picker
+
+- `activity_intent_selection` (CActivityIntentSelectionWindow) as a simple window (header, then the tree reader). The
+  reader took the whole window for its host's person: the window's header title counted as the portrait's caption,
+  and the portrait's own box (the portrait beside the list of intents) was read as a person even though its
+  portrait has no tooltip. Both rules changed (tree_reader.h): a text read already is no caption, and a portrait
+  that names no one leaves its box to be read on. Every other snapshot replays unchanged. Driven: Reflection on a
+  pilgrimage's options page, then Cancel; in the in-game walk (`game.activity_intent`).
+- Surveyed: a feast's guest list (Other Guests on its options page) is read by the fallback: 22 categories as
+  buttons ("selected" when invited), the honorary guest's slot "unlabelled", the guests in the shared character
+  table.
