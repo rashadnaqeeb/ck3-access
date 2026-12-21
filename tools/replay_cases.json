@@ -798,6 +798,12 @@
     "end enter",
     "fail:siege"
   ],
+  "game.battle_summary": [
+    "down",
+    "down down down down down down down down down",
+    "end",
+    "fail:battle_summary"
+  ],
   "game.war_results": [
     "down",
     "home down down down down down down down down space",

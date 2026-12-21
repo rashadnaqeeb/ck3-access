@@ -6,6 +6,11 @@
 - A battle's window is read: the battle's name first ("Battle of Desmond"), each commander with their realm, their
   advantage and whether they attack or defend, each side's soldiers and routed soldiers ("Your Routed Casualties: 0"),
   the daily rolls, the advantage ("-3"; `Space` why) and each side's knights.
+- A battle's result (from "Victory!" or its like in Alerts) is read: the outcome, the battle and its date, each
+  commander and realm, what you gained ("18, Fame"), each side's soldiers at the start, lost and surviving
+  ("Initial Soldiers, 683"). In Details, each side's regiments under "Your Soldiers" and "Enemy Soldiers", one line
+  each ("Levies, Total kills, 73, Troops count, 453/480, Total losses, 78"), and on the Knights tab each knight with
+  their kills and prowess.
 - The window at a war's end is read: the outcome ("Victory"), the war and its dates, your opponent, their letter,
   what the peace does, each side's losses ("Battle Losses: 101"; `Space` whose), what the war brought each party,
   and So be it.

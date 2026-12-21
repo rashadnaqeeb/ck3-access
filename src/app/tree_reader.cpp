@@ -249,7 +249,7 @@ void TreeReader::entry(core::GraphBuilder& b, Widget k) {
     rows_.add_part(b, k);
     return;
   }
-  core::MessageBuilder m;
+  std::vector<std::string> parts;
   Widget first = nullptr;
   std::string pending;   // a label ending in a colon is joined to what follows it ("Divergence: 37%")
   for (Widget t : game::texts_under(k)) {
@@ -257,10 +257,14 @@ void TreeReader::entry(core::GraphBuilder& b, Widget k) {
     if (s.empty()) continue;
     if (!first) first = t;
     if (s.ends_with(':')) { pending += s + " "; continue; }
-    m.list_item().fragment(pending + s);
+    // a value that starts with the colon is joined to the label before it ("Kills" then ": 0": "Kills: 0")
+    if (s.starts_with(':') && pending.empty() && !parts.empty()) { parts.back() += s; continue; }
+    parts.push_back(pending + s);
     pending.clear();
   }
-  if (!pending.empty()) m.list_item().fragment(pending.substr(0, pending.size() - 1));
+  if (!pending.empty()) parts.push_back(pending.substr(0, pending.size() - 1));
+  core::MessageBuilder m;
+  for (const std::string& part : parts) m.list_item().fragment(part);
   if (!first) { rows_.add_part(b, k); return; }
   const Widget button = game::first_where(k, [](Widget w) { return game::is_button(w); });
   RowExtras extras;

@@ -1186,6 +1186,17 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   besieging army in `allied_unit_icon_item`, the garrison `defender_side`), `holding_info` (daily progress with
   GetDailyProgressTooltip, siege weapons, the siege event box with GetSiegePhaseTooltip, Assault Fort).
 
+- `battle_summary` (CBattleSummaryWindow, `middle`, game/gui/window_battle_summary.gui), opened by the top bar's
+  end-of-combat item ("Victory!", in the mod's Alerts). `outcome`, `name`, `date`; the gains (`gold`, `prestige`,
+  `piety`, `warscore`, `contribution`: a `value` over a concept word); `commander_left`/`_right` with
+  `left_realm`/`right_realm`; the loss bars `left_ratio`/`right_ratio`; each side's soldiers (hboxes with tooltips
+  BS_INITIAL_SOLDIERS, BS_LOSSES, BS_SURVIVORS; the right side mirrored). Details: tabs Soldiers and Knights, a sort
+  dropdown, phases (Total, Main phase, Pursuit); a heading row (two hboxes "Your Soldiers"+"K/L" and "K/L"+"Enemy
+  Soldiers"; for knights three texts with expanders between) over a scrollbox whose hbox holds the left list, a
+  divider and the right list. A regiment (`widget_regiment_left`/`_right`): its name and three numbers each with its
+  own tooltip (kills, "Troops count. Remaining/Initial", losses; the right one in another order). Knights: Stats (a
+  portrait, kills and prowess with tooltips, the opinion) and Events (the knight, the realm, "Kills" and ": 0" as two
+  texts, prowess, what happened to them).
 - `war_results` (CWarResultsWindow, `middle`, game/gui/window_war_results.gui), opened by the game when a war of the
   player's ends, the game paused by it as by an event (`IsPausedByEvent` true, the player's pause false: Space would
   run the game on). The outcome ("Victory") is the `header`'s `header_text` (the .gui's name "outcome" is lost to

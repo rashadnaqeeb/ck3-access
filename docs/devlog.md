@@ -2725,3 +2725,13 @@ Five things that were rules without a tool behind them.
   beside it in its box that has one (LIVE: "Diplomacy Interactions, 2", the interactions on Space). Tried first:
   the picture tried before the boxes, which renamed the army window's "Commander Advantage: 19" by the skill icon.
   The levy window asks one more tooltip (its soldier icon, none: unchanged, retaken).
+
+## 2026-12-21: a battle's result
+
+- Modelled the battle summary (`app/battle_summary.cpp`), opened from Alerts' "Victory!" after the battle on Tralee.
+  The fallback read the soldiers as bare numbers and Details as four rows a regiment, the enemy's in mirrored order.
+  Now each regiment and knight is one row, the two lists under their headings. A regiment's "Troops count" is a
+  fraction ("453/480"): the first try took it for the name and read nothing.
+- TreeReader joins a value that starts with a colon to the label before it (the Events tab's "Kills" and ": 0" were
+  read "Kills, : 0"). No replay reading changed.
+- The walk: the siege no longer stays (the battle summary comes from Alerts, then the war's end).

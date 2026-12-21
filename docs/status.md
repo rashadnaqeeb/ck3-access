@@ -229,6 +229,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   TreeReader. Driven: the war on Desmond declared, the army marched on Tralee at the fastest speed, the battle and
   then the siege each paused as it opened; both in the in-game walk (last, as game time passes). NOT SEEN: a battle's
   later phases and its result (the battle summary window), siege weapons, an assault, a raid.
+- A battle's result (Mac, 2026-12-21, `app/battle_summary.cpp`; CBattleSummaryWindow, `middle`): the outcome, the
+  battle and its date, then TreeReader with three readings of its own in Details: the two lists each under its
+  heading (a context: "Your Soldiers", "Enemy Soldiers"; the knights' "Your Knights (3)"), a regiment one row (its
+  name, each number after its tooltip's first line), a knight one row (the person, their kills and prowess as the
+  caption). Driven: opened from Alerts after the battle on Tralee, Details on all three tabs (Soldiers, Knights'
+  Stats and Events); in the walk (Details, Soldiers). NOT SEEN: a defeat, gold or piety gained, the phases' tabs
+  pressed, a battle with no knights.
 - A war's end (Mac, 2026-12-21, `app/war_results.cpp`; CWarResultsWindow, `middle`): the outcome, Minimize, then
   TreeReader (the war and its dates, the opponent as a person, the letter, what the peace does, each side's losses
   named by their tooltips, what the war brought, So be it). Driven: the siege on Tralee run on until Desmond gave in

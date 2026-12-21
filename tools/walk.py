@@ -355,7 +355,10 @@ INGAME = [
                      "enter Raise All Armies@military",
                      "wait army_window", "enter Barony of Tralee@map", "enter March here@map", "key shift+5",
                      "key shift+space", "until combat"], "combat", ["stay"]),
-    ("game.siege", ["key shift+space", "until siege"], "siege", ["stay"]),
+    ("game.siege", ["key shift+space", "until siege"], "siege", []),
+    # the battle's result, from its item in Alerts ("Victory!"), its Details open (each side's regiments)
+    ("game.battle_summary", ["key ctrl+a", "wait mod.alerts", "enter Victory!@alerts", "wait battle_summary",
+                             "enter Details@battle"], "battle_summary", []),
     # the war's end: the siege going on, Desmond gives in some seconds later (Victory)
     ("game.war_results", ["key shift+space", "until war_results"], "war_results", []),
 ]
