@@ -45,7 +45,8 @@ double g_tick_ms[120] = {};
 // called, against how often the game draws (on Windows the mod is called from the game's message pump).
 std::chrono::steady_clock::time_point g_tick_at[120];
 int g_tick_frame[120];
-int g_fail_next_tick = 0;   // dev: 1 = throw, 2 = fault, in the next tick (the self-test's way to fail a core)
+int g_fail_next_tick = 0;   // dev: 1 = throw, 2 = fault, 3 = fault inside the game-state lock with the current data
+                            // contexts on this tick's stack (as a fault in the engine leaves them), in the next tick
 // The game's own C function: its current language as a C string, or null before its localization exists. A pure
 // read of CLocalizationManager::_pInstance (read from its code 2026-11-18, docs/re_mac_binary.md).
 const char* (*g_current_language)() = nullptr;
@@ -126,6 +127,18 @@ extern "C" CK3A_EXPORT void ck3a_tick(void) {
   if (g_off) return;
   if (g_fail_next_tick == 1) { g_fail_next_tick = 0; throw std::runtime_error("failing on request"); }
   if (g_fail_next_tick == 2) { g_fail_next_tick = 0; *reinterpret_cast<volatile int*>(8) = 1; }
+  static bool told_contexts = false;
+  if (game::text::begun() && !told_contexts) {
+    told_contexts = true;
+    g_sv->log("core: the game's current data contexts were set when a tick began (a probe that faulted in the engine?)");
+  }
+  if (g_fail_next_tick == 3) {
+    g_fail_next_tick = 0;
+    game::text::Locked lock;
+    game::binding::ContextArray empty{nullptr, 0, 0, nullptr};
+    if (const auto set = game::binding::table().contexts.set_current) set(&empty);
+    *reinterpret_cast<volatile int*>(8) = 1;
+  }
   follow_game_language();
   // A screen that misuses the graph builder throws. Say what it was before the loader turns the core off: the
   // loader only knows that something was thrown.
@@ -139,10 +152,14 @@ extern "C" CK3A_EXPORT void ck3a_tick(void) {
   g_tick_ms[g_ticks % 120] = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count();
   g_tick_at[g_ticks % 120] = begun;
   g_tick_frame[g_ticks % 120] = game::frame_counter();
+  game::text::ended();
 }
 
 extern "C" CK3A_EXPORT void ck3a_stop(void) {
   app::stop();      // first: it removes the key filter, which is code in this library
+  // then what a fault in the tick left in the game: a held game-state lock stops the simulation
+  const std::string left = game::text::recover();
+  if (!left.empty() && g_sv) g_sv->log("core: after the failed tick: %s", left.c_str());
   speech::stop();
   loc::current().log = nullptr;
   g_fail_next_tick = 0;
@@ -150,7 +167,16 @@ extern "C" CK3A_EXPORT void ck3a_stop(void) {
 }
 
 // Dev-server commands: /core?cmd=<name>&arg=<text>
+static void command(const char* name, const char* arg, void* sink);
+
 extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void* sink) {
+  // A command that faults leaves its bracket open: the next tick's `begun` puts right what it left (game/text.h).
+  if (!g_off) game::text::begun();
+  command(name, arg, sink);
+  if (!g_off) game::text::ended();
+}
+
+static void command(const char* name, const char* arg, void* sink) {
   const std::string cmd = name ? name : "";
   if (cmd == "status") {
     double total = 0, worst = 0;
@@ -265,8 +291,8 @@ extern "C" CK3A_EXPORT void ck3a_command(const char* name, const char* arg, void
   } else if (cmd == "shot") {
     g_sv->out(sink, "%s\n", game::screenshot(arg ? arg : "") ? "queued" : "the game's screenshot functions were not found");
   } else if (cmd == "fail") {
-    g_fail_next_tick = arg && !std::strcmp(arg, "fault") ? 2 : 1;
-    g_sv->out(sink, "the next tick will %s\n", g_fail_next_tick == 2 ? "fault" : "throw");
+    g_fail_next_tick = arg && !std::strcmp(arg, "fault") ? 2 : arg && !std::strcmp(arg, "fault_locked") ? 3 : 1;
+    g_sv->out(sink, "the next tick will %s\n", g_fail_next_tick == 3 ? "fault holding the game-state lock" : g_fail_next_tick == 2 ? "fault" : "throw");
   } else if (cmd == "silence") {
     speech::silence();
     g_sv->out(sink, "silenced\n");

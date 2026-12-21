@@ -834,6 +834,8 @@ void fill_rows(Table& t) {
   // The activity planner (read whole 2026-12-21, the Mac's twins; its notes say what each is)
   at.activity_planner_view = 0x65;   // (the views table above: its getter, 0xb1c790, reads the handler's +0x3c0)
   at.activity_planner_mode = 0x10;   // [CIngameInterfaceHandler::OnLeftMouseUp @0xb092c0: the GUI mode in which it asks the planner]
+  at.planner_stage = 0x1b18;         // [CActivityPlanner::CanSelectDestination @0x126e1e0: 1 or 2 accepted]
+  at.planner_place_stage = 2;        // (LIVE 2026-12-21: Destination Selection)
   at.planner_editing = 0x1b28;       // [CActivityPlanner::SelectDestination @0x126df00]
   at.planner_offered = 0x1ae0;       // [CActivityPlannerMapIcon::ShouldHave, inlined @0x1004820]
   at.planner_offered_count = 0x1aec; // [the same @0x1004820]

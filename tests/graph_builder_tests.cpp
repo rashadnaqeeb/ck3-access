@@ -336,3 +336,15 @@ TEST_CASE("references cover every declared reference, swallowed or noted, until 
   other.discard();
   CHECK(other.references().empty());
 }
+
+TEST_CASE("first_in_stop gives the first node of a Tab-stop, skipping contexts (CK3 addition)") {
+  GraphBuilder b;
+  CHECK_FALSE(b.first_in_stop(Key("rows")).has_value());
+  b.begin_stop(Key("rows")).push_context("Heading");
+  b.add_item(id("a"), vt("A")).add_item(id("b"), vt("B"));
+  b.pop_context();
+  b.begin_stop(Key("map")).add_item(id("c"), vt("C"));
+  CHECK(b.first_in_stop(Key("rows")) == id("a"));
+  CHECK(b.first_in_stop(Key("map")) == id("c"));
+  CHECK_FALSE(b.first_in_stop(Key("other")).has_value());
+}

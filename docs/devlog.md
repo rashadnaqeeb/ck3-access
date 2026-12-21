@@ -2850,3 +2850,29 @@ Five things that were rules without a tool behind them.
   core's tick (the core restarts, the game goes on). NOT caught: the parent override's place (only 1 widget in 33609
   has one; the check now says how many, so a 0 there is worth a look) and the offered list's count, when the place
   read instead holds the same number.
+
+## 2026-12-21: the activity planner's pages, and a fault in the engine's text that crashed the game
+
+- The crash (06:10, crash folder ck3_20261221_061048): a `ctx` probe asked an expression on the pilgrimage's kind
+  page and faulted inside the engine with its contexts set; the guard jumped out past `SetCurrentContexts(previous)`
+  and the game-state lock's destructor. The next core tick faulted in `GetSpecialGuestNameForHost` (x0 = 0x100000000,
+  read from the dead array), the core restarted, and the game crashed in `CActivityPlanner::RebuildCosts` >
+  `PdxDataParseAndLocalize`, merging the same dead contexts.
+- Fixed: `game::text::begun`, `ended` and `recover` (game/text.h). The core brackets each tick and each command;
+  `ck3a_stop` (run by the loader right after a failed tick) puts the contexts back as they were when the tick began
+  and releases every game-state lock still held (`Locked` now keeps its rooms in the module, a stack). The `ctx`
+  probe guards its own engine calls (`Services::guarded`), restoring both itself. A tick that begins with the
+  contexts already set is logged once.
+- LIVE: `core fail fault_locked` (a tick that sets the contexts to its own stack and faults inside the lock): the log
+  says "after the failed tick: the current data contexts put back; 1 game-state lock(s) released", the core
+  restarted, and the game ran a week (21 to 28 January 1067) unpaused afterwards. The same probe that faulted
+  before then answered on the kind page (1 for Pious, 0 for Worldly).
+- The planner: its map only on stage 2 (`CActivityPlanner + 0x1980`; 1 on the kind page, 5 on the options); the chosen
+  kind marked "selected" by the glow's own condition (`WindowRows::selected_when`); after a pick, focus waits a game
+  frame after the options page shows and the place's help text (`location_selection_guide`) and option editor
+  (`editing_option`, open a few frames after a pick the first time after a load) are hidden, and goes to its top
+  (`GraphBuilder::first_in_stop`). Without that the first pick after a load lost focus to "Customize Route", then
+  "Reflection" (the walk's snapshot showed it). Driven: Pious, then Enter on Worldly ("selected"); Confirm; the map at Luimneach
+  ("You can not hold a Pilgrimage here because: Luimneach is not one of your Faith's Holy Sites."); End to Canterbury
+  in the list, Enter, Down, Enter: "Bishopric of Canterbury", then "Travel, 1 of 34". Change Destination came back to
+  the map. Tick 0.13 ms average on the kind page.

@@ -34,6 +34,14 @@ core::NodeVtablePtr WindowRows::row(const game::Item& item, const std::string& l
       if (const Widget p = game::still(kept); p && game::is_button(p) && !game::disabled(p)) game::click(p);
     };
   }
+  for (const auto& [w, expression] : selected_) {
+    if (w != item.widget) continue;
+    const game::Kept kept = game::keep(w);
+    vt->announcements.push_back(core::controls::selected_part([kept, expression] {
+      const Widget now = game::still(kept);
+      return now && game::text::evaluate_in(now, expression) == "1";
+    }));
+  }
   return vt;
 }
 

@@ -18,13 +18,10 @@ std::string evaluate(std::string_view expression) { return evaluate_for(nullptr,
 static std::string evaluate_for_read(const void* character, std::string_view expression, const char* scope) {
   if (!available() || expression.empty() || !scope || std::string_view(scope).size() != 9) return {};
   const binding::TextEngine& e = binding::table().text;
-  alignas(16) unsigned char lock[binding::kGameStateLockRoom] = {};
-  e.lock(lock, 1, "ck3access text");
+  Locked lock;
   const binding::StringView view{expression.data(), static_cast<int32_t>(expression.size()), 0, {}};
   // CHARACTER bound to `character`; null binds it to nothing (expressions that start from GetPlayer)
-  std::string out = e.localize_character(&view, nullptr, scope, &character);
-  e.unlock(lock);
-  return out;
+  return e.localize_character(&view, nullptr, scope, &character);
 }
 
 std::string evaluate_for(const void* character, std::string_view expression, const char* scope) {
@@ -109,16 +106,52 @@ std::string evaluate_in(void* widget, std::string_view expression) {
   return record::kept("text.evaluate_in", widget, std::string(expression), evaluate_in_read(widget, expression));
 }
 
-static_assert(binding::kGameStateLockRoom <= 0x48, "Locked's room");
+namespace {
+constexpr int kMaxLocks = 16;   // nesting depth; the deepest seen is three
+alignas(16) unsigned char g_rooms[kMaxLocks][binding::kGameStateLockRoom];
+int g_locks = 0;                // rooms in use, a stack
+bool g_open = false;            // a bracket begun and not ended
+const void* g_contexts = nullptr;   // the thread's current contexts when it began
+}  // namespace
 
 Locked::Locked() {
-  if (!available()) return;
-  binding::table().text.lock(room_, 1, "ck3access text");
-  held_ = true;
+  if (!available() || g_locks >= kMaxLocks) return;
+  slot_ = g_locks++;
+  std::memset(g_rooms[slot_], 0, sizeof g_rooms[slot_]);
+  binding::table().text.lock(g_rooms[slot_], 1, "ck3access text");
 }
 
 Locked::~Locked() {
-  if (held_) binding::table().text.unlock(room_);
+  if (slot_ < 0) return;
+  binding::table().text.unlock(g_rooms[slot_]);
+  g_locks = slot_;
+}
+
+bool begun() {
+  if (g_open) recover();
+  const binding::Contexts& c = binding::table().contexts;
+  g_contexts = nullptr;
+  if (c.set_current) {   // it gives back the one it replaces: put straight back
+    g_contexts = c.set_current(nullptr);
+    c.set_current(g_contexts);
+  }
+  g_open = true;
+  return g_contexts != nullptr;
+}
+
+void ended() { g_open = false; }
+
+std::string recover() {
+  if (!g_open) return {};
+  g_open = false;
+  std::string what;
+  const binding::Contexts& c = binding::table().contexts;
+  if (c.set_current && c.set_current(g_contexts) != g_contexts) what = "the current data contexts put back";
+  if (g_locks > 0) {
+    what += std::string(what.empty() ? "" : "; ") + std::to_string(g_locks) + " game-state lock(s) released";
+    while (g_locks > 0) binding::table().text.unlock(g_rooms[--g_locks]);
+  }
+  return what.empty() ? "nothing left behind" : what;
 }
 
 }  // namespace ck3::game::text

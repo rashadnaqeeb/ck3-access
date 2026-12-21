@@ -85,6 +85,10 @@ DECLARE_WAR = ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "
                "enter Petty Kingdom of Munster@realm", "wait title_view", "enter Earldom of Desmond@vassals",
                "focus Earl Muiredach mac Carthach of Desmond@holder", "key backspace", "wait interaction_menu",
                "enter Declare War", "wait declare_war"]
+PLAN_PILGRIMAGE = ["enter Activities@screens", "wait surface:windows_layer/activity_list", "enter Pilgrimage@rows",
+                   "wait surface:middle/activity_list_detail_host", "enter Plan Pilgrimage@rows",
+                   "wait activity_planner"]
+DISCARD_PLAN = ["key escape", "wait dialog:basic_confirmation_popup", "enter Confirm"]
 INGAME = [
     # the hub's Map stop a level up from the capital barony: its county, the baronies under it and its neighbours
     ("game.map_county", ["key tab", "key pageup"], "hub", []),
@@ -264,6 +268,16 @@ INGAME = [
                              "enter Select Travel Option@travel",
                              "wait surface:middle/travel_option_selection_window", "enter Make Haste, No Cost@rows",
                              "key escape", "wait travel_planner"], "travel_planner", []),
+    # the activity planner (Activities in the hub, Pilgrimage, Plan Pilgrimage): its kinds (Pious, chosen at first,
+    # and Worldly); its place on the map (Confirm), with the one Holy Site offered; Canterbury picked (from the list
+    # of places offered, then its pick row) and the options page. Escape asks to discard the plan: Confirm.
+    ("game.activity_planner_kind", PLAN_PILGRIMAGE, "activity_planner", DISCARD_PLAN),
+    ("game.activity_planner_place", PLAN_PILGRIMAGE + ["enter Confirm@rows", "stop map"], "activity_planner",
+     DISCARD_PLAN),
+    ("game.activity_planner_options", PLAN_PILGRIMAGE + ["enter Confirm@rows", "stop map",
+                                                         "enter Bishopric of Canterbury@map",
+                                                         "enter You start a Pilgrimage to Canterbury@map",
+                                                         "focus Travel@rows"], "activity_planner", DISCARD_PLAN),
     # the ledger (Shift+F1): a list of two lines an entry (the wars), one with numbers under no heading (the
     # counties), one whose numbers are named by their own tooltips (the holdings), one of a single line (the
     # artifacts), the characters (the window keeps its tab), then the filters open
@@ -428,7 +442,8 @@ def rows():
 
 
 def is_row(text, label):
-    return text == label or text.startswith(label + ",")
+    # the label whole, or its first part (up to a comma, or the end of a sentence: a pick row's first line)
+    return text == label or text.startswith(label + ",") or text.startswith(label + ". ")
 
 
 def press(key):

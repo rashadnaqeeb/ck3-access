@@ -583,18 +583,21 @@ void title_pick_select(uint32_t title) {
 }
 
 namespace {
-// The activity planner while it picks a place; null otherwise.
+// The activity planner while its page picks a place (Destination Selection); null otherwise.
 void* planner_picking() {
   const binding::Table& t = binding::table();
   const binding::Layout& a = t.at;
   if (!bound() || !t.activity_missing.empty() || !t.activity.tooltip || !t.activity.can_select || !t.activity.select ||
       !t.toasts.ingame_handler || !binding::known(a.handler_gui_mode) || !binding::known(a.ingame_views) ||
-      a.activity_planner_view < 0 || a.activity_planner_mode < 0 || !binding::known(a.planner_editing))
+      a.activity_planner_view < 0 || a.activity_planner_mode < 0 || !binding::known(a.planner_editing) ||
+      !binding::known(a.planner_stage) || a.planner_place_stage < 0)
     return nullptr;
   void* h = binding::ingame_handler();
   if (!h || at<int>(h, a.handler_gui_mode) != a.activity_planner_mode) return nullptr;
   void* planner = at<void*>(h, a.ingame_views + static_cast<size_t>(a.activity_planner_view) * sizeof(void*));
-  return planner && at<void*>(planner, a.planner_editing) ? planner : nullptr;
+  return planner && at<int>(planner, a.planner_stage) == a.planner_place_stage && at<void*>(planner, a.planner_editing)
+             ? planner
+             : nullptr;
 }
 
 std::string activity_pick_tooltip_read(int province) {

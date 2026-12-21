@@ -273,7 +273,11 @@ std::string MapView::readout(int province) {
   const double now = now_seconds();
   if (readout_.province == province && now - readout_.at < kKeep && readout_.generation == game::record::generation())
     return readout_.text;
-  readout_ = {province, picking_ ? game::map::title_pick_tooltip(province) : game::map::movement_readout(province), now,
+  readout_ = {province,
+              picking_   ? game::map::title_pick_tooltip(province)
+              : placing_ ? game::map::activity_pick_tooltip(province)
+                         : game::map::movement_readout(province),
+              now,
               game::record::generation()};
   return readout_.text;
 }
@@ -383,6 +387,20 @@ void MapView::pick_title() {
   speech::speak(said.empty() ? loc::text("map.not_pickable") : said, true);
 }
 
+void MapView::pick_place() {
+  const std::optional<Place> at = here();
+  if (!at || !placing_) return;
+  const int province = province_of(*at);
+  if (province <= 0) return;
+  if (game::map::activity_pick_select(province)) {
+    readout_ = {};
+    speech::speak(name(*at), true);
+    return;
+  }
+  const std::string said = summary(readout(province));
+  speech::speak(said.empty() ? loc::text("map.not_pickable") : said, true);
+}
+
 void MapView::follow_selection() {
   const std::vector<uint32_t> units = game::map::selected_units();
   if (units == units_) return;
@@ -434,6 +452,10 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
   if (picking != picking_) readout_ = {};
   picking_ = picking;
   picks_.titles = picking_ ? game::map::title_pick_titles() : std::vector<uint32_t>{};
+  const bool placing = !free_ && game::map::activity_pick();
+  if (placing != placing_) readout_ = {};
+  placing_ = placing;
+  offered_ = placing_ ? game::map::activity_pick_offered() : std::vector<uint32_t>{};
 
   // A place's row: its name, then the items of this map's layout (mod_settings.h) that the place has, then, after
   // its position, the rest of the game's tooltip; Space opens the tooltip.
@@ -483,6 +505,18 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     b.add_item(core::ControlId::structural(core::Key(prefix + "pick")), core::controls::button(label, [this] { pick_title(); }));
   }
 
+  // The activity planner's row, at a barony: the planner's own word for the place (what it offers, or why not);
+  // Enter picks it.
+  if (placing_ && province_of(here) > 0 && here.is_title()) {
+    b.set_region(core::Key(prefix + "region/action"));
+    const int province = province_of(here);
+    auto label = [this, province] {
+      const std::string said = summary(readout(province));
+      return said.empty() ? loc::text("map.not_pickable") : said;
+    };
+    b.add_item(core::ControlId::structural(core::Key(prefix + "place")), core::controls::button(label, [this] { pick_place(); }));
+  }
+
   if (!l.children.empty()) {
     b.set_region(core::Key(prefix + "region/under"));
     b.push_context(loc::text("map.under"));
@@ -508,6 +542,16 @@ void MapView::build(core::GraphBuilder& b, const std::string& prefix, game::Widg
     b.push_context(loc::text("map.targets"));
     for (uint32_t id : picks_.titles) {
       const Place t = Place::title(id);
+      b.add_item(core::ControlId::structural(core::Key(prefix + "target/" + t.key())), row(t, std::nullopt, [this, t] { go(t); }));
+    }
+    b.pop_context();
+  }
+  // The planner's pins: the places it offers first, in its order; Enter goes there.
+  if (!offered_.empty()) {
+    b.set_region(core::Key(prefix + "region/targets"));
+    b.push_context(loc::text("map.targets"));
+    for (uint32_t id : offered_) {
+      const Place t = game::map::place_of_province(static_cast<int>(id));
       b.add_item(core::ControlId::structural(core::Key(prefix + "target/" + t.key())), row(t, std::nullopt, [this, t] { go(t); }));
     }
     b.pop_context();
@@ -601,6 +645,10 @@ void MapView::entered() {
     game::map::Source source = this->source();
     game::map::show(*at, source);
   }
+}
+
+void MapView::focus_here() {
+  if (const std::optional<Place> at = here()) focus_row(here_id(*at));
 }
 
 void MapView::reset() {

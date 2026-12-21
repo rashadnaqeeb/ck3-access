@@ -89,6 +89,10 @@ class GraphBuilder {
 
   /// Focus starts here when the graph has no prior position (defaults to the first node).
   GraphBuilder& set_start(ControlId id);
+  /// CK3 addition: the first focusable node declared so far in the Tab-stop `stop` (a screen landing at the top of a
+  /// page that changed under a remembered position: focus_stop would land on the remembered row); none when the
+  /// stop has none.
+  std::optional<ControlId> first_in_stop(const Key& stop) const;
   /// CK3 addition: a landing on entering the screen says only its row, not the groups and contexts above it
   /// (GraphRender::entry_row_only).
   GraphBuilder& entry_says_row_only();

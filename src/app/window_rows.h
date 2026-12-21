@@ -34,6 +34,7 @@ class WindowRows {
     frame_ = frame;
     presses_.clear();
     names_.clear();
+    selected_.clear();
   }
   const game::Surface& surface() const { return surface_; }
   int frame() const { return frame_; }
@@ -53,6 +54,12 @@ class WindowRows {
   // with no words whose name the game has only in its data (a kind of district to construct; evaluated()). For this
   // render.
   void name_instead(game::Widget row_widget, std::string label) { names_.push_back({row_widget, std::move(label)}); }
+  // The row of `row_widget` says "selected" while `expression`, a .gui condition evaluated in its data contexts,
+  // is true: a choice the game marks only by a picture beside it (an activity's kind, by a glow whose `visible`
+  // is that condition). Asked when the row is spoken (CALLS THE ENGINE, game/text.h). For this render.
+  void selected_when(game::Widget row_widget, std::string expression) {
+    selected_.push_back({row_widget, std::move(expression)});
+  }
   // A .gui expression evaluated in the data contexts of `w` (a widget found this render), as a text of that widget
   // would show it, spoken form ("[DistrictType.GetName]": "Assay District"). Kept about two seconds per widget and
   // expression, asked again sooner when the widget at that place is another. CALLS THE ENGINE (game/text.h).
@@ -136,6 +143,7 @@ class WindowRows {
   std::vector<game::Widget> captions_said_;   // add_part: the captions read into a person's row in this part
   std::vector<std::pair<game::Widget, game::Widget>> presses_;   // press_instead
   std::vector<std::pair<game::Widget, std::string>> names_;      // name_instead
+  std::vector<std::pair<game::Widget, std::string>> selected_;   // selected_when
   struct Evaluated { game::Widget widget; int frame; int generation; std::string text; };
   std::map<std::string, Evaluated> evaluated_;                    // evaluated(), by path and expression
   std::string prefix_;

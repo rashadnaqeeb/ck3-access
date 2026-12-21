@@ -7,7 +7,9 @@
 // Shift+Page Up the geography tree's way (a duchy, kingdom or empire into its world region: Britannia, West Europe);
 // with armies selected, a barony has "March here" (the game's readout of the march), which orders them there; in a
 // title pick's window (Grant Titles, Revoke Title) a county and its baronies have the pick's own row, which picks it,
-// and a last section lists the window's own titles;
+// and a last section lists the window's own titles; in the activity planner, while it picks a place, a barony has
+// the planner's row (its own tooltip for the place), which picks it, and a last section lists the places its pins
+// show;
 // Enter on a place under it or beside it goes there. The camera glides to each place you go to, at the zoom its
 // level wants. What each row says is the game's, read when it is said; the lists are the game's data, asked again
 // when you move and every two seconds while you stay.
@@ -53,6 +55,8 @@ class MapView {
   void to_capital();
   // Focus came into the stop: the camera goes to where you stand.
   void entered();
+  // Focus goes to where you stand (a pick that has just begun: the planner's page that picks a place).
+  void focus_here();
   // Forget where you were (the game was left).
   void reset();
   // The selected armies are ordered to march to where you stand (Enter on "March here"): `append` a waypoint after
@@ -63,6 +67,9 @@ class MapView {
   // The title pick's row (Grant Titles, Revoke Title): picks or unpicks the title where you stand, and says what the
   // game says of it then.
   void pick_title();
+  // The activity planner's row (a feast's or a pilgrimage's place): picks the place where you stand, as a click on
+  // the map does, and says its name; else why not.
+  void pick_place();
 
  private:
   struct Lists {
@@ -114,6 +121,8 @@ class MapView {
   std::string row_text(const core::map::Place& p, const core::map::Neighbour* n);
   bool picking_ = false;                    // a title pick runs (asked as the rows are built)
   struct Picks { std::vector<uint32_t> titles; } picks_;   // its window's list, as the rows were built
+  bool placing_ = false;                    // the activity planner picks a place (asked as the rows are built)
+  std::vector<uint32_t> offered_;           // the places its pins show, as the rows were built
   bool was_in_ = false;
   std::map<core::map::Place, core::map::Place> came_up_from_;   // a place -> the child Page Up left
   uint32_t capital_ = core::map::kNoTitle;

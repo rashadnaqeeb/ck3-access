@@ -40,7 +40,7 @@ is. Only a change to the loader itself, or to `src/host.h`, needs a relaunch.
 - `shot [NAME]`: the game saves its own frame (its screenshot function, queued on its render thread: no focus, no
   macOS permission, works in the background) and prints the picture's path; Read it, and describe it to the user
   in words, never show it. Pictures stay in the dev folder's `shots/`, never the repo.
-- `core [CMD] [ARG]`: `status`, `dump` (what the scan sees), `screens` (the stack), `loc KEY`, `fail [fault]`,
+- `core [CMD] [ARG]`: `status`, `dump` (what the scan sees), `screens` (the stack), `loc KEY`, `fail [fault|fault_locked]` (the last faults inside the game-state lock with the current data contexts set, to check `game::text::recover`),
   `fail_screen KEY`, `nav contexts`, `frontend` (the front end's own state: the list of saves read), `click NAME` (the game's own click on the visible button of that .gui name),
   `shortcut KEY` (the game's own keyboard shortcut for the key, `t`, `space`, `pageup`, `shift+s`: works with the
   game in the background, unlike a pushed key; `key cmd+down` pushes Command).

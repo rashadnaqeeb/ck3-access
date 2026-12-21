@@ -324,8 +324,16 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   then the shared tree reader. Driven: Rally Point in Thomond from Your Armies; in the in-game walk. NOT SEEN: Move
   Rally Point and a second rally point.
 - Read well by the fallback and left to it (surveyed 2026-12-21): the Outliner (Ctrl+Q), Constructions (Ctrl+Comma),
-  Situations (Ctrl+0, none for the walk save). Activities, Wars, Domicile, Government and Royal Court open nothing
-  for the walk save's petty king. Customize Title is a question (docs/questions.md).
+  Situations (Ctrl+0, none for the walk save). Wars, Domicile and Royal Court open nothing for the walk save's petty
+  king. Customize Title is a question (docs/questions.md).
+- The activity planner (Mac, 2026-12-21, `app/title_pick_windows.cpp`; CActivityPlanner): its rows down the tree;
+  the kind chosen says "selected" (`WindowRows::selected_when`, the glow's own condition evaluated in the button's
+  contexts); while the planner picks a place (its stage 2) the map is its last Tab-stop, focus goes to where you
+  stand, the pick's row is the planner's tooltip for the place (Enter its `SelectDestination`) and "In the list" the
+  places offered; once picked, a placeholder holds focus until the options page shows and the place's help and
+  option editor are hidden, a game frame on, then focus goes to its top. Driven: a feast (Luimneach, Inis, Ros Cré) and a pilgrimage (Pious then Worldly; Canterbury);
+  in the in-game walk (`game.activity_planner_kind`, `_place`, `_options`). NOT SEEN: an activity with several
+  places (a grand tournament's), the guest list's pages, Change Activity Type, starting the activity.
 - The Factions window (F8) is read by the fallback: the walk save has no faction to model it from.
 - A title's window (Mac, 2026-12-20, `app/title_view.cpp`; CTitleViewWindow): stops for the title (its header,
   Claimants, Title History, the titles above it), the tabs (only when a vassal swears allegiance to it), the de jure

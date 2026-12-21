@@ -240,6 +240,12 @@ void GraphBuilder::discard() {
   parents_.clear();
 }
 
+std::optional<ControlId> GraphBuilder::first_in_stop(const Key& stop) const {
+  for (const GraphNode* node : declared_)
+    if (node->stop_key == stop && node->focusable) return node->id;
+  return std::nullopt;
+}
+
 GraphRenderPtr GraphBuilder::build() {
   if (current_row_ != nullptr) throw std::logic_error("Unclosed row - call EndRow()");
   if (raw_nodes_.empty() && rows_.empty()) return nullptr;

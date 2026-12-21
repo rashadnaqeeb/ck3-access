@@ -137,25 +137,42 @@ extern "C" void probe_run(const Services* sv, void* sink) {
     if (!fetch || !set_current || !localize || !lock_ctor || !lock_dtor) { sv->out(sink, "missing a symbol\n"); return; }
     sv->out(sink, "current contexts before: %p\n", get_current ? get_current() : (const void*)-1);
 
+    // Fetch and localize under a guard of the probe's own: a fault there would otherwise leave the game-state lock
+    // held and the thread's current contexts pointing at this probe's dead stack, which the game's next
+    // localization reads (a fault here on 2026-12-21 was followed by one in the core's next tick and then the game's
+    // own crash in CActivityPlanner::RebuildCosts). Whatever happens the contexts are put back and the lock released.
+    if (!sv->guarded || sv->abi < 5) { sv->out(sink, "the loader has no guard for probes: not calling\n"); return; }
+    struct Run {
+        Fetch fetch; SetCurrent set_current; Localize localize; void* target; const Services* sv; void* sink;
+        std::vector<int>* types; const std::string* expr; std::string out; const void* previous = nullptr; bool set = false;
+    } run{fetch, set_current, localize, target, sv, sink, &types, &expr, {}};
     alignas(16) unsigned char lock[0x48];
     lock_ctor(lock, 1, "ck3access ctx probe");
-    std::vector<Entry> entries;
-    for (int t : types) entries.push_back(Entry{nullptr, t, 0, {}});
-    if (!entries.empty()) fetch(target, entries.data(), (int)entries.size());
-    std::vector<Entry> kept;
-    for (const Entry& e : entries) {
-        sv->out(sink, "  fetched type %d -> %p const %d\n", e.type, e.object, e.is_const);
-        if (e.object) kept.push_back(e);
-    }
-    Array array{kept.data(), (int32_t)kept.size(), (int32_t)kept.size(), nullptr};
-    alignas(16) unsigned char container[0x168] = {};
-    *(void**)container = container + 0x20;
-    *(int32_t*)(container + 8) = 8;
-    View view{expr.data(), (int32_t)expr.size(), 0, {}};
-    const void* previous = kept.empty() ? nullptr : set_current(&array);
-    std::string out = localize(&view, nullptr, 0, container, nullptr);
-    if (!kept.empty()) set_current(previous);
+    char why[256] = {};
+    const bool ok = sv->guarded([](void* p) {
+        Run& r = *static_cast<Run*>(p);
+        std::vector<Entry> entries;
+        for (int t : *r.types) entries.push_back(Entry{nullptr, t, 0, {}});
+        if (!entries.empty()) r.fetch(r.target, entries.data(), (int)entries.size());
+        std::vector<Entry> kept;
+        for (const Entry& e : entries) {
+            r.sv->out(r.sink, "  fetched type %d -> %p const %d\n", e.type, e.object, e.is_const);
+            if (e.object) kept.push_back(e);
+        }
+        Array array{kept.data(), (int32_t)kept.size(), (int32_t)kept.size(), nullptr};
+        alignas(16) unsigned char container[0x168] = {};
+        *(void**)container = container + 0x20;
+        *(int32_t*)(container + 8) = 8;
+        View view{r.expr->data(), (int32_t)r.expr->size(), 0, {}};
+        if (!kept.empty()) { r.previous = r.set_current(&array); r.set = true; }
+        std::string said = r.localize(&view, nullptr, 0, container, nullptr);
+        if (r.set) { r.set_current(r.previous); r.set = false; }
+        r.out = said;
+    }, &run, why, sizeof why);
+    if (run.set) set_current(run.previous);
     lock_dtor(lock);
-    sv->out(sink, "previous %p, after %p\n", previous, get_current ? get_current() : (const void*)-1);
+    if (!ok) { sv->out(sink, "the evaluation %s; contexts put back and the lock released\n", why); return; }
+    const std::string& out = run.out;
+    sv->out(sink, "after %p\n", get_current ? get_current() : (const void*)-1);
     sv->out(sink, "result: %s\n", one_line(out).c_str());
 }

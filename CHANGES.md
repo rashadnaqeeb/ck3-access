@@ -1,5 +1,13 @@
 # Unreleased
 
+- The activity planner is read (a feast, a pilgrimage and the like, from Activities in the hub): the chosen kind of
+  pilgrimage says "selected"; on Destination Selection the map is the last Tab-stop, starting where you stand, with
+  a row saying whether the activity can be held there and why ("You start a Pilgrimage to Canterbury. ..."), `Enter`
+  on it picking the place, and the places offered "In the list". After a pick, focus goes to the top of the next
+  page.
+- Fix: the game could crash a moment after the mod ran into a problem while asking the game for a text (the mod
+  restarted, then the game closed). The mod now puts back what the game was in the middle of.
+
 - Fix: `Enter` on a district in a county's window opens its panel (it did nothing). The panel is the window's last
   stop, named by the district: its buildings, their upgrades, Queue Upgrade and Replace District; on an empty slot,
   Construct New District with each kind of district by name, then the chosen kind's cost, time, Construct, effects

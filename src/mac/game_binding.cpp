@@ -374,6 +374,10 @@ void layout(Layout& at) {
   //   the SProvincePlanningPhaseData at +0x1918 (ShouldHave asks Contains on it).
   at.activity_planner_view = 0x65;   // [-: CActivityPlanner's EIngameView, as the views table above has it]
   at.activity_planner_mode = 0x10;   // [-: w1 of the handler's SetGUIMode in CActivityPlanner::Show()]
+  // The stage at +0x1980 (CanSelectDestination accepts 1 and 2): LIVE 2026-12-21 (the planner probe, a feast) 1 on
+  //   the page choosing the feast's kind, 2 on Destination Selection; the phase at +0x1990 is set on both.
+  at.planner_stage = 0x1980;         // [CActivityPlanner::CanSelectDestination(CProvince const&, CString*) const]
+  at.planner_place_stage = 2;        // [-: seen live on Destination Selection]
   at.planner_editing = 0x1990;       // [CActivityPlanner::IsEditingPhase() const]
   at.planner_offered = 0x1948;       // [-: the list CActivityPlannerMapIcon::ShouldHave(CProvince const&, CCharacter const&) asks Contains of]
   at.planner_offered_count = 0x1954; // [-: its count, beside it]

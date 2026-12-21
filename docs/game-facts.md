@@ -1255,6 +1255,22 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   opens `activity_list_detail_host` (middle), whose Plan button opens `activity_planner` (middle): its kind, then a
   destination picked on the map (the selectable places are CActivityPlannerMapIcon, map_icon_layer.gui), then the
   rest. Escape from the planner asks to discard the plan (`basic_confirmation_popup`).
+- **The planner's pages** (LIVE 2026-12-21, Mac, a feast and a pilgrimage in the walk save; probe `planner`): the
+  stage, `CActivityPlanner + 0x1980` (read by `CanSelectDestination`), is 1 on the kind page (Pious or Worldly
+  Pilgrimage; a feast has none and starts at 2), 2 on Destination Selection, 5 on the options. The phase being
+  edited (+0x1990) is set on stages 1 and 2 alike, so only the stage says whether a place is being picked. The
+  places offered are ids at +0x1948 (count +0x1954): a feast's 3 of the player's own baronies, a pilgrimage's one
+  Holy Site (Canterbury). `GetDestinationTooltip`, `CanSelectDestination` and `SelectDestination` (a click on the
+  map's icon) answer for any province: "You can not hold a Pilgrimage here because: ..." or "You start a
+  Pilgrimage to Canterbury. ...".
+- The kind chosen is shown only by a glow: two icons in the kind's entry (`special_options` > item) whose `visible`
+  is `[ObjectsEqual( ActiveActivityOption.GetOption, ActivityOption.Self )]`; the button `special_option_button`
+  (`ActivityPlanner.SelectOption`) has no state of its own. That expression in the button's contexts
+  (`evaluate_in`) gives 1 for the chosen kind and 0 for the other (LIVE). Pious is chosen when the page opens.
+- After a pick the options page comes while the place's parts are still shown for some frames: the help text
+  `location_selection_guide` fades out (its header's Close), and, the first time after a load, the option editor
+  `editing_option` (`IsEditingOption`, its own Close) stays open a few frames; the options page's widgets are
+  rebuilt as they go (LIVE: focus put on its first row was lost to "Customize Route", then "Reflection").
 - The government windows (`government_administration`, `government_republic`) open from buttons under
   `tab_government_administration`, shown only for those governments. The game has no window listing wars.
 
@@ -1292,6 +1308,14 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - Use it for pictures the game names only in its data, on a widget found this render (a pointer context is as
   fresh as the widget's last update). An expression naming a context the chain lacks gives an empty text and an
   error-log line: never ask it per frame.
+- **A fault inside the engine's localization leaves the current contexts set** (2026-12-21, LIVE, the game crashed):
+  the fault guard jumps out past `SetCurrentContexts(previous)`, so the thread-local keeps pointing at the dead
+  stack of whoever set it; the game's next localization on the main thread merges it (a mod tick faulted in
+  `GetSpecialGuestNameForHost` reading 0x100000000 as a guest, and the game then crashed in
+  `CActivityPlanner::RebuildCosts` > `PdxDataParseAndLocalize`). The cause was a `ctx` probe that faulted in the
+  engine with its own array set. The same jump skips `CScopedGameStateLock`'s destructor, leaving the game-state
+  lock held. `game::text::recover` (game/text.h) puts both right after a failed tick, and probes that call the
+  engine guard themselves (`Services::guarded`). Between the game's frames the current contexts are null.
 
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 

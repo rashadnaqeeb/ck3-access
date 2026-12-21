@@ -26,7 +26,8 @@ std::string evaluate_for(const void* character, std::string_view expression, con
 // a line to its error log: never ask per frame for something that fails).
 std::string evaluate_in(void* widget, std::string_view expression);
 // For a caller that evaluates many expressions in one go: the lock taken once around all of them. The calls above
-// nest inside it (the lock nests on the thread that holds it).
+// nest inside it (the lock nests on the thread that holds it). Its room is the module's, not the caller's stack,
+// so that `recover` can release a lock whose destructor a fault skipped.
 class Locked {
  public:
   Locked();
@@ -34,8 +35,21 @@ class Locked {
   Locked(const Locked&) = delete;
   Locked& operator=(const Locked&) = delete;
  private:
-  alignas(16) unsigned char room_[0x48] = {};
-  bool held_ = false;
+  int slot_ = -1;
 };
+
+// A call into the engine that faults is jumped out of by the loader's guard: the frames in between skip their
+// destructors, so a game-state lock taken here stays held, and the thread's current data contexts (set by
+// evaluate_in, or by the engine's own code under a call the mod made) point at a stack that is gone, which the
+// game's next localization reads (it crashed so on 2026-12-21, a tick after a fault in a tooltip). The core
+// brackets each tick and each command with `begun` and `ended`; `recover` (from ck3a_stop, and from a `begun` that
+// finds the last bracket still open) releases every lock still held, last first, and puts the current contexts back
+// as they were when the bracket began. Main thread.
+// begun: true when the thread's current contexts were already set (never seen: between the game's frames they are
+// null): something before the bracket left them, a probe that faulted in the engine perhaps.
+bool begun();
+void ended();
+// What it found to put right, for the log ("" when the last bracket ended normally).
+std::string recover();
 
 }  // namespace ck3::game::text

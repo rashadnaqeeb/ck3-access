@@ -427,8 +427,11 @@ std::string evaluate_for(const void* character, std::string_view expression, con
       if (token.get() == character) about = "c" + std::to_string(id);
   return replay::text_answer("text.evaluate_for", about, std::string(scope ? scope : "") + "|" + std::string(expression));
 }
-Locked::Locked() { held_ = room_[0] != 0; }   // nothing to lock: the replay has one thread
-Locked::~Locked() {}
+Locked::Locked() { slot_ = 0; }   // nothing to lock: the replay has one thread
+Locked::~Locked() { slot_ = -1; }
+bool begun() { return false; }
+void ended() {}
+std::string recover() { return {}; }
 std::string evaluate_in(void* widget, std::string_view expression) {
   return replay::text_answer("text.evaluate_in", replay::about_widget(widget), std::string(expression));
 }

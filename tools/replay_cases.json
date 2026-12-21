@@ -501,6 +501,25 @@
     "tab",
     "fail:dynasty_tree"
   ],
+  "game.activity_planner_kind": [
+    "down",
+    "down enter",
+    "end",
+    "fail:activity_planner"
+  ],
+  "game.activity_planner_place": [
+    "down",
+    "down enter",
+    "end",
+    "end enter",
+    "end enter down",
+    "end enter down enter"
+  ],
+  "game.activity_planner_options": [
+    "down",
+    "down down down down enter",
+    "end"
+  ],
   "game.travel_planner": [
     "down",
     "down down down down down down down down",

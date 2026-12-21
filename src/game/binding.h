@@ -480,6 +480,8 @@ struct Layout {
   // place is being picked) and the places the map's pins offer (province ids)
   int activity_planner_view = -1;
   int activity_planner_mode = -1;
+  size_t planner_stage = kUnknown;         // int EPlanningStage, CActivityPlanner
+  int planner_place_stage = -1;            // the stage whose page picks a place
   size_t planner_editing = kUnknown;       // NActivity::SPlannedPhase*, CActivityPlanner
   size_t planner_offered = kUnknown;       // int array (pointer), CActivityPlanner
   size_t planner_offered_count = kUnknown; // int
