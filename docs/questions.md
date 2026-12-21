@@ -70,12 +70,15 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
    Alerts rather than selecting the field's text. Should those keys stand down while a field is being edited (then
    Ctrl+A, Ctrl+C and Ctrl+V could go to the field), or stay as they are?
 
-2. **The dynasty tree (Open Dynasty Tree on the House window's Dynasty tab).** The game draws a family tree, each
-   person with Expand to parent, Hide Children and Hide rest of the tree; the fallback reads it as one long list
-   (60 rows for the walk save's dynasty, each person three or four rows), which loses who is whose child. Proposal,
-   after the map's places within places: the person you are on, then their children ("Children"), then their
-   brothers and sisters; `PageUp` to their parent, `PageDown` back down; `Enter` opens their character window.
-   Or keep the game's own layout as a list with each person's generation said. Which?
+2. **The dynasty tree (Open Dynasty Tree on the House window's Dynasty tab).** Built meanwhile as a tree, the way
+   wotr-access's trees and the mod's Alerts groups work: each person one row (name, age, relation, how they died,
+   marks such as "Dynasty Head"), their children under them; `Right` shows a person's children and `Left` hides
+   them (the game's own Show and Hide Children), `Down` and `Up` walk the rows as the tree shows them, `Enter` opens
+   the person's character window. It opens on you, saying only your row. "Expand to parent" is the tree's first row;
+   each person's "Hide rest of the tree" is left out (Left does the same for one branch). The other shapes proposed
+   earlier: the map's places within places (the person, then "Children", then brothers and sisters; `PageUp` to
+   the parent, `PageDown` back down), or the game's layout as a list with each person's generation said. Keep the
+   tree, or one of those?
 
 3. **Customize Title (a title's window, Customize Title) and the coat of arms designer.** The fallback reads the
    names (Name, Short Name, Adjective) well; the map colour is seven swatches with no words ("unlabelled, button"),

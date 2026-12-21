@@ -248,6 +248,14 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   Market toward Tabriz, Make Haste chosen in the option picker (read well by the fallback); in the in-game walk. The
   header's Close is not read: the game gives it no tooltip (Escape closes). NOT SEEN: Start Traveling, an entourage
   or caravan master chosen, Customize Route, Change Destination enabled, a travel with a cost.
+- The dynasty tree (Mac, 2026-12-21, `app/dynasty_tree.cpp`; CDynastyTreeView, `middle`): a tree of people (each
+  person WindowRows::person with the marks by their portrait, a person with children a group whose Right and Left
+  are the game's Show and Hide Children, the children a frame later with "Loading" until then), "Expand to parent"
+  first; then the dynasty's panel. Opens on the player saying only their row (GraphBuilder::entry_says_row_only).
+  Driven: the walk save's Dál gCais, 57 people from Mog Corb down to the player's heir; Left and Right on the
+  player, Enter on the heir and back; in the in-game walk. NOT SEEN: Expand to parent pressed, a founder's box
+  (tree_header), a cadet branch's founder, someone of another dynasty in the tree. Open question 2 asks whether
+  this shape is the one wanted.
 - A title's history (Mac, 2026-12-20, `app/title_history.cpp`; CTitleHistoryWindow): the header, then each holder a
   region (add_card: the person with how and when the title came to them, the realm's coat of arms, the house), a
   holder-less entry its fate and date. Driven for the Petty Kingdom of Munster (4 entries); in the in-game walk.

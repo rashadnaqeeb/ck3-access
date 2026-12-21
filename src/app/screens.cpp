@@ -56,6 +56,7 @@ void register_screens(core::ScreenManager& screens) {
   register_war_results(screens);
   register_battle_summary(screens);
   register_travel_planner(screens);
+  register_dynasty_tree(screens);
   register_memories(screens);
   register_encyclopedia(screens);
   register_credits(screens);

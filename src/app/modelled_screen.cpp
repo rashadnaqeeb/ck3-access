@@ -224,12 +224,12 @@ void sweep(core::GraphBuilder& b, ItemNodes& nodes, const std::vector<game::Surf
     const game::Widget start = const_cast<void*>(r);
     if (!game::class_key(start)) continue;   // not a widget: a character, a title
     int guard = 0;
-    for (game::Widget w = start; w && guard < 80 && holds.insert(w).second; w = game::parent(w), guard++) {}
+    for (game::Widget w = start; w && guard < game::kMaxDepth && holds.insert(w).second; w = game::parent(w), guard++) {}
   }
   auto covered = [&](game::Widget w) {
     if (holds.count(w)) return true;   // read, or holds what was read
     int guard = 0;
-    for (game::Widget p = game::parent(w); p && guard < 80; p = game::parent(p), guard++)
+    for (game::Widget p = game::parent(w); p && guard < game::kMaxDepth; p = game::parent(p), guard++)
       if (read.count(p)) return true;   // under what was read
     return false;
   };

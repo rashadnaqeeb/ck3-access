@@ -69,6 +69,14 @@ bool near(Widget a, Widget b) {
 
 bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget around, const std::string& caption,
                             Widget opinion_elsewhere, Widget press) {
+  core::NodeVtablePtr vt = person(b, portrait, around, caption, opinion_elsewhere, press);
+  if (!vt) return false;
+  b.add_item(id(item_of(portrait)), vt);
+  return true;
+}
+
+core::NodeVtablePtr WindowRows::person(core::GraphBuilder& b, Widget portrait, Widget around,
+                                       const std::string& caption, Widget opinion_elsewhere, Widget press) {
   game::Item item = item_of(portrait);
   item.kind = game::Kind::Button;
   item.button = true;
@@ -94,7 +102,7 @@ bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
     tip_caption = captions::without_colon(lines[0]);
     lines.erase(lines.begin());
   }
-  if (lines.empty()) return false;
+  if (lines.empty()) return nullptr;
   // The opinion printed by this portrait: in the largest box around it that holds no other portrait (a box that
   // holds several people holds their opinions too).
   // (`around` the portrait itself: nothing around it is theirs, as a war's side, where the box around the picture
@@ -164,8 +172,7 @@ bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget aroun
     const std::string how = nodes_.tip_line(game::path(surface_.widget, dead), dead, frame_);
     if (!how.empty()) vt->announcements.push_back(core::NodeAnnouncement{[how] { return how; }});
   }
-  b.add_item(id(item), vt);
-  return true;
+  return vt;
 }
 
 namespace {

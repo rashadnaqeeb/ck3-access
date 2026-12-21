@@ -1224,6 +1224,27 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - Select Travel Option opens `travel_option_selection_window` in `middle` over it (each option a row with its cost,
   read well by the fallback; Enter picks it and leaves it open; Escape back to the planner).
 
+## The dynasty tree (LIVE 2026-12-21, Mac, the walk save; game/gui/window_dynasty_tree.gui)
+
+- `dynasty_tree_view` (CDynastyTreeView, `middle`), from the house window's Dynasty tab, Open Dynasty Tree. Left:
+  `dynasty_zoom_area` > `dynasty_tree` (a dynamicgridbox of trees); right: an unnamed box with the dynasty's coat of
+  arms, its name (DYNASTY_VIEW_INFO_TITLE, the window's only heading), `dynasty_prestige`, `total_members`, Close,
+  `current_level`, Pan to Dynasty Head, Beautify Deceased and a mouse hint.
+- Each person is a `dynasty_tree_item`: `dynasty_tree_item_line_area` > container > `character_container` (the
+  portrait box, `title` with the titled first name, `coa_dynasty_small` for one of another dynasty,
+  `coa_house_small` for a cadet branch's founder, `show_hide` while they have children in the dynasty: tooltip
+  "Hide Children" or "Show Children", DYNASTY_VIEW_CHILDREN_HIDE/_SHOW); then, while the children are shown, a
+  container with a dynamicgridbox of the children's items. `show_hide_parent` (or `show_hide_parent_player` for the
+  dynasty head) is "Expand to parent" on the top person shown and "Hide rest of the tree" on every other.
+- Built whole (every shown person has widgets) but deep: about four levels a generation. The walk save's tree
+  opens from the dynasty's legendary founder (220 AD) with the line to the player shown, 57 people over thirty
+  generations, the player near level 140. The mod's walks stopped at 60 and 80 levels (`game::path`, `is_widget`,
+  `is_under`, the snapshot), so the fallback read fourteen generations; the guards are now `game::kMaxDepth` (512).
+- The portrait's badges are in a flowcontainer beside it: the player's `button_me` is a button the game builds with
+  NO NAME (tooltip CV_TT_YOU, "You"), then icons with tooltips (bastard, dynasty head "Dynasty Head", house head).
+  `CDynastyTreeItem::SetupCharacterWidget` (read 2026-12-21) only registers a callback and returns true: it hides
+  nothing.
+
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 
 - `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in

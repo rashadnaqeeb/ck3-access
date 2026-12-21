@@ -435,3 +435,62 @@ TEST_CASE("the dump with contexts says what each row is under and its region") {
   // said once for the two rows that share it
   CHECK(full.find("   under: Group", group + 1) == std::string::npos);
 }
+
+namespace {
+// A family tree opened on someone three generations down (the dynasty tree: the player's row).
+struct DeepTreeScreen : Screen {
+  bool row_only = true;
+  std::string_view key() const override { return "deep"; }
+  bool is_active() override { return true; }
+  void build(GraphBuilder& b) override {
+    b.begin_stop("tree");
+    b.add_item(id("up"), vt("up"));
+    b.begin_group(id("g1"), vt("grandfather"), true);
+    b.begin_group(id("g2"), vt("father"), true);
+    b.add_item(id("me"), vt("me"));
+    b.add_item(id("brother"), vt("brother"));
+    b.end_group();
+    b.end_group();
+    b.set_start(id("me"));
+    if (row_only) b.entry_says_row_only();
+  }
+};
+}  // namespace
+
+TEST_CASE("a screen whose landings say only their row: opening deep in a tree, or coming back, reads that row") {
+  std::vector<std::string> spoken;
+  int frame = 0;
+  DeepTreeScreen screen;
+  GraphNavigator nav{NavigatorHost{[&](std::string_view t, bool) { spoken.emplace_back(t); }, {}, [] { return true; }, [&] { return frame; }, {}, {}}};
+  nav.attach(&screen);
+  nav.ensure_focus();
+  REQUIRE(!spoken.empty());
+  CHECK(spoken.back().find("me") != std::string::npos);
+  CHECK(spoken.back().find("father") == std::string::npos);
+  CHECK(spoken.back().find("grandfather") == std::string::npos);
+  spoken.clear();
+  nav.on_action(ui_actions::Down);   // a move after it is as any other
+  REQUIRE(!spoken.empty());
+  CHECK(spoken.back().find("brother") != std::string::npos);
+  CHECK(spoken.back().find("father") == std::string::npos);
+  // away to another screen and back: the place left is landed on, saying only its row
+  ListScreen other;
+  nav.attach(&other);
+  frame += 100; nav.ensure_focus();
+  spoken.clear();
+  nav.attach(&screen);
+  frame += 100; nav.ensure_focus();
+  REQUIRE(!spoken.empty());
+  CHECK(spoken.back().find("brother") != std::string::npos);
+  CHECK(spoken.back().find("father") == std::string::npos);
+
+  // without it, the landing says the path down (the rule everywhere else)
+  std::vector<std::string> said;
+  DeepTreeScreen plain;
+  plain.row_only = false;
+  GraphNavigator nav2{NavigatorHost{[&](std::string_view t, bool) { said.emplace_back(t); }, {}, [] { return true; }, [] { return 0; }, {}, {}}};
+  nav2.attach(&plain);
+  nav2.ensure_focus();
+  REQUIRE(!said.empty());
+  CHECK(said.back().find("grandfather") != std::string::npos);
+}

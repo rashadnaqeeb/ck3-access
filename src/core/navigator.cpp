@@ -402,7 +402,13 @@ bool GraphNavigator::vtable_adjust(int sign) {
 }
 
 std::optional<std::string> GraphNavigator::compose_move(const GraphNode* from, const GraphNode* to, bool entry, std::string_view transition) {
-  if (entry) return GraphAnnouncer::compose(nullptr, to, transition);
+  if (entry) {
+    // A screen whose landings say only their row (GraphRender::entry_row_only): as a move from the level above.
+    const GraphRender* render = graph_ ? graph_->current() : nullptr;
+    if (to && to->parent && render && render->entry_row_only)
+      return GraphAnnouncer::compose(to->parent, to, transition);
+    return GraphAnnouncer::compose(nullptr, to, transition);
+  }
   // The node last spoken may have vanished (its row was removed by the action it just ran): its remembered path
   // still says which levels we were inside, so the landing reads as a sibling move (2026-09-04: every Enter in a
   // list repeated the list's title).

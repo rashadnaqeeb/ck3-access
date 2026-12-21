@@ -195,6 +195,9 @@ INGAME = [
     ("game.dynasty_legacy", ["key f1", "wait character_window", "enter House Briain", "wait dynasty_house",
                              "enter Dynasty@tabs", "enter Open Legacies@tab", "wait dynasty_legacy"],
      "dynasty_legacy", []),
+    ("game.dynasty_tree", ["key f1", "wait character_window", "enter House Briain", "wait dynasty_house",
+                           "enter Dynasty@tabs", "enter Open Dynasty Tree@tab", "wait dynasty_tree",
+                           "focus Petty King Murchad mac Donnchad of Munster@tree"], "dynasty_tree", []),
     # a council seat's candidates (Enter on a seat's Appoint): the councillor, then the list with each one's Assign
     ("game.potential_councillor", ["key f4", "wait council", "enter Appoint a Chancellor@council",
                                    "wait potential_councillor"], "potential_councillor", []),

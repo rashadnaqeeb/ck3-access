@@ -252,6 +252,10 @@ class GraphRender {
   /// Where focus starts with no prior position. Always set by GraphBuilder::build(); unset only on a
   /// hand-built render (where the C# would have thrown on the first dictionary lookup).
   std::optional<ControlId> start_key;
+  /// CK3 addition: a landing on entering the screen (opening it, coming back to it) says only the row landed on, not
+  /// every level above it (a screen that opens deep in a tree: the player thirty generations down a family tree).
+  /// Set by GraphBuilder::entry_says_row_only.
+  bool entry_row_only = false;
 
   /// Take ownership of a node without publishing it (the non-focusable context parents).
   GraphNode* adopt(std::unique_ptr<GraphNode> node) {

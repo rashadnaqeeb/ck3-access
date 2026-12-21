@@ -38,7 +38,7 @@ struct Tree {
   std::vector<game::Widget> widgets;                 // by id: depth first from the root, the root 0
   std::unordered_map<const void*, int> ids;
   void add(game::Widget w, int depth) {
-    if (!w || depth > 80 || ids.count(w)) return;
+    if (!w || depth > game::kMaxDepth || ids.count(w)) return;
     ids.emplace(w, static_cast<int>(widgets.size()));
     widgets.push_back(w);
     for (game::Widget k : game::children(w)) add(k, depth + 1);

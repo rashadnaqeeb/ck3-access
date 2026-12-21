@@ -60,6 +60,11 @@ class WindowRows {
   // `press`: what Enter clicks in place of the portrait (an entry of a list to pick from: its own button picks them).
   bool add_person(core::GraphBuilder& b, game::Widget portrait, game::Widget around, const std::string& caption = {},
                   game::Widget opinion_elsewhere = nullptr, game::Widget press = nullptr);
+  // The same person's node, not added (a model that makes it a group's header: a family tree's person over their
+  // children); null when the portrait names no one. Its id: id(item_of(portrait)).
+  core::NodeVtablePtr person(core::GraphBuilder& b, game::Widget portrait, game::Widget around,
+                             const std::string& caption = {}, game::Widget opinion_elsewhere = nullptr,
+                             game::Widget press = nullptr);
   // A resource (gold, prestige, piety, soldiers...): named by its icon's game concept (`icon_gold`: "Gold"), else
   // by its tooltip's first line up to a colon; the numbers after. The tooltip sits on the box around the icon and
   // the number.

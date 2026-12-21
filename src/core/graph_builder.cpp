@@ -119,6 +119,11 @@ bool GraphBuilder::is_expanded(const ControlId& id) const {
   return expansion_ != nullptr && expansion_->count(id) != 0;
 }
 
+GraphBuilder& GraphBuilder::entry_says_row_only() {
+  entry_row_only_ = true;
+  return *this;
+}
+
 GraphBuilder& GraphBuilder::set_start(ControlId id) {
   start_ = std::move(id);
   return *this;
@@ -228,6 +233,7 @@ void GraphBuilder::discard() {
   row_of_.clear();
   ids_.clear();
   start_.reset();
+  entry_row_only_ = false;
   stop_key_ = auto_stop_key(0);
   stop_auto_ = 1;
   region_key_ = {};
@@ -259,6 +265,7 @@ GraphRenderPtr GraphBuilder::build() {
   }
 
   render->start_key = (start_ && render->contains(*start_)) ? *start_ : render->order()[0]->id;
+  render->entry_row_only = entry_row_only_;
   stamp_positions();
   return render;
 }

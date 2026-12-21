@@ -233,6 +233,8 @@ These work anywhere in a game, over any window.
   closes it again. Memories and View Kills (in the window's buttons) open as the window's last section; `Escape` there closes it.
   A list's Toggle Filters opens the filters as a dialog: `Escape` or its
   Close closes it.
+- In the dynasty tree (the House window's Dynasty tab, Open Dynasty Tree): each person's children are under them;
+  `Right` shows them and `Left` hides them, `Enter` opens the person's character. It opens on you.
 - The game's letter keys for windows, with `Ctrl` (letters alone search the list you are in): `Ctrl+C` find a
   character, `Ctrl+V` find a title, `Ctrl+Q` the outliner, `Ctrl+Shift+M` message settings, `Ctrl+0` situations,
   `Ctrl+Comma` constructions.

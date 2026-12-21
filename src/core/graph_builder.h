@@ -89,6 +89,9 @@ class GraphBuilder {
 
   /// Focus starts here when the graph has no prior position (defaults to the first node).
   GraphBuilder& set_start(ControlId id);
+  /// CK3 addition: a landing on entering the screen says only its row, not the groups and contexts above it
+  /// (GraphRender::entry_row_only).
+  GraphBuilder& entry_says_row_only();
 
   // ---- menu mode ----
 
@@ -209,6 +212,7 @@ class GraphBuilder {
   std::unordered_set<ControlId> ids_;
   std::unordered_set<const void*> references_;   // references(): kept even for a swallowed declaration
   std::optional<ControlId> start_;
+  bool entry_row_only_ = false;
 
   // Stop / region / parent state applied to nodes as they are added.
   Key stop_key_ = auto_stop_key(0);

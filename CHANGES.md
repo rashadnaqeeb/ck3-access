@@ -1,5 +1,9 @@
 # Unreleased
 
+- The dynasty tree is read as a tree: each person with their age, how they are related to you, how they died and
+  what marks them ("Dynasty Head"), their children under them. `Right` shows a person's children and `Left` hides
+  them; `Enter` opens their character. It opens on you. Before, the tree stopped some fourteen generations down
+  and never reached you.
 - The travel planner is read: the destination, the entourage, the caravan master, each travel option (a chosen one
   as its name and cost, "Make Haste, No Cost", then its remove button), the speed and safety with the dangers on
   the route, the estimated arrival, the cost and Start Traveling.

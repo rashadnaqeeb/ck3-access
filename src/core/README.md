@@ -97,3 +97,7 @@ Changes from Grimdark's files are listed here as they are made.
 - `settings.h` (new, 2026-12-01): a port of wotr-access's `src/Settings` (Setting, CategorySetting, BoolSetting,
   IntSetting, ChoiceSetting, ModSettings' file with its version and kept unknown keys); the file I/O is the host's.
   Not ported yet: the nullable (inherit) settings, BindingSetting, StringSetting, ActionSetting.
+- `GraphBuilder::entry_says_row_only` and `GraphRender::entry_row_only` (CK3 addition, 2026-12-21): a landing on
+  entering the screen (opening it, coming back to it) says only its row, as a move from the level just above, not
+  every group above it. For a screen that opens deep in a tree (the dynasty tree opens on the player, thirty
+  generations down). wotr-access says the whole path.

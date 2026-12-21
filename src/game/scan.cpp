@@ -174,7 +174,7 @@ std::vector<Widget> shown_children(Widget w) {
 
 bool is_under(Widget w, Widget ancestor) {
   int guard = 0;
-  for (Widget p = w; p && guard < 80; p = parent(p), guard++)
+  for (Widget p = w; p && guard < kMaxDepth; p = parent(p), guard++)
     if (p == ancestor) return true;
   return false;
 }
@@ -302,7 +302,7 @@ std::string path(Widget surface, Widget w) {
   int guard = 0;
   while (w && w != surface) {
     const Widget p = parent(w);
-    if (!p || ++guard > 80) return {};
+    if (!p || ++guard > kMaxDepth) return {};
     const std::vector<Widget> kids = children(p);
     const auto at = std::find(kids.begin(), kids.end(), w);
     if (at == kids.end()) return {};
@@ -415,7 +415,7 @@ bool dropdown_pick(Widget dropdown, int index) {
 void scroll_into_view(Widget w) {
   if (!is_widget(w)) return;
   int guard = 0;
-  for (Widget p = parent(w); p && guard < 80; p = parent(p), guard++)
+  for (Widget p = parent(w); p && guard < kMaxDepth; p = parent(p), guard++)
     if (is_scroll_area(p)) scroll_to(p, w);
 }
 
@@ -424,7 +424,7 @@ void scroll_grid_to(Widget grid, int index, int count) {
   const int columns = std::max(1, grid_columns(grid));
   const int rows = (count + columns - 1) / columns, row = index / columns;
   int guard = 0;
-  for (Widget p = parent(grid); p && guard < 80; p = parent(p), guard++) {
+  for (Widget p = parent(grid); p && guard < kMaxDepth; p = parent(p), guard++) {
     if (!is_scroll_area(p)) continue;
     Widget bar = nullptr;
     for (Widget k : children(p)) {
@@ -455,7 +455,7 @@ void scroll_grid_centre(Widget grid, int index, int count) {
   if (rows <= in_view) return;
   const int top = std::clamp(row - in_view / 2, 0, rows - in_view);
   int guard = 0;
-  for (Widget p = parent(grid); p && guard < 80; p = parent(p), guard++) {
+  for (Widget p = parent(grid); p && guard < kMaxDepth; p = parent(p), guard++) {
     if (!is_scroll_area(p)) continue;
     Widget bar = nullptr;
     for (Widget k : children(p)) {

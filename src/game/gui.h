@@ -35,6 +35,10 @@ bool frame_passed_since(int then);
 
 // The GUI context's root widget, whose children are the layers; null before the game has a GUI.
 Widget root();
+// How deep a widget may hang below the root, for every walk UP the tree (is_widget, is_under, path): a guard against
+// a broken parent chain, not a limit on the interface. The dynasty tree nests about four levels a generation, and a
+// player's line runs thirty generations and more (seen 2026-12-21: 80 left its later generations unreadable).
+inline constexpr int kMaxDepth = 512;
 // Whether `w` is a widget that is ON SCREEN NOW: an object of a class the game knows that hangs from the root, each
 // ancestor listing the one below among its children. This is the test for a pointer that was KEPT (a closure's
 // widget, a focus's reference): a widget the game has destroyed fails it. It reads through the kernel all the way

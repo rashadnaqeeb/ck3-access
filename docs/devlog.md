@@ -2765,3 +2765,19 @@ Five things that were rules without a tool behind them.
   "Close"). Left as it is; Escape closes.
 - The walk: a "past SCREEN" step waits for a screen and skips a tutorial lesson on the way (the lesson shows once a
   profile, so "wait tutorial" failed the second time).
+
+## 2026-12-21: the dynasty tree
+
+- The fallback read the dynasty tree as a flat list that stopped at Tairdelbach mac Cadlén (fourteen generations
+  from the 3rd-century founder), never reaching the player: every walk up or down the widget tree had a guard of 60
+  or 80 levels, and the tree is some 140 deep. The guards that walk up (is_widget, is_under, path, scroll, the
+  sweep, the snapshot) are now one constant, `game::kMaxDepth` (512); the model reads each person from their own
+  box.
+- Modelled it (`app/dynasty_tree.cpp`) as a tree, open question 2 left open (the shape). Landing on the player took
+  three tries: `set_start` alone came too early (the game builds the tree over frames, and the first render is made
+  before the screen is current, so focus_row moved the house window's focus); the player's `button_me` has no name
+  in the built tree (found by its tooltip, CV_TT_YOU); and a landing that deep spoke all thirty ancestors. The core
+  now has `GraphBuilder::entry_says_row_only` (a landing on entering the screen, opening or coming back, says only
+  its row; tested in navigator_tests).
+- Surveyed: the house's member list is already read as a character table (`nav all` prints each cell, which looked
+  like a flat dump).

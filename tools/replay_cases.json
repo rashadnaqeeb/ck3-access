@@ -491,6 +491,16 @@
     "end",
     "fail:levy"
   ],
+  "game.dynasty_tree": [
+    "down",
+    "up",
+    "left",
+    "up up up up up right",
+    "enter",
+    "home",
+    "tab",
+    "fail:dynasty_tree"
+  ],
   "game.travel_planner": [
     "down",
     "down down down down down down down down",

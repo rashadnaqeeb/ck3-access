@@ -233,7 +233,7 @@ bool is_widget(Widget w) {
   uint16_t flags = 0;
   if (!g_sv->read(static_cast<const char*>(w) + at.widget_flags, &flags, sizeof flags) || (flags & at.flag_destroyed)) return false;
   const void* here = w;
-  for (int depth = 0; depth < 80; depth++) {
+  for (int depth = 0; depth < kMaxDepth; depth++) {
     if (here == top) return true;
     const void* up = nullptr;
     void** array = nullptr;
