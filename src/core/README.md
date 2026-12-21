@@ -24,7 +24,7 @@ Changes from Grimdark's files are listed here as they are made.
 - Type-ahead folding and letter tests cover Cyrillic, Greek and fullwidth Latin as well as Latin; `is_letter` knows
   the scripts of the nine languages the game ships.
 - Input: action labels and groups are `loc::Message`; modifier names come from the locale; the categories are this
-  game's (Global, UI, Map, InGame, Windows).
+  game's (Global, UI, Map, InGame, Windows, Settings).
 - New, ported from wotr-access's C# (Grimdark has no equivalent or does it differently): `controls.h` (the control
   type registry and node factories, from `src/UI/ControlTypes.cs` and `src/UI/GraphNodes.cs`), `graph_sheet.h`
   (tables, from `src/UI/GraphSheet.cs`), `overlay_screens.h` (the dropdown's option list and the tooltip reader,
@@ -44,6 +44,10 @@ Changes from Grimdark's files are listed here as they are made.
   The typing itself is the game layer's (`src/app/text_entry.h`). Unlike wotr-access, a character typed is NOT
   echoed (the screen reader echoes keys itself), and a deletion says the characters alone, without "deleted" (the
   user, 2026-11-20); a paste is still said.
+- `game_text.h` (new, 2026-11-18; nothing of Grimdark's or wotr-access's): the game's formatted text made speakable
+  (tags removed, `TOOLTIP:` tags as links, lines with their heading levels, icons said by words the game layer
+  supplies: `set_concept_name`, `set_icon_name`, `set_amount_icon_name`, `set_link_name`), and the tests for the
+  game's printed numbers (`is_number`, `is_fraction`, `is_opinion`, `has_number`).
 - A control's description (the `tooltip` kind) is read last, after the position ("..., 2 of 5, <description>"):
   this game's tooltips run to several sentences. wotr-access reads it before the position.
 - `GraphBuilder::empty()` (nothing declared yet), for a screen's base class to notice a model that built nothing
@@ -86,6 +90,8 @@ Changes from Grimdark's files are listed here as they are made.
   of its own (read from the game's data) brings itself into view when focus lands on it; a table's cells inherit
   their row's. It replaced the per-screen hooks the host called.
 - `map_tree.h` (new, 2026-11-21): the map's title tree for the hub's Map stop; nothing of Grimdark's or wotr-access's.
+- `json.h` (new, 2026-11-21, moved from the launcher): a JSON reader and writer for the launcher's files, the mod's
+  settings file and the replay's snapshots; nothing of Grimdark's or wotr-access's.
 - Type-ahead ignores letters typed with Shift held (CK3 change, 2026-11-22, the user's): Shift with a letter is a
   shortcut's (the map's Shift+S), never a capital to search for. wotr-access searches them.
 - `TooltipRow::activate` (CK3 addition, 2026-11-22): Enter on a tooltip page's row clicks what the game made
@@ -96,7 +102,12 @@ Changes from Grimdark's files are listed here as they are made.
   modelled screen's sweep (`src/app/modelled_screen.h`) takes as read.
 - `settings.h` (new, 2026-12-01): a port of wotr-access's `src/Settings` (Setting, CategorySetting, BoolSetting,
   IntSetting, ChoiceSetting, ModSettings' file with its version and kept unknown keys); the file I/O is the host's.
-  Not ported yet: the nullable (inherit) settings, BindingSetting, StringSetting, ActionSetting.
+  Since 2026-12-02 also BindingSetting (`settings::Binding`, an input action's chords) and a category's
+  IncludeInPath (`Category`'s `in_path`). Not ported yet: the nullable (inherit) settings, StringSetting,
+  ActionSetting.
+- The key settings (2026-12-02, after wotr-access's): the `key_binding` control type and `controls::key_binding`
+  (wotr-access's ModBinding row), `InputAction::labelled`, and `Screen::captures_all_keys` (CK3 addition: not even
+  the Global keys fire while a new key is being taken).
 - `GraphBuilder::first_in_stop` (CK3 addition, 2026-12-21): the first focusable node declared in a Tab-stop, for a
   screen that sends focus to the top of a page the game has just replaced (the activity planner after a place is
   picked: the navigator would land on the remembered row).

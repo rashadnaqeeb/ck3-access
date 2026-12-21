@@ -84,7 +84,7 @@ the game's word for it, not your own translation.
   - `search.no_match`: after typing letters that match nothing; `{text}` is what was typed.
   - `tooltip.view`, `tooltip.links_title`: the chooser shown when a control has its own tooltip and words inside
     it that have theirs.
-- `input.json`: modifier names (`mod.*`) and, later, key names. A key ending in `.macos` is used on the Mac in
+- `input.json`: modifier names (`mod.*`) and key names (`key.*`). A key ending in `.macos` is used on the Mac in
   place of the plain one (Option for Alt). Use the names printed on keyboards sold in that language's market
   (German Strg, French Maj, Spanish Mayús).
 

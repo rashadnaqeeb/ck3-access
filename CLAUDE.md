@@ -25,7 +25,7 @@ their licence notices with anything copied):
 - `docs/translating.md`, `docs/design-notes.md` (ideas, nothing built), `src/core/README.md` (what changed from
   Grimdark's files), `third_party/README.md`.
 - `.claude/rules/`: rules that load with the files they cover (the binding, the loader and speech, screens, the UI
-  standard, the core, keys, the locale, Windows, the tools).
+  standard, the core, keys, the launcher, the locale, Windows, the tools).
 - `.claude/skills/`: `dev-loop` (driving the running game; load it before any launch, reload or key press),
   `model-screen`, `game-patch`, `binary-research`.
 - A new durable rule, fact or trap goes in the narrowest of these that covers it. This file holds only what every

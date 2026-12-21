@@ -1,4 +1,4 @@
-# Where things stand (2026-12-08)
+# Where things stand (2026-12-21)
 
 What works, what is modelled and what has not been driven yet. Keep this current: a change that makes a line here
 false updates it in the same commit. Dated history is in `docs/devlog.md`; this file is only the present.
@@ -32,7 +32,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   typed into (`src/app/text_entry.h`).
 - Everything else gets the honest fallback (`src/app/surface_screen.h`): each of the game's windows is its own
   screen listing every control and text in the game's order; everything else on screen is one screen with a
-  Tab-stop per panel. Seen live through the fallback: Game Rules, the in-game HUD.
+  Tab-stop per panel. Read by it now, seen live: the Outliner, Constructions, Situations, Factions, the Character
+  Finder (Game Rules and the in-game HUD were too, before they were modelled).
 - Check boxes, sliders and dropdowns work in every screen, the fallback included; the game's lists are scrolled to
   follow focus.
 - The mod waits for things in the game, never for a time (CLAUDE.md): a screen's part shown, the front end's list
@@ -42,8 +43,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   builds widgets only for what is in view").
 - Tooltips: a row's tooltip is read after the row when focus lands on it (last, after the position); Space opens
   it in the reader, where the linked words on a line can be followed, to any depth, Escape stepping back. Seen
-  live for game concepts and a government type; the other tag kinds (characters, titles, faiths...) need a running
-  game and are untested.
+  live for game concepts, a government type and a character (a place's holder, followed from its tooltip page in a
+  game, 2026-11-22); the other tag kinds (titles, faiths...) are untested.
 - **DLC and other mods.** Checked with every DLC on (23) and every DLC off on the main menu's screens: all read by
   their own models. One Workshop mod tried on the menus (VIET Events: six more game rules, two more concepts, every
   screen still on its own model). NOT CHECKED: a mod that changes the interface's own files, and anything in-game.
@@ -142,16 +143,16 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - The Realm window (Mac, 2026-12-20, `app/realm.cpp`; CMyRealmWindow): the realm over the tabs, the tabs, the open
   tab, the income table a row a cell named by the game's words for its rows. Subjects: a card a vassal (the person,
   their title, skills, realm size, directive, contract, obligations "Taxes, Normal, +0.1"); Laws: the crown
-  authority buttons, each law "Succession Law: Confederate Partition" opening the law change window (read by the
-  fallback). Driven for the walk save's petty king on all four tabs; in the in-game walk. NOT SEEN: a merchant's,
-  nomad's, landless or administrative realm's tabs, many vassals (the compact list, the directives view), elections,
-  the law change window modelled.
+  authority buttons, each law "Succession Law: Confederate Partition" opening the law change window (modelled,
+  `app/law_change.cpp`). Driven for the walk save's petty king on all four tabs; in the in-game walk. NOT SEEN: a
+  merchant's, nomad's, landless or administrative realm's tabs, many vassals (the compact list, the directives view),
+  elections.
 - The Council window (Mac, 2026-12-20, `app/council.cpp`; CCouncilWindow): a region a seat (the largest box around
   its `title` holding no other): the position (its description on Space), the councillor with their opinion, the
   skill named by its icon's frame ("Diplomacy 17"), then Appoint and the tasks as the fallback reads them (the
   chosen one "selected"). Driven for the walk save's petty king (no spouse, a bishop); in the in-game walk. NOT SEEN:
   a vassal's tabs (their liege's council), a vizier's, a nomad's, a ministry's or a patrician's layout, an empty
-  seat, choosing a task (one with a county or a character to pick goes to the map), the Appoint window, the tasks
+  seat, choosing a task (one with a county or a character to pick goes to the map), the tasks
   that cannot be chosen (icons whose tooltips are widgets: not read).
 - The Court window (Mac, 2026-12-20, `app/court.cpp`; CCourtWindow): the tabs, then the tab. Court Positions: the
   salaries, the recruit decision, a region a position (the largest box around a `task_items` holding no other): an
@@ -161,15 +162,14 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   Courtiers: the character table. Prisoners: as the fallback reads it. Driven for the walk save (no positions
   filled, then a physician appointed through the appoint window, a task set); in the in-game walk with the
   appointment. NOT SEEN: prisoners (the walk save has none), the spouse's council seat among the positions, the
-  unavailable positions unfolded, Fire and Replace pressed, the appoint window modelled (the fallback reads it, its
-  candidates not as a table).
+  unavailable positions unfolded, Fire and Replace pressed.
 - The Intrigue window (Mac, 2026-12-20, `app/intrigue.cpp`; CIntrigueWindow): the tabs, then the tab as the
   window's rows read it, with the countermeasures as radio buttons named by their containers' tooltips (chosen:
   the ring icon shown) and each scheme a region whose target's row claims only the portrait (the odds and time
   left read after). Driven on all three tabs for the walk save (one personal scheme, no hooks, no secrets); in the
   in-game walk. NOT SEEN: a hostile scheme with agents, the agent picker, discovered schemes, hooks and secrets to
-  blackmail or expose, a countermeasure chosen. The puppets' interaction counts are bare numbers (their names are
-  in tooltip widgets the mod does not read).
+  blackmail or expose, a countermeasure chosen. The puppets' interaction counts are each named by the one picture
+  with a tooltip beside them ("Diplomacy Interactions, 2"; 96aa8a2).
 - The Military window (Mac, 2026-12-20, `app/military.cpp`; CMilitaryView): stops for the window's buttons, the
   tabs (found as a box of `tab_name` buttons: the Mercenaries tab's chosen state is not a pressed-in one), the tab
   as the window's rows read it; the regiments' grid built whole, each regiment one row named by its type (the
@@ -228,7 +228,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   row). A battle's window (Mac, 2026-12-21, `app/combat.cpp`; CCombatWindow, `top`): the battle's name, then
   TreeReader. Driven: the war on Desmond declared, the army marched on Tralee at the fastest speed, the battle and
   then the siege each paused as it opened; both in the in-game walk (last, as game time passes). NOT SEEN: a battle's
-  later phases and its result (the battle summary window), siege weapons, an assault, a raid.
+  later phases, siege weapons, an assault, a raid.
 - A battle's result (Mac, 2026-12-21, `app/battle_summary.cpp`; CBattleSummaryWindow, `middle`): the outcome, the
   battle and its date, then TreeReader with three readings of its own in Details: the two lists each under its
   heading (a context: "Your Soldiers", "Enemy Soldiers"; the knights' "Your Knights (3)"), a regiment one row (its
@@ -340,15 +340,15 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   change button), the guests as the character table in a stop of its own. Enter on the empty slot lists the
   candidates; each row's last column is Select (`game.activity_guests`, `game.activity_guests_honorary`). Driven: a
   feast's 19 guests, the Earl of Ormond chosen as Honorary Guest. NOT SEEN: an activity under way's guest list, a
-  second special guest, Right-click to clear. NOT SEEN: an activity with several
-  places (a grand tournament's), the guest list's pages, Change Activity Type, starting the activity.
+  second special guest, Right-click to clear, an activity with several places (a grand tournament's), Change
+  Activity Type, starting the activity.
 - The Factions window (F8) is read by the fallback: the walk save has no faction to model it from.
 - A title's window (Mac, 2026-12-20, `app/title_view.cpp`; CTitleViewWindow): stops for the title (its header,
   Claimants, Title History, the titles above it), the tabs (only when a vassal swears allegiance to it), the de jure
   vassals under their "Inside ..." headings as regions, and the rest (the capital, the actions, the holder, the line
   of succession, each heir with their opinion). Driven on the walk save's Petty Kingdom of Munster; in the in-game
   walk. NOT SEEN: the Title Allegiance tab, a title held by someone else, a mercenary company's or holy order's,
-  Customize Title and Title History's windows modelled.
+  Customize Title's window modelled.
 - A county's window (Mac, 2026-12-20, `app/holding_view.cpp`; CHoldingView): stops for the county (header,
   lieges, holder, culture, faith, and the five numbers named by their tooltips: popular opinion, control,
   prosperity, production, unmet needs), the holdings (tabs: the chosen one by the holding's name, the others
@@ -417,8 +417,10 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 - The House window (Mac, 2026-12-20, `app/dynasty_house.cpp`; CDynastyHouseView): stops for the house (its coat of
   arms by tooltip, then the shared tree reader), the tabs, the open tab. Driven: both tabs (House Relations empty in
   the walk save); in the in-game walk. NOT SEEN: house relations listed, another house's window, Customize pressed.
-- **Windows does everything the Mac does** (2026-12-08, in the VM): "Mac" in the lines of this file says where a thing
-  was first driven. Both walks pass there against the Mac's own readings. Gets in as a stand-in winmm.dll or through
+- **Windows does everything the Mac does** (2026-12-08, and on 1.21.2 since 2026-12-20, in the VM;
+  `docs/windows-todo.md`): "Mac" in the lines of this file says where a thing was first driven. On 1.21.1.1 both
+  walks passed there against the Mac's own readings; on 1.21.2 the front-end walk and `core rowcheck` (the in-game
+  walk did not finish in the slow VM). Gets in as a stand-in winmm.dll or through
   the launcher; no installer yet, and no ordinary x64 PC tried (`docs/windows-todo.md`).
 
 - **The replay** (2026-11-21, `tools/replay.py`, `tests/replay`): every screen the walks read is snapshotted and

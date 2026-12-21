@@ -1,6 +1,7 @@
 # Design notes carried from the exploratory phase
 
-Ideas, not plans. None of this is built as a mod; research probes (`probes/`) tried the mechanisms marked
+Ideas, not plans. Some has since been built (the in-game hub, the map's title-tree view: marked in their sections);
+the rest is not built as a mod; research probes (`probes/`) tried the mechanisms marked
 "seen live" once each in the running game on 2026-11-18 (docs/devlog.md). They come from the exploratory Windows work (2026-06 to 2026-08), the sibling
 mods, and the static reading of the Mac build on 2026-11-18. The original nine planning documents, including the old
 roadmap, were retired on 2026-11-18 because they were written for a stripped binary; they are in git history (the
@@ -82,7 +83,7 @@ this game; they are proposals until a screen is built.
 - The mod's language follows the game's `language` setting (`l_english` and so on in `pdx_settings.txt`; find the
   live value in the engine). Use the game's own word wherever a mod string names something the game names.
 
-## The map (the user's ideas, 2026-11-19; nothing built)
+## The map (the user's ideas, 2026-11-19; mode one built in part, below; the free cursor not built)
 
 Two ways to step through the map, both still being thought through (the user: "needs more thought in general"):
 
@@ -107,7 +108,8 @@ Two ways to step through the map, both still being thought through (the user: "n
 - Available whenever the game shows the map for picking: free browsing (the hub's Map stop becomes this view) and
   every pick the game starts, which opens the view by itself: moving an army, travel and activity destinations,
   interaction and decision targets. Escape leaves it. Built: the army move (the army window), Grant Titles and
-  Revoke Title (their windows; the map a Tab-stop of each, as a pick's window closes with the pick).
+  Revoke Title (their windows; the map a Tab-stop of each, as a pick's window closes with the pick), and the
+  activity planner's destination (the map its last Tab-stop on Destination Selection).
 - The de jure tree only: barony (the province, the lowest level and the closest zoom), county, duchy, kingdom,
   empire, and hegemony where one exists. Page Up goes to the de jure liege; on the highest title a place has
   (a hegemony, an empire with none above, an orphan kingdom or duchy with nothing above) Page Up says it is the
@@ -163,9 +165,9 @@ player). The text engine reaches script content, so no companion script mod is n
 (it would risk the checksum and conflict with other mods). Roads exist without Silk and Silver (the 125 historical
 roads start at tier 1); speak a road only at tier 1 or above. The game's own map keys can be given to it on purpose
 (`keys::give_shortcut`, the game's shortcut table called directly; LIVE 2026-11-20 for map modes, pause and zoom);
-panning is still open.
+the camera is panned by the game's own `PanCameraTo` (`game/map.h`).
 
-## The in-game hub (the user's decisions, 2026-11-20; nothing built yet)
+## The in-game hub (the user's decisions, 2026-11-20; built, `app/hub.cpp` and the mod's own screens)
 
 The research behind it: `docs/game-facts.md`, "The in-game main screen". Built as one piece and tested together
 (the parts depend on each other too much to test one alone by ear).
@@ -181,8 +183,8 @@ The hub (the main game screen, replacing the fallback there), four Tab-stops in 
   epidemics and the rest, one row each, Enter opens it. A row saying so when there is nothing.
 - **Screens**: the mod's notification screens first, each with its counts, as a reminder to check them; then the
   game's windows with their game keys (read from the game): F1 to F10, Situations, Royal Court, Government,
-  Outliner, Constructions, Activities, Wars, Faith, Culture, Domicile, Ledger, Encyclopedia, Find Character, Find
-  Title, Message Settings.
+  Outliner, Constructions, Activities, Wars (left out when built: the game has no list of wars), Faith, Culture,
+  Domicile, Ledger, Encyclopedia, Find Character, Find Title, Message Settings.
 - Coming back to the hub (a window closed, a game loaded) says the focused row only (changed by the user, 2026-11-20:
   the date and speed were dropped; Shift+T says them).
 
@@ -198,8 +200,8 @@ The mod's own screens, opened from anywhere (over any window and over events), c
 
 Time, from anywhere: **Shift+Space** pause, **Shift+1 to Shift+5** speed, **Shift+T** reads the date then the speed.
 
-Keys: Ctrl is Ctrl on the Mac too. Command stands in for Ctrl ONLY with the arrow keys (Mission Control); today's
-code makes Command a Ctrl for every key and must change, or Ctrl+Q would be Cmd+Q. No bare letters (type-ahead).
+Keys: Ctrl is Ctrl on the Mac too. Command stands in for Ctrl ONLY with the arrow keys (Mission Control), or Ctrl+Q
+would be Cmd+Q (built so: `keys.cpp`, `mods_of`). No bare letters (type-ahead).
 The game's map-mode Ctrl keys may be taken over.
 
 Messages, the same everywhere:

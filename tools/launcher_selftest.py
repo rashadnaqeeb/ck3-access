@@ -2,7 +2,7 @@
 and user folder, then every file Play wrote checked against what the game reads (src/launcher/model.h).
 
     uv run tools/launcher_selftest.py          the Mac app (build/mac/CK3 Access.app; build it first)
-    uv run tools/launcher_selftest.py --win    the Windows app, in the VM (tools/win/build.ps1 -Launcher first)
+    uv run tools/launcher_selftest.py --win    the Windows app, in the VM (tools/win/build.ps1 first: it builds the launcher)
     add -v to print the whole transcript
 
 The app never activates and its windows are off-screen (Mac) or on the VM's own desktop (Windows): nothing reaches the

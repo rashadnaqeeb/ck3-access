@@ -53,9 +53,9 @@ Driving the Windows game is the `dev-loop` skill's "The game in the VM"; a game 
 
 ## Build and check
 
-- `vmps tools/win/build.ps1` (clang-cl for x64, CMake and Ninja inside the VM). The unit tests are not built there
-  yet. **After a build that FAILED nothing may be launched**: read the build's last line first (a game was once
-  started on the old loader because the two commands were chained).
+- `vmps tools/win/build.ps1` (clang-cl for x64, CMake and Ninja inside the VM). It does not build the unit tests
+  (the `vmrun` command above does). **After a build that FAILED nothing may be launched**: read the build's last
+  line first (a game was once started on the old loader because the two commands were chained).
 - `vmps tools/win/selftest.ps1` is the Mac self-test's twin (25 checks, a minute, no game, no speech): run it after
   a change to `src/win/loader.cpp` or `src/loader/shared.cpp`.
 - `uv run tools/win_rows.py` checks every row of the Windows binding against `build/windows/ck3.exe` on the Mac,

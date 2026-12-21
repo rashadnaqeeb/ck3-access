@@ -4,7 +4,8 @@ The players are on Windows. The development machine is a Mac, on purpose: the Ma
 of every function, class and global (docs/re_mac_binary.md), and the Windows build carries almost none. This file is
 the plan for getting from one to the other, and for surviving game patches on both. Written 2026-11-18; the same day
 the Windows 1.21.0 `ck3.exe` was copied to `build/windows/` (read-only, never run) and the first two methods below
-were tried on it and worked ("Tried on 1.21.0", further down). Nothing has been RUN on Windows 1.21.0.
+were tried on it and worked ("Tried on 1.21.0", further down). Nothing was RUN on Windows when this was written; the
+mod first ran in the Windows game that evening (devlog, "2026-11-18, evening: Windows").
 
 ## What the two builds share
 
@@ -105,18 +106,20 @@ inferred from a Mac offset by arithmetic: it is read from Windows code.
   +0x428). Windows `CPdxGuiWidget::GetWidgetInfo` (RVA 0x4049660) holds the same strings in the same order as the
   Mac's ("Type: %s", "Name: %s", ..., "Enabled: %s") and reads the name from +0x1b8 (Mac +0x1b0), an MSVC string;
   the size floats are at +0x128 / +0x12c on both, since no string comes before them.
-- Not tried yet: non-virtual functions (`SetFocusWidget`, `EventHelper`, `OnClick`, the SDL functions), globals
-  (`PdxTools::GetGuiContext`), constructors, a class with overloaded virtuals.
+- Not tried that morning: non-virtual functions (`SetFocusWidget`, `EventHelper`, `OnClick`, the SDL functions),
+  globals (`PdxTools::GetGuiContext`), constructors, a class with overloaded virtuals. The functions and the context
+  global were found the same evening by strings and callers (devlog, "2026-11-18, evening: Windows") and are rows of
+  `src/win/game_binding.cpp`.
 - `tools/win_rtti_dump.py` counts at most 64 methods per vtable (an old cap); `win_vtable.py` gives the real count.
 
 ## Keeping Windows honest while developing on the Mac
 
 - Platform code is only the loader (getting in, the binding table, the layout header, speech output, key names).
   Everything else compiles for both and is tested on the Mac.
-- Anything done on the Mac that Windows still needs goes in a running list, `docs/windows-todo.md` (create it with
-  the first such item; Hades 2 Access keeps one the same way).
-- Windows questions get answered early, not at the end: the first Windows session should come as soon as the Mac
-  has a tick, a tree walk and one spoken line, to prove the binding-table idea on the three or four things those need.
+- Anything done on the Mac that Windows still needs goes in a running list, `docs/windows-todo.md` (Hades 2 Access
+  keeps one the same way).
+- Windows questions get answered early, not at the end: the first Windows session came as soon as the Mac had a
+  tick, a tree walk and one spoken line (2026-11-18, evening), and proved the binding-table idea.
 - The Windows 11 VM on this Mac is available only when the user asks for it in that conversation (the `parallels`
   skill). The Windows exe can be read from the Mac without running it: `tools/win_rtti_dump.py <exe>` and
   `tools/win_disasm.py` work on a copy of `ck3.exe`.

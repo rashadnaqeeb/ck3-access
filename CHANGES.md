@@ -104,7 +104,7 @@
   owner, Trade Posts, Profit Routes, Distribution Routes, prosperity and toll come last. The panels those buttons
   open (and the traders of a good) are read with focus in them, each route with its markets, capacity, profit and
   owner, and focus returns to the button when they close.
-- Windows: the mod runs on game version 1.21.2 (it was off there since the patch).
+- The mod runs on game version 1.21.2, on the Mac and on Windows (it was off on both since the patch).
 - The Ledger (`Shift+F1`) is read: its tabs, then each tab's own controls (Toggle Filters, the tabs within it, its
   check boxes, "Sort by" and the order), then the list as a table. Each entry's row says what it is ("Invasion,
   Norway, England, 6 months"; a character's name, then their skill, age and place in the list); `Right` steps through
@@ -365,12 +365,13 @@
 - Toasts open at once as a pop-up and stay until you dismiss them (`Escape`); the game holds them meanwhile.
 - New messages, alerts and offers are announced as they come.
 - Events are read as their text, then their options; `1` to `9` move to an option, `Enter` picks it.
-- `Ctrl+A` opens Alerts from anywhere in a game: offers (with the days left), alerts and tips, each group ending
-  with Dismiss all. `Ctrl+M` opens Messages: the message feed, newest first; `Enter` opens what a message is about.
+- `Ctrl+A` opens Alerts from anywhere in a game: offers (with the days left), alerts and tips, the alerts and the
+  tips each ending with Dismiss all. `Ctrl+M` opens Messages: the message feed, newest first; `Enter` opens what a
+  message is about.
 - `Delete`, like `Backspace`, does an item's second action: the game's right-click, which dismisses an alert, a tip
   or a message.
 - The main game screen is read as four sections: Character (your ruler, then your resources with their monthly
-  change), Map (the map modes), In progress (wars, schemes and the like) and Screens (every window with its key).
+  change), Map, In progress (wars, schemes and the like) and Screens (every window with its key).
 - `Ctrl+R` lists your resources and `Ctrl+W` what is in progress, from anywhere in a game.
 - In a game, from anywhere: `Shift+Space` pauses and unpauses, `Shift+1` to `Shift+5` set the speed, and `Shift+T`
   says the date, the speed and why the game is paused.
@@ -466,9 +467,9 @@
   about it; `Tab` goes through those details line by line, then Delete Game and Load, then Show Invalid Savegames,
   Back and Delete All. Typing letters jumps to a save by its file name.
 - A check box that has its caption beside it is read as a toggle with its state, not as a plain button.
-- Text fields can be typed into. `Enter` on one starts typing: letters are read as you type, `Backspace` and
-  `Delete` say what they removed, `Left`, `Right`, `Home` and `End` say the character the caret lands on. `Enter`,
-  `Escape` or `Tab` ends typing and reads what the field holds.
+- Text fields can be typed into. `Enter` on one starts typing: `Backspace` and `Delete` say what they removed,
+  `Left`, `Right`, `Home` and `End` say the character the caret lands on. `Enter`, `Escape` or `Tab` ends typing and
+  reads what the field holds.
 - The game's small dialogs ("Are you sure...", notices) are read: the title, then the message, which has focus so
   it can be read again; `Tab` goes to the buttons. `Escape` cancels.
 - Achievements is a proper screen: the filter (All, Unlocked, Locked), then every achievement in one list, each

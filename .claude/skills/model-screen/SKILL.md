@@ -25,8 +25,9 @@ The patterns to copy and the rules a screen keeps are in `.claude/rules/screens.
 ## Building
 
 4. One .cpp in `src/app/` on `ModelledScreen`, with its own register function, called from `register_screens`
-   (`src/app/screens.cpp`). Find rows by the .gui names in their paths, never by position; every `game::find` the
-   model depends on is a `need`, and a part only some DLC or mod has never is.
+   (`src/app/screens.cpp`). Find rows by the .gui names in their paths, never by position; every part is found
+   through `Parts` (`tools/lint.py` fails a bare `game::find`), a `need` or `essential` only for the window's main
+   boxes, and a part only some DLC or mod has never is.
 5. `ck3.py reload`, then drive it with `ck3.py key` and read back; `ck3.py nav` prints the screen as the mod sees
    it, `core dump` what the scan sees, `core screens` the stack. `core fail_screen KEY` checks that it gives the
    surface back to the fallback.
@@ -37,6 +38,7 @@ The patterns to copy and the rules a screen keeps are in `.claude/rules/screens.
 7. Another `shot` in each state the screen has (each tab, a row selected, a list open) beside `ck3.py nav all`,
    checked row by row: every visible thing is read, nothing hidden is, the order and the grouping are the
    picture's, the values and states are the picture's.
-8. A line in `tools/walk.py`'s `SCREENS`, then `walk.py`, read the diff, `walk.py record`.
+8. A line in `tools/walk.py`'s `SCREENS`, `FRONT` or `INGAME` and its key sequences in `tools/replay_cases.json`,
+   then `walk.py` (`walk.py ingame` for an in-game screen), read the diff, `record`.
 9. `docs/status.md` (the list of modelled screens), README.md for any new key, CHANGES.md, and a devlog entry that
    says which states were compared against pictures.

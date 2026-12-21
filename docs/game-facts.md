@@ -6,12 +6,14 @@ method are in `docs/re_mac_binary.md`. This was a section of CLAUDE.md until 202
 past what is worth loading into every session; a new durable fact about the game goes HERE, with the function or
 file it was read from and whether it was seen live.
 
-- Crusader Kings III 1.21.0 "Florin", Steam app 1158310, build id 26622941. Install:
+- Crusader Kings III 1.21.0 "Florin", Steam app 1158310, build id 26622941, when this file was begun; 1.21.2
+  (build 27406151) since 2026-12-20, and `src/mac/game_build.cpp` lists every build verified since. Install:
   `~/Library/Application Support/Steam/steamapps/common/Crusader Kings III`. `uv run tools/gamepath.py` prints the
   install, the binary and the build's identity. Paradox ships its source revisions beside the game (`titus_rev.txt`,
   `clausewitz_rev.txt`; "titus" is CK3): equal revisions on two platforms mean the same source.
 - The executable is `binaries/ck3.app/Contents/MacOS/ck3`, a 904 MB universal Mach-O (x86_64 + arm64). This Mac runs
-  the arm64 slice (UUID AAE77BB2-99BF-3496-B8B9-F3FE260CC8C0, the value a version gate should compare).
+  the arm64 slice (UUID AAE77BB2-99BF-3496-B8B9-F3FE260CC8C0 on 1.21.0: the value the version gate compares,
+  `src/mac/game_build.cpp`).
 - **It is not stripped.** 2,488,000 named symbols in the arm64 slice (919,525 functions, 51,518 vtables, named
   globals), full C++ signatures, plus a debug map giving 598,627 functions their source file and exact size. No
   DWARF: no struct layouts, so member offsets still come from reading a named function's code. Inlined functions
@@ -153,10 +155,10 @@ file it was read from and whether it was seen live.
   and the control's holder (`setting_bool`, `setting_value`, `setting_enum`, `setting_callback`,
   `setting_string`). A `setting_enum` shows a dropdown, or a `segmented_control` (one button pair per option) when
   there is one option. Discard Changes and the restart note exist only while the page has changes.
-- The game's language (read statically 2026-11-18, not yet seen live): the C function `LocalizeGetCurrentLanguage`
+- The game's language (read statically 2026-11-18; LIVE the same evening): the C function `LocalizeGetCurrentLanguage`
   (symbol `_LocalizeGetCurrentLanguage`, 13 instructions, no side effects) returns the current language as a C
-  string from `CLocalizationManager::_pInstance`, or null before the manager exists. Whether the string is
-  `l_english` or `english` is not known yet; the core accepts both. `CSystemSettings::GetLanguage()` and
+  string from `CLocalizationManager::_pInstance`, or null before the manager exists. The string is `l_english`; the
+  core strips the `l_` (`src/app/core.cpp`). `CSystemSettings::GetLanguage()` and
   `CLocalizationManager::SetLanguage(CPdxStringView const&)` exist too.
 - Widget text is the game's formatted source, not plain text (LIVE): byte 0x15 opens a tag that runs to a space
   (`high`, `bold`, `V;`, `E;`, `TOOLTIP:GAME_CONCEPT,culture`) and 0x15 followed by `!` closes it; byte 0x16 opens an
@@ -225,10 +227,10 @@ file it was read from and whether it was seen live.
   517 samples. The mod's tick runs from the main dispatch queue inside `CSdlEvents::HandlePdxEventsNormal`
   (`CApplication::UpdateOneFrame` +104), outside the lock. Paused, the session thread only sleeps.
 - What it means for the mod: its tick runs on the main thread BETWEEN frames, outside that lock. Widgets are the
-  main thread's own and are read there, which is all the mod does today. Anything read straight from the
-  simulation (the map, and every list the game does not build as widgets) must assume it needs a
-  `CScopedGameStateLock` of the mod's own around the read, held as briefly as possible since it is exclusive. Read
-  the callers named above before the first use, and try it in a running game before relying on it.
+  main thread's own and are read there. Anything read straight from the simulation (the map, and every list the
+  game does not build as widgets) takes a `CScopedGameStateLock` of the mod's own around the read, held as briefly
+  as possible since it is exclusive (LIVE from the main thread: the next section; the mod's is `game::text::Locked`,
+  `src/game/text.h`).
 
 ## The map: provinces, titles, geography (read statically 2026-11-19; the probe `map` LIVE 2026-11-19, Mac, paused)
 
@@ -273,9 +275,10 @@ file it was read from and whether it was seen live.
   `CProvince`+0x998 is the barony's title ref; following each title's de jure liege (+0x148) gives the chain
   b_limerick Luimneach, c_thomond Thomond, d_munster Munster, k_ireland Ireland, e_britannia Britannia (tiers 1-5),
   each named by `CLandedTitle::GetName(0)`.
-- Moving on the map the game's own way (named, NOT read or called yet): `CIngameInterfaceHandler::SelectProvince`,
-  `PanCameraToProvince`, `SetHighlightedProvince`, `GetMapModeProvinceSelection` (what a click selects in the map
-  mode; `GetBestNeighbourSelection` is its fallback for water and the like, not a gamepad cursor),
+- Moving on the map the game's own way (named here; `SelectProvince` and `PanCameraToProvince` were called LIVE
+  the same day, next section): `CIngameInterfaceHandler::SelectProvince`, `PanCameraToProvince`,
+  `SetHighlightedProvince`, `GetMapModeProvinceSelection` (what a click selects in the map mode;
+  `GetBestNeighbourSelection` is its fallback for water and the like, not a gamepad cursor),
   `CSelection::GetSelectedProvinceId`. The probe read the simulation outside the lock with the game paused; the
   mod must not (the section above).
 
@@ -309,7 +312,7 @@ file it was read from and whether it was seen live.
   +0x744 zoom step, +0x7b0/+0x7bc the 35 step distances (70 to 6500). `ZoomToStep(int)` (member, read whole)
   LIVE: step 34 is the paper map (the panel "Paper Map, Selecting: Realms", NO map icons at all), step 0 the
   details map ("Selecting: Holdings"; name banners add tax and levies). `PanCameraToProvince(CProvince const&,
-  bool)` is the agent's reading, not yet called. Pushed Page Up/Down keys do nothing with the game in the
+  bool)` is the agent's reading, called LIVE above (Dublin). Pushed Page Up/Down keys do nothing with the game in the
   background.
 - The province at a map point (LIVE): `CJominiMap::_pJominiMap` +0x1f8 (CMapGenerator) +0x20 is a `uint16_t` id per
   pixel, +0x50 width 9216, +0x54 height 4608; memory row = 4607 - the png's row (the camera's focus (473, 3412) is
@@ -447,7 +450,8 @@ here. Offsets are 1.21.0.3's.
   the only title itself (`SelectAvailableTitleIfOnlyOne`).
 - **The player's capital**: `[GetPlayer.GetCapitalLocation.GetNameNoTooltip]` gave Thomond (LIVE);
   `CCharacter::GetCapitalLocationId()` (member, read whole: the realm capital title's province id, 0 for none).
-  The Activities window was "Not available" from the hub in this save, so the activity planner was not driven; a
+  The Activities window was "Not available" from the hub in this save, so the activity planner was not driven that
+  day (it was on 2026-12-21: "The top bar's windows without keys", below); a
   new travel plan is started by script (activities, decisions), the planner only edits one.
 - **World regions for the geography tree** (static by an agent, the list LIVE, probe `mapview regions`): the
   database `CAbstractGameDatabase<CGeographicalRegionDatabase>::_pInstance` +0x88 (+0x94 count; 754 LIVE); a

@@ -33,8 +33,9 @@ engine's own province and pathfinding functions.
 ## Pagination for long lists
 
 Rather than scroll a visual list it re-paged the underlying data model into fixed chunks (vassals five per page) so
-every entry was reachable as text. Our equivalent is the table view rebuilding the full logical list
-(docs/design-notes.md); same idea, done in the reader instead of the game.
+every entry was reachable as text. Our equivalent is the table reading the full logical list from the
+game's data behind it (`src/game/character_list.h`, `game::build_whole` for short lists); same idea, done in the
+reader instead of the game.
 
 ## data_binding patterns (only if the optional companion mod is ever built)
 

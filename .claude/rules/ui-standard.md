@@ -33,7 +33,8 @@ paths:
   input in categories, localized messages.
 - Grimdark's own additions are NOT wanted (the user, 2026-11-18; easy to add later if asked): tooltip line stepping
   on Shift+Up/Down, Ctrl+Tab, repeating the item at a list's edge, Backslash as compare, Delete as drop.
-- Grimdark's type-ahead folds accents and case for Latin only: extend it to full Unicode (Russian needs it).
+- Grimdark's type-ahead folds accents and case for Latin only: ours is extended to the scripts of the game's nine
+  languages (Cyrillic, Greek, fullwidth Latin; `core/typeahead.h`).
 - Summary of the standard: `../gdaccess/docs/design-notes-from-wotr.md`; the originals:
   `../wotr-access/src/Screens/Screen.cs`, `ScreenManager.cs`, `src/UI/Graph/`, `src/UI/GraphNavigator.cs`,
   `src/Input/`, `src/Message.cs`.

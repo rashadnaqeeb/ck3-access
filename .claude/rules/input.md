@@ -15,8 +15,7 @@ paths:
 - Modifier state should come from the event's own flags, never from our own record of keys held down: in Grimdark,
   Alt+Tab left Alt "held" because its key-up went to another window. `keys.cpp` today also keeps its own held set
   (`g_held`) and has no focus-loss handling; switching app with a modifier down is UNTESTED here.
-- Dev key pushes (`ck3.py key`) go through the same SDL queue as real keys; real key presses are still untested by a
-  person (`docs/status.md`).
+- Dev key pushes (`ck3.py key`) go through the same SDL queue as real keys.
 - Every player-facing KEY goes in README.md in the same change that adds or rebinds it, and in CHANGES.md
   (`tools/lint.py` fails a bound key README.md does not name, and README.md changed without CHANGES.md).
 - **Ctrl is Ctrl on the Mac too; Command stands in for it ONLY with the arrows** (the user, 2026-11-20: "otherwise
