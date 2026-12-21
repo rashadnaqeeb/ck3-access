@@ -2876,3 +2876,7 @@ Five things that were rules without a tool behind them.
   ("You can not hold a Pilgrimage here because: Luimneach is not one of your Faith's Holy Sites."); End to Canterbury
   in the list, Enter, Down, Enter: "Bishopric of Canterbury", then "Travel, 1 of 34". Change Destination came back to
   the map. Tick 0.13 ms average on the kind page.
+
+- The same on Windows (79ff2c1, in the VM, offline and muted, LIVE): `core fail fault_locked` at the hub logged "the
+  current data contexts put back; 1 game-state lock(s) released", the core restarted, and the game ran unpaused
+  from 21 January to 9 February 1067. `core rowcheck` 32 pass, 0 fail, 3 skip before it, after it and at the end.
