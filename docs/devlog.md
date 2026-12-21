@@ -2735,3 +2735,14 @@ Five things that were rules without a tool behind them.
 - TreeReader joins a value that starts with a colon to the label before it (the Events tab's "Kills" and ": 0" were
   read "Kills, : 0"). No replay reading changed.
 - The walk: the siege no longer stays (the battle summary comes from Alerts, then the war's end).
+
+## 2026-12-21: a rally point; a survey
+
+- The rally point window, added to the simple windows, failed to build ("Duplicate control id" on the header's
+  Close): its header is alone in an hbox, which TreeReader took for an entry of icon then words, reading the
+  header's button again. TreeReader now leaves a box whose one child was read already. Tried first and dropped:
+  reading child by child any box holding a read widget (it moved Grant Titles' "Select Titles to grant" to the end).
+- Surveyed through the hub: the Outliner, Constructions and Situations read well by the fallback; Activities, Wars,
+  Domicile, Government and Royal Court open nothing for the walk save; Customize Title needs a decision (the map
+  colours are unnamed swatches, the coat of arms a visual designer: docs/questions.md); an artifact's details are not
+  reachable by keys without equipping it (Enter equips), and its tooltip says what the window would.

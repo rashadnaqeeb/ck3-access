@@ -6,6 +6,9 @@
 // - A men-at-arms regiment's window (`menatarms_view` in `middle`, game/gui/window_menatarms.gui; a regiment in the
 //   Military window): its type, soldiers and size, Increase and Decrease Size, Destroy, its station, maintenance, its
 //   combat numbers named, its type, counters, terrain, flavour.
+// - A rally point's window (`rally_point_window` in `middle`, game/gui/window_rally_points.gui; a rally point in the
+//   Military window or on the map): its name, the local levies and Raise Local Army, all soldiers (levies,
+//   men-at-arms, knights, quality), Raise All Here, Raise All Men-at-Arms Here, Move and Remove.
 #include <memory>
 #include <string>
 
@@ -51,6 +54,8 @@ class SimpleWindowScreen : public ModelledScreen {
 void register_simple_windows(core::ScreenManager& screens) {
   screens.register_screen(std::make_unique<SimpleWindowScreen>("levy", "levy_view", "CLevyView", "lv:"));
   screens.register_screen(std::make_unique<SimpleWindowScreen>("men_at_arms", "menatarms_view", "CMenAtArmsView", "ma:"));
+  screens.register_screen(
+      std::make_unique<SimpleWindowScreen>("rally_point", "rally_point_window", "CRallyPointWindow", "rp:"));
 }
 
 }  // namespace ck3::app

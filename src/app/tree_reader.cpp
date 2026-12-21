@@ -21,6 +21,10 @@ static std::string said(Widget t) { return game::speakable(game::raw_text(t)); }
 void TreeReader::read(core::GraphBuilder& b, Widget box) {
   if (game::is_portrait(box) || b.references().count(box)) return;   // a box read already (a window's header)
   if (read_own && read_own(b, box)) return;
+  // a box whose one child was read already (a window's header alone in its box): nothing more (as an entry it would
+  // read the header's Close again)
+  if (const std::vector<Widget> only = game::shown_children(box); only.size() == 1 && b.references().count(only[0]))
+    return;
   const std::vector<Widget> portraits = game::portraits_under(box);
   if (portraits.size() == 1 && holds_caption(box, portraits.front())) { person(b, box, portraits.front()); return; }
   if (portraits.size() == 1 && game::parent(portraits.front()) == box) {

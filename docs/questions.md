@@ -76,3 +76,10 @@ from earlier decisions here, and is easy to change. Answer any you disagree with
    after the map's places within places: the person you are on, then their children ("Children"), then their
    brothers and sisters; `PageUp` to their parent, `PageDown` back down; `Enter` opens their character window.
    Or keep the game's own layout as a list with each person's generation said. Which?
+
+3. **Customize Title (a title's window, Customize Title) and the coat of arms designer.** The fallback reads the
+   names (Name, Short Name, Adjective) well; the map colour is seven swatches with no words ("unlabelled, button"),
+   and the coat of arms is a visual designer (Start From Scratch, Adjust Existing Design, Randomize, Copy, Paste,
+   each opening layers of shapes and colours). Options: name each swatch by its nearest colour word (the mod's own
+   words, nine languages) or by its red, green and blue values; leave the designer to Randomize and Paste (a design
+   made elsewhere), or model it fully. Which, and is the designer worth the work?

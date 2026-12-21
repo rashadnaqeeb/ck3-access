@@ -491,6 +491,13 @@
     "end",
     "fail:levy"
   ],
+  "game.rally_point": [
+    "down",
+    "down down down",
+    "down down down space",
+    "end",
+    "fail:rally_point"
+  ],
   "game.men_at_arms": [
     "down",
     "down down down",

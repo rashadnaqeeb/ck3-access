@@ -305,6 +305,12 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   stop, the header first, then the shared tree reader; a stat's bare number named by its box's own tooltip
   ("Damage: 10.5", "Base: 10. Irish: +5%"). Driven: both opened from Your Armies, Space on a stat; in the in-game
   walk. NOT SEEN: a raised regiment, Increase, Decrease, Destroy or Change Stationed Holding pressed.
+- A rally point's window (Mac, 2026-12-21, `app/simple_windows.cpp`; CRallyPointWindow): one stop, the header,
+  then the shared tree reader. Driven: Rally Point in Thomond from Your Armies; in the in-game walk. NOT SEEN: Move
+  Rally Point and a second rally point.
+- Read well by the fallback and left to it (surveyed 2026-12-21): the Outliner (Ctrl+Q), Constructions (Ctrl+Comma),
+  Situations (Ctrl+0, none for the walk save). Activities, Wars, Domicile, Government and Royal Court open nothing
+  for the walk save's petty king. Customize Title is a question (docs/questions.md).
 - The Factions window (F8) is read by the fallback: the walk save has no faction to model it from.
 - A title's window (Mac, 2026-12-20, `app/title_view.cpp`; CTitleViewWindow): stops for the title (its header,
   Claimants, Title History, the titles above it), the tabs (only when a vassal swears allegiance to it), the de jure
