@@ -7,6 +7,7 @@
 // the rows' keys are paths under the window, after the screen's prefix ("cw:").
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "app/item_nodes.h"
@@ -30,6 +31,7 @@ class WindowRows {
   void begin(const game::Surface& surface, int frame) {
     surface_ = surface;
     frame_ = frame;
+    presses_.clear();
   }
   const game::Surface& surface() const { return surface_; }
   int frame() const { return frame_; }
@@ -40,9 +42,11 @@ class WindowRows {
   game::Item item_of(game::Widget w) const { return game::describe(w, game::path(surface_.widget, w)); }
   // The row's identity among the screen's rows.
   core::ControlId id(const game::Item& item) const { return ItemNodes::id(item, prefix_); }
-  core::NodeVtablePtr row(const game::Item& item, const std::string& label, const RowExtras& extras = {}) {
-    return nodes_.node(surface_, item, label, extras);
-  }
+  core::NodeVtablePtr row(const game::Item& item, const std::string& label, const RowExtras& extras = {});
+  // Enter on the row of `row_widget`, however it is read (add_part too), clicks `instead`: a button whose tooltip
+  // and words are on it but whose click the game put on a button covering it (a county's district: the tooltip on
+  // the slot, `GUIDistrictItem.OnClick` on its `district_button`). For this render (begin() forgets it).
+  void press_instead(game::Widget row_widget, game::Widget instead) { presses_.push_back({row_widget, instead}); }
   // The row, when it has a label.
   void add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras = {});
   // The first widget at or under `w`, breadth first, whose tooltip says something (at most `limit` looked at);
@@ -120,6 +124,7 @@ class WindowRows {
   std::string named_number(game::Widget text, const std::string& number, game::Widget stop, game::Widget* from);
   ItemNodes nodes_;
   std::vector<game::Widget> captions_said_;   // add_part: the captions read into a person's row in this part
+  std::vector<std::pair<game::Widget, game::Widget>> presses_;   // press_instead
   std::string prefix_;
   game::Surface surface_;
   int frame_ = 0;

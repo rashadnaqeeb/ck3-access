@@ -1,5 +1,9 @@
 # Unreleased
 
+- Fix: `Enter` on a district in a county's window opens its panel (it did nothing). The panel is the window's last
+  stop, named by the district: its buildings, their upgrades, Queue Upgrade and Replace District; on an empty slot,
+  Construct New District with the kind's cost, time, Construct and effects.
+  - Only the chosen kind of district is read so far: the game draws the others as pictures with no words.
 - Fix: Activities in the hub's Screens opens the list of activities to host or join (a feast, a hunt...); it sent
   `Alt+A`, which opens only an activity you are already in. Government opens the government window where you have
   one (an administrative or republican realm), else says "Not available". Wars is gone from the list: the game has

@@ -2795,3 +2795,21 @@ Five things that were rules without a tool behind them.
 - Surveyed the feast: the host page (Plan Feast) and the planner's first page (the feast's kind, Confirm) read well
   by the fallback; the second page picks the destination on the map (CActivityPlannerMapIcon, map_icon_layer.gui),
   which the mod cannot do yet. The commander picker (Select new Commander) is a character table already.
+
+## 2026-12-21: the county window's district panel
+
+- Enter on a district did nothing: the row is the slot (`widget_district_item` / `_draggable_slot`, a
+  `button_standard` with the tooltip) and the click is on the `district_button` covering it
+  (`GUIDistrictItem.OnClick`). LIVE: the probe's press and release on `district_button@duchy_capital_district`
+  opened the panel; then the mod's Enter (WindowRows::press_instead) opened it for Villages District and the empty
+  duchy slot.
+- The panel is `window_county_sub_window` (widgetid `district_view`, visible on
+  `HoldingView.IsBuildingTracksViewShown`), an unnamed CPdxGuiWindow child of `holding_view`, its title in
+  `header_text` ("Villages District", "Construct New District"). The `holding_tracks_view` window of the same file
+  stays empty (the file's own TODO says it may go). Escape closes only the panel (LIVE); focus then fell silently to
+  the holding stop's last row.
+- In debug mode (dev runs) the buildings' and kinds' tooltips carry "DEBUG KEY" and "AI Construction Score"
+  lines; the kinds to construct (`potential_district_icons`) have a tooltip ONLY in debug mode
+  (`tooltip_visible = "[InDebugMode]"`) and no text: a player hears only the chosen kind. Research for naming
+  them through the icon's own data context: build/research/widget_context_expression.md (static, unbuilt).
+- Walk: 5 of 5 (two new scenarios); replay 720 of 720.

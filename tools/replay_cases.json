@@ -543,6 +543,17 @@
     "tab tab end space",
     "fail:holding_view"
   ],
+  "game.holding_district": [
+    "tab tab tab",
+    "tab tab tab down",
+    "tab tab tab end enter",
+    "tab tab tab space"
+  ],
+  "game.holding_construct": [
+    "tab tab tab",
+    "tab tab tab end",
+    "tab tab tab end enter"
+  ],
   "game.holding_empty": [
     "tab",
     "tab tab end",

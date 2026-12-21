@@ -1258,6 +1258,26 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
 - The government windows (`government_administration`, `government_republic`) open from buttons under
   `tab_government_administration`, shown only for those governments. The game has no window listing wars.
 
+## A county's district panel (LIVE 2026-12-21, Mac, the walk save's Thomond; game/gui/window_county_view.gui)
+
+- A district's slot (`widget_district_item`, `widget_district_item_draggable_slot`: a `button_standard` holding the
+  tooltip, `district_item_tooltip`) has no click; the `district_button` covering it (`size = 100%`) has
+  `GUIDistrictItem.OnClick`, which opens the panel. A model clicks the inner button
+  (`WindowRows::press_instead`).
+- The panel is `window_county_sub_window` (widgetid `district_view`, shown while
+  `HoldingView.IsBuildingTracksViewShown`): an UNNAMED CPdxGuiWindow, a direct child of `holding_view`, titled by its
+  own `header_text` (`HoldingView.GetTracksViewLabel`: the district's name, or "Construct New District"). The
+  separate `holding_tracks_view` window stays empty. Escape closes only the panel.
+- A district's page: its buildings (`building_button`, tooltips), the slots ("2/2"), Replace District
+  (`replace_district`), the chosen building's level track (`current_building`, `next_building`, `track_icon`),
+  its effects, the cost and time, Queue Upgrade.
+- Construct New District: `potential_district_icons`, one `button_standard` per kind with datacontext
+  `[GUIPotentialDistrictItem.GetDistrictType]`, onclick setting the variable `selected_potential_district`, NO text
+  and a tooltip only `[InDebugMode]` (the AI's construction score); the chosen kind's detail (name, district class,
+  gold and time, Construct, effects, main and potential buildings, flavour) beside it.
+- Dev runs are in debug mode: buildings' tooltips there carry "DEBUG KEY" and "AI Construction Score" lines a
+  player never sees.
+
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 
 - `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in

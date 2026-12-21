@@ -22,6 +22,18 @@ void skill_fragments(core::MessageBuilder& m, game::Widget skills) {
 
 using game::Widget;
 
+core::NodeVtablePtr WindowRows::row(const game::Item& item, const std::string& label, const RowExtras& extras) {
+  core::NodeVtablePtr vt = nodes_.node(surface_, item, label, extras);
+  for (const auto& [from, to] : presses_) {
+    if (from != item.widget) continue;
+    const game::Kept kept = game::keep(to);
+    vt->on_activate = [kept] {
+      if (const Widget p = game::still(kept); p && game::is_button(p) && !game::disabled(p)) game::click(p);
+    };
+  }
+  return vt;
+}
+
 void WindowRows::add(core::GraphBuilder& b, const game::Item& item, const std::string& label, const RowExtras& extras) {
   if (!label.empty()) b.add_item(id(item), row(item, label, extras));
 }

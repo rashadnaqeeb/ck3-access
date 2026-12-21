@@ -74,6 +74,8 @@ SCREENS = [
 #                       dismissed (game time passes: the events differ with what the scenarios before did)
 #   "past SCREEN"       "wait SCREEN", skipping an advice lesson that comes first (a lesson shows once per profile:
 #                       the travel planner's on a profile that has not skipped it)
+#   "stop STOP"         until the mod's current screen has that Tab-stop (a panel inside a window: the county's
+#                       district panel)
 #   "menu"              Escape until the in-game menu shows (again when the game took a press to finish closing the
 #                       last scenario's window)
 WALK_SAVE = "ck3access_walk"
@@ -318,6 +320,15 @@ INGAME = [
     ("game.holding_empty", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "wait character_window",
                             "enter Petty Kingdom of Munster@realm", "wait title_view", "enter Earldom of Thomond@vassals",
                             "enter Luimneach@title", "wait holding_view", "enter Holding 2@holdings"], "holding_view", []),
+    # a district's panel (its buildings and their upgrades), and an empty slot's (Construct New District)
+    ("game.holding_district", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "wait character_window",
+                               "enter Petty Kingdom of Munster@realm", "wait title_view",
+                               "enter Earldom of Thomond@vassals", "enter Luimneach@title", "wait holding_view",
+                               "enter Villages District@holding", "stop panel"], "holding_view", []),
+    ("game.holding_construct", ["key f2", "wait realm", "enter Petty Kingdom of Munster@realm", "wait character_window",
+                                "enter Petty Kingdom of Munster@realm", "wait title_view",
+                                "enter Earldom of Thomond@vassals", "enter Luimneach@title", "wait holding_view",
+                                "enter Empty District Slot@holding", "stop panel"], "holding_view", []),
     # the in-game menu and what it opens (never Open for Multiplayer: it puts the game online)
     ("game.pause_menu", ["menu"], "pause_menu", []),
     ("game.save_game", ["menu", "enter Save Game@menu"], "save_game", []),
@@ -624,6 +635,8 @@ def step(s):
         ck3.core("type", arg)
     elif kind == "wait":
         wait(f"the screen {arg}", lambda: current() == arg)
+    elif kind == "stop":
+        wait(f"the stop {arg}", lambda: arg in stops(ck3.core("nav", "contexts")))
     elif kind == "until":
         until(arg)
     elif kind == "past":

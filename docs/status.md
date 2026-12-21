@@ -295,8 +295,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   console). NOT SEEN: a group folded (the game unfolds them all), the compact log, the Custom Message window.
 - The House window's houses panel (Mac, 2026-12-20, `houses_list` in `app/dynasty_house.cpp`): a stop while it
   shows, focus there when it opens and back when it closes. Driven: opened from "2 Houses". The dynasty's members
-  (CDynastyHouseMembersWindow) and the dynasty tree are read by the fallback (the members with the shared character
-  table).
+  (CDynastyHouseMembersWindow) are read by the fallback with the shared character table; the dynasty tree is
+  modelled (`app/dynasty_tree.cpp`).
 - Windows of one layer are stacked in the order they were opened (`game/scan.cpp`, stack_by_opening; 2026-12-20): the
   game's own order is fixed and put the members window under the House window that opened it, so focus stayed on
   the House window.
@@ -337,9 +337,15 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   lieges, holder, culture, faith, and the five numbers named by their tooltips: popular opinion, control,
   prosperity, production, unmet needs), the holdings (tabs: the chosen one by the holding's name, the others
   "Holding 2"; the game writes nothing on them), the holding (its districts by their tooltips, its numbers, its
-  own district with fort level and garrison). Driven on the walk save's Thomond, switching to an empty holding;
-  in the in-game walk. NOT SEEN: the district panel (Enter on a district opened nothing with the Realm window
-  open), the new holding and new district lists, sieges, raids, a foreign county, nomads' herds.
+  own district with fort level and garrison). Enter on a district clicks its `district_button` (the slot holding
+  the tooltip has no click; 2026-12-21) and opens the panel beside the window, a fourth stop named by its header:
+  a district's buildings, their upgrades and the one chosen, Queue Upgrade, Replace District; an empty slot's
+  "Construct New District", the chosen kind's cost, time, Construct and effects, Close last. Driven on the walk
+  save's Thomond, switching to an empty holding; in the in-game walk (`game.holding_district`,
+  `game.holding_construct`). GAP: the kinds of district to construct (and a district's potential buildings) are
+  icons with no words and a tooltip only in debug mode, so only the chosen kind is read; reading them needs the
+  game's expression in the icon's own data context (build/research/widget_context_expression.md). NOT SEEN: the new
+  holding list, sieges, raids, a foreign county, nomads' herds.
 - The Declare War window (Mac, 2026-12-20, `app/declare_war.cpp`; CDeclareWarInteractionWindow): stops for the
   sides (each person, realm, Allies, soldiers and gold by their icons' concepts, then which is stronger), the casus
   belli (the list; once one is chosen, it, the objective, the outcome tabs and what the outcome brings) and the

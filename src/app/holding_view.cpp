@@ -12,7 +12,8 @@
 // The model: three stops, as the window's rows read them (window_rows.h: a number named by its box's tooltip, a
 // person with their opinion): the county (all above the tabs), the holdings (the tabs: the chosen one by the
 // holding's name, shown beside them; the others by their place, "Holding 2", as the game writes nothing on them
-// and has no tooltip for them), the holding (all below the tabs).
+// and has no tooltip for them), the holding (all below the tabs). Enter on a district clicks its `district_button`,
+// which opens a panel beside the window: a fourth stop, named by the panel's header.
 #include <memory>
 #include <string>
 
@@ -58,8 +59,18 @@ class HoldingViewScreen : public ModelledScreen {
                 selected && !chosen.empty() ? chosen : loc::text("holding_view.holding", {{"index", std::to_string(index)}}));
     }
     b.begin_stop("holding");
+    // a district is read by its slot (its tooltip and words) and clicked on the button covering it, which opens the
+    // window's construction panel for it (`district_button`, `GUIDistrictItem.OnClick`; the slot has no click)
+    for (std::size_t i = 1; i < parts.size(); ++i)
+      for (Widget d : game::every_where(parts[i], [](Widget w) { return game::is_button(w) && game::name(w) == "district_button"; }))
+        if (const Widget slot = game::parent(d); slot && game::is_button(slot)) rows_.press_instead(slot, d);
     for (std::size_t i = 1; i < parts.size(); ++i) rows_.add_part(b, parts[i]);
+    read_panel(b, window);
   }
+
+  // The county window has no title of its own (its first row, the county, says it); the panel's `header_text` is
+  // the panel's.
+  std::string screen_name() const override { return {}; }
 
  private:
   // what is above the holding, each box read as the window's rows read it; the holder's box apart, or the holder's
@@ -72,6 +83,33 @@ class HoldingViewScreen : public ModelledScreen {
       return;
     }
     rows_.add_part(b, k);
+  }
+
+  // The panel beside the window that a district opens (`window_county_sub_window`, shown while
+  // HoldingView.IsBuildingTracksViewShown): a district's buildings and their upgrades, or "Construct New District"
+  // and its kinds. A window of its own inside the county's, unnamed; a stop named by its header ("Villages
+  // District"), read as the fallback reads it.
+  void read_panel(core::GraphBuilder& b, Widget window) {
+    for (Widget k : game::shown_children(window)) {
+      if (!game::is_window(k)) continue;
+      const Widget title = part(k, "header_text");
+      const std::string said = title ? game::label_of(title) : std::string();
+      b.begin_stop("panel");
+      if (!said.empty()) {
+        b.push_context(said);
+        b.note_reference(title);
+      }
+      // its Close last: what the panel is for comes first
+      const Widget close = part(k, "button_close");
+      if (close) b.note_reference(close);
+      rows_.add_part(b, k);
+      if (close) {
+        const game::Item item = rows_.item_of(close);
+        rows_.add(b, item, rows_.nodes().label(item, rows_.frame()));
+      }
+      if (!said.empty()) b.pop_context();
+      return;
+    }
   }
 
   // the first words shown in a box (the chosen holding's name, at the top of its part)
