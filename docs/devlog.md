@@ -2903,3 +2903,7 @@ Five things that were rules without a tool behind them.
   the character (the entry's own click), and the row's last column, Select (`select_special_guest`, inside each
   entry), chose him: the slot became "Earl Rögnvaldr II Sigtryggrsson of Ormond, 46, ..., Honorary Guest, -60", then
   "Click to change special guest".
+- The travel planner's readers of a travel option (its slot named by its caption; a chosen one by name and cost, then
+  its remove button) moved to `app/travel_options.h` and used by the activity planner too, whose options page holds
+  the same part: "Select Travel Option, button" once per slot instead of a button and its caption (replay of the
+  options snapshot: 34 rows to 32).

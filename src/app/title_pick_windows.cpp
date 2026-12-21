@@ -11,6 +11,7 @@
 #include "app/map_view.h"
 #include "app/modelled_screen.h"
 #include "app/screens.h"
+#include "app/travel_options.h"
 #include "app/tree_reader.h"
 #include "app/window_rows.h"
 #include "core/loc.h"
@@ -25,6 +26,11 @@ class TitlePickScreen : public ModelledScreen {
   TitlePickScreen(const char* key, const char* surface, const char* view, bool placing = false)
       : ModelledScreen(key, "middle", surface), placing_(placing) {
     known_by({view});
+    // the planner's options page holds the travel planner's own part: its travel options read as there
+    if (placing_)
+      reader_.read_own = [this](core::GraphBuilder& b, game::Widget box) {
+        return travel_options::slot(rows_, b, box) || travel_options::chosen(rows_, b, box);
+      };
   }
   std::vector<core::ScreenAction> actions() override {
     std::vector<core::ScreenAction> out = ModelledScreen::actions();
