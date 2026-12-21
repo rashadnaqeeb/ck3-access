@@ -37,6 +37,7 @@ void register_faith(core::ScreenManager& screens);                 // faith.cpp
 void register_culture(core::ScreenManager& screens);               // culture.cpp
 void register_dynasty_house(core::ScreenManager& screens);         // dynasty_house.cpp
 void register_simple_windows(core::ScreenManager& screens);        // simple_windows.cpp
+void register_guest_list(core::ScreenManager& screens);            // guest_list.cpp: an activity's guests
 void register_knights(core::ScreenManager& screens);               // knights.cpp
 void register_inventory(core::ScreenManager& screens);             // inventory.cpp
 void register_dynasty_legacy(core::ScreenManager& screens);        // dynasty_legacy.cpp

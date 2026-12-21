@@ -89,6 +89,10 @@ PLAN_PILGRIMAGE = ["enter Activities@screens", "wait surface:windows_layer/activ
                    "wait surface:middle/activity_list_detail_host", "enter Plan Pilgrimage@rows",
                    "wait activity_planner"]
 DISCARD_PLAN = ["key escape", "wait dialog:basic_confirmation_popup", "enter Confirm"]
+FEAST_GUESTS = ["enter Activities@screens", "wait surface:windows_layer/activity_list", "enter Feast@rows",
+                "wait surface:middle/activity_list_detail_host", "enter Plan Feast@rows", "wait activity_planner",
+                "enter Confirm@rows", "stop map", "enter You hold a Feast in Thomond@map", "focus Travel@rows",
+                "enter Other Guests (19)@rows", "wait activity_guests"]
 INGAME = [
     # the hub's Map stop a level up from the capital barony: its county, the baronies under it and its neighbours
     ("game.map_county", ["key tab", "key pageup"], "hub", []),
@@ -283,6 +287,12 @@ INGAME = [
                                                 "enter You start a Pilgrimage to Canterbury@map", "focus Travel@rows",
                                                 "enter Reflection@rows", "wait activity_intent"], "activity_intent",
      ["enter Cancel@window", "wait activity_planner"] + DISCARD_PLAN),
+    # a feast's guest list (Other Guests on its options page), then choosing its Honorary Guest (Enter on the empty
+    # slot: the list becomes the candidates, each with Select)
+    ("game.activity_guests", FEAST_GUESTS, "activity_guests", ["key escape", "wait activity_planner"] + DISCARD_PLAN),
+    ("game.activity_guests_honorary", FEAST_GUESTS + ["enter Honorary Guest@window",
+                                                      "focus Toggle Filters@guests"],
+     "activity_guests", ["key escape", "wait activity_planner"] + DISCARD_PLAN),
     # the ledger (Shift+F1): a list of two lines an entry (the wars), one with numbers under no heading (the
     # counties), one whose numbers are named by their own tooltips (the holdings), one of a single line (the
     # artifacts), the characters (the window keeps its tab), then the filters open

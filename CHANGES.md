@@ -6,6 +6,9 @@
   on it picking the place, and the places offered "In the list". After a pick, focus goes to the top of the next
   page. An activity's intent picker (Reflection or the like on that page) reads its intents, the chosen one
   "selected", then Cancel and Confirm.
+- An activity's guest list is read (Other Guests on a feast's planner page): the guest categories, each "selected"
+  while invited (`Enter` invites or leaves out the category), the Honorary Guest (`Enter` on the empty slot, then
+  the Select column of a guest's row, at the end of the row, chooses them), and the guests as a table.
 - Fix: the game could crash a moment after the mod ran into a problem while asking the game for a text (the mod
   restarted, then the game closed). The mod now puts back what the game was in the middle of.
 

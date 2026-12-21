@@ -37,6 +37,7 @@ void register_screens(core::ScreenManager& screens) {
   register_culture(screens);
   register_dynasty_house(screens);
   register_simple_windows(screens);
+  register_guest_list(screens);
   register_knights(screens);
   register_inventory(screens);
   register_dynasty_legacy(screens);

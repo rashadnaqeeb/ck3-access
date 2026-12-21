@@ -2892,3 +2892,14 @@ Five things that were rules without a tool behind them.
 - Surveyed: a feast's guest list (Other Guests on its options page) is read by the fallback: 22 categories as
   buttons ("selected" when invited), the honorary guest's slot "unlabelled", the guests in the shared character
   table.
+
+## 2026-12-21: an activity's guest list
+
+- `activity_guest_list` (CActivityGuestListWindow) modelled (`app/guest_list.cpp`, after the court's model): the
+  tree reader for the window, the character table as a stop of its own (`read_own`), and the special guest's
+  `empty_slot` (a wordless button; the window's `ActivitySpecialGuest.GetType.GetNameIfHost` text over it) named by
+  that text. LIVE on a feast in the walk save: 22 categories; Enter on "Honorary Guest" put the window into choosing
+  (categories disabled, the guests' stop under "Select an invited Guest to be Honorary Guest"); Enter on a row opened
+  the character (the entry's own click), and the row's last column, Select (`select_special_guest`, inside each
+  entry), chose him: the slot became "Earl Rögnvaldr II Sigtryggrsson of Ormond, 46, ..., Honorary Guest, -60", then
+  "Click to change special guest".

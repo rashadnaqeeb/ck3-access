@@ -526,6 +526,20 @@
     "end",
     "fail:activity_intent"
   ],
+  "game.activity_guests": [
+    "down",
+    "down enter",
+    "end enter",
+    "tab",
+    "tab down down down down",
+    "tab down down down down right",
+    "fail:activity_guests"
+  ],
+  "game.activity_guests_honorary": [
+    "down down down down",
+    "down down down down end",
+    "down down down down end enter"
+  ],
   "game.travel_planner": [
     "down",
     "down down down down down down down down",

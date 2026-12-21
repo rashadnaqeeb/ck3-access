@@ -334,9 +334,13 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   option editor are hidden, a game frame on, then focus goes to its top. Driven: a feast (Luimneach, Inis, Ros Cré) and a pilgrimage (Pious then Worldly; Canterbury);
   in the in-game walk (`game.activity_planner_kind`, `_place`, `_options`). Its intent picker
   (CActivityIntentSelectionWindow, `app/simple_windows.cpp`): the header, the intents (the chosen one selected) with
-  their descriptions, Cancel and Confirm (`game.activity_intent`). The guest list (CActivityGuestListWindow) is read
-  by the fallback: its categories as buttons ("selected" when invited), the honorary guest's slot unlabelled, the
-  guests as the character table. NOT SEEN: an activity with several
+  their descriptions, Cancel and Confirm (`game.activity_intent`). The guest list (Mac, 2026-12-21,
+  `app/guest_list.cpp`; CActivityGuestListWindow): one stop down the tree (the categories, "selected" when invited;
+  an empty special guest's slot named by its kind, "Honorary Guest"; a chosen one as a person under it, then the
+  change button), the guests as the character table in a stop of its own. Enter on the empty slot lists the
+  candidates; each row's last column is Select (`game.activity_guests`, `game.activity_guests_honorary`). Driven: a
+  feast's 19 guests, the Earl of Ormond chosen as Honorary Guest. NOT SEEN: an activity under way's guest list, a
+  second special guest, Right-click to clear. NOT SEEN: an activity with several
   places (a grand tournament's), the guest list's pages, Change Activity Type, starting the activity.
 - The Factions window (F8) is read by the fallback: the walk save has no faction to model it from.
 - A title's window (Mac, 2026-12-20, `app/title_view.cpp`; CTitleViewWindow): stops for the title (its header,
