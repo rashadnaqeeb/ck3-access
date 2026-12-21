@@ -2746,3 +2746,8 @@ Five things that were rules without a tool behind them.
   Domicile, Government and Royal Court open nothing for the walk save; Customize Title needs a decision (the map
   colours are unnamed swatches, the coat of arms a visual designer: docs/questions.md); an artifact's details are not
   reachable by keys without equipping it (Enter equips), and its tooltip says what the window would.
+- Every recorded reading searched for bare numbers: four were left, each a word then its number on separate rows.
+  WindowRows now joins a text with no tooltip and the bare number after it, the two in one small box (common box at
+  most two levels above each), when nothing else names the number: the war overview's "War Score, 0%" (LIVE,
+  retaken). Not reached by it: the levy window's "Unraised" over "480/480" (read by TreeReader's number shape) and
+  the knights' "Minimum Prowess" whose "0" stands between its two buttons.

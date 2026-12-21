@@ -52,6 +52,19 @@ bool ends_in_colon(const std::string& s) {
 bool has_digit(const std::string& s) {
   return std::any_of(s.begin(), s.end(), [](char c) { return c >= '0' && c <= '9'; });
 }
+// Two widgets whose nearest common box is at most two levels above each (a label and its value in one small box).
+bool near(Widget a, Widget b) {
+  Widget up = a;
+  for (int i = 0; i < 2 && up; ++i) {
+    up = game::parent(up);
+    Widget other = b;
+    for (int j = 0; j < 2 && other; ++j) {
+      other = game::parent(other);
+      if (other == up) return true;
+    }
+  }
+  return false;
+}
 }  // namespace
 
 bool WindowRows::add_person(core::GraphBuilder& b, Widget portrait, Widget around, const std::string& caption,
@@ -340,6 +353,24 @@ void WindowRows::add_part(core::GraphBuilder& b, Widget part, bool people_last) 
         has_digit(items[i + 1].label) && !read_already(b, items[i + 1].widget, part)) {
       label += " " + items[i + 1].label;
       extras.tooltip_from = items[i + 1].widget;
+      b.note_reference(items[i + 1].widget);
+      add(b, it, label, extras);
+      said_last = label;
+      last_was_button = false;
+      ++i;
+      continue;
+    }
+    // a text with no tooltip, then a bare number that nothing names, close by in the tree ("War Score" over "0%",
+    // "Unraised" over "480/480"): one row, "War Score, 0%"
+    if (!it.button && i + 1 < items.size() && !items[i + 1].button && !label.empty() && !core::is_number(label) &&
+        !core::is_fraction(label) && (core::is_number(items[i + 1].label) || core::is_fraction(items[i + 1].label)) &&
+        !read_already(b, items[i + 1].widget, part) && near(it.widget, items[i + 1].widget) &&
+        nodes_.tip_line(it.key, it.widget, frame_).empty() &&
+        nodes_.tip_line(items[i + 1].key, items[i + 1].widget, frame_).empty() &&
+        named_number(items[i + 1].widget, items[i + 1].label, part, nullptr).empty()) {
+      core::MessageBuilder m;
+      m.list_item().fragment(label).list_item().fragment(items[i + 1].label);
+      label = m.build();
       b.note_reference(items[i + 1].widget);
       add(b, it, label, extras);
       said_last = label;
