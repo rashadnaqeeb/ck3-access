@@ -2751,3 +2751,6 @@ Five things that were rules without a tool behind them.
   most two levels above each), when nothing else names the number: the war overview's "War Score, 0%" (LIVE,
   retaken). Not reached by it: the levy window's "Unraised" over "480/480" (read by TreeReader's number shape) and
   the knights' "Minimum Prowess" whose "0" stands between its two buttons.
+- The same in TreeReader: a word (a text, or a box of only that text), then the next box with words holding only a
+  number nothing names, spacers between: one row. LIVE: the Levies window's "Unraised, 480/480". The army, culture
+  and men-at-arms windows asked new tooltips for it and read as before (retaken).

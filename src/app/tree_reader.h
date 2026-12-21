@@ -51,6 +51,8 @@ class TreeReader {
   bool heading(core::GraphBuilder& b, Widget w, const std::string& words);
   void icons(core::GraphBuilder& b, Widget box);
   static bool holds_caption(Widget box, Widget portrait);
+  // A text with no tooltip, and beside it a box of only a bare number that nothing names: read as one row.
+  bool joins_number(Widget text, Widget box);
   static bool icon_then_words(Widget box);
   void number(core::GraphBuilder& b, Widget box);
   void person(core::GraphBuilder& b, Widget box, Widget portrait);

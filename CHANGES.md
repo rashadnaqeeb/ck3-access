@@ -7,7 +7,7 @@
   advantage and whether they attack or defend, each side's soldiers and routed soldiers ("Your Routed Casualties: 0"),
   the daily rolls, the advantage ("-3"; `Space` why) and each side's knights.
 - A word and the number under it are one line where nothing else names the number ("War Score, 0%" in a war's
-  window).
+  window, "Unraised, 480/480" in the Levies window).
 - A rally point's window is read whole: its local levies, Raise Local Army, all soldiers, and the raise, move and
   remove buttons.
 - A battle's result (from "Victory!" or its like in Alerts) is read: the outcome, the battle and its date, each

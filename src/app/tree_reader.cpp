@@ -71,6 +71,24 @@ void TreeReader::read(core::GraphBuilder& b, Widget box) {
     bool list_after = false;
     for (std::size_t j = i + 1; j < kids.size() && !list_after; ++j)
       list_after = game::first_where(kids[j], [](Widget w) { return is_entry_list(w); }) != nullptr;
+    // a word (a text, or a box of only that text), then the next box with words holding only a number nothing names
+    // ("Unraised" over "480/480"; spacers between): one row
+    if (!list_after && !game::is_button(k)) {
+      const std::vector<Widget> words = game::is_text(k) ? std::vector<Widget>{k} : game::texts_under(k);
+      std::size_t next = i + 1;
+      while (next < kids.size() && game::texts_under(kids[next]).empty() && !game::is_text(kids[next])) ++next;
+      if (words.size() == 1 && next < kids.size() &&
+          !game::first_where(k, [](Widget w) { return game::is_button(w); }) && joins_number(words.front(), kids[next])) {
+        const Widget number = game::texts_under(kids[next]).front();
+        core::MessageBuilder m;
+        m.list_item().fragment(said(words.front())).list_item().fragment(said(number));
+        rows_.add(b, rows_.item_of(words.front()), m.build());
+        b.note_reference(k);
+        b.note_reference(kids[next]);
+        i = next;
+        continue;
+      }
+    }
     if (game::is_text(k)) {
       if (list_after) headed = heading(b, k, said(k)) || headed;
       else rows_.add_part(b, k);
@@ -144,6 +162,27 @@ void TreeReader::number(core::GraphBuilder& b, Widget box) {
   extras.named_from = line;
   rows_.add(b, rows_.item_of(text), m.build(), extras);
   b.note_reference(box);
+}
+
+bool TreeReader::joins_number(Widget text, Widget box) {
+  // the text has no tooltip; the box's one text is a bare number, with no tooltip on it or on a box up to `box`, and
+  // nothing to press
+  const auto tip = [this](Widget w) {
+    return !rows_.nodes().tip_line(game::path(rows_.surface().widget, w), w, rows_.frame()).empty();
+  };
+  const std::string words = said(text);
+  if (words.empty() || core::is_number(words) || core::is_fraction(words) || tip(text)) return false;
+  if (game::is_text(box) || game::is_button(box) || game::first_where(box, [](Widget w) { return game::is_button(w); }))
+    return false;
+  const std::vector<Widget> texts = game::texts_under(box);
+  if (texts.size() != 1) return false;
+  const std::string n = said(texts.front());
+  if (!core::is_number(n) && !core::is_fraction(n)) return false;
+  for (Widget p = texts.front(); p; p = game::parent(p)) {
+    if (tip(p)) return false;
+    if (p == box) break;
+  }
+  return true;
 }
 
 bool TreeReader::icon_then_words(Widget box) {
