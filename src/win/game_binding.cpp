@@ -18,6 +18,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <intrin.h>
 #include <shlobj.h>
 #undef interface   // combaseapi.h makes it a macro; Rules has a member of that name
 
@@ -144,6 +145,7 @@ constexpr size_t kAudioEvents = 0x28;                 // CGameAudio: its event d
 constexpr size_t kUnitArmy = 0x178, kUnitKind = 0x18; // CUnit: its army's ref; 0 for an army   [CIngameInterfaceHandler::OnRightMouseUp @0xb0a300]
 constexpr size_t kCommandValidFor = 0x20, kCommandUnit = 0x24, kCommandProvince = 0x28, kCommandType = 0x2c, kCommandPathfind = 0x30, kCommandGathering = 0x34;
                                                       // CMoveUnitCommand   [its factory @0x2e84d10 and CIngameInterfaceHandler::OnRightMouseUp]
+constexpr size_t kCurrentContexts = 0x728;            // the game's thread-local block: the thread's current data contexts   [PdxDataFetchLocalizedData @0x43da3a0, which sets and restores it]
 constexpr size_t kWidgetContext = 0xd8;               // CPdxGuiWidget: its context   [CPdxGuiWidget::AdvanceFocus @0x40518e0, vtable slot 4]
 constexpr size_t kAppGameRules = 0xa40;               // CInterfaceApplication: CJominiGameRulesGui*   [where the code that calls its constructor stores it: CInterfaceApplication::InitGameRules @0x8e0040]
 constexpr size_t kRulesVisible = 0xd0;                // CJominiGameRulesGui: the visible settings array   [the getter @0xd002f0 that the delegate registered as "GetVisibleSettings" calls]
@@ -343,6 +345,27 @@ GameString localize_title(const StringView* text, void*, const char* scope, cons
 GameString localize_province(const StringView* text, void*, const char* scope, const void* const* object) {
   return free_string(localize_province_raw, text, nullptr, scope, object);
 }
+
+// A widget's data contexts. FetchWidgetAndParentContexts takes its span by a pointer here (the Mac: in two registers).
+struct ContextSpan { ContextAndType* data; int32_t size; };
+void (*fetch_contexts_raw)(void* widget, const ContextSpan* span);
+void fetch_contexts(void* widget, ContextAndType* entries, int count) {
+  const ContextSpan span{entries, count};
+  fetch_contexts_raw(widget, &span);
+}
+// SetCurrentContexts is inlined on Windows (DataModelJoinList @0x4222a90, PdxDataFetchLocalizedData): the slot in the
+// game's thread-local block, which is the thread's first (the game's code reads entry 0 of the array at gs:[0x58]).
+const void* set_current_contexts(const void* array) {
+  char* const block = *reinterpret_cast<char**>(__readgsqword(0x58));
+  const void** const slot = reinterpret_cast<const void**>(block + kCurrentContexts);
+  const void* const previous = *slot;
+  *slot = array;
+  return previous;
+}
+void* (*parse_and_localize_raw)(void* out, const StringView* text, const void* pairs, int count, const void* container, void* callback);
+GameString parse_and_localize(const StringView* text, const void* pairs, int count, const void* container, void* callback) {
+  return free_string(parse_and_localize_raw, text, pairs, count, container, callback);
+}
 // CCharacterSelectionList::IsBuildingList: there is a task, and it is neither done nor cancelled.
 bool is_building(const void* list) {
   const void* task = member<const void*>(list, kListTask);
@@ -445,6 +468,27 @@ GameString title_pick(const void* window, const void* province, bool grant) {
 }
 GameString grant_tooltip(const void* window, const void* province) { return title_pick(window, province, true); }
 GameString revoke_tooltip(const void* window, const void* province) { return title_pick(window, province, false); }
+// The activity planner's destination. A member returning a string: `this`, then the room for it, then the province.
+void* (*activity_tooltip_raw)(const void* planner, void* out, const void* province);
+GameString activity_tooltip(const void* planner, const void* province) {
+  alignas(8) unsigned char room[32] = {};
+  activity_tooltip_raw(planner, room, province);
+  GameString out = live_string_of(room);
+  string_destroy(room);
+  return out;
+}
+// The reason is a string of the game's, which it appends to: an empty one of its kind (nothing used, 15 bytes inline),
+// copied out and given back.
+bool (*can_select_destination_raw)(const void* planner, const void* province, void* reason);
+bool can_select_destination(const void* planner, const void* province, GameString* reason) {
+  if (!reason) return can_select_destination_raw(planner, province, nullptr);
+  alignas(8) unsigned char room[32] = {};
+  room[24] = 15;
+  const bool can = can_select_destination_raw(planner, province, room);
+  *reason = live_string_of(room);
+  string_destroy(room);
+  return can;
+}
 void select_title(void* window, const void* title) {
   if (void* confirmation = member<void*>(window, g_table.at.pick_confirmation)) pick_select(title, confirmation);
 }
@@ -472,6 +516,20 @@ void fill_rows(Table& t) {
   at.widget_children = 0xf0;       // [CPdxGuiWidget::ParentMoveEvent @0x4053aa0, slot 30: the loop over the children]
   at.widget_child_count = 0xfc;    // [the same]
   at.widget_name = 0x1b8;          // [CPdxGuiWidget::GetWidgetInfo @0x4059300, slot 20: "Name: %s"]
+  // A widget's data contexts. An SDataContext is 0x50 bytes here (std::function is 64), and its variant's index is one
+  // signed byte, not an int (the visitor @0x409d6c0: movsx of the byte at +0x40).
+  at.widget_data = 0xe0;           // [CPdxGuiDataManager::FetchWidgetAndParentContexts @0x409ffc0]
+  at.data_contexts = 0xa8;         // [the same @0x409ffc0]
+  at.data_context_count = 0xb4;    // [the same @0x409ffc0]
+  at.data_parent_override = 0x120; // [the same @0x409ffc0]
+  at.data_context_size = 0x50;     // [the same @0x409ffc0: add rcx, 0x50]
+  at.data_context_variant = 0x40;  // [the variant's visitor @0x409d6c0]
+  at.data_context_type = 0x48;     // [FetchWidgetAndParentContexts @0x409ffc0]
+  at.data_context_enabled = 0x4c;  // [the same @0x409ffc0]
+  // CPdxAnyDataContainer (0x1a8 bytes), read from its constructor, 0x8ddca0, which adds the two parts of the first
+  // number up (+0x18, then +8)
+  at.data_container_inline = 0x20;
+  at.data_container_capacity = 8;
   at.flag_destroyed = 0x1;         // [ParentMoveEvent, slot 30: a child with this bit is skipped (the inlined SendEvent)]
   at.flag_disabled = 0x2;          // [GetWidgetInfo: "Enabled: %s"]
   at.flag_hidden = 0x8;            // [ParentMoveEvent and AdvanceFocus (slot 4): the hidden test]
@@ -773,6 +831,12 @@ void fill_rows(Table& t) {
   at.pick_item_count = 0x1024;     // [SelectTitleForConfirmationWindow @0x1233200]
   at.pick_item_size = 0x40;        // [SelectTitleForConfirmationWindow @0x1233200]
   at.pick_item_title = 0x24;       // [SelectTitleForConfirmationWindow @0x1233200]
+  // The activity planner (read whole 2026-12-21, the Mac's twins; its notes say what each is)
+  at.activity_planner_view = 0x65;   // (the views table above: its getter, 0xb1c790, reads the handler's +0x3c0)
+  at.activity_planner_mode = 0x10;   // [CIngameInterfaceHandler::OnLeftMouseUp @0xb092c0: the GUI mode in which it asks the planner]
+  at.planner_editing = 0x1b28;       // [CActivityPlanner::SelectDestination @0x126df00]
+  at.planner_offered = 0x1ae0;       // [CActivityPlannerMapIcon::ShouldHave, inlined @0x1004820]
+  at.planner_offered_count = 0x1aec; // [the same @0x1004820]
 
   Session& session = t.session;
   session.manually_paused = rows::manually_paused;
@@ -794,6 +858,14 @@ void fill_rows(Table& t) {
   at_rva(rows::localize_title_raw, 0xc15ae0);   // PdxDataLocalizeEx<char const(&)[6], CLandedTitle const*&>   [the same]
   at_rva(rows::localize_province_raw, 0x8d4480);   // PdxDataLocalizeEx<char const(&)[9], CProvince const*&>   [the same]
   text.localize_character = rows::localize_character;
+
+  // An expression in a widget's data contexts (read whole 2026-12-21, the Mac's twins; its notes say how each is called).
+  Contexts& contexts = t.contexts;
+  at_rva(rows::fetch_contexts_raw, 0x409ffc0);      // CPdxGuiDataManager::FetchWidgetAndParentContexts   [rcx the widget, rdx the span; its three callers are the Mac's three, the drag and drop helpers]
+  at_rva(rows::parse_and_localize_raw, 0x439cd60);  // PdxDataParseAndLocalize   [GetRaiseAllTooltip @0xd9b890 calls it with "TT_RAISE_ALL"; rcx the string's room]
+  contexts.fetch = rows::fetch_contexts;
+  contexts.set_current = rows::set_current_contexts;
+  contexts.localize = rows::parse_and_localize;
 
   CharacterLists& lists = t.lists;
   at_rva(lists.collection_vtable, 0x4bbe9a0);   // the vtable of ?$CPdxGuiDataModelCollection@AEAV?$CPdxArray@PEAUSCharacterListItem@@H@@PEAUSCharacterListItem@@ (RTTI: the one over CPdxArray<SCharacterListItem*, int>&)
@@ -864,10 +936,17 @@ void fill_rows(Table& t) {
   at_rva(rows::pick_recipient, 0x11cd7c0);      // the confirmation window's recipient   [TooltipCallback @0xb00ed0]
   at_rva(rows::pick_tooltip, 0x1234470);        // CGrantTitlesInteractionWindow::BuildProvinceTooltip   [its strings; static, the result's room in rcx]
   at_rva(rows::pick_select, 0x1233200);         // SelectTitleForConfirmationWindow   [static: the title, the confirmation window]
+  at_rva(rows::activity_tooltip_raw, 0x126eba0);        // CActivityPlanner::GetProvinceTooltip   [its strings]
+  at_rva(rows::can_select_destination_raw, 0x126e1e0);  // CActivityPlanner::CanSelectDestination   [its strings]
+  at_rva(t.activity.select, 0x126df00);                 // CActivityPlanner::SelectDestination   [OnLeftMouseUp @0xb092c0, after CanSelectDestination]
+  t.activity.tooltip = rows::activity_tooltip;
+  t.activity.can_select = rows::can_select_destination;
   picks.grant_tooltip = rows::grant_tooltip;
   picks.revoke_tooltip = rows::revoke_tooltip;
   picks.grant_select = picks.revoke_select = rows::select_title;
   t.text_missing.clear();
+  t.contexts_missing.clear();
+  t.activity_missing.clear();
   t.toasts_missing.clear();
   t.lists_missing.clear();
   t.audio_missing.clear();
@@ -945,7 +1024,7 @@ void bind(const Services* sv) {
   std::string unnamed;
   for (int c = 0; c < kClassCount; c++)
     if (!g_descriptor[c]) unnamed += std::string(unnamed.empty() ? "" : ", ") + kClassNames[c];
-  g_table.gui_missing = g_table.rules_missing = g_table.sdl_missing = g_table.text_missing = g_table.toasts_missing =
+  g_table.gui_missing = g_table.rules_missing = g_table.sdl_missing = g_table.text_missing = g_table.contexts_missing = g_table.activity_missing = g_table.toasts_missing =
       g_table.lists_missing = g_table.audio_missing = g_table.map_missing = g_table.orders_missing = g_table.picks_missing = "no row set for this build of the game";
   g_table.current_language = settings_language;
   // (CK3ACCESS_TEST_UNKNOWN_BUILD, dev: what a build with no rows does)

@@ -2832,3 +2832,21 @@ Five things that were rules without a tool behind them.
   "Castle Garrison", "Great Hall", "Drill Grounds", unfolded "Castle Court", "Castle Larder") and a kind's potential
   buildings in one row ("Potential Buildings, Mining Office, Exchequer, ..."). Tick 0.51 ms average with the panel
   open.
+
+## 2026-12-21: the widget contexts and the activity planner's place on Windows
+
+- Found in the Windows program by reading the functions: FetchWidgetAndParentContexts @0x409ffc0,
+  PdxDataParseAndLocalize @0x439cd60, the thread's current contexts at +0x728 of the game's thread-local block
+  (PdxDataFetchLocalizedData @0x43da3a0; the setter is inlined there, so the mod writes the place itself), and the
+  planner's tooltip @0x126eba0, CanSelectDestination @0x126e1e0 and SelectDestination @0x126df00, with their offsets.
+  `tools/win_rows.py`: 148 offsets checked, 0 failed.
+- `core rowcheck` has three new checks: "contexts" (the bottom bar's Character is the player), "widget data" (every
+  widget's contexts are plausible) and "activity planner" (the places offered are provinces with a tooltip; skipped
+  unless a place is being picked).
+- LIVE in the VM (offline, muted), in the walk's save: 32 pass, 0 fail, 3 skip at the hub; 30 pass, 0 fail, 3 skip on
+  the feast's Destination Selection, with 3 places offered. Enter on the place's row chose it: "Barony of Luimneach"
+  was spoken and the planner went on to its next page.
+- Wrong values put in on purpose: the contexts' size and type FAIL "widget data"; the offered list's place FAULTS the
+  core's tick (the core restarts, the game goes on). NOT caught: the parent override's place (only 1 widget in 33609
+  has one; the check now says how many, so a 0 there is worth a look) and the offered list's count, when the place
+  read instead holds the same number.

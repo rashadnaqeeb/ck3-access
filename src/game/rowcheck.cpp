@@ -2,6 +2,7 @@
 // the binding's (game/binding.h).
 #include "game/rowcheck.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <functional>
@@ -14,6 +15,7 @@
 #include "game/gui.h"
 #include "game/internal.h"
 #include "game/map.h"
+#include "game/scan.h"
 #include "game/text.h"
 #include "game/views.h"
 #include "host.h"
@@ -104,6 +106,51 @@ void text_engine(Report& r) {
   r.check(!name.empty(), "text", "the player is " + cut(name));
 }
 
+// An expression in a widget's own data contexts: the player, whom the HUD's bottom bar has as its context, reached from
+// a widget inside it by the bare "Character". (Every widget's contexts are looked over in the walk below.)
+void contexts(Report& r) {
+  const binding::Table& t = binding::table();
+  const binding::Layout& at = t.at;
+  if (!t.contexts.fetch || !t.contexts.set_current || !t.contexts.localize || !binding::known(at.widget_data))
+    return r.skipped("contexts", "not bound");
+  if (!binding::ingame_handler()) return r.skipped("contexts", "not in a game");
+  const Widget bar = find(root(), "bottom_bar");
+  if (!bar) return r.skipped("contexts", "no bottom bar on the screen");
+  const std::vector<Widget> inside = shown_children(bar);
+  const Widget from = inside.empty() ? bar : inside.front();
+  const std::string player = text::evaluate("[GetPlayer.GetFullNameNoTooltip]");
+  const std::string said = text::evaluate_in(from, "[Character.GetFullNameNoTooltip]");
+  r.check(!said.empty() && said == player, "contexts", "Character in the bottom bar is '" + cut(said) + "'");
+  const std::string global = text::evaluate_in(from, "[GetPlayer.GetFullNameNoTooltip]");
+  r.check(!global.empty() && global == player, "contexts global", "GetPlayer in the bottom bar is '" + cut(global) + "'");
+  const void* left = t.contexts.set_current(nullptr);
+  t.contexts.set_current(left);
+  r.check(left == nullptr, "contexts restored", left ? "the thread's current contexts are still set" : "none left set");
+}
+
+// The activity planner while it picks a place (open one and choose a kind to have it checked): the places it offers are
+// provinces, each can be chosen, and each has its tooltip. Nothing is chosen.
+void activity_planner(Report& r) {
+  const binding::Table& t = binding::table();
+  if (!t.activity.tooltip || !t.activity.can_select || !t.activity.select || !binding::known(t.at.planner_editing))
+    return r.skipped("activity planner", "not bound");
+  if (!map::activity_pick()) return r.skipped("activity planner", "no activity's place is being picked");
+  const std::vector<uint32_t> offered = map::activity_pick_offered();
+  map::Source src;
+  int provinces = 0, told = 0;
+  for (uint32_t id : offered) {
+    {
+      text::Locked lock;
+      if (src.province(static_cast<int>(id)).exists) ++provinces;
+    }
+    if (!map::activity_pick_tooltip(static_cast<int>(id)).empty()) ++told;
+  }
+  const int n = static_cast<int>(offered.size());
+  r.check(n > 0 && provinces == n && told == n, "activity planner",
+          std::to_string(n) + " places offered, " + std::to_string(provinces) + " provinces, " + std::to_string(told) +
+              " with a tooltip" + (n ? ": " + cut(map::activity_pick_tooltip(static_cast<int>(offered.front()))) : ""));
+}
+
 void map_tables(Report& r) {
   if (!binding::ingame_handler()) return r.skipped("map", "not in a game");
   if (!map::available()) return r.check(false, "map", "not available in a game");
@@ -139,6 +186,7 @@ void widgets(Report& r) {
   // Every picture names the same one allocator: a picture's place that is wrong by even 8 bytes reads something else
   // there (the frame alone is small whatever is read).
   int sprites = 0, bad_sprites = 0, bad_pressed = 0;
+  int with_data = 0, bad_data = 0, held = 0, overrides = 0;
   const char* allocator = nullptr;
   std::string allocator_name;
   std::function<void(Widget, int)> walk = [&](Widget w, int depth) {
@@ -166,6 +214,30 @@ void widgets(Report& r) {
       unsigned char down = 0;
       const std::optional<size_t> at_down = read(w, at.widget_gfx, &drawn) && drawn ? binding::down_flag(drawn) : std::nullopt;
       if (at_down && read(drawn, *at_down, &down) && down > 1) ++bad_pressed;
+    }
+    const void* props = nullptr;
+    if (binding::known(at.widget_data) && read(w, at.widget_data, &props) && props) {
+      ++with_data;
+      // Each context's type an index, its flag 0 or 1, its variant one of four or none; the override a widget or null.
+      const void* list = nullptr;
+      const void* over = nullptr;
+      int n = -1;
+      bool good = read(props, at.data_contexts, &list) && read(props, at.data_context_count, &n) &&
+                  read(props, at.data_parent_override, &over) && n >= 0 && n <= 64 && (n == 0 || list);
+      for (int i = 0; good && i < n; ++i) {
+        const char* e = static_cast<const char*>(list) + static_cast<size_t>(i) * at.data_context_size;
+        int8_t variant = -2;   // the low byte is the index on both machines
+        int32_t type = -1;
+        uint8_t enabled = 2;
+        good = read(e, at.data_context_variant, &variant) && read(e, at.data_context_type, &type) &&
+               read(e, at.data_context_enabled, &enabled) && variant >= -1 && variant <= 3 && type >= 0 &&
+               type < 100000 && enabled <= 1;
+        ++held;
+      }
+      uintptr_t vptr = 0;
+      if (good && over) ++overrides;
+      if (good && over) good = read(over, 0, &vptr) && vptr && binding::class_key(over);
+      if (!good) ++bad_data;
     }
     if (is_grid(w)) {
       ++grids;
@@ -210,6 +282,10 @@ void widgets(Report& r) {
                    (allocator_name.empty() ? std::string("an allocator") : cut(allocator_name)));
   r.check(bad_pressed == 0, "pressed in", std::to_string(pressed) + " buttons with a pressed-in state, " +
                                             std::to_string(bad_pressed) + " not 0 or 1");
+  if (!binding::known(at.widget_data)) r.skipped("widget data", "not bound");
+  else r.check(with_data > 0 && held > 0 && bad_data == 0, "widget data", std::to_string(with_data) + " widgets with data, " +
+                   std::to_string(held) + " contexts, " + std::to_string(overrides) + " with another parent for them, " +
+                   std::to_string(bad_data) + " implausible");
   r.check(grids == 0 || bad_grids == 0, "grids", std::to_string(grids) + " grids, " + std::to_string(bad_grids) + " implausible");
   if (!binding::known(at.grid_max_slot)) r.skipped("grid extent", "not bound");
   else r.check(extents > 0 && bad_extents == 0, "grid extent", std::to_string(extents) + " grids' whole lists, " +
@@ -235,7 +311,9 @@ std::string rowcheck() {
     check_views(r);
     objects(r);
     text_engine(r);
+    contexts(r);
     map_tables(r);
+    activity_planner(r);
     widgets(r);
   }
   return r.out + std::to_string(r.pass) + " pass, " + std::to_string(r.fail) + " fail, " + std::to_string(r.skip) + " skip\n";
