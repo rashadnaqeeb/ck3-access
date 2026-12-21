@@ -365,7 +365,7 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
   herds.
 - A .gui expression evaluated in ONE WIDGET's data contexts (Mac, 2026-12-21, `game/text.h` evaluate_in; binding
   `Contexts`): what the game would show in a text of that widget. For lists of pictures the game names only in its
-  data. LIVE on Construct New District and Construct New Building; Windows: not bound (windows-todo).
+  data. LIVE on Construct New District and Construct New Building; bound on Windows too (c23bc62).
 - The Declare War window (Mac, 2026-12-20, `app/declare_war.cpp`; CDeclareWarInteractionWindow): stops for the
   sides (each person, realm, Allies, soldiers and gold by their icons' concepts, then which is stronger), the casus
   belli (the list; once one is chosen, it, the objective, the outcome tabs and what the outcome brings) and the
@@ -431,8 +431,8 @@ false updates it in the same commit. Dated history is in `docs/devlog.md`; this 
 ## Not done
 
 - Every window not listed above as modelled is read by the fallback.
-- The map, beyond what is built: the other picks (travel, activities, title picks) and the valid-targets section;
-  the free cursor.
+- The map, beyond what is built (a title pick and the activity planner's place): a character picked on the map, the
+  valid-targets section, the free cursor.
 - Open research: the engine's own controller navigation.
 - Open from the character-window work (2026-11-21):
   - Idea: the mod could turn the game's edge scrolling off for every player (devlog, 2026-11-21).
