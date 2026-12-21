@@ -2781,3 +2781,17 @@ Five things that were rules without a tool behind them.
   its row; tested in navigator_tests).
 - Surveyed: the house's member list is already read as a character table (`nav all` prints each cell, which looked
   like a flat dump).
+
+## 2026-12-21: the hub's Activities, Government and Wars
+
+- Activities on the hub opened nothing: it gave the game Alt+A, which is `activity_shortcut`, the shortcut of the
+  HUD's `activity_hud_button` (shown only while the player is in an activity; it opens that activity). The list of
+  activities (`activity_list_window`) opens only from the top bar's `tab_activities` button. Government's Alt+F1
+  (`government_hud`) and Wars' Alt+W (`war_view`) are named in shortcuts.shortcuts and used by no .gui file and no
+  string of the binary. The hub now clicks a window's tab where it has one (Activities; Government, whose tab
+  `tab_government_administration` shows only for an administrative or republican ruler), and has no Wars row.
+  LIVE: Activities opened the list (Grand Tournament, Feast, Funeral, Hunt, Inspection, Pilgrimage, University
+  Visit; read well by the fallback); Government said "Not available" for the walk save's feudal king.
+- Surveyed the feast: the host page (Plan Feast) and the planner's first page (the feast's kind, Confirm) read well
+  by the fallback; the second page picks the destination on the map (CActivityPlannerMapIcon, map_icon_layer.gui),
+  which the mod cannot do yet. The commander picker (Select new Commander) is a character table already.

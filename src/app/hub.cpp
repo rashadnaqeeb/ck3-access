@@ -63,6 +63,11 @@ struct GameWindow {
   int game_key;           // the key the game's shortcut has
   unsigned game_mods;     // 1 Shift, 2 Ctrl, 4 Alt
   const char* action = nullptr;   // the mod's action for it (app/ingame.cpp), whose keys the player may have changed
+  // The top bar's tab (hud.gui `main_tabs`) whose button opens the window, for a window the game's key does not open:
+  // Enter clicks it. The activity list has no key of its own: Alt+A is `activity_shortcut`, which opens only an
+  // activity already under way (hud.gui `activity_hud_button`, read 2026-12-21). (No row for the wars: the game's
+  // `war_view`, Alt+W, is used by nothing, and the game has no list of wars; each war opens from the top bar.)
+  const char* tab = nullptr;
 };
 constexpr GameWindow kWindows[] = {
     {"game_concept_character", keys::F1, false, false, false, keys::F1, 0},
@@ -77,11 +82,12 @@ constexpr GameWindow kWindows[] = {
     {"HEADING_ENCYCLOPEDIA", keys::F1 + 9, false, false, false, keys::F1 + 9, 0},
     {"LEDGER_WINDOW_TITLE", keys::F1, false, true, false, keys::F1, 1},
     {"ROYAL_COURT", keys::F1 + 1, false, true, false, keys::F1 + 1, 1},
-    {"game_concept_government", keys::F1, false, false, true, keys::F1, 4},
+    // (the game's `government_hud`, Alt+F1, is used by nothing: the window opens from its tab, shown only to an
+    // administrative or republican ruler)
+    {"game_concept_government", keys::F1, false, false, true, keys::F1, 4, nullptr, "tab_government_administration"},
     {"game_concept_faith", keys::R, false, false, true, keys::R, 4},
     {"game_concept_culture", keys::T, false, false, true, keys::T, 4},
-    {"ACTIVITY_LIST_BUTTON", keys::A, false, false, true, keys::A, 4},
-    {"game_concept_wars", keys::W, false, false, true, keys::W, 4},
+    {"ACTIVITY_LIST_BUTTON", keys::A, false, false, true, keys::A, 4, nullptr, "tab_activities"},
     {"game_concept_domicile", keys::A + 3, false, false, true, keys::A + 3, 4},   // D
     {"SITUATION_LIST_WINDOW_HEADER", keys::Digit0, true, false, false, keys::Digit0, 0, "window.situations"},
     {"TOGGLE_OUTLINER", keys::Q, true, false, false, keys::Q, 0, "window.outliner"},
@@ -307,13 +313,22 @@ class HubScreen : public core::Screen {
       const int game_key = w.game_key;
       const unsigned mods = w.game_mods;
       const char* action = w.action;
-      auto label = [name_key, chord, action] {
+      const char* tab = w.tab;
+      auto label = [name_key, chord, action, tab] {
         core::MessageBuilder m;
         m.list_item().fragment(hud_rows::engine(name_key));
-        m.list_item().fragment(keys_of(action, chord));
+        if (!tab) m.list_item().fragment(keys_of(action, chord));   // a window opened by its tab has no key
         return m.build();
       };
-      auto open = [game_key, mods] {
+      auto open = [game_key, mods, tab] {
+        if (tab) {   // the top bar's own button
+          const game::Surface top = hud_rows::part("hud_layer", "ingame_topbar");
+          const game::Widget box = game::is_widget(top.widget) ? Parts::optional(top.widget, tab) : nullptr;
+          const game::Widget button = box ? game::first_where(box, [](game::Widget x) { return game::is_button(x); }) : nullptr;
+          if (button && !game::disabled(button)) game::click(button);
+          else speech::speak(loc::text("hub.unavailable"), true);
+          return;
+        }
         if (!keys::give_shortcut(game_key, mods)) speech::speak(loc::text("hub.unavailable"), true);
       };
       b.add_item(core::ControlId::structural(core::Key(std::string("hub/window/") + w.name_key)),

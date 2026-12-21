@@ -1245,6 +1245,19 @@ What Paradox's launcher sets up and the game reads; `src/launcher/model.h` write
   `CDynastyTreeItem::SetupCharacterWidget` (read 2026-12-21) only registers a callback and returns true: it hides
   nothing.
 
+## The top bar's windows without keys (read 2026-12-21; LIVE the same day, Mac, the walk save)
+
+- gui/shortcuts.shortcuts names `activity_shortcut` (Alt+A), `government_hud` (Alt+F1) and `war_view` (Alt+W).
+  Only the first is used: by hud.gui's `activity_hud_button` (`[Activity.OpenActivityView]`, shown while the player
+  is in an activity). `government_hud` and `war_view` appear in no .gui file and not in the binary's strings.
+- The list of activities, `activity_list_window` (`windows_layer/activity_list`), opens only from the top bar's
+  `main_tabs` > `tab_activities` button (`[ToggleGameView('activity_list_window')]`). Hosting: an activity's row
+  opens `activity_list_detail_host` (middle), whose Plan button opens `activity_planner` (middle): its kind, then a
+  destination picked on the map (the selectable places are CActivityPlannerMapIcon, map_icon_layer.gui), then the
+  rest. Escape from the planner asks to discard the plan (`basic_confirmation_popup`).
+- The government windows (`government_administration`, `government_republic`) open from buttons under
+  `tab_government_administration`, shown only for those governments. The game has no window listing wars.
+
 ## The culture reform's pickers; the two layers of views (LIVE 2026-12-20, Mac, the walk save)
 
 - `add_tradition_window` (window_add_tradition.gui) and `replace_pillar_window` (window_replace_pillar.gui) are in

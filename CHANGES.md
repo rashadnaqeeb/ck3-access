@@ -1,5 +1,9 @@
 # Unreleased
 
+- Fix: Activities in the hub's Screens opens the list of activities to host or join (a feast, a hunt...); it sent
+  `Alt+A`, which opens only an activity you are already in. Government opens the government window where you have
+  one (an administrative or republican realm), else says "Not available". Wars is gone from the list: the game has
+  no list of wars (each opens from the top bar).
 - The dynasty tree is read as a tree: each person with their age, how they are related to you, how they died and
   what marks them ("Dynasty Head"), their children under them. `Right` shows a person's children and `Left` hides
   them; `Enter` opens their character. It opens on you. Before, the tree stopped some fourteen generations down

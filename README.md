@@ -221,8 +221,9 @@ These work anywhere in a game, over any window.
 - `Shift+T`: the date and the speed, and whether the game is paused (by you, or by an event, which it names).
 - The game's own keys for its windows that are not letters work as in the game: `F1` your character, `F2` realm,
   `F3` military, `F4` council, `F5` trade, `F6` court, `F7` intrigue, `F8` factions, `F9` decisions, `F10`
-  encyclopedia, `Shift+F1` ledger, `Shift+F2` royal court, `Alt+F1` government, `Alt+R` faith, `Ctrl+Alt+R` personal beliefs, `Alt+T` culture,
-  `Alt+A` activities, `Alt+W` wars, `Alt+D` domicile, and the rest of the game's `Alt` keys.
+  encyclopedia, `Shift+F1` ledger, `Shift+F2` royal court, `Alt+R` faith, `Ctrl+Alt+R` personal beliefs, `Alt+T` culture,
+  `Alt+D` domicile, `Alt+A` the activity you are in, and the rest of the game's `Alt` keys. The activities to host or
+  join, and an administrative or republican government, have no key: open them from the hub's Screens.
 - `Enter` on a line of text with a clickable name in it (a memory) opens what clicking the name opens; with several
   names, pick one from a list.
 - In the character window (`F1`): `Tab` moves between the character, the realm, the tabs and the window's buttons.
